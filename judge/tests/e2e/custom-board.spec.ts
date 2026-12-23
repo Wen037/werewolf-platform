@@ -61,3 +61,29 @@ test('18 players fit a small phone and a laptop screen', async ({ page }) => {
   await expect(screen.getByRole('heading', { name: '请看自己的身份' })).toBeVisible();
   await expect(screen.getByRole('button', { name: '打开声音' })).toBeInViewport({ ratio: 1 });
 });
+
+test('6 players fit a small phone, through the first night', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await custom(page, '/test');
+  await page.getByRole('button', { name: '猎人' }).click();
+  await page.getByRole('button', { name: '狼人减少' }).click();
+  for (let i = 9; i > 6; i--) await page.getByRole('button', { name: '人数减少' }).click();
+  await expect(page.getByRole('button', { name: '人数减少' })).toBeDisabled();
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  await expect(page.getByText('6 人：狼人×2、预言家、女巫、平民×2')).toBeVisible();
+  await page.getByRole('button', { name: '开始游戏' }).click();
+  const title = page.getByRole('main').locator('..').locator('header');
+  // A step's closing words keep its title, but not the help text.
+  const now = async () => `${await title.textContent()} ${(await page.getByRole('main').locator('p').allTextContents()).join(' ')}`;
+  for (const step of ['狼人', '女巫', '预言家']) {
+    while (!(await now()).includes(`当前阶段：${step}`)) {
+      const before = await now();
+      await page.getByRole('button', { name: '下一步' }).click();
+      await expect.poll(now).not.toBe(before);
+    }
+    await page.getByRole('button', { name: /正在行动/ }).first().click();
+    await expect(page.getByRole('main').getByRole('button', { name: /^确定$/ })).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  }
+});
