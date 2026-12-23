@@ -1,8 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { TurnView } from '../../shared/protocol.ts';
-
-/** How long a mark stays after confirming. The step may end sooner, and then the mark goes with it. */
-const MARK_MS = 10_000;
 
 const bottle = (liquid: string) => (
   <>
@@ -48,16 +45,8 @@ export function SkillMark({ skill }: { skill: string }) {
   );
 }
 
-/** The skill just used on each seat. Empty again after a few seconds, so a glance later gives nothing away. */
-export function useMarks(turn: TurnView | null, me: number): Map<number, string> {
-  const used = turn?.used ?? [];
-  const key = JSON.stringify(used);
-  const [faded, setFaded] = useState('');
-  useEffect(() => {
-    const timer = window.setTimeout(() => setFaded(key), MARK_MS);
-    return () => window.clearTimeout(timer);
-  }, [key]);
-  if (faded === key) return new Map();
+/** The skill used on each seat in this step. A turn ends with its step, and the marks go with it. */
+export function marksOf(turn: TurnView | null, me: number): Map<number, string> {
   // A skill without a target, such as the shield, is on the player.
-  return new Map(used.flatMap((u) => (u.targets.length ? u.targets : [me]).map((seat) => [seat, u.skill] as const)));
+  return new Map((turn?.used ?? []).flatMap((u) => (u.targets.length ? u.targets : [me]).map((seat) => [seat, u.skill] as const)));
 }
