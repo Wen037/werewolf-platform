@@ -518,3 +518,33 @@ test('the host ends the talk from any seat, after being told what comes next', a
   await ask.getByRole('button', { name: '确定' }).click();
   await expect(title).toHaveText('放逐谁？');
 });
+
+test('the Masked Wolf reads the answer in the middle, then is asked for the mask', async ({ page }) => {
+  const step = await stepper(page);
+  await page.goto('/test');
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByText(/舞/).first().click();
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  await page.getByRole('button', { name: '开始游戏' }).click();
+  await page.getByRole('group', { name: '切换到谁的手机' }).getByRole('button', { name: /假面/ }).click();
+  const main = page.getByRole('main');
+  const button = (name: string | RegExp) => main.getByRole('button', { name, exact: true });
+  for (let i = 0; i < 80 && !(await button('查舞池').count()); i++) await step();
+  await expect(main.getByText('还剩 20 秒')).toBeVisible();
+  await button('查舞池').click();
+  // Seats without a note can be chosen.
+  const free = button(/^\d+ 号$/);
+  const first = (await free.first().getAttribute('aria-label'))!;
+  await free.first().click();
+  await button('确定').click();
+  await expect(main.getByText(new RegExp(`^${first}(不)?在舞池$`))).toBeVisible();
+  await expect(main.getByText('请选择一名玩家给予面具')).toBeVisible();
+  await shot(page, 'mask-ask');
+  const second = (await free.last().getAttribute('aria-label'))!;
+  await free.last().click();
+  await expect(main.getByText(`面具给 ${second}`)).toBeVisible();
+  await button('确定').click();
+  await expect(main.getByText(`已给 ${second}戴面具`)).toBeVisible();
+  await expect(main.locator('strong').filter({ hasText: new RegExp(`^${first}(不)?在舞池$`) })).toBeVisible();
+  await shot(page, 'mask-given');
+});

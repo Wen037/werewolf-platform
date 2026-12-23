@@ -306,6 +306,8 @@ const zh = {
       gift: at('礼物送给了'), dance: at('今晚共舞的是'), mask: at('已给', '戴面具'), hunt: at('已狩猎'), bite: at('已撕咬'), knife: at('已刀'), extraKnife: at('多刀了'), cloak: () => '今晚已顶盾',
     } as Record<string, (seats: number[]) => string>;
   })(),
+  giveMask: '请选择一名玩家给予面具',
+  maskTo: (n: number) => `面具给 ${n} 号`,
   inPool: '在舞池',
   notInPool: '不在',
   /** Shown on a seat right after a skill is used on it. */
@@ -726,6 +728,8 @@ const en: typeof zh = {
       gift: at('Gift sent to seat'), dance: at('Dancing: seats'), mask: at('Masked seat'), hunt: at('Hunting seat'), bite: at('Bit seat'), knife: at('Killing seat'), extraKnife: at('Extra kill: seat'), cloak: () => 'Shield is up tonight',
     };
   })(),
+  giveMask: 'Choose a player to get the mask',
+  maskTo: (n) => `Mask for seat ${n}`,
   inPool: 'Dancing',
   notInPool: 'Not in',
   marks: {
