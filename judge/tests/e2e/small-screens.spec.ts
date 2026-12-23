@@ -29,8 +29,8 @@ for (const board of ['觉醒隐狼', '双身份']) {
     const next = page.getByRole('button', { name: '下一步' });
     const title = page.getByRole('main').locator('..').locator('header');
     const acting = seats.getByRole('button', { name: /正在行动/ });
-    // A step's closing words keep its title, but not the line under the heading.
-    const now = async () => `${await title.textContent()} ${await page.getByRole('main').locator('p').first().textContent()}`;
+    // A step's closing words keep its title, but not the help text.
+    const now = async () => `${await title.textContent()} ${(await page.getByRole('main').locator('p').allTextContents()).join(' ')}`;
     const steps = new Set<string>();
     while (await next.isEnabled()) {
       const before = await now();

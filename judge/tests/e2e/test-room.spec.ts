@@ -108,9 +108,14 @@ test('the Hidden Wolf sees whom it became, at once and on its card later', async
   await next.click();
   await expect(page.getByRole('heading', { name: '今晚模仿谁？' })).toBeVisible();
   await page.getByRole('main').getByRole('button', { name: `${guard} 号`, exact: true }).click();
+  await expect(page.locator('[data-mark=mimic]')).toBeVisible();
   await page.getByRole('button', { name: '确定' }).click();
-  await expect(page.getByRole('heading', { name: '你现在的身份是守卫' })).toBeVisible();
-  await expect(page.getByText('下一晚起每晚守一人，狼刀和毒药都能挡。')).toBeVisible();
+  await expect(page.getByRole('heading', { name: `已模仿 ${guard} 号` })).toBeVisible();
+  // What the skill does is there for whoever opens it.
+  const help = page.getByText('下一晚起每晚守一人，狼刀和毒药都能挡。');
+  await expect(help).toBeHidden();
+  await page.getByText('说明', { exact: true }).click();
+  await expect(help).toBeVisible();
   await expect(page.getByRole('button', { name: `${guard} 号，守卫`, exact: true })).toBeVisible();
   await shot(page, 'mimic-done');
 
@@ -183,10 +188,13 @@ test('the witch can leave the victim and poison someone else, and cancel before 
   await tap(other);
   await expect(main.getByText(`毒 ${other} 号`)).toBeVisible();
   await shot(page, 'witch-poison');
-  // Side by side.
+  // The bottle is on the seat before confirming.
+  await expect(main.getByRole('button', { name: `${other} 号，已选`, exact: true }).locator('[data-mark=poison]')).toBeVisible();
+  // Side by side, above the seats.
   const [a, b] = [(await cancel.boundingBox())!, (await confirm.boundingBox())!];
   expect(a.y).toBe(b.y);
   expect(a.x + a.width).toBeLessThan(b.x);
+  expect(b.y + b.height).toBeLessThan((await main.getByRole('button', { name: /^1 号/ }).boundingBox())!.y);
   await confirm.click();
   await expect(main.getByRole('button', { name: '已确认，请闭眼' })).toBeVisible();
   await expect(cancel).toBeDisabled();

@@ -6,7 +6,7 @@ import { useLang } from '../i18n.tsx';
 import { PhoneFrame, SeatColumns, type SeatLook } from '../ui.tsx';
 import { useSeconds } from '../useSeconds.ts';
 import { SkillMark, useMarks } from './SkillMark.tsx';
-import { BottomBar } from './BottomBar.tsx';
+import { StatusLine } from './StatusLine.tsx';
 import type { PhoneProps } from './types.ts';
 
 type NightStage = Extract<Stage, { kind: 'night' }>;
@@ -77,14 +77,23 @@ export function NightPhone({ room, live, error, send, game, stage, turn, clockGa
   const who = step ? steps[step]!.name[lang] : '';
   const { head, text } = useHead(turn, active, me, game.me?.mimic ?? null, closed && choice.skip, step, acting, who);
   const marks = useMarks(turn, me);
-  const looks = room.seats.map(({ seat }) => lookOf(seat, me, turn, marks.get(seat), game.me?.mimic ?? null, choice.seats, t, lang));
+  const looks = room.seats.map(({ seat }) => ({
+    ...lookOf(seat, me, turn, marks.get(seat), game.me?.mimic ?? null, choice.seats, active?.skill, t, lang),
+    dim: canPick && !!active?.pick && !active.seats.includes(seat),
+  }));
 
   return (
     <PhoneFrame night rose title={t.night(stage.night)} sub={step ? t.phase(who) : t.closeEyes}>
       <main className="flex flex-1 flex-col gap-2 px-5">
-        <div aria-live="off" className="h-24 flex-none overflow-hidden">
-          <h1 className="text-[26px]">{head}</h1>
-          <p className="mt-1 text-sm text-[#a89eca]">{text}</p>
+        <h1 className={`flex-none overflow-hidden ${lang === 'en' ? 'h-14 text-[22px] leading-7' : 'h-9 text-[26px] leading-9'}`}>{head}</h1>
+        <div className="sticky top-(--bar-top,0px) z-5 -mx-5 flex flex-col bg-[#0b0a18]/95 px-5 py-1">
+          <div className="grid grid-cols-[1fr_2fr] gap-3">
+            <button type="button" disabled={!canCancel} onClick={cancel} className="btn border-[1.5px] border-[#6c6198] text-[#cdc6df] disabled:text-[#7d749c]">{t.cancel}</button>
+            <button type="button" disabled={!canConfirm} onClick={confirm} className="btn bg-[#2f2656] text-[#cdc6df]">
+              {!turn ? t.wait : turn.lucky !== undefined ? t.eyesClosed : finished ? t.confirmed : t.confirm}
+            </button>
+          </div>
+          <StatusLine live={live} error={error} />
         </div>
         <SeatColumns seats={looks} onPick={tap}>
           <Middle turn={turn} team={team} solo={solo} single={single} active={active} me={me} vote={vote} choice={choice} used={turn?.used ?? []}
@@ -93,14 +102,10 @@ export function NightPhone({ room, live, error, send, game, stage, turn, clockGa
           <span className="text-sm tabular-nums">{acting ? t.left(left) : ' '}</span>
         </SeatColumns>
         <Chat turn={turn} me={me} open={live && left > 0} send={(line) => send({ type: 'chat', text: line })} />
-        <BottomBar night live={live} error={error}>
-          <div className="grid grid-cols-[1fr_2fr] gap-3">
-            <button type="button" disabled={!canCancel} onClick={cancel} className="btn border-[1.5px] border-[#6c6198] text-[#cdc6df] disabled:text-[#7d749c]">{t.cancel}</button>
-            <button type="button" disabled={!canConfirm} onClick={confirm} className="btn bg-[#2f2656] text-[#cdc6df]">
-              {!turn ? t.wait : turn.lucky !== undefined ? t.eyesClosed : finished ? t.confirmed : t.confirm}
-            </button>
-          </div>
-        </BottomBar>
+        <details key={`${stage.night}${step}`} className="mb-4 flex-none text-sm">
+          <summary className="flex min-h-11 cursor-pointer items-center text-[#a89eca] after:ml-1 after:content-['▾']">{t.hint}</summary>
+          <p className="pb-2">{text}</p>
+        </details>
       </main>
     </PhoneFrame>
   );
@@ -118,7 +123,7 @@ function useHead(turn: TurnView | null, active: SkillView | null, me: number, mi
   const checked = turn.used.find((u) => u.skill === 'check')?.targets[0];
   const result = turn.checked?.findLast((c) => c.seat === checked);
   if (result) return say(t.isRole(result.seat, resultName(result.result, t, lang)), t.onlyYou);
-  if (mimic && turn.used.some((u) => u.skill === 'mimic')) return say(t.nowRole(roles[mimic]!.name[lang]), t.mimicGives[mimic] ?? roles[mimic]!.text[lang]);
+  if (mimic && turn.used.some((u) => u.skill === 'mimic')) return say(t.did.mimic!(turn.used.findLast((u) => u.skill === 'mimic')!.targets), t.mimicGives[mimic] ?? roles[mimic]!.text[lang]);
   if (turn.dancing) return say(t.dancing(turn.dancing.seat, turn.dancing.yes), active ? t.skills[active.skill]!.title : t.onlyYou);
   if (turn.exiled !== undefined) return turn.exiled ? say(t.isRole(turn.exiled.seat, resultName(turn.exiled.camp, t, lang)), t.onlyYou) : say(t.nobodyExiled, t.listen);
   if (skipped) return say(skipLabelOf(turn, t), t.skipped);
@@ -283,12 +288,12 @@ type Lang = ReturnType<typeof useLang>['lang'];
 const skipLabelOf = (turn: TurnView, t: Texts) => (turn.potions ? t.noPotion : (t.skills[turn.skills.find((k) => !k.team)?.skill ?? '']?.skip ?? t.skip));
 const resultName = (result: string, t: Texts, lang: Lang) => (result === 'wolf' ? t.wolf : result === 'good' ? t.good : roles[result]!.name[lang]);
 
-function lookOf(seat: number, me: number, turn: TurnView | null, mark: string | undefined, mimic: string | null, picks: number[], t: Texts, lang: Lang): SeatLook {
+function lookOf(seat: number, me: number, turn: TurnView | null, mark: string | undefined, mimic: string | null, picks: number[], skill: string | undefined, t: Texts, lang: Lang): SeatLook {
   const mine = seat === me;
   const you = mine ? t.you : '';
   const look = (tone: SeatLook['tone'], tag: string): SeatLook => ({ seat, mine, tone, tag });
   if (!turn) return look('night', you);
-  if (picks.includes(seat)) return look('nightPicked', t.picked);
+  if (picks.includes(seat)) return { ...look('nightPicked', t.picked), mark: skill && <SkillMark skill={skill} /> };
   if (mark === 'mimic' && mimic) return look('nightPicked', roles[mimic]!.name[lang]);
   if (mark === 'peek' && turn.dancing) return look('nightPicked', turn.dancing.yes ? t.inPool : t.notInPool);
   if (mark && t.marks[mark]) return { ...look('nightPicked', t.marks[mark]), mark: <SkillMark skill={mark} /> };
