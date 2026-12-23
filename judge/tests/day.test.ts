@@ -359,7 +359,10 @@ describe('the Merchant', () => {
     const merchant = t.who('merchant');
     t.do('t1', { type: 'nightfall' });
     t.waitFor('merchant');
+    const [gift] = t.turn(merchant)!.skills;
     expect(t.turn(merchant)!.skills).toMatchObject([{ skill: 'gift', required: true }]);
+    t.do(merchant, { type: 'move', skill: 'gift', targets: [gift!.seats[0]!], choice: gift!.choices[0]! });
+    expect(t.turn(merchant)!.used).toMatchObject([{ skill: 'gift', targets: [gift!.seats[0]], choice: gift!.choices[0] }]);
     until(t, 'speech');
     until(t, 'night');
     const played = new Set<string>();

@@ -88,10 +88,10 @@ function MoveLog({ tester, onClose }: { tester: TesterView; onClose: () => void 
   const { lang, t } = useLang();
   const words = reviewTexts[lang];
   const roleOf = (seat: number) => [...new Set(tester.seats[seat - 1]!.roles)].map((id) => roles[id]!.name[lang]).join(' + ');
-  const did = ({ skill, targets }: TestMove) => {
+  const did = ({ skill, targets, choice }: TestMove) => {
     const at = targets.length ? words.seats(targets) : '';
     if (skill === 'wolfVote' || skill === 'knife') return words.pack('', at || null).replace(/^: /, '');
-    return words.did[skill]?.(at, '') ?? `${t.skills[skill]?.button ?? dayTexts[lang].skills[skill]?.button ?? ''} ${at}`;
+    return words.did[skill]?.(at, words.gifts[choice ?? ''] ?? '') ?? `${t.skills[skill]?.button ?? dayTexts[lang].skills[skill]?.button ?? ''} ${at}`;
   };
   // Wolves who voted alike share a line.
   const lines = new Map<string, TestMove[]>();

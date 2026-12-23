@@ -303,8 +303,8 @@
     },
     "camp": "god",
     "text": {
-      "zh": "放逐投票再次平票时，由你出局。",
-      "en": "If the exile vote ties twice, you are the one who leaves."
+      "zh": "放逐投票再次平票时，你掉这张牌。要正在用它才算。",
+      "en": "If the exile vote ties twice, you lose this card. It only counts while it is the card in use."
     }
   },
   "copycat": {

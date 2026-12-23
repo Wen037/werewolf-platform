@@ -60,7 +60,7 @@ export function testAction(s: RoomState, viewer: Viewer, a: RoomAction | TestAct
   if (a.type === 'endGame') return { ...next, test: { taken: [] } };
   if (a.type === 'ready' && memberOf(s, actor).kind === 'host') return everyoneReady(next, outside.now);
   const seat = memberOf(s, actor).seat!;
-  if (a.type === 'move') return packFollows(note(next, s.game, { seat, skill: a.skill, targets: a.targets, you: true }), seat, a.skill, a.targets, outside.now);
+  if (a.type === 'move') return packFollows(note(next, s.game, { seat, skill: a.skill, targets: a.targets, choice: a.choice, you: true }), seat, a.skill, a.targets, outside.now);
   if (a.type === 'takeBack') return packTakesBack(next, seat, outside.now);
   if (a.type === 'vote') return { ...next, test: { ...next.test!, lead: a.target === null ? undefined : { at: play.momentOf(s.game), target: a.target } } };
   return next;
@@ -96,9 +96,10 @@ function playSkills(s: RoomState, free: number[], { seed }: Outside): RoomState 
       if (!skills.length) break;
       const k = pickOne(skills, seed);
       const targets = pickSome(k.seats, k.pick, seed);
-      const next = tryMove(s.game!, seat, k, targets, k.choices.length ? pickOne(k.choices, seed) : undefined, now);
+      const choice = k.choices.length ? pickOne(k.choices, seed) : undefined;
+      const next = tryMove(s.game!, seat, k, targets, choice, now);
       if (!next) break;
-      s = note({ ...s, game: next }, s.game, { seat, skill: k.skill, targets, you: false });
+      s = note({ ...s, game: next }, s.game, { seat, skill: k.skill, targets, choice, you: false });
     }
   }
   return s;
@@ -174,7 +175,7 @@ const votedByTester = (s: RoomState, seat: number, skill: string) =>
   !!s.test!.log?.some((m) => m.you && m.seat === seat && m.skill === skill && m.at === play.momentOf(s.game));
 
 /** Writes a move down for the tester. A changed vote replaces the earlier one. `before` is the game the move was made in. */
-function note(s: RoomState, before: play.Game | null, m: Pick<TestMove, 'seat' | 'skill' | 'targets' | 'you'>): RoomState {
+function note(s: RoomState, before: play.Game | null, m: Pick<TestMove, 'seat' | 'skill' | 'targets' | 'choice' | 'you'>): RoomState {
   const at = play.momentOf(before);
   const log = (s.test!.log ?? []).filter((x) => x.at !== at || x.seat !== m.seat || x.skill !== m.skill);
   return { ...s, test: { ...s.test!, log: [...log, { ...m, at, round: before!.state.round, night: before!.stage.kind === 'night' }] } };

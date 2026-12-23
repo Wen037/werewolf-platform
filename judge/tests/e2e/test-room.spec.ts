@@ -401,3 +401,48 @@ test('by day the tester runs for sheriff, votes and exiles from any seat', async
   await reach(page.getByText(/^\d+ 号被放逐。$/));
   await shot(page, 'day-exiled');
 });
+
+test('a player marks what the others might be, and only their own phone shows it', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto('/test');
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  await page.getByRole('button', { name: '开始游戏' }).click();
+  const seats = page.getByRole('group', { name: '切换到谁的手机' });
+  const next = page.getByRole('button', { name: '下一步' });
+  const main = page.getByRole('main');
+  const seat = (n: number) => main.getByRole('button', { name: new RegExp(`^${n} 号(，|$)`) });
+  await seats.getByRole('button', { name: /^1 / }).click();
+  const talk = page.getByText('点座位，标记他的身份');
+  await expect(async () => {
+    if (!(await talk.isVisible())) await next.click();
+    await expect(talk).toBeVisible({ timeout: 300 });
+  }).toPass({ timeout: 30_000 });
+
+  await seat(1).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await seat(5).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByRole('heading', { name: '标记 5 号' })).toBeVisible();
+  await shot(page, 'mark-sheet');
+  await sheet.getByRole('button', { name: '狼人', exact: true }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(seat(5)).toContainText('狼人');
+  await seat(6).click();
+  await sheet.getByRole('button', { name: '好人', exact: true }).click();
+  await expect(seat(6)).toContainText('好人');
+  await shot(page, 'marks');
+
+  // Another player sees nothing of it.
+  await seats.getByRole('button', { name: /^2 / }).click();
+  await expect(page.locator('header').getByText(/^2 号/)).toBeVisible();
+  await expect(seat(5)).not.toContainText('狼人');
+
+  await page.reload();
+  await seats.getByRole('button', { name: /^1 / }).click();
+  await expect(seat(5)).toContainText('狼人');
+  await seat(5).click();
+  await sheet.getByRole('button', { name: '清除标记' }).click();
+  await expect(seat(5)).not.toContainText('狼人');
+  await expect(seat(6)).toContainText('好人');
+});

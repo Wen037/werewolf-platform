@@ -47,3 +47,22 @@ for (const board of ['觉醒隐狼', '双身份']) {
     expect(steps.size).toBeGreaterThan(board === '双身份' ? 0 : 2);
   });
 }
+
+test('the big screen fits a laptop, with its sound button', async ({ page }) => {
+  await page.goto('/test');
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  const opened = page.waitForEvent('popup');
+  await page.getByRole('button', { name: '开大屏' }).click();
+  const screen = await opened;
+  const fits = async () => {
+    for (const [width, height] of [[1280, 720], [1366, 650]] as const) {
+      await screen.setViewportSize({ width, height });
+      await expect(screen.getByRole('button', { name: '打开声音' }), `${width}×${height}`).toBeInViewport({ ratio: 1 });
+    }
+  };
+  await fits();
+  await page.getByRole('button', { name: '开始游戏' }).click();
+  await expect(screen.getByRole('heading', { name: '请看自己的身份' })).toBeVisible();
+  await fits();
+});

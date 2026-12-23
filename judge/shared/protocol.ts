@@ -214,7 +214,7 @@ export interface SkillView {
 export interface TurnView {
   skills: SkillView[];
   /** Skills already used in this step. */
-  used: { skill: string; targets: number[] }[];
+  used: { skill: string; targets: number[]; /** What was given, for a gift. */ choice?: string }[];
   sealed: boolean;
   chat: { seat: number; text: string }[] | null;
   teammates?: number[];
@@ -276,6 +276,7 @@ export interface TestMove {
   seat: number;
   skill: string;
   targets: number[];
+  choice?: string;
   /** Tapped by the tester, not made up for a simulated player. */
   you: boolean;
 }
