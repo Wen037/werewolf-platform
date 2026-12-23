@@ -48,7 +48,7 @@ describe('message board', () => {
   it('refuses posts that are empty, too long or in no category', async () => {
     const { call } = setup();
     const ok = { category: 'chat', title: '标题', body: '' };
-    for (const wrong of [{ title: '  ' }, { title: '字'.repeat(41) }, { body: '字'.repeat(2001) }, { category: 'other' }, { game: 'x' }, { body: 5 }]) {
+    for (const wrong of [{ title: '  ' }, { title: '字'.repeat(41) }, { body: '字'.repeat(2001) }, { category: 'other' }, { category: 'rules' }, { game: 'x' }, { body: 5 }]) {
       expect((await call(ana, 'POST', '/api/posts', { ...ok, ...wrong })).body).toEqual({ error: 'badRequest' });
     }
     expect((await call(ana, 'POST', '/api/posts', ok)).status).toBe(200);
@@ -58,7 +58,7 @@ describe('message board', () => {
     const { post, list, call, reset } = setup();
     const ids: number[] = [];
     for (let i = 0; i < PAGE_SIZE + 5; i++) {
-      ids.push(await post(ana, { category: i % 2 ? 'rules' : 'chat' }));
+      ids.push(await post(ana, { category: i % 2 ? 'meetup' : 'chat' }));
       reset();
     }
     await call(ben, 'PUT', `/api/posts/${ids[3]}/like`);
@@ -68,7 +68,7 @@ describe('message board', () => {
       expect([first.more, second.more]).toEqual([true, false]);
       expect([...first.posts, ...second.posts].map((p) => p.id)).toEqual(expected);
     }
-    expect((await list(null, '?category=rules')).posts.every((p) => p.category === 'rules')).toBe(true);
+    expect((await list(null, '?category=meetup')).posts.every((p) => p.category === 'meetup')).toBe(true);
   });
 
   it('likes once per person, and takes it back', async () => {
@@ -125,8 +125,8 @@ describe('message board', () => {
     const { call, post, page } = setup();
     expect((await call(ana, 'GET', '/api/my-games')).body).toEqual([{ id: GAME, board: 'classic', code: '4821', endedAt: 9 }]);
     expect((await call(ben, 'GET', '/api/my-games')).body).toEqual([]);
-    expect((await call(ben, 'POST', '/api/posts', { category: 'review', title: 'x', body: '', game: GAME })).status).toBe(400);
-    const id = await post(ana, { category: 'review', game: GAME });
+    expect((await call(ben, 'POST', '/api/posts', { category: 'chat', title: 'x', body: '', game: GAME })).status).toBe(400);
+    const id = await post(ana, { category: 'chat', game: GAME });
     await call(ben, 'POST', `/api/posts/${id}/comments`, { body: 'x' });
     expect(await page(id)).toMatchObject({ post: { game: GAME, played: { seat: 4, roles: ['wolf'] } }, comments: [{ played: null }] });
   });
@@ -196,8 +196,8 @@ describe('cleaning text', () => {
   });
 });
 
-describe('the bug report category', () => {
-  it('is added without touching old posts, replies or likes', () => {
+describe('categories', () => {
+  it('gain bug reports without touching old posts, replies or likes', () => {
     const sqlite = new DatabaseSync(':memory:');
     const run = (from: string, to: string) => {
       for (const file of readdirSync('migrations').sort()) if (file >= from && file < to) sqlite.exec(readFileSync(`migrations/${file}`, 'utf8'));
@@ -213,6 +213,15 @@ describe('the bug report category', () => {
     run('0007', '0008');
     expect(all()).toEqual(before);
     expect(sqlite.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+  });
+
+  it('moves posts out of the categories that are gone', () => {
+    const { sqlite } = setup();
+    const add = sqlite.prepare("INSERT INTO posts (account_id, category, title, body, created_at) VALUES (1, ?, ?, '', 0)");
+    const all = ['review', 'rules', 'meetup', 'board', 'chat', 'bug'];
+    for (const c of all) add.run(c, c);
+    sqlite.exec(readFileSync('migrations/0008_three_categories.sql', 'utf8'));
+    expect(sqlite.prepare('SELECT category FROM posts ORDER BY id').all().map((p) => p.category)).toEqual(['chat', 'chat', 'meetup', 'chat', 'chat', 'bug']);
   });
 
   it('can be posted to and filtered by', async () => {
