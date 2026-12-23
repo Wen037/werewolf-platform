@@ -145,6 +145,8 @@ export interface TurnView {
   babies?: number[];
   lucky?: string | null;
   exiled?: { seat: number; camp: string } | null;
+  /** The Masked Wolf looked at this player tonight: dancing or not. */
+  dancing?: { seat: number; yes: boolean };
 }
 
 export interface GameView {
@@ -155,7 +157,7 @@ export interface GameView {
   endsAt: number | null;
   /** How many have looked at their cards. */
   ready: number;
-  me: { cards: CardView[]; combos: string[]; ready: boolean; turn: TurnView | null } | null;
+  me: { cards: CardView[]; combos: string[]; mimic: string | null; ready: boolean; turn: TurnView | null } | null;
 }
 
 /** Every role, for the host of a test room only. */

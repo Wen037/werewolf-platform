@@ -94,6 +94,10 @@ export interface SeatLook {
   tag: string;
   tone: SeatTone;
   mine?: boolean;
+  /** A small picture on top of the seat. */
+  mark?: ReactNode;
+  /** Cannot be picked right now. */
+  dim?: boolean;
   /** What a screen reader says, when it is more than the tag. */
   spoken?: string;
   /** Set only when faces are shown, never at night. */
@@ -128,7 +132,7 @@ export function SeatColumns({ seats, big = false, onPick, children }: {
         const tone = tones[s.tone];
         const className = `relative flex flex-none flex-col items-center justify-center rounded-full leading-tight ${big ? 'size-24' : 'size-13'} ${tone.fill} ${
           s.mine ? `border-[3px] ${tone.ring}` : `border-[1.5px] ${tone.edge}`
-        }`;
+        } ${s.dim ? 'opacity-40' : ''}`;
         const inside = s.avatar !== undefined ? (
           <>
             <Avatar seed={s.avatar} className={`size-full ${s.tone === 'away' ? 'opacity-40' : ''}`} />
@@ -139,6 +143,7 @@ export function SeatColumns({ seats, big = false, onPick, children }: {
           </>
         ) : (
           <>
+            {s.mark}
             <strong className={`tabular-nums ${big ? 'text-3xl' : 'text-lg leading-none'}`}>{s.seat}</strong>
             {s.tag && <span className={`max-w-[92%] truncate ${big ? 'text-base' : 'text-xs'}`}>{s.tag}</span>}
           </>

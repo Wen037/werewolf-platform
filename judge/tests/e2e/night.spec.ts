@@ -83,6 +83,14 @@ test('12 phones play the first night', async ({ page: host, browser }) => {
   // A phone that is not acting has its buttons in exactly the same places.
   const layout = (p: Page) => p.locator('main > *').evaluateAll((all) => all.map((e) => [e.tagName, Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().height)]));
   expect(await layout(villager)).toEqual(await layout(wolves[1]!));
+  // On a small phone the main button is still on screen, for those who act and those who wait.
+  for (const [p, name] of [[wolves[1]!, '确定'], [villager, '请等待']] as const) {
+    const size = p.viewportSize()!;
+    await p.setViewportSize({ width: 375, height: 553 });
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await expect(p.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+    await p.setViewportSize(size);
+  }
 
   // A phone that drops in the middle of the night comes back to its turn.
   await wolves[2]!.reload();
