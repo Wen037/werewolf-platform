@@ -71,6 +71,7 @@ function Game({ id, review }: { id: string; review: Review }) {
             </li>
           ))}
         </ul>
+        <Link to={`/board?game=${id}`} className="btn btn-line flex items-center justify-center bg-night/80">{t.discuss}</Link>
         <Link to="/" className="btn btn-gold flex items-center justify-center">{t.play}</Link>
       </main>
     </PhoneFrame>

@@ -81,7 +81,7 @@ describe('message board', () => {
   it('answers a reply with its words, and hides them once they are deleted', async () => {
     const { call, post, page, list } = setup();
     const id = await post();
-    const other = await post();
+    const other = await post(ana, { title: '另一个' });
     const first = (await call(ben, 'POST', `/api/posts/${id}/comments`, { body: '值' })).body.id;
     await call(ana, 'POST', `/api/posts/${id}/comments`, { body: '谢谢', replyTo: first });
     expect((await page(id)).comments).toMatchObject([{ body: '值', op: false, quote: null }, { body: '谢谢', op: true, quote: { name: '小满', body: '值' } }]);
@@ -95,7 +95,7 @@ describe('message board', () => {
 
   it('lets people delete their own, and an admin delete anything', async () => {
     const { call, post, page, list, sqlite } = setup();
-    const [a, b] = [await post(), await post()];
+    const [a, b] = [await post(), await post(ana, { title: '另一个' })];
     expect((await call(ben, 'DELETE', `/api/posts/${a}`)).status).toBe(404);
     expect((await page(a, ben)).post.canDelete).toBe(false);
     expect((await page(a, boss)).post).toMatchObject({ mine: false, canDelete: true });
@@ -111,7 +111,8 @@ describe('message board', () => {
   it('stops someone who is banned or too fast', async () => {
     const { call, post, sqlite } = setup();
     const id = await post(ben);
-    const reply = () => call(ana, 'POST', `/api/posts/${id}/comments`, { body: 'x' });
+    let n = 0;
+    const reply = () => call(ana, 'POST', `/api/posts/${id}/comments`, { body: `${n++}` });
     for (let i = 0; i < 6; i++) expect((await reply()).status).toBe(200);
     expect(await reply()).toEqual({ status: 429, body: { error: 'tooFast' } });
     sqlite.exec('UPDATE accounts SET banned_at = 1 WHERE id = 1');
@@ -126,6 +127,27 @@ describe('message board', () => {
     const id = await post(ana, { category: 'review', game: GAME });
     await call(ben, 'POST', `/api/posts/${id}/comments`, { body: 'x' });
     expect(await page(id)).toMatchObject({ post: { game: GAME, played: { seat: 4, roles: ['wolf'] } }, comments: [{ played: null }] });
+  });
+
+  it('counts something sent again after a lost answer once', async () => {
+    const { call, post, list, page } = setup();
+    const id = await post();
+    expect(await post()).toBe(id);
+    expect(await post(ben)).not.toBe(id);
+    const reply = async (body = '值') => (await call(ben, 'POST', `/api/posts/${id}/comments`, { body })).body.id;
+    expect(await reply()).toBe(await reply());
+    await reply('不值');
+    expect((await page(id)).comments).toHaveLength(2);
+    expect((await list()).posts).toHaveLength(2);
+    await call(ana, 'DELETE', `/api/posts/${id}`);
+    expect(await post()).not.toBe(id);
+  });
+
+  it('shows that a long post goes on', async () => {
+    const { post, list } = setup();
+    await post(ana, { body: '字'.repeat(141) });
+    await post(ben, { body: '字'.repeat(140) });
+    expect((await list()).posts.map((p) => p.body)).toEqual(['字'.repeat(140), `${'字'.repeat(140)}…`]);
   });
 
   it('is read-only for the people in a running game', async () => {
@@ -164,6 +186,8 @@ describe('cleaning text', () => {
   it('keeps line breaks and emoji, and drops what garbles a page', () => {
     expect(cleanBody(' 一\r\n二\n\n\n\n三\u0000\u202e👨‍👩‍👧 ')).toBe('一\n二\n\n三👨‍👩‍👧');
     expect(cleanTitle(' 一\n 二 ')).toBe('一 二');
+    expect(cleanTitle('👨‍👩‍👧一家')).toBe('👨‍👩‍👧一家');
+    for (const blank of ['\u3164', '\u200b', '\u2800 \u200d']) expect([cleanTitle(blank), cleanComment(blank), cleanBody(blank)]).toEqual([null, null, '']);
     expect(cleanComment(' \n ')).toBeNull();
     expect(cleanComment('👍'.repeat(500))).not.toBeNull();
     expect(cleanComment('字'.repeat(501))).toBeNull();

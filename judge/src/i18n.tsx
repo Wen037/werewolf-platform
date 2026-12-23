@@ -749,7 +749,8 @@ export function LangProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
-    document.title = t.brand;
+    // The last title is the one in index.html. A page with a title of its own puts it before that one, and keeps it.
+    [...document.querySelectorAll('head > title')].at(-1)!.textContent = t.brand;
   }, [lang, t]);
 
   const toggle = () => {

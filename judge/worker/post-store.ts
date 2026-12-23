@@ -3,6 +3,8 @@ import type { RoomState } from './room-state.ts';
 
 const EXCERPT = 140;
 const HOUR_MS = 60 * 60 * 1000;
+/** The same words again within this time are one post whose answer got lost on the way, not a second one. */
+const RESEND_MS = 5 * 60 * 1000;
 const POSTS_PER_HOUR = 10;
 const COMMENTS_PER_MINUTE = 6;
 const MY_GAMES = 10;
@@ -48,7 +50,7 @@ export class PostStore {
     const order = sort === 'top' ? 'p.like_count, p.id' : 'p.id';
     const place = sort === 'top' ? '(SELECT like_count, id FROM posts WHERE id = ?3)' : '?3';
     const { results } = await this.db
-      .prepare(`SELECT ${POST_FIELDS}, substr(p.body, 1, ${EXCERPT}) AS body FROM posts p JOIN accounts a ON a.id = p.account_id
+      .prepare(`SELECT ${POST_FIELDS}, substr(p.body, 1, ${EXCERPT}) || iif(length(p.body) > ${EXCERPT}, '…', '') AS body FROM posts p JOIN accounts a ON a.id = p.account_id
         WHERE p.deleted_at IS NULL AND (?2 IS NULL OR p.category = ?2) AND (?3 IS NULL OR (${order}) < ${place})
         ORDER BY ${order.replaceAll(',', ' DESC,')} DESC LIMIT ${PAGE_SIZE + 1}`)
       .bind(viewer, category, after)
@@ -98,6 +100,11 @@ export class PostStore {
 
   async addPost(account: number, category: Category, title: string, body: string, game: string | null, now = Date.now()): Promise<number> {
     await this.mayWrite(account, now);
+    const sent = await this.db
+      .prepare('SELECT id FROM posts WHERE account_id = ? AND created_at > ? AND category = ? AND title = ? AND body = ? AND game_id IS ? AND deleted_at IS NULL')
+      .bind(account, now - RESEND_MS, category, title, body, game)
+      .first<{ id: number }>();
+    if (sent) return sent.id;
     await this.notTooFast('posts', account, now - HOUR_MS, POSTS_PER_HOUR);
     if (game !== null && !(await this.db.prepare(`SELECT id FROM games WHERE ${TOOK_PART} AND id = ?2`).bind(account, game).first())) throw new BoardRefusal('badRequest');
     const made = await this.db
@@ -109,6 +116,14 @@ export class PostStore {
 
   async addComment(account: number, post: number, body: string, replyTo: number | null, now = Date.now()): Promise<number> {
     await this.mayWrite(account, now);
+    const sent = await this.db
+      .prepare('SELECT id FROM comments WHERE account_id = ? AND created_at > ? AND post_id = ? AND reply_to_id IS ? AND body = ? AND deleted_at IS NULL')
+      .bind(account, now - RESEND_MS, post, replyTo, body)
+      .first<{ id: number }>();
+    if (sent) {
+      await this.recount(post);
+      return sent.id;
+    }
     await this.notTooFast('comments', account, now - 60_000, COMMENTS_PER_MINUTE);
     const found = await this.db.prepare('SELECT comment_count AS n FROM posts WHERE id = ? AND deleted_at IS NULL').bind(post).first<{ n: number }>();
     if (!found) throw new BoardRefusal('gone');
@@ -196,18 +211,24 @@ const entry = (r: Row, viewer: number | null, admin: boolean) => {
 };
 const summary = (r: PostRow, viewer: number | null, admin: boolean): PostSummary => ({ ...entry(r, viewer, admin), category: r.category, title: r.title, body: r.body, comments: r.comments });
 
+/** Halves of characters, and marks that turn the writing direction around, which could garble the rest of the page. */
+const GARBLES = /\p{Cs}|[\u202a-\u202e\u2066-\u2069]/gu;
+/** Nothing anyone can see, including the letters that are drawn as empty space. */
+const BLANK = /^[\p{C}\s\u115f\u1160\u2800\u3164\uffa0]*$/u;
+
 /** Null when there is nothing to show, or too much. */
 export function cleanTitle(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
-  const title = raw.replace(/[\p{C}\s]+/gu, ' ').trim();
-  return title && [...title].length <= TITLE_MAX ? title : null;
+  const title = raw.replace(/[\p{Cc}\s]+/gu, ' ').replace(GARBLES, '').trim();
+  return !BLANK.test(title) && [...title].length <= TITLE_MAX ? title : null;
 }
-export const cleanBody = (raw: unknown) => cleanText(raw, 0, BODY_MAX);
-export const cleanComment = (raw: unknown) => cleanText(raw, 1, COMMENT_MAX);
-function cleanText(raw: unknown, min: number, max: number): string | null {
+export const cleanBody = (raw: unknown) => cleanText(raw, BODY_MAX);
+export function cleanComment(raw: unknown): string | null {
+  return cleanText(raw, COMMENT_MAX) || null;
+}
+function cleanText(raw: unknown, max: number): string | null {
   if (typeof raw !== 'string') return null;
-  // Line breaks stay. Characters that turn the writing direction around could garble the rest of the page.
-  const text = raw.replace(/\r\n?/g, '\n').replace(/[^\P{Cc}\n\t]|\p{Cs}|[\u202a-\u202e\u2066-\u2069]/gu, '').replace(/\n{3,}/g, '\n\n').trim();
-  const length = [...text].length;
-  return length >= min && length <= max ? text : null;
+  const text = raw.replace(/\r\n?/g, '\n').replace(/[^\P{Cc}\n\t]/gu, '').replace(GARBLES, '').replace(/\n{3,}/g, '\n\n').trim();
+  if (BLANK.test(text)) return '';
+  return [...text].length <= max ? text : null;
 }

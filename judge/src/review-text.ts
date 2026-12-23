@@ -17,6 +17,7 @@ interface Words {
   allRoles: string;
   scores: string;
   play: string;
+  discuss: string;
   retry: string;
   seats: Seats;
   list: string;
@@ -50,6 +51,7 @@ const zh: Words = {
   allRoles: '全员身份',
   scores: '得分',
   play: '我也开一局',
+  discuss: '去留言板聊这局',
   retry: '再试一次',
   seats: (s) => `${s.join('、')} 号`,
   list: '，',
@@ -101,6 +103,7 @@ const en: Words = {
   allRoles: 'All roles',
   scores: 'Scores',
   play: 'Start my own game',
+  discuss: 'Talk about it on the board',
   retry: 'Try again',
   seats: (s) => `${s.length > 1 ? 'seats' : 'seat'} ${s.join(', ')}`,
   list: '; ',
