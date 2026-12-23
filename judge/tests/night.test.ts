@@ -4,6 +4,7 @@ import { boards, roles } from '../shared/boards.ts';
 import { steps } from '../shared/steps.ts';
 import { parseMessage } from '../worker/parse.ts';
 import { pastLines } from '../src/past-text.ts';
+import { customBoards } from './custom-boards.ts';
 import { Table } from './table.ts';
 
 const classic = (seed = 7) => {
@@ -24,7 +25,7 @@ describe('board data', () => {
   });
 });
 
-describe.each(boards)('night 1 on $id', (b) => {
+describe.each([...boards, ...customBoards(26)])('night 1 on $id', (b) => {
   it.each([1, 2, 3])('runs to the morning with seed %i, leaking nothing', (seed) => {
     const t = Table.start(b.id, b.players, seed);
     for (const token of t.tokens) for (const c of t.view(token).game!.me!.cards) expect(roles).toHaveProperty(c.role);
@@ -42,7 +43,7 @@ describe.each(boards)('night 1 on $id', (b) => {
       expect(t.view('screen').game!.me).toBeNull();
       t.wait();
     }
-    expect(t.stage).toMatchObject({ kind: b.id === 'awakenedGargoyle' ? 'turnCheck' : 'signup', day: 1 });
+    expect(t.stage).toMatchObject({ kind: b.roles.awakenedGargoyle ? 'turnCheck' : 'signup', day: 1 });
     expect(new Set(played).size).toBe(played.length);
     expect(played).toContain('wolves');
   });

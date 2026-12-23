@@ -1,5 +1,5 @@
-import { content, type BoardId } from '../engine/src/index.ts';
 import { GUEST_DAYS, type Review } from '../shared/review.ts';
+import { boardConfig } from './board.ts';
 import type { RoomState } from './room-state.ts';
 
 /** The engine's version, see README.md. Stored with each game, because later rules may read its log differently. */
@@ -72,7 +72,7 @@ export class ReviewStore {
     await this.db.batch([
       this.db
         .prepare('INSERT INTO games (id, room_code, host_account_id, board_id, board_config, engine_version, winner, last_day, started_at, ended_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING')
-        .bind(g.id, g.code, g.host, g.board, JSON.stringify(content.boards[g.board as BoardId]), ENGINE_VERSION, g.winner, g.lastDay, g.startedAt, now),
+        .bind(g.id, g.code, g.host, g.board, JSON.stringify(boardConfig(g.board)), ENGINE_VERSION, g.winner, g.lastDay, g.startedAt, now),
       each('game_players (game_id, seat, account_id, name, avatar, won, score, is_mvp)', 'seat account name avatar won score mvp', g.players),
       each('game_cards (game_id, seat, card_no, role_id, copied)', 'seat no role copied', g.cards),
       each('score_items (game_id, seat, item_no, item, points, target_seat, night, day)', 'seat no key points target night day', g.items),

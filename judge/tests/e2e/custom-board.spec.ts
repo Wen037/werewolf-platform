@@ -1,0 +1,63 @@
+import { expect, test, type Page } from '@playwright/test';
+import { device, scan } from './helpers.ts';
+
+const custom = async (page: Page, path: string) => {
+  await page.goto(path);
+  await page.getByRole('radio', { name: /自定义板子/ }).check();
+};
+
+test('the host puts a board together, and the players see who is in it', async ({ page, browser }) => {
+  await custom(page, '/new');
+  const count = (name: string) => page.getByRole('status', { name, exact: true });
+  await expect(count('人数')).toHaveText('9');
+  await page.getByRole('button', { name: '人数增加' }).click();
+  // A special wolf takes the place of a plain one, so the number of wolves stays.
+  await page.getByRole('button', { name: '狼美人' }).click();
+  await expect(count('狼人')).toHaveText('3');
+  await page.getByRole('button', { name: '猎人' }).click();
+  await page.getByRole('button', { name: '骑士' }).click();
+  await expect(count('人数')).toHaveText('10');
+
+  await page.getByLabel('你的名字').fill('房主');
+  const open = page.getByRole('button', { name: '开房', exact: true });
+  await page.getByRole('button', { name: '警犬' }).click();
+  await expect(page.getByRole('alert')).toHaveText('警犬要和侦探一起用。');
+  await expect(open).toBeDisabled();
+  await page.getByRole('button', { name: '警犬' }).click();
+  await open.click();
+
+  const cast = '10 人：狼人×2、狼美人、预言家、女巫、骑士、平民×4';
+  await expect(page.getByText(cast)).toBeVisible();
+  const sub = await page.getByText(/^密码 \d{3}/).textContent();
+  expect(sub).toContain('自定义 3 狼 3 神 4 民');
+  const friend = await device(browser);
+  await scan(friend, { code: page.url().match(/\/r\/(\d{4})/)![1]!, password: sub!.match(/\d{3}/)![0] }, '小满');
+  await expect(friend.getByText(cast)).toBeVisible();
+  await expect(friend.getByRole('button', { name: '10 号，空位' })).toBeVisible();
+
+  // The next room starts from the same board.
+  await page.goto('/');
+  await custom(page, '/new');
+  await expect(page.getByRole('button', { name: '骑士' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('18 players fit a small phone and a laptop screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await custom(page, '/test');
+  for (let i = 9; i < 18; i++) await page.getByRole('button', { name: '人数增加' }).click();
+  await expect(page.getByRole('button', { name: '人数增加' })).toBeDisabled();
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  await expect(page.getByText('人齐了')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const start = page.getByRole('button', { name: '开始游戏' });
+  await expect(start).toBeInViewport({ ratio: 1 });
+
+  const opened = page.waitForEvent('popup');
+  await page.getByRole('button', { name: '开大屏' }).click();
+  const screen = await opened;
+  await screen.setViewportSize({ width: 1366, height: 650 });
+  await start.click();
+  await expect(screen.getByRole('heading', { name: '请看自己的身份' })).toBeVisible();
+  await expect(screen.getByRole('button', { name: '打开声音' })).toBeInViewport({ ratio: 1 });
+});

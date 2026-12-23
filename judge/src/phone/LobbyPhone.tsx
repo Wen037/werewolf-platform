@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { findBoard } from '../../shared/boards.ts';
+import { boardProblem, castText, findBoard, isCustom } from '../../shared/boards.ts';
 import { SECONDS_MAX, SECONDS_MIN, SECONDS_STEP, stepName } from '../../shared/steps.ts';
 import type { ClientMessage, ErrorCode } from '../../shared/protocol.ts';
 import { dropTicket } from '../api.ts';
 import { BoardList } from '../BoardList.tsx';
+import { ProblemText } from '../CustomBoard.tsx';
 import { isWaiting, Tick, useDone } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
 import { ShareButton } from '../ShareButton.tsx';
@@ -70,6 +71,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice }: Ph
         <div>
           <h1 className="text-[26px]">{room.test ? t.testLobby : isHost ? t.invite : t.findSeat}</h1>
           <p className="mt-1 text-sm text-soft">{room.test ? t.testLobbySub : isHost ? t.inviteSub : t.findSeatSub}</p>
+          {isCustom(room.board) && <p className="mt-1 text-sm"><strong>{t.players(seats.length)}{t.colon}</strong>{castText(findBoard(room.board)!, lang)}</p>}
         </div>
         <SeatColumns seats={looks} onPick={pick}>
           <span className="text-sm">{t.seated}</span>
@@ -163,10 +165,11 @@ function BoardSheet({ room, waiting, onClose, onPick }: { room: PhoneProps['room
     <Sheet onClose={onClose}>
       <BoardList value={board} onPick={setBoard} />
       <div className="sticky -bottom-5 -mx-5 -mb-5 flex flex-col gap-2 border-t-[1.5px] border-ink bg-panel p-5">
+        <ProblemText board={board} />
         {losing.length > 0 && <p role="status" className="font-bold text-wolf">{t.losingSeats(losing)}</p>}
         <div className="grid grid-cols-2 gap-3">
           <button type="button" className="btn btn-line" onClick={onClose}>{t.cancel}</button>
-          <button type="button" disabled={asked || board === room.board} className="btn btn-gold" onClick={() => { onPick(board); setAsked(true); }}>{asked ? t.sending : t.useBoard}</button>
+          <button type="button" disabled={asked || board === room.board || !!boardProblem(findBoard(board)!)} className="btn btn-gold" onClick={() => { onPick(board); setAsked(true); }}>{asked ? t.sending : t.useBoard}</button>
         </div>
       </div>
     </Sheet>

@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { boards } from '../../shared/boards.ts';
+import { boardProblem, boards, findBoard } from '../../shared/boards.ts';
 import type { Me } from '../../shared/protocol.ts';
 import { createRoom, fetchMe, loadProfile, saveProfile, saveTicket, signOut, type Failure } from '../api.ts';
 import { BoardList } from '../BoardList.tsx';
+import { ProblemText } from '../CustomBoard.tsx';
 import { useLang } from '../i18n.tsx';
 import { ProfileField } from '../ProfileField.tsx';
 import { ErrorText, PhoneFrame } from '../ui.tsx';
@@ -50,8 +51,9 @@ export function NewRoomPage({ test = false }: { test?: boolean }) {
         </div>
         <div className="sticky bottom-0 flex flex-col gap-3 border-t-[1.5px] border-ink bg-panel px-5 pt-3 pb-5">
           <ProfileField value={profile} onChange={setProfile} />
+          <ProblemText board={board} />
           {error && <ErrorText error={error} />}
-          <button disabled={busy || !profile.name.trim()} className="btn btn-gold">{busy ? t.opening : test ? t.testOpen : t.open}</button>
+          <button disabled={busy || !profile.name.trim() || !!boardProblem(findBoard(board)!)} className="btn btn-gold">{busy ? t.opening : test ? t.testOpen : t.open}</button>
           {me?.account && <button type="button" onClick={leave} className="min-h-11 text-sm font-bold underline">{t.signOut}</button>}
         </div>
       </form>
