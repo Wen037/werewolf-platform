@@ -3,18 +3,24 @@ import { findBoard } from '../../shared/boards.ts';
 import { BODY_MAX, CATEGORIES, TITLE_MAX, type Category, type MyGame } from '../../shared/posts.ts';
 import type { Profile } from '../api.ts';
 import { addPost, fetchMyGames, type BoardFailure } from './api.ts';
-import { PostingAs, useBoardText } from './parts.tsx';
+import { PostingAs, useBoardText, useDraft } from './parts.tsx';
 import { whenText } from './text.ts';
 
-export function PostForm({ account, onRenamed, onPosted, onClose }: { account: Profile; onRenamed: () => void; onPosted: () => void; onClose: () => void }) {
+const KEY = 'draft:post';
+export const hasDraft = () => sessionStorage.getItem(KEY) !== null;
+
+/** `about` is the game that the person came from. */
+export function PostForm({ account, about, onRenamed, onPosted, onClose }: { account: Profile; about: string | null; onRenamed: () => void; onPosted: () => void; onClose: () => void }) {
   const { lang, common, t } = useBoardText();
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
-  const [category, setCategory] = useState<Category>('chat');
+  const { draft, change, clear } = useDraft<{ title: string; body: string; category: Category | null; game: string | null }>(KEY, { title: '', body: '', category: null, game: null });
+  const { title, body } = draft;
+  const category = draft.category ?? (about ? 'review' : 'chat');
+  const wanted = draft.game ?? about;
   const [games, setGames] = useState<MyGame[]>([]);
-  const [game, setGame] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<BoardFailure | 'needTitle' | null>(null);
+  // Only one's own games can be added.
+  const game = games.find((g) => g.id === wanted)?.id ?? '';
   const titleRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     titleRef.current?.focus();
@@ -31,8 +37,9 @@ export function PostForm({ account, onRenamed, onPosted, onClose }: { account: P
     setError(null);
     const done = await addPost({ category, title, body, game: game || null });
     setBusy(false);
-    if (done.ok) onPosted();
-    else setError(done.error);
+    if (!done.ok) return setError(done.error);
+    clear();
+    onPosted();
   };
 
   return (
@@ -40,23 +47,23 @@ export function PostForm({ account, onRenamed, onPosted, onClose }: { account: P
       <PostingAs account={account} onSaved={onRenamed} />
       <div role="group" aria-label={t.category} className="flex flex-wrap gap-2">
         {CATEGORIES.map((c) => (
-          <button key={c} type="button" aria-pressed={c === category} onClick={() => setCategory(c)} className={`min-h-11 rounded-lg border-[1.5px] border-[#0e1b2b] px-4 text-[15px] ${c === category ? 'bg-[#0e1b2b] font-bold text-white' : ''}`}>
+          <button key={c} type="button" aria-pressed={c === category} onClick={() => change({ category: c })} className={`min-h-11 rounded-lg border-[1.5px] border-[#0e1b2b] px-4 text-[15px] ${c === category ? 'bg-[#0e1b2b] font-bold text-white' : ''}`}>
             {t.categories[c]}{c === category && <span aria-hidden> ✓</span>}
           </button>
         ))}
       </div>
       <label className="font-bold">
         {t.postTitle}
-        <input ref={titleRef} value={title} maxLength={TITLE_MAX} placeholder={t.postTitleHint} aria-invalid={error === 'needTitle'} onChange={(e) => { setTitle(e.target.value); setError(null); }} className="field mt-1 font-normal" />
+        <input ref={titleRef} value={title} maxLength={TITLE_MAX} placeholder={t.postTitleHint} aria-invalid={error === 'needTitle'} onChange={(e) => { change({ title: e.target.value }); setError(null); }} className="field mt-1 font-normal" />
       </label>
       <label className="font-bold">
         {t.postBody}
-        <textarea value={body} rows={5} maxLength={BODY_MAX} placeholder={t.postBodyHint} onChange={(e) => setBody(e.target.value)} className="field mt-1 py-2 font-normal" />
+        <textarea value={body} rows={5} maxLength={BODY_MAX} placeholder={t.postBodyHint} onChange={(e) => change({ body: e.target.value })} className="field mt-1 py-2 font-normal" />
       </label>
       {games.length > 0 && (
         <label className="font-bold">
           {t.game}
-          <select value={game} onChange={(e) => { setGame(e.target.value); if (e.target.value) setCategory('review'); }} className="field mt-1 font-normal">
+          <select value={game} onChange={(e) => change({ game: e.target.value, ...(e.target.value && { category: 'review' }) })} className="field mt-1 font-normal">
             <option value="">{t.noGame}</option>
             {games.map((g) => <option key={g.id} value={g.id}>{`${findBoard(g.board)?.name[lang] ?? g.board} · ${common.room} ${g.code} · ${whenText(g.endedAt, lang)}`}</option>)}
           </select>

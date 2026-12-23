@@ -6,7 +6,8 @@ import type { Review } from '../../shared/review.ts';
 import { fetchReview } from '../api.ts';
 import { Avatar } from '../Avatar.tsx';
 import { addComment, fetchPost, type BoardFailure } from '../board/api.ts';
-import { BoardFoot, BoardNav, DeleteButton, Gate, LikeButton, PostingAs, SMALL, useBoardText, useMe, useNote, WIDE } from '../board/parts.tsx';
+import { BoardFoot, BoardNav, DeleteButton, Gate, LikeButton, PostingAs, SMALL, useBoardText, useDraft, useMe, useNote, useReturn, WIDE } from '../board/parts.tsx';
+import { updateKept } from '../board/kept.ts';
 import { whenText } from '../board/text.ts';
 import { dayTexts } from '../day-text.ts';
 import { RoleGrid } from '../phone/OverPhone.tsx';
@@ -18,11 +19,11 @@ export function PostPage() {
   const id = useParams().id!;
   const { lang, common, t } = useBoardText();
   const navigate = useNavigate();
-  const { me, reload } = useMe();
-  const note = useNote();
+  const { me, unknown, reload } = useMe();
+  const note = useNote(me);
   const [page, setPage] = useState<Page | null>(null);
   const [error, setError] = useState<BoardFailure | null>(null);
-  const [draft, setDraft] = useState('');
+  const { draft: { text }, change, clear } = useDraft(`draft:reply:${id}`, { text: '' });
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<BoardFailure | 'needBody' | null>(null);
@@ -34,20 +35,26 @@ export function PostPage() {
     setError(got.ok ? null : got.error);
   }, [id]);
   useEffect(() => void load(), [load]);
+  useEffect(() => { window.scrollTo(0, 0); }, [id]);
+  useEffect(() => { if (page) updateKept({ ...page.post, comments: page.comments.length }); }, [page]);
+  useReturn(() => {
+    if (unknown || !me?.account) void reload();
+    if (page?.playing) void load();
+  });
 
   const send = async (e: FormEvent) => {
     e.preventDefault();
-    if (!draft.trim()) {
+    if (!text.trim()) {
       box.current?.focus();
       return setRefused('needBody');
     }
     setBusy(true);
     setRefused(null);
-    const done = await addComment(page!.post.id, draft, replyTo?.id ?? null);
+    const done = await addComment(page!.post.id, text, replyTo?.id ?? null);
     if (done.ok) await load();
     setBusy(false);
     if (!done.ok) return setRefused(done.error);
-    setDraft('');
+    clear();
     setReplyTo(null);
     note.say(t.sent);
   };
@@ -86,7 +93,7 @@ export function PostPage() {
               {post.body && <p className="mt-5 max-w-[38em] wrap-anywhere whitespace-pre-wrap">{post.body}</p>}
               <div className="mt-6 flex items-center gap-5">
                 <LikeButton big kind="posts" item={post} onChange={(like) => setPage((p) => p && { ...p, post: { ...p.post, ...like } })} onFail={note.fail} />
-                {post.canDelete && <DeleteButton kind="posts" id={post.id} onDone={() => navigate('/board', { replace: true })} onFail={note.fail} />}
+                {post.canDelete && <DeleteButton kind="posts" id={post.id} onDone={() => navigate('/board', { replace: true, state: { deleted: true } })} onFail={note.fail} />}
               </div>
 
               <h2 className="mt-12 text-[28px]">{t.talk} <span className="font-sans text-[17px] font-normal text-[#42596b]">{page.comments.length ? t.count(page.comments.length) : ''}</span></h2>
@@ -109,12 +116,12 @@ export function PostPage() {
               ))}
 
               <div className="mt-7">
-                <Gate me={me} playing={page.playing}>
+                <Gate me={me} unknown={unknown} retry={reload} playing={page.playing}>
                   <form onSubmit={send} className="flex flex-col gap-3 rounded-[10px] border-2 border-[#0e1b2b] bg-white p-5">
                     {me?.account && <PostingAs account={me.account} onSaved={() => { note.say(t.saved); void reload(); void load(); }} />}
                     <label className="font-bold">
                       {replyTo ? t.replyTo(replyTo.name) : t.write}
-                      <textarea ref={box} value={draft} rows={3} maxLength={COMMENT_MAX} placeholder={t.writeHint} aria-invalid={refused === 'needBody'} onChange={(e) => { setDraft(e.target.value); setRefused(null); }} className="field mt-1 py-2 font-normal" />
+                      <textarea ref={box} value={text} rows={3} maxLength={COMMENT_MAX} placeholder={t.writeHint} aria-invalid={refused === 'needBody'} onChange={(e) => { change({ text: e.target.value }); setRefused(null); }} className="field mt-1 py-2 font-normal" />
                     </label>
                     {refused && <p role="alert" className="font-bold text-wolf">✕ {refused === 'needBody' ? t.needBody : t.errors[refused]}</p>}
                     <div className="flex justify-end gap-3">

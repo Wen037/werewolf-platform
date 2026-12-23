@@ -14,6 +14,7 @@ const zh = {
   playing: '你在的房间还没打完，现在只能看，不能发。打完马上解锁。',
   signInWhy: '看帖不用登录，发帖、留言和点赞要登录。',
   signInOff: '现在可以看帖。发帖要登录，登录还没开放。',
+  cannotCheck: '连不上，看不出你有没有登录，所以先不能发。',
   category: '分类',
   all: '全部',
   categories: { review: '复盘', rules: '规则', meetup: '约局', board: '板子', chat: '闲聊' } as Record<Category, string>,
@@ -75,7 +76,7 @@ const zh = {
     tooFast: '发得太快了，等一会儿再试。',
     full: '这个帖子的留言满了，请开一个新帖。',
     gone: '这条内容已经被删除了。',
-    offline: '连不上，内容还在，请检查网络后再试。',
+    offline: '连不上，请检查网络后再试。',
   } as Record<BoardFailure, string>,
 };
 
@@ -91,6 +92,7 @@ const en: typeof zh = {
   playing: 'Your room is still playing, so you can read but not post. It unlocks when the game ends.',
   signInWhy: 'Anyone can read. Sign in to post, reply and like.',
   signInOff: 'You can read for now. Posting needs a sign-in, which is not open yet.',
+  cannotCheck: 'Could not check whether you are signed in, so you cannot post yet.',
   category: 'Category',
   all: 'All',
   categories: { review: 'Reviews', rules: 'Rules', meetup: 'Meetups', board: 'Role sets', chat: 'Chat' },
@@ -152,7 +154,7 @@ const en: typeof zh = {
     tooFast: 'That was too fast. Wait a moment and try again.',
     full: 'This post has no room for more replies. Please start a new one.',
     gone: 'This has been deleted.',
-    offline: 'Could not connect. Your text is still here. Check your network and try again.',
+    offline: 'Could not connect. Check your network and try again.',
   },
 };
 

@@ -1,27 +1,33 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import { CATEGORIES, type Category, type PostSummary, type Sort } from '../../shared/posts.ts';
 import { Avatar } from '../Avatar.tsx';
 import { fetchPosts } from '../board/api.ts';
-import { BoardFoot, BoardNav, Gate, LikeButton, useBoardText, useMe, useNote, WIDE } from '../board/parts.tsx';
-import { PostForm } from '../board/PostForm.tsx';
+import { keepList, keptList } from '../board/kept.ts';
+import { BoardFoot, BoardNav, Gate, LikeButton, useBoardText, useMe, useNote, useReturn, WIDE } from '../board/parts.tsx';
+import { hasDraft, PostForm } from '../board/PostForm.tsx';
 import { whenText } from '../board/text.ts';
 import { Castle } from '../Castle.tsx';
 
 /** The message board. The category and the order are in the address, so going back keeps them. */
 export function BoardPage() {
   const { common, t } = useBoardText();
-  const { me, reload } = useMe();
-  const note = useNote();
+  const { me, unknown, reload } = useMe();
+  const note = useNote(me);
+  const { state } = useLocation();
+  const back = useNavigationType() === 'POP';
   const [query, setQuery] = useSearchParams();
   const category = CATEGORIES.find((c) => c === query.get('in')) ?? null;
   const sort: Sort = query.get('sort') === 'top' ? 'top' : 'new';
-  const [posts, setPosts] = useState<PostSummary[] | null>(null);
-  const [more, setMore] = useState(false);
-  const [playing, setPlaying] = useState(false);
+  /** A finished game that someone wants to write about. */
+  const about = query.get('game');
+  const [kept] = useState(() => (back ? keptList(category, sort) : null));
+  const [posts, setPosts] = useState<PostSummary[] | null>(kept?.posts ?? null);
+  const [more, setMore] = useState(kept?.more ?? false);
+  const [playing, setPlaying] = useState(kept?.playing ?? false);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [writing, setWriting] = useState(false);
+  const [writing, setWriting] = useState(() => about !== null || hasDraft());
   /** Only the latest request may fill the list. */
   const turn = useRef(0);
 
@@ -41,13 +47,37 @@ export function BoardPage() {
     setMore(got.value.more);
     setPlaying(got.value.playing);
   }, [category, sort]);
-  useEffect(() => void load(), [load]);
+  const skip = useRef(kept !== null);
+  useEffect(() => {
+    if (skip.current) return;
+    void load();
+  }, [load]);
+  // Only the first list can be a kept one. In a separate effect, so that React's double run in development skips twice.
+  useEffect(() => {
+    const timer = window.setTimeout(() => (skip.current = false));
+    return () => window.clearTimeout(timer);
+  }, []);
+  useLayoutEffect(() => { window.scrollTo(0, kept?.scroll ?? 0); }, [kept]);
+
+  const now = useRef({ category, sort, posts, more, playing });
+  useLayoutEffect(() => { now.current = { category, sort, posts, more, playing }; });
+  useLayoutEffect(() => () => {
+    const { posts: shown, ...rest } = now.current;
+    if (shown) keepList({ ...rest, posts: shown, scroll: window.scrollY });
+  }, []);
+
+  const deleted = !back && state?.deleted === true;
+  useEffect(() => { if (deleted) note.say(t.deleted); }, [deleted, note.say, t]);
+  useReturn(() => {
+    if (unknown || !me?.account) void reload();
+    if (playing) void fetchPosts(null, 'new').then((got) => got.ok && setPlaying(got.value.playing));
+  });
 
   const go = (c: Category | null, s: Sort) => setQuery({ ...(c && { in: c }), ...(s === 'top' && { sort: s }) }, { replace: true });
   const posted = () => {
     setWriting(false);
     note.say(t.posted);
-    if (category || sort === 'top') go(null, 'new');
+    if (category || sort === 'top' || about) go(null, 'new');
     else void load();
   };
 
@@ -71,9 +101,9 @@ export function BoardPage() {
 
       <div className={`${WIDE} flex flex-1 flex-wrap items-start gap-x-14 gap-y-10 pt-8 pb-20`}>
         <main className="min-w-0 flex-[999_1_560px] max-md:basis-full">
-          <Gate me={me} playing={playing}>
+          <Gate me={me} unknown={unknown} retry={reload} playing={playing}>
             {writing ? (
-              <PostForm account={me?.account!} onRenamed={() => { note.say(t.saved); void reload(); }} onPosted={posted} onClose={() => setWriting(false)} />
+              <PostForm account={me?.account!} about={about} onRenamed={() => { note.say(t.saved); void reload(); }} onPosted={posted} onClose={() => setWriting(false)} />
             ) : (
               <button type="button" onClick={() => setWriting(true)} className="min-h-15 w-full cursor-text rounded-[10px] border-2 border-[#0e1b2b] bg-white px-5 text-left text-[17px] text-[#42596b]">{t.ask}</button>
             )}
