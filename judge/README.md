@@ -97,6 +97,12 @@ python scripts/voice/record.py missing.json <模型文件夹>
 1. 主页：删掉 `cloudflare.config.ts` 里的 `triggers` 再部署，并在 Cloudflare 后台确认 Worker `werewolf-judge` 的两条路由 `werewolf.sg/*`、`www.werewolf.sg/*` 已经没有了。这两个域名仍然绑在 Cloudflare Pages 项目 `werewolf-platform` 上，路由一去掉就回到旧主页。DNS 没有改过。
 2. 后端：在 GitHub Actions 运行「Old site」，选 `start`，它会重新部署 Fly.io 的 `werewolf-sg-api`（新加坡，1 台，512 MB）。密钥还留在 Fly.io 上。
 
+## 夜里的背景音乐
+
+网站不带音乐。在放法官声音的那台设备上，可以在「法官声音」里选一个自己的音乐文件，天黑响、天亮淡出，全程不停，免得安静下来听出谁在动。法官说话时降到一半。
+
+文件只存在那台设备的浏览器里（IndexedDB），不上传，也不发给别的玩家。`src/music-file.ts` 去掉头尾的空白、把头尾接成循环、把音量调到差不多大，`src/music.ts` 负责播放。不要把音乐文件放进仓库，除非有公开使用的授权。
+
 ## 数据库
 
 账号、对局记录和留言板都存在 Cloudflare D1 的 `werewolf-judge` 里，表在 `migrations/`。部署时先自动建库、补上新的表，再更新网页；已经上线的文件不要改，要改表就加一个新文件。进行中的房间不进数据库，存在各自的 Durable Object 里。
