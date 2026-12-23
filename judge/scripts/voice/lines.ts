@@ -1,4 +1,4 @@
-import { boards, roles, type Lang } from '../../shared/boards.ts';
+import { PLAYERS_MAX, roles, type Lang } from '../../shared/boards.ts';
 import type { PublicEvent, SpeechStart, VoteRow } from '../../shared/protocol.ts';
 import type { DayStage } from '../../src/day-text.ts';
 import { texts } from '../../src/i18n.tsx';
@@ -9,7 +9,7 @@ import { lineFor, nightLines } from '../../src/voice.tsx';
  * Everything the judge can say, as examples. A line is recorded in parts with one number each,
  * so it is enough that every number once stands in every place of a line.
  */
-const SEATS = Array.from({ length: Math.max(...boards.map((b) => b.players)) }, (_, i) => i + 1);
+const SEATS = Array.from({ length: PLAYERS_MAX }, (_, i) => i + 1);
 const MOST_VOTES = SEATS.length + 0.5;
 const both = [true, false];
 const rounds = [1, 2] as const;

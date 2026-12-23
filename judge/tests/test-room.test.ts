@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { content } from '../engine/src/index.ts';
 import { Match } from '../engine/src/core/match.ts';
 import { boards, findBoard, roles } from '../shared/boards.ts';
+import { customBoards } from './custom-boards.ts';
 import type { RoomAction, TestAction } from '../shared/protocol.ts';
 import { addMember, newRoom, type RoomState } from '../worker/room-state.ts';
 import { deviceView, newTestRoom, testAction, testTimeUp, watch, type Viewer } from '../worker/test-room.ts';
@@ -238,7 +239,7 @@ describe('a test room', () => {
     });
   });
 
-  it.each(boards)('$id plays itself to the end', (b) => {
+  it.each([...boards, ...customBoards(26)])('$id plays itself to the end', (b) => {
     for (const seed of [1, 2, 3]) {
       const t = new Tester(b.id, seed);
       t.do({ type: 'start' });

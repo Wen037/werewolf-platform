@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { roles } from '../../shared/boards.ts';
+import { findBoard, roles } from '../../shared/boards.ts';
 import { stageSeconds } from '../../shared/steps.ts';
 import type { GameView, SkillView } from '../../shared/protocol.ts';
 import { daySeats } from '../day-seats.ts';
@@ -181,7 +181,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
             <strong className="text-3xl">{common.seatNo(stage.order[0]!)}</strong>
             <span className="text-sm">{t.firstThen(stage.clockwise)}</span>
             {/* A turned player may have to take over the knife. Everyone gets the same line, so nobody can tell who. */}
-            {stage.kind === 'speech' && stage.day > 1 && room.board === 'awakenedGargoyle' && <span className="text-sm">{t.lookAgain}</span>}
+            {stage.kind === 'speech' && stage.day > 1 && findBoard(room.board)!.roles.awakenedGargoyle && <span className="text-sm">{t.lookAgain}</span>}
             {stage.kind === 'campaign' && stage.candidates.includes(mySeat) && <Choice on={false} onClick={() => can && setSheet('withdraw')}>{t.withdraw}</Choice>}
           </>
         );

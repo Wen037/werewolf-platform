@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { renderSVG } from 'uqr';
 import { Avatar } from './Avatar.tsx';
 import type { SeatView } from '../shared/protocol.ts';
@@ -134,8 +134,8 @@ const tones: Record<SeatTone, { fill: string; edge: string; ring: string }> = {
 /** Too wide for a small seat at the usual size, such as 掉一张牌 or Detective. */
 const isLong = (tag: string) => [...tag].reduce((n, c) => n + (c > '\u2e80' ? 1 : 0.55), 0) > 3.5;
 
-/** Six of them fit above the footer of a laptop screen, where the sound button is. */
-const BIG_SEAT = 'size-[clamp(3.5rem,(90dvh-10.5rem)/6,6rem)]';
+/** A whole column fits above the footer of a laptop screen, where the sound button is. */
+const BIG_SEAT = 'size-[clamp(2.25rem,(102dvh-10.5rem)/var(--rows)-2dvh,6rem)]';
 
 /** Seats 1 to N/2 on the left, the rest on the right, as people sit around the table. */
 export function SeatColumns({ seats, big = false, onPick, children }: {
@@ -146,8 +146,10 @@ export function SeatColumns({ seats, big = false, onPick, children }: {
 }) {
   const { t } = useLang();
   const half = Math.ceil(seats.length / 2);
+  /** More than six on a side leave less room for each. */
+  const tight = big && half > 6;
   const column = (list: SeatLook[]) => (
-    <div className={`flex flex-none flex-col ${big ? 'gap-[min(1.25rem,2dvh)]' : 'gap-3'}`}>
+    <div className={`flex flex-none flex-col ${big ? 'gap-[min(1.25rem,2dvh)]' : 'gap-3'}`} style={{ '--rows': Math.max(6, half) } as CSSProperties}>
       {list.map((s) => {
         const tone = tones[s.tone];
         const className = `relative flex flex-none flex-col items-center justify-center rounded-full leading-tight ${big ? BIG_SEAT : 'size-13'} ${tone.fill} ${
@@ -156,16 +158,16 @@ export function SeatColumns({ seats, big = false, onPick, children }: {
         const face = s.avatar !== undefined ? (
           <>
             <Avatar seed={s.avatar} className={`size-full ${s.tone === 'away' ? 'opacity-40' : ''}`} />
-            <span className={`absolute -bottom-1.5 flex items-baseline gap-1 rounded-full px-1.5 ${tone.fill} ${big ? 'max-w-[calc(100%+2.5rem)] text-base' : 'max-w-[calc(100%+12px)] text-[11px]'}`}>
-              <strong className={`tabular-nums ${big ? 'text-2xl' : 'text-sm'}`}>{s.seat}</strong>
+            <span className={`absolute -bottom-1.5 flex items-baseline gap-1 rounded-full px-1.5 ${tone.fill} ${tight ? 'max-w-[calc(100%+2.5rem)] text-sm' : big ? 'max-w-[calc(100%+2.5rem)] text-base' : 'max-w-[calc(100%+12px)] text-[11px]'}`}>
+              <strong className={`tabular-nums ${big && !tight ? 'text-2xl' : 'text-sm'}`}>{s.seat}</strong>
               <span className="truncate">{s.tag}</span>
             </span>
           </>
         ) : (
           <>
             {s.mark}{s.badge}
-            <strong className={`tabular-nums ${big ? 'text-3xl' : 'text-lg leading-none'}`}>{s.seat}</strong>
-            {s.tag && <span className={big ? 'max-w-[92%] truncate text-base' : isLong(s.tag) ? 'max-w-[108%] truncate text-[10px] tracking-tighter' : 'max-w-[92%] truncate text-xs'}>{s.tag}</span>}
+            <strong className={`tabular-nums ${tight ? 'text-xl leading-none' : big ? 'text-3xl' : 'text-lg leading-none'}`}>{s.seat}</strong>
+            {s.tag && <span className={big && !tight ? 'max-w-[92%] truncate text-base' : isLong(s.tag) ? 'max-w-[108%] truncate text-[10px] tracking-tighter' : 'max-w-[92%] truncate text-xs'}>{s.tag}</span>}
           </>
         );
         const inside = <>{face}{s.sheriff && <Badge big={big} />}</>;
