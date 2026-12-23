@@ -19,6 +19,14 @@ test('the music plays at night on the device with the voice, and stops by day', 
   });
   const sound = () => page.evaluate(() => (window as unknown as { sound: Sound }).sound);
 
+  // A silent stand-in as long as the real file, so the test does not depend on it.
+  const wav = Buffer.alloc(44 + 176 * 8000, 128);
+  wav.write('RIFF', 0); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 32); wav.writeUInt16LE(8, 34);
+  wav.write('data', 36); wav.writeUInt32LE(wav.length - 44, 40);
+  await page.route('**/music/night.mp3', (route) => route.fulfill({ contentType: 'audio/wav', body: wav }));
+
   await page.goto('/test');
   await page.getByLabel('你的名字').fill('房主');
   await page.getByRole('button', { name: '开测试房间' }).click();
