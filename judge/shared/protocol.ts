@@ -21,7 +21,6 @@ export type ErrorCode =
   | 'notNow'
   | 'refused'
   | 'testRoom'
-  | 'signInFirst'
   /** The stage ended before this arrived, so it did not count. */
   | 'tooLate'
   | 'stillOnline';
@@ -152,7 +151,8 @@ export type PublicEvent =
   | { type: 'badgeLost' | 'noExile' | 'electionPaused' }
   | ({ type: 'sheriffVote' | 'exileVote' } & Votes)
   | { type: 'cardLost'; seat: number; left: number; /** May not talk or vote today. */ muted: boolean }
-  | { type: 'revealed'; seat: number; role: string }
+  /** `shielded`: the Phantom Wolf's shield held, so nobody left today. */
+  | { type: 'revealed'; seat: number; role: string; shielded?: true }
   | { type: 'duel'; by: number; target: number; hit: boolean }
   | { type: 'shoot' | 'accuse' | 'badgePassed'; by: number; target: number }
   | { type: 'badgeTorn'; by: number }
