@@ -14,7 +14,8 @@ export function PostForm({ account, about, from, onRenamed, onPosted, onClose }:
   const { lang, common, t } = useBoardText();
   const { draft, change, clear } = useDraft<{ title: string; body: string; category: Category | null; game: string | null }>(KEY, { title: '', body: '', category: null, game: null });
   const { title, body } = draft;
-  const category = draft.category ?? (about ? 'review' : from ?? 'chat');
+  // An unsent post may still be in a category that is gone.
+  const category = CATEGORIES.find((c) => c === draft.category) ?? from ?? 'chat';
   const wanted = draft.game ?? about;
   const [games, setGames] = useState<MyGame[]>([]);
   const [busy, setBusy] = useState(false);
@@ -63,7 +64,7 @@ export function PostForm({ account, about, from, onRenamed, onPosted, onClose }:
       {games.length > 0 && (
         <label className="font-bold">
           {t.game}
-          <select value={game} onChange={(e) => change({ game: e.target.value, ...(e.target.value && category !== 'bug' && { category: 'review' }) })} className="field mt-1 font-normal">
+          <select value={game} onChange={(e) => change({ game: e.target.value })} className="field mt-1 font-normal">
             <option value="">{t.noGame}</option>
             {games.map((g) => <option key={g.id} value={g.id}>{`${findBoard(g.board)?.name[lang] ?? g.board} · ${common.room} ${g.code} · ${whenText(g.endedAt, lang)}`}</option>)}
           </select>
