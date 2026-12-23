@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { joinAsScreen, loadTicket, saveTicket, type Failure } from '../api.ts';
 import { Castle } from '../Castle.tsx';
 import { useLang } from '../i18n.tsx';
@@ -12,7 +12,6 @@ export function HomePage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<Failure | null>(null);
   const [busy, setBusy] = useState(false);
-  const [query] = useSearchParams();
   const current = loadTicket('phone');
   const ready = code.length === 4 && password.length === 3;
 
@@ -45,7 +44,6 @@ export function HomePage() {
           <p className="mt-4 max-w-md text-lg text-soft">{t.intro}</p>
         </div>
         <div className="flex flex-col gap-4 rounded-2xl bg-panel p-5 text-ink">
-          {query.get('signIn') === 'failed' && <p role="alert" className="font-bold text-wolf">{t.signInFailed}</p>}
           {current && (
             <Link to={`/r/${current.code}`} className="btn btn-line flex items-center justify-center">
               {t.backTo(current.code)}

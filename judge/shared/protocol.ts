@@ -32,10 +32,15 @@ export interface Ticket {
   token: string;
 }
 
+/** Why signing in by email did not work. */
+export type EmailError = 'badEmail' | 'tooManyCodes' | 'notSent' | 'wrongCode' | 'codeGone';
+
 /** Who is using this browser. */
 export interface Me {
-  /** Google sign-in is set up on this server. */
+  /** At least one way to sign in is set up on this server. */
   signIn: boolean;
+  google: boolean;
+  email: boolean;
   account: { name: string; avatar: string } | null;
 }
 

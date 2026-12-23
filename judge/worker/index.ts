@@ -1,7 +1,8 @@
 import type { ErrorCode } from '../shared/protocol.ts';
 import { REVIEW_ID } from '../shared/review.ts';
 import { AccountStore } from './account-store.ts';
-import { accountOf, authRoute, googleKeys } from './auth.ts';
+import { accountOf, authRoute, canSignIn, signInWays } from './auth.ts';
+import { EmailCodes } from './email-codes.ts';
 import { PostStore } from './post-store.ts';
 import { postRoute } from './posts.ts';
 import { randomBelow } from './random.ts';
@@ -31,21 +32,22 @@ export default {
   async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url);
     const rooms = ctx.exports.Room;
-    const keys = googleKeys(env);
+    const ways = signInWays(env);
+    const open = canSignIn(ways);
     const accounts = new AccountStore(env.DB);
 
-    if (url.pathname === '/api/me' || url.pathname.startsWith('/api/auth/')) return authRoute(request, url, keys, accounts, readBody);
+    if (url.pathname === '/api/me' || url.pathname.startsWith('/api/auth/')) return authRoute(request, url, ways, accounts, new EmailCodes(env.DB), readBody);
 
     if (/^\/api\/(posts|comments|my-games)(\/|$)/.test(url.pathname)) {
-      const account = keys && (await accountOf(request, accounts));
+      const account = open ? await accountOf(request, accounts) : null;
       return postRoute(request, url, account?.id ?? null, new PostStore(env.DB), (r) => readBody(r, POST_LIMIT));
     }
 
     if (url.pathname === '/api/rooms' && request.method === 'POST') {
       const body = await readBody(request);
       if (!body) return fail('badRequest');
-      const account = keys && (await accountOf(request, accounts));
-      if (keys && !account) return fail('signInFirst');
+      const account = open ? await accountOf(request, accounts) : null;
+      if (open && !account) return fail('signInFirst');
       const made = await createRoom(rooms, body, account?.id);
       // The room has checked both, so they are safe to keep for next time.
       if (made.ok && account) await accounts.rename(account.id, String(body.name).trim(), String(body.avatar));
@@ -67,7 +69,7 @@ export default {
     if (match[2] === 'join' && request.method === 'POST') {
       const body = await readBody(request);
       if (!body) return fail('badRequest');
-      const account = keys && (await accountOf(request, accounts));
+      const account = open ? await accountOf(request, accounts) : null;
       const kind = body.screen === true ? 'screen' : 'player';
       return reply(await room.join(body.password, kind, body.name, body.avatar, request.headers.get('CF-Connecting-IP') ?? 'local', account?.id));
     }

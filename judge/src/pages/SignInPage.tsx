@@ -1,0 +1,147 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import type { EmailError, Me } from '../../shared/protocol.ts';
+import { checkCode, fetchMe, googleUrl, loadProfile, randomAvatar, saveProfile, sendCode, type Profile } from '../api.ts';
+import { saveMe } from '../board/api.ts';
+import { useLang } from '../i18n.tsx';
+import { ProfileField } from '../ProfileField.tsx';
+import { PhoneFrame } from '../ui.tsx';
+
+const WAIT = 60;
+/** Phones may reload this page while someone reads the email, so the address it went to is kept in this tab. */
+const SENT = 'signInEmail';
+
+type Problem = EmailError | 'offline' | 'badName' | 'google';
+
+export function SignInPage() {
+  const { t, lang } = useLang();
+  const [query] = useSearchParams();
+  const to = query.get('to') ?? '/';
+  const [me, setMe] = useState<Me | null>(null);
+  const [checked, setChecked] = useState(false);
+  const [email, setEmail] = useState(() => sessionStorage.getItem(SENT) ?? '');
+  const [sent, setSent] = useState(email !== '');
+  const [code, setCode] = useState('');
+  const [wait, setWait] = useState(0);
+  /** Set for a new account, which still needs a name. */
+  const [fresh, setFresh] = useState<{ to: string; profile: Profile } | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(query.get('failed') ? 'google' : null);
+  const [busy, setBusy] = useState(false);
+
+  const look = () => void fetchMe().then((found) => {
+    setMe(found);
+    setChecked(true);
+  });
+  useEffect(look, []);
+  useEffect(() => {
+    if (!wait) return;
+    const timer = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
+
+  const send = async (e?: FormEvent) => {
+    e?.preventDefault();
+    setBusy(true);
+    setProblem(null);
+    const result = await sendCode(email, lang);
+    setBusy(false);
+    if ('error' in result) return setProblem(result.error);
+    sessionStorage.setItem(SENT, email.trim());
+    setSent(true);
+    setCode('');
+    setWait(WAIT);
+  };
+  const check = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setProblem(null);
+    const result = await checkCode(code, to);
+    if ('error' in result) {
+      setBusy(false);
+      return setProblem(result.error);
+    }
+    sessionStorage.removeItem(SENT);
+    if (!result.value.isNew) return location.replace(result.value.to);
+    setBusy(false);
+    const { name, avatar } = loadProfile();
+    setFresh({ to: result.value.to, profile: { name, avatar: avatar || randomAvatar() } });
+  };
+  const saveName = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setProblem(null);
+    const result = await saveMe(fresh!.profile);
+    if ('error' in result) {
+      setBusy(false);
+      return setProblem(result.error === 'offline' ? 'offline' : 'badName');
+    }
+    saveProfile(fresh!.profile);
+    location.replace(fresh!.to);
+  };
+  const otherEmail = () => {
+    sessionStorage.removeItem(SENT);
+    setSent(false);
+    setProblem(null);
+  };
+
+  const alert = (
+    <p role="alert" className="min-h-6 text-center text-[15px] font-bold text-wolf">
+      {problem && (problem === 'google' ? t.signInFailed : problem === 'offline' ? t.offlineError : problem === 'badName' ? t.errors.badName : t.signInErrors[problem])}
+    </p>
+  );
+
+  return (
+    <PhoneFrame title={t.brand} action={<Link to="/" className="flex min-h-11 items-center px-2 font-bold text-gold">{t.back}</Link>}>
+      <h1 className="px-5 pt-2 pb-4 text-[32px]">{fresh ? t.signInNameTitle : t.signIn}</h1>
+      <main className="flex flex-1 flex-col gap-4 rounded-t-2xl bg-panel px-5 pt-6 pb-8 text-ink">
+        {fresh ? (
+          <form onSubmit={saveName} className="flex flex-col gap-4">
+            <p>{t.signInNameNote}</p>
+            <ProfileField value={fresh.profile} onChange={(profile) => setFresh({ ...fresh, profile })} />
+            {alert}
+            <button disabled={busy || !fresh.profile.name.trim()} className="btn btn-gold">{busy ? t.saving : t.signInNameSave}</button>
+          </form>
+        ) : !me ? (
+          checked ? (
+            <>
+              <p role="alert" className="text-center font-bold">{t.offlineError}</p>
+              <button type="button" onClick={look} className="btn btn-line">{t.retry}</button>
+            </>
+          ) : <p role="status" className="text-center">{t.connecting}</p>
+        ) : !me.signIn ? (
+          <p>{t.signInOff}</p>
+        ) : sent && me.email ? (
+          <form onSubmit={check} className="flex flex-col gap-4">
+            <p className="break-words">{t.signInSent(email)}</p>
+            <label className="block text-sm font-bold">
+              {t.signInCode}
+              <input className="field mt-1 text-center text-2xl tracking-[0.3em] tabular-nums" inputMode="numeric" autoComplete="one-time-code" autoFocus value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+            </label>
+            {alert}
+            <button disabled={busy || code.length < 6} className="btn btn-gold">{busy ? t.sending : t.account}</button>
+            <div className="flex justify-between text-sm font-bold">
+              <button type="button" onClick={otherEmail} className="min-h-11 underline">{t.signInOther}</button>
+              <button type="button" onClick={() => void send()} disabled={busy || wait > 0} className="min-h-11 tabular-nums underline disabled:no-underline disabled:opacity-55">{wait ? t.signInAgainIn(wait) : t.signInAgain}</button>
+            </div>
+          </form>
+        ) : (
+          <>
+            {me.google && <a href={googleUrl(to)} className={`btn ${me.email ? 'btn-line' : 'btn-gold'} flex items-center justify-center`}>{t.signInGoogle}</a>}
+            {me.google && me.email && <p className="text-center text-sm text-muted">{t.signInOr}</p>}
+            {me.email && (
+              <form onSubmit={send} className="flex flex-col gap-4">
+                <label className="block text-sm font-bold">
+                  {t.signInEmail}
+                  <input type="email" required maxLength={254} className="field mt-1 font-normal" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                </label>
+                <button disabled={busy || !email.trim()} className="btn btn-gold">{busy ? t.sending : t.signInSend}</button>
+                <p className="text-center text-sm text-muted">{t.signInEmailNote}</p>
+              </form>
+            )}
+            {alert}
+          </>
+        )}
+      </main>
+    </PhoneFrame>
+  );
+}

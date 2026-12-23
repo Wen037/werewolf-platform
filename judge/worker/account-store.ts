@@ -1,3 +1,4 @@
+import { sha256 } from './hash.ts';
 import { randomToken } from './random.ts';
 
 export const SESSION_DAYS = 90;
@@ -13,21 +14,41 @@ export interface Account {
 export class AccountStore {
   constructor(private db: D1Database) {}
 
-  /** Returns a new session. The name and avatar are only used the first time someone signs in. */
-  async signIn(googleId: string, name: string, avatar: string, now = Date.now()): Promise<string> {
+  /**
+   * Returns a new session. The name and avatar are only used the first time someone signs in.
+   * `email` is null unless Google vouches for it. It then joins the account already made with that address.
+   */
+  async signInWithGoogle(googleId: string, email: string | null, name: string, avatar: string, now = Date.now()): Promise<string> {
     const session = randomToken();
     await this.db.batch([
+      this.db.prepare('UPDATE accounts SET google_id = ? WHERE email = ? AND google_id IS NULL AND NOT EXISTS (SELECT 1 FROM accounts WHERE google_id = ?)').bind(googleId, email, googleId),
       this.db.prepare('INSERT INTO accounts (google_id, name, avatar, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (google_id) DO NOTHING').bind(googleId, name, avatar, now),
-      this.db.prepare('DELETE FROM sessions WHERE expires_at <= ?').bind(now),
-      this.db.prepare('INSERT INTO sessions (hash, account_id, expires_at) SELECT ?, id, ? FROM accounts WHERE google_id = ?').bind(await hash(session), now + SESSION_DAYS * DAY_MS, googleId),
+      this.db.prepare('UPDATE accounts SET email = ? WHERE google_id = ? AND email IS NULL AND NOT EXISTS (SELECT 1 FROM accounts WHERE email = ?)').bind(email, googleId, email),
+      ...(await this.newSession(session, 'google_id', googleId, now)),
     ]);
     return session;
+  }
+
+  /** Only call this once the person has proved that the address is theirs. */
+  async signInWithEmail(email: string, name: string, avatar: string, now = Date.now()): Promise<{ session: string; isNew: boolean }> {
+    const session = randomToken();
+    const made = await this.db.prepare('INSERT INTO accounts (email, name, avatar, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (email) DO NOTHING RETURNING id').bind(email, name, avatar, now).first();
+    await this.db.batch(await this.newSession(session, 'email', email, now));
+    return { session, isNew: made !== null };
+  }
+
+  /** Only the hash is stored, so a leaked database cannot be used to sign in. */
+  private async newSession(session: string, column: 'google_id' | 'email', value: string, now: number) {
+    return [
+      this.db.prepare('DELETE FROM sessions WHERE expires_at <= ?').bind(now),
+      this.db.prepare(`INSERT INTO sessions (hash, account_id, expires_at) SELECT ?, id, ? FROM accounts WHERE ${column} = ?`).bind(await sha256(session), now + SESSION_DAYS * DAY_MS, value),
+    ];
   }
 
   async find(session: string, now = Date.now()): Promise<Account | null> {
     return this.db
       .prepare('SELECT a.id, a.name, a.avatar FROM sessions s JOIN accounts a ON a.id = s.account_id WHERE s.hash = ? AND s.expires_at > ?')
-      .bind(await hash(session), now)
+      .bind(await sha256(session), now)
       .first<Account>();
   }
 
@@ -36,12 +57,6 @@ export class AccountStore {
   }
 
   async signOut(session: string) {
-    await this.db.prepare('DELETE FROM sessions WHERE hash = ?').bind(await hash(session)).run();
+    await this.db.prepare('DELETE FROM sessions WHERE hash = ?').bind(await sha256(session)).run();
   }
-}
-
-/** Only the hash is stored, so a leaked database cannot be used to sign in. */
-async function hash(session: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(session));
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
