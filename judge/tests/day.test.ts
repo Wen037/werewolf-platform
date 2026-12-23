@@ -168,7 +168,7 @@ describe('the election in detail', () => {
     expect(news(t).map((e) => e.type)).toEqual(['sheriffVote']);
     t.wait();
     expect(t.stage).toMatchObject({ kind: 'campaign', round: 2, candidates: [1, 2] });
-    expect(words(t)).toBe('1 号、2 号平票 PK，请各发言两轮。');
+    expect(words(t)).toBe('1 号、2 号平票，请上 PK 台，每人发言一次。');
     t.do('t1', { type: 'next' });
     expect(t.stage).toMatchObject({ kind: 'sheriffVote', round: 2, voters: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12] });
     expect(words(t)).toBe('请除 1 号、2 号以外的玩家投警徽票。');
