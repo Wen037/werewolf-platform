@@ -495,3 +495,26 @@ test('the pack’s chat, who is out, the last call and who voted for whom', asyn
   await expect(main.getByRole('button', { name: `${victim} 号，夜间`, exact: true })).toBeVisible();
   await shot(page, 'night-out');
 });
+
+test('the host ends the talk from any seat, after being told what comes next', async ({ page }) => {
+  const step = await stepper(page);
+  await page.goto('/test');
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  await page.getByRole('button', { name: '开始游戏' }).click();
+  const seat = page.getByRole('group', { name: '切换到谁的手机' }).getByRole('button', { name: /^7 / });
+  await seat.click();
+  await expect(seat).toHaveAttribute('aria-pressed', 'true');
+  const title = page.getByRole('main').getByRole('heading', { level: 1 });
+  for (let i = 0; i < 60 && !(await title.filter({ hasText: '白天发言' }).count()); i++) await step();
+  await page.getByRole('button', { name: '下一阶段' }).click();
+  const ask = page.getByRole('dialog');
+  await expect(ask.getByRole('heading', { name: '是否进入下一阶段？' })).toBeVisible();
+  await expect(ask.getByText('下一阶段：放逐投票')).toBeVisible();
+  await shot(page, 'next-stage');
+  await ask.getByRole('button', { name: '取消' }).click();
+  await expect(title).toHaveText('白天发言');
+  await page.getByRole('button', { name: '下一阶段' }).click();
+  await ask.getByRole('button', { name: '确定' }).click();
+  await expect(title).toHaveText('放逐谁？');
+});

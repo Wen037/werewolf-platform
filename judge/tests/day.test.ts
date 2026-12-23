@@ -465,3 +465,56 @@ describe('time for the recorded voice', () => {
     expect(t.s.game!.endsAt! - t.now).toBeGreaterThanOrEqual(3_300 + 2_500 * rows);
   });
 });
+
+describe('the host moves on', () => {
+  /** Ends the talk and expects the stage that the host was told, after any announcement. */
+  const told = (t: Table) => {
+    const { next } = t.view('t1').game!;
+    expect(next).not.toBeNull();
+    t.do('t1', { type: 'next' });
+    if (t.stage.kind === 'news') t.wait();
+    expect(t.stage.kind).toBe(next);
+    return next;
+  };
+
+  it('knows which stage follows each talk', () => {
+    const { t, rest, cast } = morning({ signup: ['t1', 't2'] });
+    expect(t.view('t1').game!.next).toBeNull();
+    until(t, 'campaign');
+    expect(told(t)).toBe('lastCall');
+    t.wait();
+    const { voters } = t.stage as Extract<Stage, { kind: 'sheriffVote' }>;
+    voters.forEach((x, i) => t.do(`t${x}`, { type: 'vote', target: i % 2 ? 1 : 2 }));
+    until(t, 'campaign');
+    expect(told(t)).toBe('sheriffVote');
+    until(t, 'lastWords');
+    expect(['speech', 'direction']).toContain(told(t));
+    until(t, 'speech');
+    expect(told(t)).toBe('exileVote');
+    const pair = rest.filter((x) => !['idiot', 'hunter'].includes(cast[x]!)).slice(0, 2).map((x) => t.seat(x));
+    const now = (t.stage as Extract<Stage, { kind: 'exileVote' }>).voters;
+    // Nobody has a badge after two ties, so every vote counts the same.
+    now.forEach((x, i) => t.do(`t${x}`, { type: 'vote', target: i < now.length - (now.length % 2) ? pair[i % 2]! : null }));
+    until(t, 'exilePk');
+    expect(told(t)).toBe('exileVote');
+    for (const x of (t.stage as Extract<Stage, { kind: 'exileVote' }>).voters) t.do(`t${x}`, { type: 'vote', target: pair[0]! });
+    until(t, 'lastWords');
+    expect(told(t)).toBe('night');
+  });
+
+  it('names the detective after they step forward', () => {
+    const t = Table.start('detective', 12, 7);
+    const detective = t.who('detective');
+    for (const token of t.tokens) t.do(token, { type: 'ready' });
+    until(t, 'speech');
+    t.do(detective, { type: 'move', skill: 'investigate', targets: [] });
+    until(t, 'speech');
+    expect(told(t)).toBe('verdict');
+  });
+
+  it('shows the same to everyone', () => {
+    const { t } = morning({ signup: ['t1'] });
+    until(t, 'speech');
+    expect(new Set([...t.tokens, 'screen'].map((x) => t.view(x).game!.next))).toEqual(new Set(['exileVote']));
+  });
+});

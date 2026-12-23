@@ -2,7 +2,7 @@ import { engine, RuleError, type Action, type GameState, type Seat } from '../en
 import { CHAT_MAX, type CardView, type GameView, type Move, type PublicEvent, type Stage } from '../shared/protocol.ts';
 import { daySteps, defaultSeconds, happens, stageSeconds } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
-import { dayStage, dayView, isDayStage, lastCall, lastWordsSince, newsSince, statuses, toDayAction, votesOf, type DayAction, type DayStage } from './day.ts';
+import { afterTalk, dayStage, dayView, isDayStage, lastCall, lastWordsSince, newsSince, statuses, toDayAction, votesOf, type DayAction, type DayStage } from './day.ts';
 import { RoomError } from './errors.ts';
 import { toAction, turnOf, type ChatLine } from './night.ts';
 import { pastOf, remember, type Seen } from './past.ts';
@@ -254,6 +254,7 @@ export function gameView(g: Game, seat: number | null): GameView {
     stage,
     at: momentOf(g),
     endsAt,
+    next: afterTalk(g.state, stage),
     ready: g.ready.length,
     seats: statuses(g.state),
     sheriff: g.state.sheriff,

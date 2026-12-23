@@ -87,6 +87,17 @@ export function dayStage(s: GameState): DayStage {
   }
 }
 
+/** Where a stage that waits for the host leads. Uses only what the table already knows. */
+export function afterTalk(s: GameState, stage: Stage): Stage['kind'] | null {
+  switch (stage.kind) {
+    case 'campaign': return stage.round === 1 ? 'lastCall' : 'sheriffVote';
+    case 'speech': return s.verdict && !s.players[s.verdict.seat - 1]!.out ? 'verdict' : 'exileVote';
+    case 'exilePk': return 'exileVote';
+    case 'lastWords': return s.phase.kind === 'night' ? 'night' : dayStage(s).kind;
+    default: return null;
+  }
+}
+
 /** The engine is still in the campaign: this only gives the judge a moment to ask once more. */
 export const lastCall = (s: GameState): DayStage => ({ kind: 'lastCall', day: s.round, candidates: s.election.candidates, withdrawn: withdrawnNow(s) });
 

@@ -54,7 +54,8 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   /** An answer that was sent, or has arrived. */
   const sending = isWaiting(waiting, 'signup') || isWaiting(waiting, 'vote') || isWaiting(waiting, 'move') || isWaiting(waiting, 'badge') || isWaiting(waiting, 'direction');
   const answered = (stage.kind === 'signup' && day.signedUp !== undefined) || day.vote !== undefined;
-  const talkEnd = { campaign: t.endCampaign, speech: t.endSpeech, exilePk: t.endPk, lastWords: t.endWords }[stage.kind as string];
+  /** In a test room every seat is the host's own. */
+  const leads = isHost || !!room.tester;
 
   /** Choosing one player, when this player has to. */
   function taskNow(): { head?: { title: string; sub: string }; label: string; none: string | null; seats: number[]; confirm: string; go: (target: number | null) => void } | null {
@@ -105,8 +106,8 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
           <div className="flex gap-2">
             {task ? (
               <button type="button" disabled={!can || pick === undefined} data-on={busy || undefined} data-ready={(can && pick !== undefined && !busy) || undefined} onClick={() => task.go(pick!)} className="btn btn-gold flex-1"><Label sending={busy}>{task.confirm}</Label></button>
-            ) : isHost && talkEnd ? (
-              <button type="button" disabled={!live || busy} onClick={() => setSheet('next')} className="btn btn-gold flex-1">{talkEnd}</button>
+            ) : leads && game.next ? (
+              <button type="button" disabled={!live || busy} onClick={() => setSheet('next')} className="btn btn-gold flex-1">{t.nextStage}</button>
             ) : (
               <button type="button" disabled data-on={sending || answered || undefined} className="btn btn-gold flex-1"><Label sending={sending} done={answered} doneText={rest()}>{rest()}</Label></button>
             )}
@@ -150,7 +151,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         </Sheet>
       )}
       {sheet === 'end' && <EndGame busy={busy} onNo={() => setSheet(null)} send={send} />}
-      {sheet === 'next' && <Confirm title={t.endTalkAsk} yes={talkEnd} busy={busy} onNo={() => setSheet(null)} onYes={() => send({ type: 'next' })} />}
+      {sheet === 'next' && game.next && <Confirm title={t.nextAsk} text={t.nextIs(game.next)} busy={busy} onNo={() => setSheet(null)} onYes={() => send({ type: 'next' })} />}
       {sheet === 'withdraw' && <Confirm title={t.withdrawAsk} text={t.withdrawAskText} yes={t.withdraw} busy={busy} onNo={() => setSheet(null)} onYes={() => send({ type: 'withdraw' })} />}
     </PhoneFrame>
   );
