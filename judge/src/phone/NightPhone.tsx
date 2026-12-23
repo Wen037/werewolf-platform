@@ -182,7 +182,7 @@ function useHead(turn: TurnView | null, active: SkillView | null, me: number, le
   const result = turn.checked?.findLast((c) => c.seat === checked);
   if (result) return say(t.isRole(result.seat, resultName(result.result, t, lang)), t.onlyYou);
   if (learned && turn.used.some((u) => u.skill === 'mimic')) return say(t.learnedRole(learned.seat, roles[learned.role]!.name[lang], learned.role in t.mimicGives), t.mimicGives[learned.role] ?? t.mimicNothing);
-  if (turn.dancing) return say(t.dancing(turn.dancing.seat, turn.dancing.yes), active ? t.skills[active.skill]!.title : t.onlyYou);
+  if (turn.dancing) return active?.skill === 'mask' ? say(t.skills.mask!.title, t.skills.mask!.text) : say(t.dancing(turn.dancing.seat, turn.dancing.yes), t.onlyYou);
   if (turn.exiled !== undefined) return turn.exiled ? say(t.isRole(turn.exiled.seat, resultName(turn.exiled.camp, t, lang)), t.onlyYou) : say(t.nobodyExiled, t.listen);
   if (skipped) return say(skipLabelOf(turn, t), t.skipped);
   const last = turn.used.at(-1);
@@ -265,6 +265,14 @@ function Middle({ turn, team, solo, single, active, me, vote, choice, used, lear
     return usedText || (used.length ? t.picked : known);
   };
   const skipLabel = skipLabelOf(turn, t);
+  /** What follows once the Masked Wolf has looked for a dancer. */
+  const masked = () => {
+    const given = used.find((u) => u.skill === 'mask');
+    if (given) return <span>{t.did.mask!(given.targets)}</span>;
+    if (choice.skip) return <span>{skipLabel}</span>;
+    if (active?.skill !== 'mask') return null;
+    return choice.seats[0] ? <strong className="text-xl">{t.maskTo(choice.seats[0])}</strong> : <span>{t.giveMask}</span>;
+  };
   /** Both bottles always show, so an empty or useless one says why it cannot be used. */
   const bottle = (skill: 'save' | 'poison') => {
     const k = solo.find((x) => x.skill === skill);
@@ -280,7 +288,12 @@ function Middle({ turn, team, solo, single, active, me, vote, choice, used, lear
     <>
       {turn.potions && <span className="text-sm">{t.potions(turn.potions.save, turn.potions.poison)}</span>}
       {!turn.potions && active && active.pick > 1 && <span className="text-sm">{t.pickN(active.pick)}</span>}
-      <strong className="text-2xl leading-tight">{picked()}</strong>
+      {turn.dancing ? (
+        <>
+          <strong className="text-2xl leading-tight">{t.dancing(turn.dancing.seat, turn.dancing.yes)}</strong>
+          {masked()}
+        </>
+      ) : <strong className="text-2xl leading-tight">{picked()}</strong>}
       {turn.potions ? (['save', 'poison'] as const).map(bottle) : !single && solo.map((k) => (
         <NightButton key={k.skill} on={active === k} onClick={() => onChoice({ ...nothing, skill: k.skill })}>{t.skills[k.skill]?.button ?? k.skill}</NightButton>
       ))}

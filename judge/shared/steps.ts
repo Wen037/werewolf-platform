@@ -52,8 +52,9 @@ export const steps: Record<string, Step> = {
   luckyNotice: { ...step('看手机', 'Phone check'), nights: { to: 1 } },
   lonelyGirl: { ...step('混血儿', 'Half-Blood'), nights: { to: 1 } },
   gravekeeper: { ...step('守墓人', 'Gravekeeper'), nights: { from: 2 } },
-  dancer: { ...step('舞者', 'Dancer'), nights: { from: 2 } },
-  masker: { ...step('假面', 'Masked Wolf'), nights: { from: 2 } },
+  dancer: { ...step('舞者', 'Dancer', 20), nights: { from: 2 } },
+  // Two things to do: look for a dancer, then give the mask.
+  masker: { ...step('假面', 'Masked Wolf', 20), nights: { from: 2 } },
   hiddenWolf: step('觉醒隐狼', 'Hidden Wolf'),
   gargoyle: step('石像鬼', 'Gargoyle'),
   mirror: step('魔镜少女', 'Mirror Girl'),
@@ -73,8 +74,8 @@ export const steps: Record<string, Step> = {
   lucky: step('幸运儿', 'Lucky One'),
 };
 
-function step(zh: string, en: string): Step {
-  return { name: { zh, en }, seconds: DEFAULT_SECONDS };
+function step(zh: string, en: string, seconds = DEFAULT_SECONDS): Step {
+  return { name: { zh, en }, seconds };
 }
 
 export function happens(id: string, night: number): boolean {
