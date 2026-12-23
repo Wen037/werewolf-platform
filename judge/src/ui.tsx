@@ -48,10 +48,12 @@ export function Rose({ big = false, dim = false }: { big?: boolean; dim?: boolea
   );
 }
 
-export function PhoneFrame({ title, sub, action, night = false, stormy = false, rose = false, children }: {
+export function PhoneFrame({ title, sub, action, count = null, night = false, stormy = false, rose = false, children }: {
   title: string;
   sub?: string;
   action?: ReactNode;
+  /** The last seconds of a step, in the same corner on every phone. */
+  count?: number | null;
   night?: boolean;
   /** Lightning now and then; only before a game starts. */
   stormy?: boolean;
@@ -69,6 +71,7 @@ export function PhoneFrame({ title, sub, action, night = false, stormy = false, 
             {sub && <span className={`block truncate text-[13px] ${night ? 'text-[#a89eca]' : 'text-soft'}`}>{sub}</span>}
           </div>
           <div className="flex flex-none items-center gap-2">
+            {count !== null && <strong role="timer" className="w-12 text-center text-[40px] leading-none text-[#f0a9bc] tabular-nums">{count}</strong>}
             {action}
             <LangButton />
           </div>
@@ -96,6 +99,8 @@ export interface SeatLook {
   mine?: boolean;
   /** A small picture on top of the seat. */
   mark?: ReactNode;
+  /** A second picture, on the other side: whose role this player took over. */
+  badge?: ReactNode;
   /** Cannot be picked right now. */
   dim?: boolean;
   /** What a screen reader says, when it is more than the tag. */
@@ -148,7 +153,7 @@ export function SeatColumns({ seats, big = false, onPick, children }: {
           </>
         ) : (
           <>
-            {s.mark}
+            {s.mark}{s.badge}
             <strong className={`tabular-nums ${big ? 'text-3xl' : 'text-lg leading-none'}`}>{s.seat}</strong>
             {s.tag && <span className={`max-w-[92%] truncate ${big ? 'text-base' : 'text-xs'}`}>{s.tag}</span>}
           </>

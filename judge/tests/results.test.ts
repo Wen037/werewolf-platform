@@ -24,6 +24,21 @@ describe('results a player must see after confirming', () => {
     expect(JSON.stringify(t.view('screen'))).not.toContain('mimic');
   });
 
+  it.each([['guard', ['guard']], ['witch', ['poison']], ['mirror', ['check']], ['hunter', []], ['wolf', []], ['villager', []]])('a Hidden Wolf that mimicked %s may use %j on the next night', (role, skills) => {
+    const t = Table.start('mirror', mirror.players, 5);
+    const wolf = t.who('hiddenWolf');
+    const target = t.seat(t.who(role));
+    t.do('t1', { type: 'nightfall' });
+    t.waitFor('hiddenWolf');
+    t.do(wolf, { type: 'move', skill: 'mimic', targets: [target] });
+    let s = t.s.game!.state;
+    const me = t.seat(wolf);
+    s = { ...s, round: 2, phase: { kind: 'night', step: s.steps.indexOf('hiddenWolf') } };
+    expect(turnOf(s, me, [])!.skills.map((k) => k.skill)).toEqual(skills);
+    // Shown on the seat every night, from what the server keeps for that player alone.
+    expect(t.view(wolf).game!.me!.past).toContainEqual({ kind: 'skill', night: 1, skill: 'mimic', targets: [target], result: role });
+  });
+
   /** Night 2 cannot be played in a room yet, so put the engine there directly. */
   const night2 = (board: string, step: string, change: Partial<GameState> = {}) => {
     const s = engine.newGame({ board: board as keyof typeof content.boards, seed: 3 });

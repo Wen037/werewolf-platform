@@ -198,14 +198,16 @@ function Stepper({ name, value, busy, onChange }: { name: string; value: number;
     if (!Number.isNaN(n)) ask(n);
     setTyped(null);
   };
+  const wrong = typed !== null && typed !== '' && (Number(typed) < SECONDS_MIN || Number(typed) > SECONDS_MAX);
   const button = 'size-11 text-2xl disabled:opacity-30';
   return (
     <div className="flex min-h-13 items-center justify-between border-b-[1.5px] border-rule">
-      <span>{name}</span>
-      <span className="flex items-center">
+      <span>{name}{wrong && <span role="status" className="block text-sm font-bold text-wolf">{t.outOfRange(SECONDS_MIN, SECONDS_MAX)}</span>}</span>
+      <span className="flex flex-none items-center">
         <button type="button" aria-label={t.less(name)} disabled={shown <= SECONDS_MIN} onClick={() => ask(shown - SECONDS_STEP)} className={button}>−</button>
         <input
           aria-label={name}
+          aria-invalid={wrong}
           inputMode="numeric"
           maxLength={2}
           value={typed ?? shown}
