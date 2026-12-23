@@ -1,0 +1,166 @@
+import { describe, expect, it } from 'vitest';
+import { content } from '../engine/src/index.ts';
+import { boards, roles } from '../shared/boards.ts';
+import { steps } from '../shared/steps.ts';
+import { parseMessage } from '../worker/parse.ts';
+import { Table } from './table.ts';
+
+const classic = (seed = 7) => {
+  const t = Table.start('classic', 12, seed);
+  for (const token of t.tokens) t.do(token, { type: 'ready' });
+  return t;
+};
+
+describe('board data', () => {
+  it('matches the engine, so a new engine cannot drift from the pages', () => {
+    for (const b of boards) {
+      const count: Record<string, number> = {};
+      const real = content.boards[b.id as keyof typeof content.boards]!;
+      for (const id of 'roles' in real ? real.roles : real) count[id] = (count[id] ?? 0) + 1;
+      expect(b.roles, b.id).toEqual(count);
+    }
+    expect(boards.map((b) => b.id).sort()).toEqual(Object.keys(content.boards).sort());
+  });
+});
+
+describe.each(boards)('night 1 on $id', (b) => {
+  it.each([1, 2, 3])('runs to dawn with seed %i, leaking nothing', (seed) => {
+    const t = Table.start(b.id, b.players, seed);
+    for (const token of t.tokens) for (const c of t.view(token).game!.me!.cards) expect(roles).toHaveProperty(c.role);
+    for (const token of t.tokens) t.do(token, { type: 'ready' });
+
+    const played: string[] = [];
+    while (t.stage.kind === 'night') {
+      const { stage } = t;
+      if (stage.part === 'act') {
+        played.push(stage.step);
+        expect(steps).toHaveProperty(stage.step);
+        for (const token of t.tokens) playTurn(t, token);
+      }
+      // The big screen and the players whose turn it is not get the public part only.
+      expect(t.view('screen').game!.me).toBeNull();
+      t.wait();
+    }
+    expect(t.stage).toEqual({ kind: 'dawn', night: 1 });
+    expect(new Set(played).size).toBe(played.length);
+    expect(played).toContain('wolves');
+  });
+});
+
+/** Uses the first allowed choice of every skill. Nothing the page offers may be refused. */
+function playTurn(t: Table, token: string) {
+  const others = t.tokens.filter((x) => x !== token);
+  for (let i = 0; i < 5; i++) {
+    const turn = t.turn(token);
+    const k = turn?.skills.find((x) => x.team ? turn.votes![t.seat(token)] === undefined : x.seats.length >= x.pick);
+    if (!k) return;
+    const before = new Map(others.map((x) => [x, JSON.stringify(t.view(x))]));
+    t.do(token, { type: 'move', skill: k.skill, targets: k.seats.slice(0, k.pick), choice: k.choices[0] });
+    // Acting must not change anything for people outside the pack, not even their network traffic.
+    for (const x of others) if (!t.turn(x)?.teammates) expect(JSON.stringify(t.view(x)), `${t.seat(x)} noticed ${k.skill}`).toBe(before.get(x));
+    if (k.team) return;
+  }
+}
+
+describe('dealing', () => {
+  it('only shows your own card', () => {
+    const t = Table.start('classic', 12, 7);
+    for (const token of t.tokens) {
+      const text = JSON.stringify(t.view(token));
+      const mine = t.roleOf(token);
+      for (const id of Object.keys(roles)) if (id !== mine) expect(text).not.toContain(`"role":"${id}"`);
+      expect(text).not.toContain('seed');
+    }
+    expect(t.view('screen').game!.me).toBeNull();
+  });
+  it('waits for everyone, or for the host', () => {
+    const t = Table.start('classic', 12, 7);
+    t.do('t2', { type: 'ready' });
+    t.do('t2', { type: 'ready' });
+    expect(t.view('t3').game).toMatchObject({ ready: 1, stage: { kind: 'cards' } });
+    expect(() => t.do('t2', { type: 'nightfall' })).toThrow('notHost');
+    t.do('t1', { type: 'nightfall' });
+    expect(t.stage).toEqual({ kind: 'night', night: 1, part: 'fall' });
+  });
+  it('lets a dual-identity player swap the two cards until nightfall', () => {
+    const t = Table.start('dualIdentity', boards.find((b) => b.id === 'dualIdentity')!.players, 3);
+    const roleIds = () => t.view('t1').game!.me!.cards.filter((c) => !c.copied).map((c) => c.role);
+    const before = roleIds();
+    expect(t.view('t1').game!.me!.cards).toHaveLength(2);
+    t.do('t1', { type: 'swapCards' });
+    if (before.length === 2) expect(roleIds()).toEqual([...before].reverse());
+    t.do('t1', { type: 'nightfall' });
+    expect(() => t.do('t1', { type: 'swapCards' })).toThrow('notNow');
+  });
+  it('locks the seats while a game is on', () => {
+    const t = Table.start('classic', 12, 7);
+    expect(() => t.do('t2', { type: 'stand' })).toThrow('gameOn');
+    expect(() => t.do('t2', { type: 'leave' })).toThrow('gameOn');
+    expect(() => t.do('t1', { type: 'setBoard', board: 'mirror' })).toThrow('gameOn');
+    t.do('t1', { type: 'endGame' });
+    expect(t.view('t2').game).toBeNull();
+  });
+});
+
+describe('the classic night', () => {
+  it('wolves see each other and share votes and chat; nobody else does', () => {
+    const t = classic();
+    t.waitFor('wolves');
+    const wolves = t.tokens.filter((x) => roles[t.roleOf(x)]!.camp === 'wolf');
+    const rest = t.tokens.filter((x) => !wolves.includes(x));
+    t.do(wolves[0]!, { type: 'chat', text: '刀三号' });
+    t.do(wolves[0]!, { type: 'move', skill: 'wolfVote', targets: [3] });
+    for (const w of wolves) {
+      expect(t.turn(w)).toMatchObject({ chat: [{ text: '刀三号' }], votes: { [t.seat(wolves[0]!)]: 3 } });
+      expect(t.turn(w)!.teammates!.slice().sort()).toEqual(wolves.map(t.seat).sort());
+    }
+    for (const x of rest) {
+      expect(t.turn(x)).toBeNull();
+      expect(JSON.stringify(t.view(x))).not.toContain('刀三号');
+      expect(() => t.do(x, { type: 'chat', text: '你好' })).toThrow('notNow');
+      expect(() => t.do(x, { type: 'move', skill: 'wolfVote', targets: [3] })).toThrow('refused');
+    }
+  });
+
+  it('the witch sees the attack, and the seer gets a result only they can see', () => {
+    const t = classic();
+    t.waitFor('wolves');
+    const target = t.seat(t.who('villager'));
+    for (const x of t.tokens) if (t.turn(x)) t.do(x, { type: 'move', skill: 'wolfVote', targets: [target] });
+    t.waitFor('witch');
+    expect(t.turn(t.who('witch'))).toMatchObject({ knives: [target], potions: { save: true, poison: true } });
+    t.do(t.who('witch'), { type: 'move', skill: 'save', targets: [target] });
+    expect(t.turn(t.who('witch'))).toMatchObject({ skills: [], potions: { save: false } });
+
+    t.waitFor('seer');
+    const wolf = t.tokens.find((x) => roles[t.roleOf(x)]!.camp === 'wolf')!;
+    t.do(t.who('seer'), { type: 'move', skill: 'check', targets: [t.seat(wolf)] });
+    for (const x of t.tokens) {
+      if (x === t.who('seer')) expect(t.turn(x)!.checked).toEqual([{ seat: t.seat(wolf), result: 'wolf' }]);
+      else expect(JSON.stringify(t.view(x))).not.toContain('checked');
+    }
+  });
+
+  it('every step runs its full time and the host cannot skip or stop it', () => {
+    const t = classic();
+    t.waitFor('seer');
+    const { endsAt } = t.s.game!;
+    expect(endsAt! - t.now).toBe(34_000);
+    t.do(t.who('seer'), { type: 'move', skill: 'check', targets: [t.turn(t.who('seer'))!.skills[0]!.seats[0]!] });
+    expect(t.s.game!.endsAt).toBe(endsAt);
+    for (const a of [{ type: 'endGame' }, { type: 'nightfall' }] as const) expect(() => t.do('t1', a)).toThrow('notNow');
+    t.now = endsAt!;
+    expect(() => t.do(t.who('seer'), { type: 'chat', text: '晚了' })).toThrow('notNow');
+  });
+});
+
+describe('messages from browsers', () => {
+  it.each([
+    'x', 'null', '[]', '{}', '{"type":"toString"}', '{"type":"sit"}', '{"type":"sit","seat":"3"}',
+    '{"type":"move","skill":"knife","targets":3}', '{"type":"move","skill":"knife","targets":[1.5]}',
+    '{"type":"move","targets":[]}', '{"type":"chat"}', `{"type":"chat","text":"${'a'.repeat(3000)}"}`,
+  ])('refuses %.40s', (raw) => expect(() => parseMessage(raw)).toThrow('badRequest'));
+  it('accepts a move', () => {
+    expect(parseMessage('{"type":"move","skill":"knife","targets":[3]}')).toMatchObject({ targets: [3] });
+  });
+});

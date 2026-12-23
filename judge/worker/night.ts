@@ -1,0 +1,61 @@
+import { content, type GameState, type SkillAction } from '../engine/src/index.ts';
+import { actionOf, isNightUsable, isTeamUsable, NightSkill, type Skill } from '../engine/src/contract/index.ts';
+import { Match } from '../engine/src/core/match.ts';
+import { engine } from '../engine/src/index.ts';
+import type { Move, SkillView, TurnView } from '../shared/protocol.ts';
+
+/**
+ * Turns the engine's state into what one player may see on their turn.
+ * Returns null for everyone whose turn it is not. Add a field here only if that player may know it.
+ */
+export function turnOf(s: GameState, seat: number, chat: { step: string; seat: number; text: string }[]): TurnView | null {
+  const info = engine.nightInfo(s, seat);
+  if (!info || s.phase.kind !== 'night') return null;
+  const step = s.steps[s.phase.step]!;
+  const m = new Match(content, s);
+  const mine = m.skillsAt(seat, step);
+
+  const turn: TurnView = {
+    skills: mine.flatMap((k) => skillView(m, seat, k) ?? []),
+    used: mine.filter((k) => !isTeamUsable(k)).flatMap((k) => {
+      const u = m.context.usage(seat, k.id);
+      return u.lastRound === s.round ? [{ skill: actionOf(k), targets: u.last }] : [];
+    }),
+    sealed: info.sealed === true,
+    chat: 'teammates' in info || 'babies' in info ? chat.filter((c) => c.step === step).map(({ seat, text }) => ({ seat, text })) : null,
+  };
+  if ('teammates' in info) {
+    turn.teammates = info.teammates as number[];
+    turn.votes = info.votes as Record<number, number | null>;
+  }
+  if ('knives' in info) {
+    turn.knives = info.knives as number[] | null;
+    turn.potions = { save: m.context.usage(seat, 'save').times === 0, poison: info.poison === true };
+  }
+  if ('checked' in info) turn.checked = (info.checked as { seat: number; result: string }[]).map(({ seat, result }) => ({ seat, result }));
+  if ('babies' in info) turn.babies = info.babies as number[];
+  if ('lucky' in info) turn.lucky = info.lucky as string | null;
+  if ('exiled' in info) turn.exiled = info.exiled === null ? null : { seat: info.exiled as number, camp: info.side as string };
+  return turn;
+}
+
+function skillView(m: Match, seat: number, k: Skill): SkillView | null {
+  const living = m.living().map((p) => p.seat);
+  if (isTeamUsable(k)) {
+    const step = m.s.phase.kind === 'night' ? m.s.steps[m.s.phase.step]! : '';
+    const team = living.filter((x) => m.skillsAt(x, step).includes(k));
+    if (k.teamRefusal(m.context, team)) return null;
+    const seats = living.filter((x) => !m.context.roleOf(x).untargetable[k.id]);
+    return { skill: actionOf(k), pick: 1, seats, choices: [], team: true, required: false };
+  }
+  if (!isNightUsable(k) || !(k instanceof NightSkill)) return null;
+  if (m.context.usage(seat, k.id).lastRound === m.s.round || k.refusal(m.context, seat)) return null;
+  const seats = k.pick ? living.filter((x) => !k.refusesTarget(m.context, seat, x)) : [];
+  if (seats.length < k.pick) return null;
+  return { skill: actionOf(k), pick: k.pick, seats, choices: [...(k.choices ?? [])], team: false, required: k.required };
+}
+
+export function toAction(seat: number, { skill, targets, choice }: Move): SkillAction {
+  const target = targets.length > 1 ? { targets } : { target: targets[0] ?? null };
+  return { type: skill, seat, ...target, ...(choice === undefined ? {} : { choice }) };
+}

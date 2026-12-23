@@ -1,28 +1,5 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
-
-async function device(browser: Browser, screen = false): Promise<Page> {
-  const context = await browser.newContext(
-    screen ? { viewport: { width: 1440, height: 900 }, isMobile: false, locale: 'zh-CN' } : {},
-  );
-  return context.newPage();
-}
-
-async function openRoom(page: Page) {
-  await page.goto('/');
-  await page.getByRole('link', { name: '创建房间，请法官' }).click();
-  await page.getByLabel('你的名字').fill('房主');
-  await page.getByRole('button', { name: '开房' }).click();
-  const sub = await page.getByText(/^密码 \d{3}/).textContent();
-  const code = page.url().match(/\/r\/(\d{4})/)![1]!;
-  return { code, password: sub!.match(/\d{3}/)![0] };
-}
-
-async function scan(page: Page, room: { code: string; password: string }, name: string) {
-  await page.goto(`/r/${room.code}#${room.password}`);
-  await page.getByLabel('你的名字').fill(name);
-  await page.getByRole('button', { name: '加入房间' }).click();
-  await expect(page.getByRole('heading', { name: '找到你的座位' })).toBeVisible();
-}
+import { expect, test } from '@playwright/test';
+import { device, openRoom, scan } from './helpers.ts';
 
 test('12 phones and a big screen fill one table', async ({ page: host, browser }) => {
   test.setTimeout(90_000);
@@ -92,4 +69,20 @@ test('a player leaves and the language switches', async ({ page: host, browser }
   await expect(a.getByRole('link', { name: /回到房间/ })).toHaveCount(0);
   await a.getByRole('button', { name: 'Switch to English' }).click();
   await expect(a.getByRole('heading', { name: /Night falls/ })).toBeVisible();
+});
+
+test('quick taps on the seconds all count', async ({ page: host }) => {
+  await openRoom(host);
+  await host.getByRole('button', { name: '每个阶段多少秒' }).click();
+  // All in one go, before the server can answer the first tap.
+  await host.getByRole('button', { name: '狼人减少' }).evaluate(async (b: HTMLElement) => {
+    for (let i = 0; i < 7; i++) {
+      b.click();
+      await Promise.resolve();
+    }
+  });
+  await expect(host.getByText('20 秒')).toHaveCount(1);
+  await host.reload();
+  await host.getByRole('button', { name: '每个阶段多少秒' }).click();
+  await expect(host.getByText('20 秒')).toHaveCount(1);
 });

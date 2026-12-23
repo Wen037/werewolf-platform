@@ -5,15 +5,17 @@ export type Lang = 'zh' | 'en';
 export type Text = Record<Lang, string>;
 export type Camp = 'wolf' | 'god' | 'villager';
 
+/** Names and role counts to show. The ids are the engine's, and a test keeps the counts equal to the engine's boards. */
 export interface Board {
   id: string;
   name: Text;
   players: number;
+  cardsEach: number;
   roles: Record<string, number>;
 }
 
 export const boards = boardData as unknown as Board[];
-export const roles = roleData as Record<string, { name: Text; camp: Camp }>;
+export const roles = roleData as Record<string, { name: Text; camp: Camp; text: Text }>;
 
 export const findBoard = (id: unknown) => boards.find((b) => b.id === id);
 

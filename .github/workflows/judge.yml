@@ -30,6 +30,16 @@ jobs:
           cache-dependency-path: judge/package-lock.json
       - run: npm ci
       - run: npm test
+      - name: Engine tests, only when the engine changes
+        if: github.event_name == 'pull_request'
+        run: |
+          if git fetch -q --depth=1 origin "$BASE" && git diff --quiet FETCH_HEAD HEAD -- engine; then
+            echo 'engine/ has not changed.'
+          else
+            npm run test:engine
+          fi
+        env:
+          BASE: ${{ github.base_ref }}
       - run: npm run build
       - run: npx cf deploy --prebuilt --dry-run
       - run: npx playwright install --with-deps chromium
@@ -65,4 +75,16 @@ jobs:
       - if: steps.secrets.outputs.ready
         run: npm ci
       - if: steps.secrets.outputs.ready
-        run: npm run deploy
+        name: Deploy, with Google sign-in once its two secrets exist
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          npm run build
+          if [ -n "$GOOGLE_CLIENT_ID" ] && [ -n "$GOOGLE_CLIENT_SECRET" ]; then
+            jq -n '{GOOGLE_CLIENT_ID: env.GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET: env.GOOGLE_CLIENT_SECRET}' > "$RUNNER_TEMP/secrets.json"
+            npx cf deploy --prebuilt --secrets-file "$RUNNER_TEMP/secrets.json"
+          else
+            echo "::warning::Google sign-in is off, so anyone can open a room."
+            npx cf deploy --prebuilt
+          fi

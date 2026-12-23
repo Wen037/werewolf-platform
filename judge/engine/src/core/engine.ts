@@ -1,0 +1,130 @@
+import {
+  isFlowAction, isTeamUsable, need, type Action, type BoardConfig, type CampId, type Card, type ComboId, type Content, type GameState, type RoleId, type RuleValue, type Seat,
+} from '../contract/index.ts';
+import { boardProblems, checkContent, completeBoard } from './board.ts';
+import { Match } from './match.ts';
+import { emptyNight } from './night-resolver.ts';
+import { phaseOf } from './phases/index.ts';
+import { combosOf, deal } from './deal.ts';
+import { ScoreKeeper, type SeatScore } from './score-keeper.ts';
+
+export interface NewGame<Board extends string = string> {
+  /** 预设板子的名字，或玩家自定义的板子 */
+  board: Board | BoardConfig;
+  /** 随机种子。正式对局请用 crypto.getRandomValues 生成，并且不要发给玩家。 */
+  seed: number;
+  /** 指定每个座位的身份，测试用；不传就洗牌。每人几张牌时，按座位连着写。 */
+  roles?: RoleId[];
+  /** 开局前临时改的规则 */
+  rules?: Record<string, RuleValue>;
+}
+
+/** 唯一入口。装上一套内容（角色、技能、板子）就能用，自己不存对局。 */
+export class Engine<Board extends string = string> {
+  private readonly content: Content;
+  constructor(content: Content & { boards: Record<Board, BoardConfig> }) {
+    checkContent(content);
+    this.content = content;
+  }
+
+  /** 自定义板子有什么问题；空数组就可以开局 */
+  boardProblems(b: BoardConfig) {
+    return boardProblems(this.content, b);
+  }
+
+  newGame({ board, seed, roles, rules }: NewGame<Board>): GameState {
+    const preset: BoardConfig = typeof board === 'string' ? this.content.boards[board] : board;
+    const b = { ...preset, rules: { ...preset.rules, ...rules } };
+    need(this.boardProblems(b).length === 0, 'badBoard');
+    const full = completeBoard(this.content, b);
+    const s: GameState = {
+      board: typeof board === 'string' ? board : 'custom',
+      ...full,
+      deeds: [],
+      seed,
+      speakingSeed: seed ^ 0x5bd1e995,
+      speaking: null,
+      players: [],
+      round: 1,
+      phase: (b.cardsEach ?? 1) > 1 ? { kind: 'arrange' } : { kind: 'night', step: 0 },
+      night: emptyNight(),
+      unannounced: [],
+      doomed: [],
+      announced: false,
+      winner: null,
+      winners: [],
+      sheriff: null,
+      badgeLost: false,
+      election: { status: full.rules.sheriff ? 'pending' : 'done', signedUp: [], withdrawn: [], candidates: [], round: 1, selfDestructs: 0 },
+      verdict: null,
+      exiledToday: null,
+      log: [],
+    };
+    s.players = deal(this.content, s, b, roles).map((cards, i) => ({
+      seat: i + 1, role: cards[0].role, cards, lost: [], combos: combosOf(this.content, cards), absent: false, muted: [],
+      alive: true, out: false, causes: [], usage: {}, granted: [], protections: [], disguise: null, follows: null,
+      revoked: [], turned: null, sealed: [], known: false,
+    }));
+    return s;
+  }
+
+  /** 不修改传入的状态，返回新状态；操作不合法就抛 RuleError。 */
+  apply(state: GameState, a: Action): GameState {
+    const m = new Match(this.content, structuredClone(state));
+    const ph = m.s.phase;
+    const phase = phaseOf(ph);
+    need(ph.kind !== 'ended', 'gameOver');
+    if (isFlowAction(a) && a.type === 'next') {
+      m.speaking.pick = a.speaking;
+      phase.onTimeout(m, ph);
+    } else {
+      need(m.at(a.seat), 'badSeat');
+      need(!m.at(a.seat).absent, 'absent');
+      if (isFlowAction(a)) phase.onFlow(m, ph, a);
+      else phase.onSkill(m, ph, a);
+    }
+    return m.s;
+  }
+
+  /** 夜里轮到自己时，本人能看到的信息；没轮到就是 null。只能发给本人。 */
+  nightInfo(s: GameState, seat: Seat): Record<string, unknown> | null {
+    if (s.phase.kind !== 'night' || s.players[seat - 1].absent) return null;
+    const m = new Match(this.content, s);
+    const step = s.steps[s.phase.step];
+    const notice = this.content.notices[step];
+    if (notice) return m.at(seat).alive ? notice.info(m.context, seat) : null;
+    const mine = m.at(seat).alive ? m.skillsAt(seat, step) : [];
+    if (!mine.length) return null;
+    // 技能被封：只告诉他被封了。本来就没有技能可用的人不提示。
+    const sealed = m.context.isSealed(seat) && !mine.every((k) => k.spent(m.context, seat));
+    const shown = sealed ? mine.filter(isTeamUsable) : mine;
+    return Object.assign(sealed ? { sealed: true } : {}, ...shown.map((k) => k.info(m.context, seat)));
+  }
+
+  /** 本人看到的身份；可能不是真实身份 */
+  selfRole(s: GameState, seat: Seat): RoleId {
+    const { role } = s.players[seat - 1];
+    return this.content.roles[role].selfRole ?? role;
+  }
+
+  /** 本人还在手上的牌、掉了的牌和组合，只能发给本人。每人一张牌的板子用 selfRole 就够了。 */
+  hand(s: GameState, seat: Seat): { cards: Card[]; lost: RoleId[]; combos: ComboId[] } {
+    const { cards, lost, combos, alive } = s.players[seat - 1];
+    const shown = (role: RoleId) => this.content.roles[role].selfRole ?? role;
+    return { cards: alive ? cards.map((c) => ({ ...c, role: shown(c.role) })) : [], lost: lost.map((x) => shown(x.role)), combos };
+  }
+
+  /** 本人被改到了哪个阵营，没有就是 null。天亮后、上警之前告诉本人，不要说是谁改的。 */
+  turnedTo(s: GameState, seat: Seat): CampId | null {
+    return s.players[seat - 1].turned?.camp ?? null;
+  }
+
+  sheriffVoters(s: GameState): Seat[] {
+    return new Match(this.content, s).election.voters();
+  }
+
+  /** 每个人的得分和明细，游戏结束后才有 */
+  score(s: GameState): SeatScore[] {
+    return new ScoreKeeper(new Match(this.content, s)).scores();
+  }
+}

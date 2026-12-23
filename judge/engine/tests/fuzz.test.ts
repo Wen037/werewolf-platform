@@ -1,0 +1,66 @@
+// 随机对局：每个预设板子和自定义板子各跑若干局，随机尝试操作，检查不会卡死、胜负与存活情况一致
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { apply, BOARDS, content, newGame, RuleError, score, sideOf, type Action, type BoardConfig, type BoardId, type RoleName } from './api.ts';
+
+/** 每个板子跑几局；交付前可以加大，例如 FUZZ_GAMES=40 */
+const GAMES = Number(process.env.FUZZ_GAMES ?? 10);
+const TYPES = ['wolfVote', 'knife', 'extraKnife', 'mimic', 'check', 'guard', 'charm', 'save', 'poison', 'signup', 'withdraw', 'vote', 'selfDestruct', 'duel', 'shoot', 'badge', 'worship', 'dance', 'peek', 'mask', 'cloak', 'bite', 'investigate', 'accuse', 'swap', 'fear', 'convert', 'hunt', 'gift', 'direction', 'arrange', 'slaughter'];
+
+const run = (name: string, boardOf: (rnd: (n: number) => number) => BoardId | BoardConfig) => {
+  test(`随机对局 ${name}`, () => {
+    const wins = { good: 0, wolf: 0 };
+    for (let g = 0; g < GAMES; g++) {
+      let x = g * 7919 + 1;
+      const rnd = (n: number) => ((x = (x * 48271) % 2147483647), x % n);
+      let s = newGame({ board: boardOf(rnd), seed: g });
+      const seats = s.players.length;
+      let turns = 0;
+      while (s.phase.kind !== 'ended') {
+        assert.ok(++turns < 10000, `第 ${g} 局没有结束`);
+        for (let i = 0; i < 40 && s.phase.kind !== 'ended'; i++) {
+          const type = TYPES[rnd(TYPES.length)];
+          if (type === 'selfDestruct' && rnd(8)) continue;
+          const a = { type, seat: 1 + rnd(seats), target: 1 + rnd(seats), ...(type === 'dance' ? { targets: [1 + rnd(seats), 1 + rnd(seats), 1 + rnd(seats)] } : type === 'swap' ? { targets: [1 + rnd(seats), 1 + rnd(seats)] } : {}), choice: ['check', 'poison', 'guard'][rnd(3)], join: rnd(3) === 0, clockwise: rnd(2) === 0, order: rnd(2) ? [0, 1] : [1, 0] } as Action;
+          const before = i === 0 ? JSON.stringify(s) : null;
+          try {
+            s = apply(s, a);
+          } catch (e) {
+            if (!(e instanceof RuleError)) throw e;
+            if (before) assert.equal(JSON.stringify(s), before); // 被拒绝的操作不改变状态
+          }
+        }
+        if (s.phase.kind !== 'ended') s = apply(s, { type: 'next' });
+        assert.ok(s.players.every((p) => !p.out || !p.alive), '出局的人不应还存活');
+        assert.ok(s.sheriff === null || !s.players[s.sheriff - 1].out || s.phase.kind === 'skills' || s.phase.kind === 'ended');
+        if (s.phase.kind === 'speech') assert.ok(s.players.every((p) => p.alive !== p.out), '发言阶段死讯应已全部公布');
+      }
+      const scores = score(s);
+      assert.ok(scores.length === seats && scores.every((x) => Number.isFinite(x.total)));
+      const wolvesLeft = s.players.some((p) => p.alive && (p.turned?.camp ?? sideOf(p.role as RoleName)) === 'wolf');
+      if (s.winner === 'good') assert.equal(wolvesLeft, false);
+      wins[s.winner as 'good' | 'wolf']++;
+    }
+    assert.ok(wins.good > 0 && wins.wolf > 0, JSON.stringify(wins));
+  });
+};
+
+for (const board of Object.keys(BOARDS) as BoardId[]) run(board, () => board);
+// 6 到 18 人，角色随机，同一个角色可以有几个
+run('自定义板子', (rnd) => {
+  const all = Object.keys(content.roles) as RoleName[];
+  // 复刻牌只能用在每人几张牌的板子
+  const single = all.filter((r) => !content.roles[r].copiesCard);
+  const pick = (list: RoleName[], n: number) => Array.from({ length: n }, () => list[rnd(list.length)]);
+  const size = 6 + rnd(13);
+  const wolves = Math.max(1, Math.floor(size / 3));
+  const roles = [...pick(single.filter((r) => sideOf(r) === 'wolf'), wolves), ...pick(single.filter((r) => sideOf(r) === 'good'), size - wolves)];
+  return { roles, rules: { witchSelfSave: ['never', 'firstNight', 'always'][rnd(3)], sheriff: rnd(3) > 0 } };
+});
+// 每人两张牌，角色随机
+run('自定义双身份', (rnd) => {
+  const all = (Object.keys(content.roles) as RoleName[]).filter((r) => !content.roles[r].copiesCard);
+  const pick = (camp: string, n: number) => Array.from({ length: n }, () => all.filter((r) => sideOf(r) === camp)[rnd(all.filter((r) => sideOf(r) === camp).length)]);
+  const size = 6 + rnd(7);
+  return { cardsEach: 2, roles: [...pick('wolf', 4), ...pick('good', size * 2 - 5), 'copycat'], wins: ['wolfKillAll', 'goodKillWolfCards'] };
+});

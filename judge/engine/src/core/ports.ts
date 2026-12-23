@@ -1,0 +1,59 @@
+import type {
+  Cause, CauseId, Content, Deed, GameContext, GameState, PhaseData, Player, Right, Seat, Skill, SkillId,
+} from '../contract/index.ts';
+
+/**
+ * 流程内部各个服务之间的接口。每个服务只写自己要用的几个，不认识 Match 和别的服务类，
+ * 所以可以单独替换、单独测试。Match 负责把它们装在一起。
+ */
+
+/** 一局的状态和查询 */
+export interface MatchBase {
+  readonly s: GameState;
+  readonly content: Content;
+  readonly context: GameContext;
+  at(seat: Seat): Player;
+  living(): Player[];
+  present(): Seat[];
+  can(seat: Seat, right: Right): boolean;
+  owned(seat: Seat): Skill[];
+  skillsOf(seat: Seat): Skill[];
+  listeners<T extends Skill>(is: (k: Skill) => k is T): { seat: Seat; skill: T }[];
+  skill(id: SkillId): Skill;
+  cause(id: CauseId): Cause;
+  now(): { night: number } | { day: number };
+  log(isPublic: boolean, type: string, data?: Record<string, unknown>): void;
+  /** 掉一张牌，换用下一张 */
+  loseCard(seat: Seat): void;
+  /** 今天能不能发言和投票 */
+  muted(seat: Seat): boolean;
+  go(phase: PhaseData): void;
+}
+
+export type Then = 'speech' | 'night';
+
+export interface Judge {
+  check(): void;
+  winners(): Seat[];
+}
+export interface Deaths {
+  strike(target: Seat | Seat[], cause: CauseId, by?: Seat[]): Seat[];
+  protections(seat: Seat, cause: CauseId): Player['protections'];
+  deed(kind: Deed['kind'], target: Seat, cause: CauseId, by: (Seat | null)[]): void;
+}
+export interface Elections {
+  open(): void;
+  interruptedBy(seat: Seat, answers?: Record<Seat, boolean>): void;
+}
+export interface Exits {
+  announce(then: Then, alsoOut?: Seat[]): void;
+  leave(seats: Seat[], then: Then, atNight?: Seat[]): void;
+}
+export interface Flow {
+  startNight(): void;
+  end(): void;
+}
+export interface Speaking {
+  campaign(candidates: Seat[]): void;
+  day(): void;
+}

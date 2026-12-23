@@ -4,188 +4,329 @@
       "zh": "狼人",
       "en": "Werewolf"
     },
-    "camp": "wolf"
+    "camp": "wolf",
+    "text": {
+      "zh": "每晚和队友选一人击杀，白天可以自爆。",
+      "en": "Pick a kill with the pack. May self-destruct by day."
+    }
   },
-  "wolfking": {
+  "wolfKing": {
     "name": {
       "zh": "狼王",
       "en": "Wolf King"
     },
-    "camp": "wolf"
+    "camp": "wolf",
+    "text": {
+      "zh": "和狼队一起刀人。出局时可以带走一人，被毒时不能。",
+      "en": "Kills with the pack. Takes one player along when out, unless poisoned."
+    }
   },
-  "beauty": {
+  "wolfBeauty": {
     "name": {
       "zh": "狼美人",
       "en": "Wolf Beauty"
     },
-    "camp": "wolf"
+    "camp": "wolf",
+    "text": {
+      "zh": "每晚可以魅惑一人，不能连续两晚选同一人。你出局时他会殉情，被骑士决斗时不会。不选就是空连，你出局不带人。",
+      "en": "May charm one player a night, never the same twice in a row. That player dies when you leave, unless a Knight's duel removes you. No charm, nobody dies with you."
+    }
   },
   "nightmare": {
     "name": {
       "zh": "梦魇",
       "en": "Nightmare"
     },
-    "camp": "wolf"
+    "camp": "wolf",
+    "text": {
+      "zh": "每晚先恐惧一人，让他当晚不能用技能，再和狼队刀人。",
+      "en": "Blocks one player's skill each night, then kills with the pack."
+    }
   },
-  "moon": {
+  "bloodMoon": {
     "name": {
       "zh": "血月使徒",
       "en": "Blood Moon"
     },
-    "camp": "wolf"
+    "camp": "wolf",
+    "text": {
+      "zh": "自爆后，当晚所有好人的技能都失效。",
+      "en": "Self-destruct to silence every good skill that night."
+    }
   },
-  "thief": {
+  "phantomKing": {
     "name": {
       "zh": "怪盗狼王",
       "en": "Phantom Wolf"
     },
-    "camp": "wolf"
+    "camp": "wolf",
+    "text": {
+      "zh": "只要活着，每晚都能选择顶盾，一局一次。当晚到第二天放逐结束都不会出局。",
+      "en": "While alive, may use a shield on any night, once a game. Cannot leave that night or the next day."
+    }
   },
-  "agarg": {
+  "awakenedGargoyle": {
     "name": {
       "zh": "觉醒石像鬼",
       "en": "Awakened Gargoyle"
     },
-    "camp": "wolf"
+    "camp": "wolf",
+    "text": {
+      "zh": "第一夜把一名挨着狼人的好人变成狼人。他天亮后才知道。",
+      "en": "On night 1, turns a good player beside a wolf, who learns it at daybreak."
+    }
   },
-  "garg": {
+  "gargoyle": {
     "name": {
       "zh": "石像鬼",
       "en": "Gargoyle"
     },
-    "camp": "wolf"
+    "camp": "wolf",
+    "text": {
+      "zh": "不和狼队见面。每晚查一人的具体身份，狼队友都出局后才能刀人。",
+      "en": "Never meets the pack. Sees one exact role a night. Kills once the pack is gone."
+    }
   },
-  "hidden": {
+  "hiddenWolf": {
     "name": {
       "zh": "觉醒隐狼",
       "en": "Hidden Wolf"
     },
-    "camp": "wolf"
+    "camp": "wolf",
+    "text": {
+      "zh": "不和狼队见面。可以模仿一人，学会他的技能。",
+      "en": "Never meets the pack. May mimic one player and learn that skill."
+    }
   },
-  "mask": {
+  "masker": {
     "name": {
       "zh": "假面",
       "en": "Masked Wolf"
     },
-    "camp": "wolf"
+    "camp": "wolf",
+    "text": {
+      "zh": "不和狼队见面。第二夜起给一人戴面具，让他在舞池里换阵营。",
+      "en": "Never meets the pack. From night 2, a mask flips a dancer's side."
+    }
   },
   "seer": {
     "name": {
       "zh": "预言家",
       "en": "Seer"
     },
-    "camp": "god"
+    "camp": "god",
+    "text": {
+      "zh": "每晚查验一人，是好人还是狼人。",
+      "en": "Checks one player a night: good or wolf."
+    }
   },
   "witch": {
     "name": {
       "zh": "女巫",
       "en": "Witch"
     },
-    "camp": "god"
+    "camp": "god",
+    "text": {
+      "zh": "解药、毒药各一瓶，每晚最多用一瓶。能不能自救看板子。",
+      "en": "One antidote, one poison, one potion a night. Saving yourself depends on the set."
+    }
   },
   "hunter": {
     "name": {
       "zh": "猎人",
       "en": "Hunter"
     },
-    "camp": "god"
+    "camp": "god",
+    "text": {
+      "zh": "出局时可以开枪带走一人，被毒时不能。",
+      "en": "Shoots one player on the way out, unless poisoned."
+    }
   },
   "idiot": {
     "name": {
       "zh": "白痴",
       "en": "Idiot"
     },
-    "camp": "god"
+    "camp": "god",
+    "text": {
+      "zh": "被放逐时翻牌免死，之后不能投票。",
+      "en": "Survives an exile by revealing, then loses the vote."
+    }
   },
   "guard": {
     "name": {
       "zh": "守卫",
       "en": "Guard"
     },
-    "camp": "god"
+    "camp": "god",
+    "text": {
+      "zh": "每晚守护一人，不能连续两晚守同一个人。",
+      "en": "Guards one player a night, never the same twice in a row."
+    }
   },
   "knight": {
     "name": {
       "zh": "骑士",
       "en": "Knight"
     },
-    "camp": "god"
+    "camp": "god",
+    "text": {
+      "zh": "白天可以翻牌决斗一人。是狼人他出局，是好人你出局。",
+      "en": "Duels one player by day. A wolf leaves. If good, you leave."
+    }
   },
   "magician": {
     "name": {
       "zh": "魔术师",
       "en": "Magician"
     },
-    "camp": "god"
+    "camp": "god",
+    "text": {
+      "zh": "每晚先行动，交换两个人的号码牌，当晚有效。",
+      "en": "Acts first and swaps two seat numbers for the night."
+    }
   },
   "mirror": {
     "name": {
       "zh": "魔镜少女",
       "en": "Mirror Girl"
     },
-    "camp": "god"
+    "camp": "god",
+    "text": {
+      "zh": "每晚查一人的具体身份，不能重复查。",
+      "en": "Sees one exact role a night. No repeats."
+    }
   },
-  "keeper": {
+  "gravekeeper": {
     "name": {
       "zh": "守墓人",
       "en": "Gravekeeper"
     },
-    "camp": "god"
+    "camp": "god",
+    "text": {
+      "zh": "每晚得知昨天被放逐的人是好人还是狼人。",
+      "en": "Learns if yesterday's exile was good or a wolf."
+    }
   },
   "witcher": {
     "name": {
       "zh": "猎魔人",
       "en": "Demon Hunter"
     },
-    "camp": "god"
+    "camp": "god",
+    "text": {
+      "zh": "第二夜起狩猎一人。是狼人他出局，是好人你出局。不怕毒药。",
+      "en": "From night 2, hunts one player. A wolf leaves. If good, you leave. Immune to poison."
+    }
   },
   "detective": {
     "name": {
       "zh": "侦探",
       "en": "Detective"
     },
-    "camp": "god"
+    "camp": "god",
+    "text": {
+      "zh": "白天可以翻牌拿警徽，发言结束后必须指定一人出局，超时算违规，自己出局。",
+      "en": "Reveals by day to take the badge, then must remove one player. Running out of time is a foul, and the Detective leaves."
+    }
   },
   "dog": {
     "name": {
       "zh": "警犬",
       "en": "Police Dog"
     },
-    "camp": "god"
+    "camp": "god",
+    "text": {
+      "zh": "侦探翻牌后的那一夜，可以查验或撕咬一人。",
+      "en": "The night after the Detective reveals, sniffs or bites one player."
+    }
   },
   "dancer": {
     "name": {
       "zh": "舞者",
       "en": "Dancer"
     },
-    "camp": "god"
+    "camp": "god",
+    "text": {
+      "zh": "第二夜起选三人共舞，人数少的阵营出局。不怕毒药。",
+      "en": "From night 2, three players dance and the smaller side leaves. Immune to poison."
+    }
   },
   "merchant": {
     "name": {
       "zh": "奇迹商人",
       "en": "Merchant"
     },
-    "camp": "god"
+    "camp": "god",
+    "text": {
+      "zh": "把查验、毒药或守护送给一人。送到狼人手里，你出局。",
+      "en": "Gives one player a check, poison or guard. If it goes to a wolf, you leave."
+    }
   },
   "villager": {
     "name": {
       "zh": "平民",
       "en": "Villager"
     },
-    "camp": "villager"
+    "camp": "villager",
+    "text": {
+      "zh": "没有技能，靠发言和投票找出狼人。",
+      "en": "No skill. Finds wolves by talking and voting."
+    }
   },
-  "lamp": {
+  "lampSeer": {
     "name": {
       "zh": "灯影预言家",
       "en": "Shadow Seer"
     },
-    "camp": "villager"
+    "camp": "villager",
+    "text": {
+      "zh": "以为自己是预言家，但查验结果是反的。",
+      "en": "Believes to be the Seer, but every result is reversed."
+    }
   },
-  "hybrid": {
+  "lonelyGirl": {
     "name": {
       "zh": "混血儿",
       "en": "Half-Blood"
     },
-    "camp": "villager"
+    "camp": "villager",
+    "text": {
+      "zh": "第一夜必须选一个榜样，跟着他的阵营一起赢。没选就由系统随机选。",
+      "en": "Must pick an idol on night 1 and wins with that side. No pick means a random one."
+    }
+  },
+  "scapegoat": {
+    "name": {
+      "zh": "替罪羊",
+      "en": "Scapegoat"
+    },
+    "camp": "god",
+    "text": {
+      "zh": "放逐投票再次平票时，由你出局。",
+      "en": "If the exile vote ties twice, you are the one who leaves."
+    }
+  },
+  "copycat": {
+    "name": {
+      "zh": "复刻牌",
+      "en": "Copy Card"
+    },
+    "camp": "god",
+    "text": {
+      "zh": "变成你另一张牌的身份和技能。",
+      "en": "Becomes the same role as your other card."
+    }
+  },
+  "lurkingWolf": {
+    "name": {
+      "zh": "隐狼",
+      "en": "Lurking Wolf"
+    },
+    "camp": "wolf",
+    "text": {
+      "zh": "固定放在后面，但每晚都和狼队一起睁眼刀人。查验看到的是你前面那张牌。",
+      "en": "Always your second card, yet you kill with the pack every night. Checks see your first card."
+    }
   }
 }

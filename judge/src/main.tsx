@@ -7,6 +7,8 @@ import { HomePage } from './pages/HomePage.tsx';
 import { NewRoomPage } from './pages/NewRoomPage.tsx';
 import { RoomPage } from './pages/RoomPage.tsx';
 import { ScreenPage } from './pages/ScreenPage.tsx';
+import { WelcomePage } from './pages/WelcomePage.tsx';
+import { isFrontPage } from './api.ts';
 import { Notice } from './ui.tsx';
 
 function NotFound() {
@@ -23,7 +25,8 @@ createRoot(document.getElementById('root')!).render(
     <LangProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<HomePage />} />
+          <Route path="/" element={isFrontPage() ? <WelcomePage /> : <HomePage />} />
+          <Route path="/welcome" element={<WelcomePage />} />
           <Route path="/new" element={<NewRoomPage />} />
           <Route path="/r/:code" element={<RoomPage />} />
           <Route path="/screen/:code" element={<ScreenPage />} />

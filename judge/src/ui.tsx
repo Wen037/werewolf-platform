@@ -1,8 +1,10 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { renderSVG } from 'uqr';
+import { Avatar } from './Avatar.tsx';
 import type { SeatView } from '../shared/protocol.ts';
 import type { Failure } from './api.ts';
 import { useLang } from './i18n.tsx';
+import { Lightning } from './Lightning.tsx';
 
 export function LangButton() {
   const { t, toggle } = useLang();
@@ -13,14 +15,37 @@ export function LangButton() {
   );
 }
 
-export function PhoneFrame({ title, sub, action, children }: { title: string; sub?: string; action?: ReactNode; children: ReactNode }) {
+/** The rose under glass, behind every screen of a game. */
+export function Rose({ big = false, dim = false }: { big?: boolean; dim?: boolean }) {
   return (
-    <div className="glow min-h-dvh">
+    <img
+      src="/art/bg-rose.webp"
+      alt=""
+      draggable={false}
+      className={`pointer-events-none fixed left-1/2 -z-20 max-w-none -translate-x-1/2 ${big ? '-top-[2vh] h-[107vh]' : 'top-[78px] w-[580px]'} ${dim ? 'opacity-25' : 'opacity-90'}`}
+    />
+  );
+}
+
+export function PhoneFrame({ title, sub, action, night = false, stormy = false, rose = false, children }: {
+  title: string;
+  sub?: string;
+  action?: ReactNode;
+  night?: boolean;
+  /** Lightning now and then; only before a game starts. */
+  stormy?: boolean;
+  rose?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`isolate min-h-dvh ${night ? 'bg-[#0b0a18] text-[#cdc6df]' : 'glow'}`}>
+      {rose && <Rose dim={night} />}
+      {stormy && <Lightning />}
       <div className="mx-auto flex min-h-dvh max-w-md flex-col">
         <header className="flex min-h-15 items-center justify-between gap-2 py-2 pr-4 pl-5">
           <div className="min-w-0 leading-snug">
             <strong className="block truncate text-[17px]">{title}</strong>
-            {sub && <span className="block truncate text-[13px] text-soft">{sub}</span>}
+            {sub && <span className={`block truncate text-[13px] ${night ? 'text-[#a89eca]' : 'text-soft'}`}>{sub}</span>}
           </div>
           <div className="flex flex-none items-center gap-2">
             {action}
@@ -42,20 +67,69 @@ export function ErrorText({ error }: { error: Failure | null }) {
   );
 }
 
+export type SeatTone = 'empty' | 'normal' | 'away' | 'night' | 'nightPicked' | 'nightWolf' | 'nightGood' | 'nightGold' | 'nightHit';
+export interface SeatLook {
+  seat: number;
+  tag: string;
+  tone: SeatTone;
+  mine?: boolean;
+  /** What a screen reader says, when it is more than the tag. */
+  spoken?: string;
+  /** Set only when faces are shown, never at night. */
+  avatar?: string;
+}
+
+/** `ring` is the border of your own seat. At night everything stays dark, so nobody's face lights up. */
+const tones: Record<SeatTone, { fill: string; edge: string; ring: string }> = {
+  empty: { fill: 'bg-night/70 text-panel', edge: 'border-dashed border-soft', ring: 'border-gold' },
+  normal: { fill: 'bg-panel text-ink', edge: 'border-panel', ring: 'border-gold' },
+  away: { fill: 'bg-[#686475] text-white', edge: 'border-panel', ring: 'border-gold' },
+  night: { fill: 'bg-[#1d1638] text-[#cdc6df]', edge: 'border-[#5b5085]', ring: 'border-[#a89eca]' },
+  nightPicked: { fill: 'bg-[#4e4478] text-white', edge: 'border-[#a89eca]', ring: 'border-[#a89eca]' },
+  nightWolf: { fill: 'bg-[#42132b] text-[#f0a9bc]', edge: 'border-[#8e3355]', ring: 'border-[#a89eca]' },
+  nightGood: { fill: 'bg-[#1e3148] text-[#bfdcf2]', edge: 'border-[#4e7596]', ring: 'border-[#a89eca]' },
+  nightGold: { fill: 'bg-[#4a3a10] text-[#f0d79a]', edge: 'border-[#a07c26]', ring: 'border-[#a89eca]' },
+  nightHit: { fill: 'bg-[#1d1638] text-[#cdc6df]', edge: 'border-[3px] border-[#c0426a]', ring: 'border-[#c0426a]' },
+};
+
 /** Seats 1 to N/2 on the left, the rest on the right, as people sit around the table. */
-export function SeatColumns({ seats, mine, big = false, onPick, children }: {
-  seats: SeatView[];
-  mine: number | null;
+export function SeatColumns({ seats, big = false, onPick, children }: {
+  seats: SeatLook[];
   big?: boolean;
-  onPick?: (seat: SeatView) => void;
+  onPick?: (seat: number) => void;
   children: ReactNode;
 }) {
+  const { t } = useLang();
   const half = Math.ceil(seats.length / 2);
-  const column = (list: SeatView[]) => (
-    <div className={`flex flex-none flex-col ${big ? 'gap-4' : 'gap-3'}`}>
-      {list.map((s) => (
-        <SeatButton key={s.seat} seat={s} mine={s.seat === mine} big={big} onPick={onPick} />
-      ))}
+  const column = (list: SeatLook[]) => (
+    <div className={`flex flex-none flex-col ${big ? 'gap-5' : 'gap-3'}`}>
+      {list.map((s) => {
+        const tone = tones[s.tone];
+        const className = `relative flex flex-none flex-col items-center justify-center rounded-full leading-tight ${big ? 'size-24' : 'size-13'} ${tone.fill} ${
+          s.mine ? `border-[3px] ${tone.ring}` : `border-[1.5px] ${tone.edge}`
+        }`;
+        const inside = s.avatar !== undefined ? (
+          <>
+            <Avatar seed={s.avatar} className={`size-full ${s.tone === 'away' ? 'opacity-40' : ''}`} />
+            <span className={`absolute -bottom-1.5 flex max-w-[calc(100%+12px)] items-baseline gap-1 rounded-full px-1.5 ${tone.fill} ${big ? 'text-base' : 'text-[11px]'}`}>
+              <strong className={`tabular-nums ${big ? 'text-2xl' : 'text-sm'}`}>{s.seat}</strong>
+              <span className="truncate">{s.tag}</span>
+            </span>
+          </>
+        ) : (
+          <>
+            <strong className={`tabular-nums ${big ? 'text-3xl' : 'text-lg leading-none'}`}>{s.seat}</strong>
+            {s.tag && <span className={`max-w-[92%] truncate ${big ? 'text-base' : 'text-xs'}`}>{s.tag}</span>}
+          </>
+        );
+        return onPick ? (
+          <button key={s.seat} type="button" onClick={() => onPick(s.seat)} aria-label={s.tag ? t.seatLabel(s.seat, s.spoken ?? s.tag) : t.seatNo(s.seat)} className={className}>
+            {inside}
+          </button>
+        ) : (
+          <div key={s.seat} className={className}>{inside}</div>
+        );
+      })}
     </div>
   );
   return (
@@ -67,27 +141,22 @@ export function SeatColumns({ seats, mine, big = false, onPick, children }: {
   );
 }
 
-function SeatButton({ seat: s, mine, big, onPick }: { seat: SeatView; mine: boolean; big: boolean; onPick?: (seat: SeatView) => void }) {
+/** Seats with names, for the lobby and the big screen. */
+export function useNamedSeats(seats: SeatView[], mine: number | null, night = false): SeatLook[] {
   const { t } = useLang();
-  const away = s.name !== null && !s.online;
-  const label = s.name === null ? t.emptySeat : mine ? t.you : away ? `${s.name} ${t.offline}` : s.name;
-  const look =
-    s.name === null
-      ? 'border-[1.5px] border-dashed border-soft bg-night/70 text-panel'
-      : `${mine ? 'border-[3px] border-gold' : 'border-[1.5px] border-panel'} ${away ? 'bg-[#686475] text-white' : 'bg-panel text-ink'}`;
-  const className = `flex flex-none flex-col items-center justify-center rounded-full leading-tight ${big ? 'size-24' : 'size-15'} ${look}`;
-  const inside = (
-    <>
-      <strong className={`tabular-nums ${big ? 'text-3xl' : 'text-lg'}`}>{s.seat}</strong>
-      <span className={`max-w-[92%] truncate ${big ? 'text-base' : 'text-xs'}`}>{away ? t.offline : label}</span>
-    </>
-  );
-  if (!onPick) return <div className={className}>{inside}</div>;
-  return (
-    <button type="button" onClick={() => onPick(s)} aria-label={t.seatLabel(s.seat, label)} aria-pressed={mine} className={className}>
-      {inside}
-    </button>
-  );
+  return seats.map((s) => {
+    if (s.name === null) return { seat: s.seat, tag: t.emptySeat, tone: 'empty' };
+    const tone = night ? 'night' : s.online ? 'normal' : 'away';
+    const isMe = s.seat === mine;
+    return {
+      seat: s.seat,
+      tag: isMe ? t.you : s.online ? s.name : t.offline,
+      spoken: s.online || isMe ? undefined : `${s.name} ${t.offline}`,
+      tone,
+      mine: isMe,
+      avatar: night ? undefined : s.avatar,
+    };
+  });
 }
 
 export function JoinQr({ code, password }: { code: string; password: string }) {
@@ -118,5 +187,19 @@ export function Notice({ text, children }: { text: string; children?: ReactNode 
       <h1 className="text-3xl">{text}</h1>
       {children}
     </main>
+  );
+}
+
+export function Confirm({ title, text, onYes, onNo }: { title: string; text?: string; onYes: () => void; onNo: () => void }) {
+  const { t } = useLang();
+  return (
+    <Sheet onClose={onNo}>
+      <h2 className="text-xl">{title}</h2>
+      {text && <p>{text}</p>}
+      <div className="grid grid-cols-2 gap-3">
+        <button type="button" className="btn btn-line" onClick={onNo}>{t.cancel}</button>
+        <button type="button" className="btn bg-wolf text-white" onClick={onYes}>{t.confirm}</button>
+      </div>
+    </Sheet>
   );
 }

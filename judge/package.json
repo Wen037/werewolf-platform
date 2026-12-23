@@ -12,10 +12,13 @@
     "build": "npm run typecheck && cf build",
     "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.worker.json",
     "test": "vitest run",
+    "test:engine": "node --test engine/tests/*.test.ts",
     "test:e2e": "playwright test",
     "deploy": "npm run build && cf deploy --prebuilt"
   },
   "dependencies": {
+    "@dicebear/core": "^9.4.3",
+    "@dicebear/pixel-art": "^9.4.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.8",

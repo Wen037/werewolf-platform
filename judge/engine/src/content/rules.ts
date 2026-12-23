@@ -1,0 +1,52 @@
+import type { CampId, GameView, Option, WinCondition } from '../contract/index.ts';
+import { GOOD, WOLF } from './camps.ts';
+
+/** 板子可以调的规则。界面可以直接按这张表列出选项。 */
+export const options = {
+  sheriff: { values: [true, false], byDefault: () => true },
+  /** 警长放逐投票算几票 */
+  sheriffVotes: { values: [1, 1.5, 2], byDefault: () => 1.5 },
+  /** 双曝吞警徽是 2，单曝是 1 */
+  badgeLostAtSelfDestruct: { values: [1, 2], byDefault: (players) => (players >= 12 ? 2 : 1) },
+  /** 奶死：同一人又被守护又被解药救，还是会死。关掉就是不死。 */
+  guardSaveClash: { values: [true, false], byDefault: () => true },
+  /** 代替放逐投票的人（侦探）超时没有指定：判违规离场，或者不处罚；当天都没有人被放逐 */
+  verdictTimeout: { values: ['disqualify', 'noExile'], byDefault: () => 'disqualify' },
+  /** 女巫自救：全程不能、仅首夜可以、一直可以。12 人板默认不能，人数更少的板子默认首夜可以。 */
+  witchSelfSave: { values: ['never', 'firstNight', 'always'], byDefault: (players) => (players >= 12 ? 'never' : 'firstNight') },
+} satisfies Record<string, Option>;
+
+/** 某一类人全部出局，camp 就赢；写几类就是任意一类 */
+export class AllDead implements WinCondition {
+  readonly camp: CampId;
+  private readonly kinds: Parameters<GameView['allDead']>[0][];
+  constructor(camp: CampId, ...kinds: Parameters<GameView['allDead']>[0][]) {
+    this.camp = camp;
+    this.kinds = kinds;
+  }
+  reached(g: GameView) {
+    return this.kinds.some((x) => g.allDead(x));
+  }
+}
+
+/** 好人赢：在场的人手上都没有狼牌了，不管狼牌轮到没有；被转化成狼的人也算狼 */
+export class NoWolfCards implements WinCondition {
+  readonly camp = GOOD;
+  reached(g: GameView) {
+    return !g.s.players.some((p) => p.alive && (p.turned?.camp === WOLF || g.hand(p.seat).some((r) => r.camp === WOLF)));
+  }
+}
+
+export const wins = {
+  /** 屠边：平民全部出局，或神职全部出局 */
+  wolfKillSide: new AllDead('wolf', { group: 'villager' }, { group: 'god' }),
+  /** 屠城：好人全部出局 */
+  wolfKillAll: new AllDead('wolf', { camp: 'good' }),
+  goodKillWolves: new AllDead('good', { camp: 'wolf' }),
+  /** 双身份：金宝宝全部彻底出局 */
+  wolfKillBabies: new AllDead('wolf', { group: 'goldenBaby' }),
+  goodKillWolfCards: new NoWolfCards(),
+} satisfies Record<string, WinCondition>;
+
+/** 狼先行动，所以同一刻同时达成时狼人赢，狼人的条件排在前面 */
+export const defaultWins = ['wolfKillSide', 'goodKillWolves'];

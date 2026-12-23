@@ -1,0 +1,72 @@
+import { actionOf, isNightUsable, isTargetedListener, isTeamUsable, need, type SkillAction, type StepId } from '../../contract/index.ts';
+import type { Match } from '../match.ts';
+import { Phase, type DataOf } from './phase.ts';
+
+/** 夜里：一步一步轮流行动，最后统一结算 */
+export class NightPhase extends Phase<'night'> {
+  readonly kind = 'night';
+
+  override onSkill(m: Match, ph: DataOf<'night'>, a: SkillAction) {
+    const me = a.seat;
+    const step = m.s.steps[ph.step];
+    const mine = m.at(me).alive ? m.skillsAt(me, step) : [];
+    need(mine.length > 0, 'notYourTurn');
+    const same = mine.filter((k) => (isNightUsable(k) || isTeamUsable(k)) && actionOf(k) === a.type);
+    need(same.length > 0, 'noSkill');
+    // 同名技能有两个（例如自带一次查验，又收到一次）就依次使用
+    const skill = same.find((k) => m.context.usage(me, k.id).lastRound !== m.s.round);
+    need(skill, 'alreadyDone');
+
+    if (isTeamUsable(skill)) {
+      const no = skill.teamRefusal(m.context, this.team(m, step, skill.id));
+      if (no) need(false, no);
+      const target = a.target ?? null;
+      if (target !== null) {
+        need(m.at(target)?.alive, 'badTarget');
+        const refused = m.context.roleOf(target).untargetable[skill.id];
+        if (refused) need(false, refused);
+      }
+      (m.s.night.teamVotes[skill.id] ??= {})[me] = target; // 时间到之前可以改
+      return;
+    }
+    if (!isNightUsable(skill)) return;
+    skill.perform(m.context, me, a.targets ?? (a.target == null ? [] : [a.target]), a.choice);
+    for (const x of m.context.usage(me, skill.id).hit) {
+      for (const k of m.skillsOf(x).filter(isTargetedListener)) k.onTargeted(m.context, x, skill.id, me);
+    }
+  }
+
+  override onTimeout(m: Match, ph: DataOf<'night'>) {
+    const step = m.s.steps[ph.step];
+    this.useRequired(m, ph, step);
+    this.settleTeams(m, step);
+    if (ph.step + 1 < m.s.steps.length) return m.go({ kind: 'night', step: ph.step + 1 });
+    m.night.resolve();
+    m.flow.dawn();
+  }
+
+  private team(m: Match, step: StepId, skill: string) {
+    return m.living().map((p) => p.seat).filter((x) => m.skillsAt(x, step).some((k) => k.id === skill));
+  }
+
+  /** 必须用的技能还没用：在能选的人里随机选；人数不够就用不了。违规离场的人也一样：可选的不发动，必须的随机。 */
+  private useRequired(m: Match, ph: DataOf<'night'>, step: StepId) {
+    for (const { seat } of m.living()) {
+      for (const skill of m.skillsAt(seat, step).filter(isNightUsable)) {
+        if (!skill.required || m.context.usage(seat, skill.id).lastRound === m.s.round || skill.refusal(m.context, seat)) continue;
+        const options = m.living().map((p) => p.seat).filter((x) => !skill.refusesTarget(m.context, seat, x));
+        if (options.length < skill.pick) continue;
+        const targets = Array.from({ length: skill.pick }, () => options.splice(m.context.random(options.length), 1)[0]);
+        this.onSkill(m, ph, { type: actionOf(skill), seat, targets });
+      }
+    }
+  }
+
+  /** 定下几个人一起决定的结果 */
+  private settleTeams(m: Match, step: StepId) {
+    const skills = new Set(m.living().flatMap((p) => m.skillsAt(p.seat, step)).filter(isTeamUsable));
+    for (const skill of skills) {
+      if (!skill.teamRefusal(m.context, this.team(m, step, skill.id))) skill.settle(m.context, m.s.night.teamVotes[skill.id] ?? {});
+    }
+  }
+}

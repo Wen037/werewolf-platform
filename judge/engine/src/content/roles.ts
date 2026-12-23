@@ -1,0 +1,66 @@
+import { GodRole, VillagerRole, WolfRole, type Role } from '../contract/index.ts';
+import * as k from './skills/index.ts';
+
+/** 角色都是对象，由技能拼成 */
+export const roles = {
+  villager: new VillagerRole(),
+  /** 孤独少女，也叫混血儿：始终算平民、查为好人，胜负跟随崇拜对象；恐惧对她无效 */
+  lonelyGirl: new VillagerRole({ night: { lonelyGirl: [k.worship] }, sealProof: true }),
+  /** 灯影预言家：算平民，以为自己是预言家，查验结果相反 */
+  lampSeer: new VillagerRole({ night: { seer: [k.falseCheckCamp] }, selfRole: 'seer' }),
+
+  // 神职
+  seer: new GodRole({ night: { seer: [k.checkCamp] } }),
+  witch: new GodRole({ night: { witch: [k.save, k.poison] }, mimicGives: [k.poison] }),
+  hunter: new GodRole({ skills: [k.shoot], mimicGives: [k.shoot] }),
+  idiot: new GodRole({ skills: [k.flip] }),
+  guard: new GodRole({ night: { guard: [k.guard] }, mimicGives: [k.guardAll] }),
+  knight: new GodRole({ skills: [k.duel] }),
+  mirror: new GodRole({ night: { mirror: [k.checkRole] }, mimicGives: [k.checkRole] }),
+  gravekeeper: new GodRole({ night: { gravekeeper: [k.seeExiled] } }),
+  detective: new GodRole({ skills: [k.investigate, k.accuse] }),
+  /** 警犬：侦探指定的人出局后才有技能，只有当晚能用 */
+  dog: new GodRole({ night: { dog: [] }, skills: [k.hound] }),
+  dancer: new GodRole({ night: { dancer: [k.dance] }, immune: ['poison'] }),
+  magician: new GodRole({ night: { magician: [k.swap] } }),
+  /** 猎魔人 */
+  witcher: new GodRole({ night: { witcher: [k.hunt] }, immune: ['poison'] }),
+  /** 奇迹商人。luckyNotice 是大家一起看手机、确认自己是不是幸运儿；lucky 是幸运儿行动，排在当晚最后。 */
+  merchant: new GodRole({ night: { merchant: [k.gift], luckyNotice: [], lucky: [] } }),
+
+  /** 替罪羊：放逐投票再次平票时，由他出局 */
+  scapegoat: new GodRole({ skills: [k.standIn] }),
+  /** 复刻牌：只用在每人几张牌的板子，发牌时就变成同一人的另一张牌 */
+  copycat: new VillagerRole({ copiesCard: true }),
+
+  // 狼队：夜里见面，一起刀人
+  wolf: new WolfRole({ night: { wolves: [k.packKnife] }, skills: [k.selfDestruct], mimicGives: [k.extraKnife] }),
+  /** 隐狼：和狼队一起刀人。每人几张牌时放在最后，没轮到它也照样刀人，并且查不出来。 */
+  lurkingWolf: new WolfRole({
+    night: { wolves: [k.packKnife] }, waitingNight: { wolves: [k.packKnife] }, skills: [k.selfDestruct], mimicGives: [k.extraKnife],
+    concealed: true, alwaysLast: true,
+  }),
+  /** 狼王：中刀、被放逐或被枪杀时带走一人；被毒、自爆不能 */
+  wolfKing: new WolfRole({ night: { wolves: [k.packKnife] }, skills: [k.selfDestruct, k.shoot], mimicGives: [k.extraKnife], feature: [k.shoot] }),
+  wolfBeauty: new WolfRole({
+    night: { wolves: [k.packKnife], wolfBeauty: [k.charm] },
+    untargetable: { wolfVote: 'cannotKnifeBeauty' },
+    feature: [k.charm],
+  }),
+  /** 怪盗狼王 */
+  phantomKing: new WolfRole({ night: { wolves: [k.packKnife], phantomKing: [k.cloak] }, skills: [k.laterSelfDestruct], feature: [k.cloak] }),
+  /** 血月使徒 */
+  bloodMoon: new WolfRole({ night: { wolves: [k.packKnife] }, skills: [k.bloodMoon, k.lastStand], feature: [k.bloodMoon, k.lastStand] }),
+  /** 梦魇，手册叫噩梦之影 */
+  nightmare: new WolfRole({ night: { nightmare: [k.fear], wolves: [k.packKnife] }, skills: [k.selfDestruct], feature: [k.fear] }),
+  /** 觉醒石像鬼。turned 是被转化的人带刀的一步。 */
+  awakenedGargoyle: new WolfRole({ night: { wolves: [k.packKnife], awakened: [k.convert], turned: [] }, skills: [k.selfDestruct], feature: [k.convert] }),
+
+  // 单独行动的狼：狼队全部出局后带刀
+  hiddenWolf: new WolfRole({ night: { hiddenWolf: [k.mimic, k.loneKnife] }, feature: [k.mimic] }),
+  gargoyle: new WolfRole({ night: { gargoyle: [k.checkRole, k.loneKnife] }, feature: [k.checkRole] }),
+  /** 假面 */
+  masker: new WolfRole({ night: { masker: [k.peek, k.mask, k.loneKnife] }, immune: ['poison'], feature: [k.mask] }),
+} satisfies Record<string, Role>;
+
+export type RoleName = keyof typeof roles;
