@@ -37,8 +37,8 @@ test('12 phones and a big screen fill one table', async ({ page: host, browser }
   await expect(screen.getByRole('heading', { name: '还差 7 号' })).toBeVisible();
   await host.getByRole('button', { name: '解散房间' }).click();
   await host.getByRole('dialog').getByRole('button', { name: '解散房间' }).click();
-  await expect(guests[0]!.getByRole('heading', { name: '这个房间已经关闭' })).toBeVisible();
-  await expect(screen.getByRole('heading', { name: '这个房间已经关闭' })).toBeVisible();
+  await expect(guests[0]!.getByRole('heading', { name: '房间已解散' })).toBeVisible();
+  await expect(screen.getByRole('heading', { name: '房间已解散' })).toBeVisible();
 });
 
 test('two people tapping one seat: only one gets it', async ({ page: host, browser }) => {

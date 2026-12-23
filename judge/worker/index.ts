@@ -3,6 +3,8 @@ import { REVIEW_ID } from '../shared/review.ts';
 import { AccountStore } from './account-store.ts';
 import { accountOf, authRoute, canSignIn, signInWays } from './auth.ts';
 import { EmailCodes } from './email-codes.ts';
+import { PictureStore } from './picture-store.ts';
+import { pictureRoute } from './pictures.ts';
 import { PostStore } from './post-store.ts';
 import { postRoute } from './posts.ts';
 import { randomBelow } from './random.ts';
@@ -35,11 +37,16 @@ export default {
     const open = canSignIn(ways);
     const accounts = new AccountStore(env.DB);
 
-    if (url.pathname === '/api/me' || url.pathname.startsWith('/api/auth/')) return authRoute(request, url, ways, accounts, new EmailCodes(env.DB), readBody);
+    if (url.pathname === '/api/me' || url.pathname.startsWith('/api/auth/')) return authRoute(request, url, ways, accounts, new PictureStore(env.DB), new EmailCodes(env.DB), readBody);
 
     if (/^\/api\/(posts|comments|my-games)(\/|$)/.test(url.pathname)) {
       const account = open ? await accountOf(request, accounts) : null;
       return postRoute(request, url, account?.id ?? null, new PostStore(env.DB), (r) => readBody(r, POST_LIMIT));
+    }
+
+    if (/^\/api\/pictures(\/|$)/.test(url.pathname)) {
+      const account = open && request.method === 'POST' ? await accountOf(request, accounts) : null;
+      return pictureRoute(request, url, account?.id ?? null, new PictureStore(env.DB));
     }
 
     if (url.pathname === '/api/rooms' && request.method === 'POST') {

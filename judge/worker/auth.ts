@@ -1,10 +1,12 @@
+import { characters } from '../shared/avatar.ts';
 import { NAME_MAX, type EmailError, type Me } from '../shared/protocol.ts';
 import { DOMAIN } from '../shared/site.ts';
 import { SESSION_DAYS, type Account, type AccountStore } from './account-store.ts';
 import { cleanEmail, CODE_MINUTES, type EmailCodes } from './email-codes.ts';
-import { finish, safePath, start, type Attempt, type GoogleKeys } from './google.ts';
+import { fetchPicture, finish, safePath, start, type Attempt, type GoogleKeys } from './google.ts';
 import { sendCode } from './mail.ts';
-import { randomBelow, randomToken } from './random.ts';
+import type { PictureStore } from './picture-store.ts';
+import { randomBelow } from './random.ts';
 import { RoomError } from './errors.ts';
 import { cleanAvatar, cleanName } from './room-state.ts';
 
@@ -33,14 +35,14 @@ export async function accountOf(request: Request, accounts: AccountStore): Promi
 }
 
 /** Handles /api/me and /api/auth/*. */
-export async function authRoute(request: Request, url: URL, ways: SignInWays, accounts: AccountStore, codes: EmailCodes, readBody: (r: Request) => Promise<Record<string, unknown> | null>): Promise<Response> {
+export async function authRoute(request: Request, url: URL, ways: SignInWays, accounts: AccountStore, pictures: PictureStore, codes: EmailCodes, readBody: (r: Request) => Promise<Record<string, unknown> | null>): Promise<Response> {
   const { google: keys, email: mailKey } = ways;
   const open = canSignIn(ways);
   const fromHere = request.headers.get('Origin') === url.origin;
   switch (`${request.method} ${url.pathname}`) {
     case 'GET /api/me': {
       const account = open ? await accountOf(request, accounts) : null;
-      const me: Me = { signIn: open, google: keys !== null, email: mailKey !== null, account: account && { name: account.name, avatar: account.avatar } };
+      const me: Me = { signIn: open, google: keys !== null, email: mailKey !== null, account: account && { name: account.name, avatar: account.avatar, google: account.google === 1, googleAvatar: account.googleAvatar } };
       return Response.json(me, { headers: { 'Cache-Control': 'no-store' } });
     }
     case 'PUT /api/me': {
@@ -67,7 +69,9 @@ export async function authRoute(request: Request, url: URL, ways: SignInWays, ac
       const who = await finish(keys, url, attempt);
       if (!who) return redirect(`/sign-in?failed=1${attempt ? `&to=${encodeURIComponent(attempt.to)}` : ''}`, cookie(ATTEMPT, '', 0));
       const name = [...who.name.replace(/[\p{C}\s]+/gu, ' ').trim()].slice(0, NAME_MAX).join('').trim();
-      const session = await accounts.signInWithGoogle(who.id, who.email, name, randomToken().slice(0, 12));
+      const picture = await fetchPicture(who.picture);
+      const avatar = picture && (await pictures.add(picture, null));
+      const session = await accounts.signInWithGoogle(who.id, who.email, name, randomCharacter(), avatar);
       return redirect(attempt!.to, cookie(ATTEMPT, '', 0), sessionCookie(url, session, SESSION_DAYS * 24 * 60 * 60));
     }
     case 'POST /api/auth/email': {
@@ -92,7 +96,7 @@ export async function authRoute(request: Request, url: URL, ways: SignInWays, ac
       const proved = token ? await codes.check(token, String(body?.code)) : 'codeGone';
       if (typeof proved === 'string') return emailFail(proved);
       // The name is public, so it never comes from the address.
-      const { session, isNew } = await accounts.signInWithEmail(proved.email, `玩家${1000 + randomBelow(9000)}`, randomToken().slice(0, 12));
+      const { session, isNew } = await accounts.signInWithEmail(proved.email, `玩家${1000 + randomBelow(9000)}`, randomCharacter());
       const headers = new Headers({ 'Cache-Control': 'no-store' });
       headers.append('Set-Cookie', cookie(EMAIL_ATTEMPT, '', 0));
       headers.append('Set-Cookie', sessionCookie(url, session, SESSION_DAYS * 24 * 60 * 60));
@@ -107,6 +111,8 @@ export async function authRoute(request: Request, url: URL, ways: SignInWays, ac
   }
   return new Response(null, { status: 404 });
 }
+
+const randomCharacter = () => `art:${characters[randomBelow(characters.length)]}`;
 
 const EMAIL_STATUS: Record<EmailError, number> = { badEmail: 400, tooManyCodes: 429, notSent: 502, wrongCode: 400, codeGone: 410 };
 const emailFail = (error: EmailError) => Response.json({ error }, { status: EMAIL_STATUS[error] });

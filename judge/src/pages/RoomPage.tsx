@@ -1,7 +1,7 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import type { Ticket } from '../../shared/protocol.ts';
-import { dropTicket, joinRoom, loadProfile, loadTicket, saveProfile, saveTicket, type Failure } from '../api.ts';
+import { dropTicket, fetchMe, joinRoom, loadProfile, loadTicket, saveProfile, saveTicket, type Failure } from '../api.ts';
 import { Toast, useDone } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
 import { Lightning } from '../Lightning.tsx';
@@ -17,6 +17,7 @@ import { TestBar } from '../phone/TestBar.tsx';
 import type { PhoneProps } from '../phone/types.ts';
 import { ErrorText, Loading, Notice, PhoneFrame } from '../ui.tsx';
 import { WaitingPhone } from '../phone/WaitingPhone.tsx';
+import { reviewTexts } from '../review-text.ts';
 import { useRoom } from '../useRoom.ts';
 import { useWakeLock } from '../useWakeLock.ts';
 import { RestoreVoice, useVoice, type Voice } from '../voice.tsx';
@@ -39,6 +40,11 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (ticket: Ticket)
   const [error, setError] = useState<Failure | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const touched = useRef(false);
+  useEffect(() => {
+    // People who are signed in sit down with their own name and picture.
+    void fetchMe().then((me) => me?.account && !touched.current && setProfile(me.account));
+  }, []);
   const join = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -55,7 +61,7 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (ticket: Ticket)
     <PhoneFrame title={`${t.room} ${code}`} action={<HomeLink />}>
       <form onSubmit={join} className="m-5 flex flex-col gap-4 rounded-2xl bg-panel p-5 text-ink">
         <h1 className="text-2xl">{t.join}</h1>
-        <ProfileField value={profile} onChange={setProfile} />
+        <ProfileField value={profile} onChange={(p) => { touched.current = true; setProfile(p); }} />
         <label className="block text-sm font-bold">
           {t.password}
           <input
@@ -79,8 +85,9 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (ticket: Ticket)
 }
 
 function Phone({ ticket, onSignedOut }: { ticket: Ticket; onSignedOut: () => void }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const { room, status, error, waiting, done, clockGap, send } = useRoom(ticket);
+  const forget = () => dropTicket('phone', ticket.code);
   const live = status === 'live';
   const voice = useVoice(ticket.code, room?.game, live, clockGap, send);
   useWakeLock(!!room?.game);
@@ -88,9 +95,9 @@ function Phone({ ticket, onSignedOut }: { ticket: Ticket; onSignedOut: () => voi
   if (status === 'closed') {
     return (
       <Notice text={t.closed}>
-        <Link to="/" onClick={() => dropTicket('phone', ticket.code)} className="btn btn-gold">
-          {t.home}
-        </Link>
+        <Link to={room?.test ? '/test' : '/new'} onClick={forget} className="btn btn-gold flex items-center">{t.openAgain}</Link>
+        {room?.game?.review && <Link to={`/g/${room.game.review}`} onClick={forget} className="btn btn-line flex items-center">{reviewTexts[lang].open}</Link>}
+        <Link to="/" onClick={forget} className="flex min-h-11 items-center px-2 font-bold underline">{t.home}</Link>
       </Notice>
     );
   }

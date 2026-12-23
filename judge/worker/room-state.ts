@@ -1,6 +1,7 @@
 import { engine } from '../engine/src/index.ts';
 import { boardProblem, findBoard, type Board } from '../shared/boards.ts';
-import { AVATAR, HOST_SEAT, NAME_MAX, type ClaimView, type Envelope, type RoomAction, type RoomView, type TestMove } from '../shared/protocol.ts';
+import { isAvatar } from '../shared/avatar.ts';
+import { HOST_SEAT, NAME_MAX, type ClaimView, type Envelope, type RoomAction, type RoomView, type TestMove } from '../shared/protocol.ts';
 import { daySteps, SECONDS_MAX, SECONDS_MIN, type DayStep } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
 import { RoomError } from './errors.ts';
@@ -40,6 +41,9 @@ export interface RoomState {
   /** Keyed by the member's secret token. */
   members: Record<string, Member>;
   game: play.Game | null;
+  /** When the room was made, and when its game last reached a new stage. Rooms saved before these were added have none. */
+  opened?: number;
+  moved?: number;
   /** Ids of the latest actions, so one that is sent again does not count twice. */
   done?: string[];
   /** Only in a test room. Set when the room is made and never added later, so a real room cannot become one. */
@@ -81,7 +85,7 @@ export function cleanName(raw: unknown): string {
 }
 
 export function cleanAvatar(raw: unknown): string {
-  if (typeof raw !== 'string' || !AVATAR.test(raw)) throw new RoomError('badRequest');
+  if (!isAvatar(raw)) throw new RoomError('badRequest');
   return raw;
 }
 

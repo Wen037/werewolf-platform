@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { EmailError, Me } from '../../shared/protocol.ts';
-import { checkCode, fetchMe, googleUrl, loadProfile, randomAvatar, saveProfile, sendCode, type Profile } from '../api.ts';
+import { checkCode, fetchMe, googleUrl, randomAvatar, saveProfile, sendCode, type Profile } from '../api.ts';
 import { saveMe } from '../board/api.ts';
 import { useLang } from '../i18n.tsx';
 import { ProfileField } from '../ProfileField.tsx';
@@ -63,8 +63,9 @@ export function SignInPage() {
     sessionStorage.removeItem(SENT);
     if (!result.value.isNew) return location.replace(result.value.to);
     setBusy(false);
-    const { name, avatar } = loadProfile();
-    setFresh({ to: result.value.to, profile: { name, avatar: avatar || randomAvatar() } });
+    // The server has already given the account a face.
+    const avatar = localStorage.getItem('avatar') ?? (await fetchMe())?.account?.avatar ?? randomAvatar();
+    setFresh({ to: result.value.to, profile: { name: localStorage.getItem('name') ?? '', avatar } });
   };
   const saveName = async (e: FormEvent) => {
     e.preventDefault();

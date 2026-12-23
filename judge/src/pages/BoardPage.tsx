@@ -73,6 +73,11 @@ export function BoardPage() {
     if (playing) void fetchPosts(null, 'new').then((got) => got.ok && setPlaying(got.value.playing));
   });
 
+  const saved = () => {
+    note.say(t.saved);
+    void reload();
+    void load();
+  };
   const go = (c: Category | null, s: Sort) => setQuery({ ...(c && { in: c }), ...(s === 'top' && { sort: s }) }, { replace: true });
   const posted = () => {
     setWriting(false);
@@ -86,7 +91,7 @@ export function BoardPage() {
       <title>{`${t.board} · ${common.brand}`}</title>
       {note.view}
       <Castle className="flex-none">
-        <BoardNav me={me} />
+        <BoardNav me={me} onSaved={saved} />
         <div className={`${WIDE} flex flex-wrap items-end justify-between gap-x-10 pt-6`}>
           <div className="min-w-0 flex-[1_1_300px] pb-6 [text-shadow:0_1px_3px_#04142a,0_0_14px_#04142a] md:pb-10">
             <h1 className="text-5xl md:text-8xl">{t.title}</h1>
@@ -103,7 +108,7 @@ export function BoardPage() {
         <main className="min-w-0 flex-[999_1_560px] max-md:basis-full">
           <Gate me={me} unknown={unknown} retry={reload} playing={playing}>
             {writing ? (
-              <PostForm account={me?.account!} about={about} onRenamed={() => { note.say(t.saved); void reload(); }} onPosted={posted} onClose={() => setWriting(false)} />
+              <PostForm account={me?.account!} about={about} onRenamed={saved} onPosted={posted} onClose={() => setWriting(false)} />
             ) : (
               <button type="button" onClick={() => setWriting(true)} className="min-h-15 w-full cursor-text rounded-[10px] border-2 border-[#0e1b2b] bg-white px-5 text-left text-[17px] text-[#42596b]">{t.ask}</button>
             )}

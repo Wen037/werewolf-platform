@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AccountStore, SESSION_DAYS } from '../worker/account-store.ts';
 import { authRoute } from '../worker/auth.ts';
 import { CODE_MINUTES, CODE_TRIES, EmailCodes, LIMITS, cleanEmail } from '../worker/email-codes.ts';
+import { PictureStore } from '../worker/picture-store.ts';
 import { database } from './database.ts';
 
 const keys = { id: 'client-id', secret: 'client-secret' };
@@ -12,7 +13,7 @@ function setup() {
   const store = new AccountStore(db);
   const call = (method: string, path: string, cookie = '', on: typeof keys | null = keys, body?: object, from = origin) => {
     const url = new URL(path, origin);
-    return authRoute(new Request(url, { method, headers: { Cookie: cookie, Origin: from }, body: body && JSON.stringify(body) }), url, { google: on, email: on && 'mail-key' }, store, new EmailCodes(db), (r) => r.json() as Promise<Record<string, unknown>>);
+    return authRoute(new Request(url, { method, headers: { Cookie: cookie, Origin: from }, body: body && JSON.stringify(body) }), url, { google: on, email: on && 'mail-key' }, store, new PictureStore(db), new EmailCodes(db), (r) => r.json() as Promise<Record<string, unknown>>);
   };
   return { sqlite, store, codes: new EmailCodes(db), call };
 }
@@ -47,7 +48,7 @@ describe('Google sign-in', () => {
 
     const session = cookies(back);
     const me = await (await call('GET', '/api/me', session)).json();
-    expect(me).toEqual({ signIn: true, google: true, email: true, account: { name: '一二三四五六七八九十', avatar: expect.stringMatching(/^[\w-]{12}$/) } });
+    expect(me).toEqual({ signIn: true, google: true, email: true, account: { name: '一二三四五六七八九十', avatar: expect.stringMatching(/^art:/), google: true, googleAvatar: null } });
     await call('POST', '/api/auth/logout', session);
     expect(await (await call('GET', '/api/me', session)).json()).toMatchObject({ account: null });
   });
@@ -59,11 +60,11 @@ describe('Google sign-in', () => {
     const change = (body: object, cookie = session, from = origin) => call('PUT', '/api/me', cookie, keys, body, from);
     const me = async () => (await (await call('GET', '/api/me', session)).json() as { account: object }).account;
     expect((await change({ name: ' 小满 ', avatar: 'abcdefghij' })).status).toBe(204);
-    expect(await me()).toEqual({ name: '小满', avatar: 'abcdefghij' });
+    expect(await me()).toMatchObject({ name: '小满', avatar: 'abcdefghij' });
     expect((await change({ name: '', avatar: 'abcdefghij' })).status).toBe(400);
     expect((await change({ name: 'x', avatar: 'abcdefghij' }, session, 'https://evil.example')).status).toBe(403);
     expect((await change({ name: 'x', avatar: 'abcdefghij' }, '')).status).toBe(401);
-    expect(await me()).toEqual({ name: '小满', avatar: 'abcdefghij' });
+    expect(await me()).toMatchObject({ name: '小满', avatar: 'abcdefghij' });
   });
 
   it('refuses a callback that this browser did not start', async () => {
@@ -107,15 +108,15 @@ describe('Google sign-in', () => {
 describe('accounts', () => {
   it('keeps one account per person, and the name they chose', async () => {
     const { store, sqlite } = setup();
-    const first = (await store.find(await store.signInWithGoogle('g1', null, 'A', 'x', 0), 1))!;
+    const first = (await store.find(await store.signInWithGoogle('g1', null, 'A', 'x', null, 0), 1))!;
     await store.rename(first.id, '小满', 'y');
-    const session = await store.signInWithGoogle('g1', null, 'B', 'z', 2);
-    expect(await store.find(session, 3)).toEqual({ id: first.id, name: '小满', avatar: 'y' });
+    const session = await store.signInWithGoogle('g1', null, 'B', 'z', null, 2);
+    expect(await store.find(session, 3)).toMatchObject({ id: first.id, name: '小满', avatar: 'y' });
     expect(JSON.stringify(sqlite.prepare('SELECT * FROM sessions').all())).not.toContain(session);
   });
   it('ends a session after 90 days', async () => {
     const { store } = setup();
-    const session = await store.signInWithGoogle('g1', null, 'A', 'x', 0);
+    const session = await store.signInWithGoogle('g1', null, 'A', 'x', null, 0);
     const end = SESSION_DAYS * 24 * 60 * 60 * 1000;
     expect(await store.find(session, end - 1)).not.toBeNull();
     expect(await store.find(session, end)).toBeNull();
