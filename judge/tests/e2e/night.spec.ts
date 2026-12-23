@@ -97,7 +97,8 @@ test('12 phones play the first night', async ({ page: host, browser }) => {
   await expect(wolves[2]!.getByRole('button', { name: `${victim} 号，刀`, exact: true })).toBeVisible();
 
   await expect(witch.getByRole('heading', { name: `今晚 ${victim} 号倒下了` })).toBeVisible({ timeout: 40_000 });
-  await witch.getByRole('button', { name: `救 ${victim} 号` }).click();
+  await witch.getByRole('button', { name: '解药', exact: true }).click();
+  await witch.getByRole('button', { name: `${victim} 号，被刀`, exact: true }).click();
   await shot(witch, 'witch');
   await witch.getByRole('button', { name: '确定' }).click();
   await expect(witch.getByRole('button', { name: '已确认，请闭眼' })).toBeVisible();

@@ -193,7 +193,8 @@ const zh = {
   skills: {
     check: { title: '今晚查谁？', button: '查验', text: '查过的结果会一直显示。' },
     guard: { title: '今晚守谁？', button: '守护', text: '不能连续两晚守同一个人。' },
-    poison: { title: '今晚毒谁？', button: '用毒药', text: '每晚最多用一瓶药。' },
+    save: { title: '今晚救谁？', button: '解药', text: '只能救今晚被刀的人。' },
+    poison: { title: '今晚毒谁？', button: '毒药', text: '每晚最多用一瓶药。' },
     knife: { title: '今晚刀谁？', button: '刀', text: '狼队都出局了，你可以自己刀人。' },
     extraKnife: { title: '多刀谁？', button: '多一刀', text: '一局一次。' },
     mimic: { title: '今晚模仿谁？', button: '模仿', text: '一局一次，学会他的技能。', skip: '今晚不模仿' },
@@ -481,7 +482,8 @@ const en: typeof zh = {
   skills: {
     check: { title: 'Who will you check?', button: 'Check', text: 'Past results stay on the seats.' },
     guard: { title: 'Who will you guard?', button: 'Guard', text: 'Never the same player two nights in a row.' },
-    poison: { title: 'Who will you poison?', button: 'Use poison', text: 'One potion a night at most.' },
+    save: { title: 'Who will you save?', button: 'Antidote', text: 'Only someone attacked tonight.' },
+    poison: { title: 'Who will you poison?', button: 'Poison', text: 'One potion a night at most.' },
     knife: { title: 'Who dies tonight?', button: 'Kill', text: 'The pack is gone, so you may kill alone.' },
     extraKnife: { title: 'Who else dies?', button: 'Extra kill', text: 'Once a game.' },
     mimic: { title: 'Who will you mimic?', button: 'Mimic', text: 'Once a game. You learn that player’s skill.' },
