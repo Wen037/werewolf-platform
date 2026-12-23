@@ -1,0 +1,45 @@
+import type { ClientMessage } from '../shared/protocol.ts';
+import { RoomError } from './errors.ts';
+
+const MESSAGE_LIMIT = 2000;
+
+type Check = (v: unknown) => boolean;
+const text: Check = (v) => typeof v === 'string';
+const number: Check = (v) => typeof v === 'number';
+const flag: Check = (v) => typeof v === 'boolean';
+const optionalText: Check = (v) => v === undefined || text(v);
+const seats: Check = (v) => Array.isArray(v) && v.length <= 18 && v.every(Number.isInteger);
+
+const fields: Record<ClientMessage['type'], Record<string, Check>> = {
+  hello: { token: text },
+  sound: { on: flag },
+  close: {},
+  sit: { seat: number },
+  stand: {},
+  leave: {},
+  clearSeat: { seat: number },
+  setBoard: { board: text },
+  setSeconds: { step: text, seconds: number },
+  start: {},
+  swapCards: {},
+  ready: {},
+  nightfall: {},
+  move: { skill: text, targets: seats, choice: optionalText },
+  chat: { text },
+  endGame: {},
+};
+
+/** Anything can arrive from a browser, so check every field before using it. */
+export function parseMessage(raw: string | ArrayBuffer): ClientMessage {
+  if (typeof raw !== 'string' || raw.length > MESSAGE_LIMIT) throw new RoomError('badRequest');
+  let m: Record<string, unknown>;
+  try {
+    m = JSON.parse(raw);
+  } catch {
+    throw new RoomError('badRequest');
+  }
+  const type = m?.type;
+  const checks = typeof type === 'string' && Object.hasOwn(fields, type) ? fields[type as ClientMessage['type']] : null;
+  if (!checks || !Object.entries(checks).every(([key, ok]) => ok(m[key]))) throw new RoomError('badRequest');
+  return m as ClientMessage;
+}

@@ -1,5 +1,9 @@
-import { findBoard } from '../shared/boards.ts';
-import { NAME_MAX, type ErrorCode, type RoomView } from '../shared/protocol.ts';
+import { engine, type BoardId } from '../engine/src/index.ts';
+import { boards, findBoard, type Board } from '../shared/boards.ts';
+import { NAME_MAX, type RoomAction, type RoomView } from '../shared/protocol.ts';
+import { SECONDS_MAX, SECONDS_MIN, SECONDS_STEP } from '../shared/steps.ts';
+import { RoomError } from './errors.ts';
+import * as play from './game.ts';
 
 export interface Member {
   kind: 'host' | 'player' | 'screen';
@@ -12,23 +16,23 @@ export interface RoomState {
   code: string;
   password: string;
   board: string;
+  /** Seconds the host changed; the rest use the defaults. */
+  seconds: play.Seconds;
   /** Keyed by the member's secret token. */
   members: Record<string, Member>;
+  game: play.Game | null;
 }
 
-export type RoomAction =
-  | { type: 'sit'; seat: number }
-  | { type: 'stand' }
-  | { type: 'leave' }
-  | { type: 'clearSeat'; seat: number }
-  | { type: 'setBoard'; board: string };
+/** Who is connected, and who has the judge's voice on. */
+export interface Presence {
+  online: ReadonlySet<string>;
+  voice: boolean;
+}
 
-export class RoomError extends Error {
-  code: ErrorCode;
-  constructor(code: ErrorCode) {
-    super(code);
-    this.code = code;
-  }
+/** Things the rules need from outside, so that tests can fix them. */
+export interface Outside {
+  now: number;
+  seed: () => number;
 }
 
 /** Enough for 18 players plus spectating screens and people who rejoin on a new phone. */
@@ -41,15 +45,19 @@ export function cleanName(raw: unknown): string {
   return name;
 }
 
-const boardOf = (id: unknown) => {
+function boardOf(id: unknown): Board {
   const board = findBoard(id);
   if (!board) throw new RoomError('badRequest');
   return board;
-};
+}
+
+/** The night order is the same for every deal, so any seed will do. */
+const boardSteps = new Map(boards.map((b) => [b.id, engine.newGame({ board: b.id as BoardId, seed: 1 }).steps]));
+const stepsOf = (board: string) => boardSteps.get(board)!;
 
 export function newRoom(code: string, password: string, board: unknown, token: string, hostName: unknown): RoomState {
   const host: Member = { kind: 'host', name: cleanName(hostName), seat: null };
-  return { code, password, board: boardOf(board).id, members: { [token]: host } };
+  return { code, password, board: boardOf(board).id, seconds: {}, members: { [token]: host }, game: null };
 }
 
 export function addMember(s: RoomState, token: string, kind: 'player' | 'screen', name: unknown): RoomState {
@@ -58,34 +66,69 @@ export function addMember(s: RoomState, token: string, kind: 'player' | 'screen'
   return { ...s, members: { ...s.members, [token]: member } };
 }
 
-export function applyAction(s: RoomState, token: string, a: RoomAction): RoomState {
+export function applyAction(s: RoomState, token: string, a: RoomAction, { now, seed }: Outside): RoomState {
   const me = memberOf(s, token);
-  const setSeat = (seat: number | null) => ({ ...s, members: { ...s.members, [token]: { ...me, seat } } });
-
   switch (a.type) {
     case 'sit': {
+      lobbyOnly(s);
       if (me.kind === 'screen') throw new RoomError('badRequest');
       if (!Number.isInteger(a.seat) || a.seat < 1 || a.seat > boardOf(s.board).players) throw new RoomError('badRequest');
       if (me.seat !== a.seat && Object.values(s.members).some((m) => m.seat === a.seat)) throw new RoomError('seatTaken');
-      return setSeat(a.seat);
+      return withSeat(s, token, a.seat);
     }
     case 'stand':
-      return setSeat(null);
+      lobbyOnly(s);
+      return withSeat(s, token, null);
     case 'leave': {
       if (me.kind === 'host') throw new RoomError('badRequest');
+      if (me.seat !== null) lobbyOnly(s);
       const { [token]: _gone, ...members } = s.members;
       return { ...s, members };
     }
     case 'clearSeat':
       requireHost(me);
+      lobbyOnly(s);
       return unseat(s, (seat) => seat === a.seat);
     case 'setBoard': {
       requireHost(me);
+      lobbyOnly(s);
       const board = boardOf(a.board);
       return { ...unseat(s, (seat) => seat > board.players), board: board.id };
     }
+    case 'setSeconds': {
+      requireHost(me);
+      lobbyOnly(s);
+      const valid = a.seconds >= SECONDS_MIN && a.seconds <= SECONDS_MAX && a.seconds % SECONDS_STEP === 0;
+      if (!valid || !stepsOf(s.board).includes(a.step)) throw new RoomError('badRequest');
+      return { ...s, seconds: { ...s.seconds, [a.step]: a.seconds } };
+    }
+    case 'start': {
+      requireHost(me);
+      lobbyOnly(s);
+      const seated = Object.values(s.members).filter((m) => m.seat !== null).length;
+      if (seated !== boardOf(s.board).players) throw new RoomError('notReady');
+      return { ...s, game: play.newGame(s.board, seed()) };
+    }
+    case 'endGame':
+      requireHost(me);
+      // At night the host's phone must look like everyone else's, so there is nothing for the host to press.
+      if (gameOf(s).stage.kind === 'night') throw new RoomError('notNow');
+      return { ...s, game: null };
+    case 'nightfall':
+      requireHost(me);
+      return { ...s, game: play.nightfall(gameOf(s), now) };
+    case 'ready':
+      return { ...s, game: play.ready(gameOf(s), seatOf(me), now) };
+    case 'swapCards':
+      return { ...s, game: play.swapCards(gameOf(s), seatOf(me)) };
+    case 'move':
+      return { ...s, game: play.move(gameOf(s), seatOf(me), a, now) };
+    case 'chat':
+      return { ...s, game: play.chat(gameOf(s), seatOf(me), a.text, now) };
   }
 }
+
+export const timeUp = (s: RoomState, now: number): RoomState => ({ ...s, game: s.game && play.timeUp(s.game, s.seconds, now) });
 
 export function memberOf(s: RoomState, token: string): Member {
   if (!Object.hasOwn(s.members, token)) throw new RoomError('signedOut');
@@ -96,20 +139,41 @@ export function requireHost(m: Member) {
   if (m.kind !== 'host') throw new RoomError('notHost');
 }
 
-export function viewFor(s: RoomState, token: string, online: ReadonlySet<string>): RoomView {
+export function viewFor(s: RoomState, token: string, { online, voice }: Presence): RoomView {
+  const me = memberOf(s, token);
+  const steps = stepsOf(s.board);
   const bySeat = new Map(Object.entries(s.members).map(([t, m]) => [m.seat, { name: m.name, online: online.has(t) }]));
   return {
     code: s.code,
     password: s.password,
     board: s.board,
+    seconds: Object.fromEntries(steps.map((id) => [id, play.secondsFor(id, s.seconds)])),
+    steps,
     seats: Array.from({ length: boardOf(s.board).players }, (_, i) => {
       const who = bySeat.get(i + 1);
       return { seat: i + 1, name: who?.name ?? null, online: who?.online ?? false };
     }),
-    me: { ...memberOf(s, token) },
+    voice,
+    me: { ...me },
+    game: s.game && play.gameView(s.game, me.seat),
   };
 }
 
+function gameOf(s: RoomState): play.Game {
+  if (!s.game) throw new RoomError('notNow');
+  return s.game;
+}
+function lobbyOnly(s: RoomState) {
+  if (s.game) throw new RoomError('gameOn');
+}
+function seatOf(m: Member): number {
+  if (m.seat === null) throw new RoomError('notNow');
+  return m.seat;
+}
+const withSeat = (s: RoomState, token: string, seat: number | null): RoomState => ({
+  ...s,
+  members: { ...s.members, [token]: { ...s.members[token]!, seat } },
+});
 function unseat(s: RoomState, match: (seat: number) => boolean): RoomState {
   const members = Object.fromEntries(
     Object.entries(s.members).map(([t, m]) => [t, m.seat !== null && match(m.seat) ? { ...m, seat: null } : m]),

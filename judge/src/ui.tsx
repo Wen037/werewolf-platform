@@ -13,14 +13,20 @@ export function LangButton() {
   );
 }
 
-export function PhoneFrame({ title, sub, action, children }: { title: string; sub?: string; action?: ReactNode; children: ReactNode }) {
+export function PhoneFrame({ title, sub, action, night = false, children }: {
+  title: string;
+  sub?: string;
+  action?: ReactNode;
+  night?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className="glow min-h-dvh">
+    <div className={`min-h-dvh ${night ? 'bg-[#0b0a18] text-[#cdc6df]' : 'glow'}`}>
       <div className="mx-auto flex min-h-dvh max-w-md flex-col">
         <header className="flex min-h-15 items-center justify-between gap-2 py-2 pr-4 pl-5">
           <div className="min-w-0 leading-snug">
             <strong className="block truncate text-[17px]">{title}</strong>
-            {sub && <span className="block truncate text-[13px] text-soft">{sub}</span>}
+            {sub && <span className={`block truncate text-[13px] ${night ? 'text-[#a89eca]' : 'text-soft'}`}>{sub}</span>}
           </div>
           <div className="flex flex-none items-center gap-2">
             {action}
@@ -42,20 +48,57 @@ export function ErrorText({ error }: { error: Failure | null }) {
   );
 }
 
+export type SeatTone = 'empty' | 'normal' | 'away' | 'night' | 'nightPicked' | 'nightWolf' | 'nightGood' | 'nightGold' | 'nightHit';
+export interface SeatLook {
+  seat: number;
+  tag: string;
+  tone: SeatTone;
+  mine?: boolean;
+}
+
+/** `ring` is the border of your own seat. At night everything stays dark, so nobody's face lights up. */
+const tones: Record<SeatTone, { fill: string; edge: string; ring: string }> = {
+  empty: { fill: 'bg-night/70 text-panel', edge: 'border-dashed border-soft', ring: 'border-gold' },
+  normal: { fill: 'bg-panel text-ink', edge: 'border-panel', ring: 'border-gold' },
+  away: { fill: 'bg-[#686475] text-white', edge: 'border-panel', ring: 'border-gold' },
+  night: { fill: 'bg-[#1d1638] text-[#cdc6df]', edge: 'border-[#5b5085]', ring: 'border-[#a89eca]' },
+  nightPicked: { fill: 'bg-[#4e4478] text-white', edge: 'border-[#a89eca]', ring: 'border-[#a89eca]' },
+  nightWolf: { fill: 'bg-[#42132b] text-[#f0a9bc]', edge: 'border-[#8e3355]', ring: 'border-[#a89eca]' },
+  nightGood: { fill: 'bg-[#1e3148] text-[#bfdcf2]', edge: 'border-[#4e7596]', ring: 'border-[#a89eca]' },
+  nightGold: { fill: 'bg-[#4a3a10] text-[#f0d79a]', edge: 'border-[#a07c26]', ring: 'border-[#a89eca]' },
+  nightHit: { fill: 'bg-[#1d1638] text-[#cdc6df]', edge: 'border-[3px] border-[#c0426a]', ring: 'border-[#c0426a]' },
+};
+
 /** Seats 1 to N/2 on the left, the rest on the right, as people sit around the table. */
-export function SeatColumns({ seats, mine, big = false, onPick, children }: {
-  seats: SeatView[];
-  mine: number | null;
+export function SeatColumns({ seats, big = false, onPick, children }: {
+  seats: SeatLook[];
   big?: boolean;
-  onPick?: (seat: SeatView) => void;
+  onPick?: (seat: number) => void;
   children: ReactNode;
 }) {
+  const { t } = useLang();
   const half = Math.ceil(seats.length / 2);
-  const column = (list: SeatView[]) => (
-    <div className={`flex flex-none flex-col ${big ? 'gap-4' : 'gap-3'}`}>
-      {list.map((s) => (
-        <SeatButton key={s.seat} seat={s} mine={s.seat === mine} big={big} onPick={onPick} />
-      ))}
+  const column = (list: SeatLook[]) => (
+    <div className={`flex flex-none flex-col ${big ? 'gap-4' : 'gap-2'}`}>
+      {list.map((s) => {
+        const tone = tones[s.tone];
+        const className = `flex flex-none flex-col items-center justify-center rounded-full leading-tight ${big ? 'size-24' : 'size-13'} ${tone.fill} ${
+          s.mine ? `border-[3px] ${tone.ring}` : `border-[1.5px] ${tone.edge}`
+        }`;
+        const inside = (
+          <>
+            <strong className={`tabular-nums ${big ? 'text-3xl' : 'text-lg leading-none'}`}>{s.seat}</strong>
+            {s.tag && <span className={`max-w-[92%] truncate ${big ? 'text-base' : 'text-xs'}`}>{s.tag}</span>}
+          </>
+        );
+        return onPick ? (
+          <button key={s.seat} type="button" onClick={() => onPick(s.seat)} aria-label={s.tag ? t.seatLabel(s.seat, s.tag) : t.seatNo(s.seat)} className={className}>
+            {inside}
+          </button>
+        ) : (
+          <div key={s.seat} className={className}>{inside}</div>
+        );
+      })}
     </div>
   );
   return (
@@ -67,27 +110,14 @@ export function SeatColumns({ seats, mine, big = false, onPick, children }: {
   );
 }
 
-function SeatButton({ seat: s, mine, big, onPick }: { seat: SeatView; mine: boolean; big: boolean; onPick?: (seat: SeatView) => void }) {
+/** Seats with names, for the lobby and the big screen. */
+export function useNamedSeats(seats: SeatView[], mine: number | null, night = false): SeatLook[] {
   const { t } = useLang();
-  const away = s.name !== null && !s.online;
-  const label = s.name === null ? t.emptySeat : mine ? t.you : away ? `${s.name} ${t.offline}` : s.name;
-  const look =
-    s.name === null
-      ? 'border-[1.5px] border-dashed border-soft bg-night/70 text-panel'
-      : `${mine ? 'border-[3px] border-gold' : 'border-[1.5px] border-panel'} ${away ? 'bg-[#686475] text-white' : 'bg-panel text-ink'}`;
-  const className = `flex flex-none flex-col items-center justify-center rounded-full leading-tight ${big ? 'size-24' : 'size-15'} ${look}`;
-  const inside = (
-    <>
-      <strong className={`tabular-nums ${big ? 'text-3xl' : 'text-lg'}`}>{s.seat}</strong>
-      <span className={`max-w-[92%] truncate ${big ? 'text-base' : 'text-xs'}`}>{away ? t.offline : label}</span>
-    </>
-  );
-  if (!onPick) return <div className={className}>{inside}</div>;
-  return (
-    <button type="button" onClick={() => onPick(s)} aria-label={t.seatLabel(s.seat, label)} aria-pressed={mine} className={className}>
-      {inside}
-    </button>
-  );
+  return seats.map((s) => {
+    if (s.name === null) return { seat: s.seat, tag: t.emptySeat, tone: 'empty' };
+    const tone = night ? 'night' : s.online ? 'normal' : 'away';
+    return { seat: s.seat, tag: s.seat === mine ? t.you : s.online ? s.name : t.offline, tone, mine: s.seat === mine };
+  });
 }
 
 export function JoinQr({ code, password }: { code: string; password: string }) {
@@ -118,5 +148,19 @@ export function Notice({ text, children }: { text: string; children?: ReactNode 
       <h1 className="text-3xl">{text}</h1>
       {children}
     </main>
+  );
+}
+
+export function Confirm({ title, text, onYes, onNo }: { title: string; text?: string; onYes: () => void; onNo: () => void }) {
+  const { t } = useLang();
+  return (
+    <Sheet onClose={onNo}>
+      <h2 className="text-xl">{title}</h2>
+      {text && <p>{text}</p>}
+      <div className="grid grid-cols-2 gap-3">
+        <button type="button" className="btn btn-line" onClick={onNo}>{t.cancel}</button>
+        <button type="button" className="btn bg-wolf text-white" onClick={onYes}>{t.confirm}</button>
+      </div>
+    </Sheet>
   );
 }

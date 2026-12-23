@@ -1,0 +1,68 @@
+import { NightSkill, type CauseId, type GameContext, type GameView, type Quota, type Repeat, type Seat, type Target } from '../../contract/index.ts';
+import { isWolf } from '../camps.ts';
+
+/** 伤害：夜里记下，天亮前结算 */
+export abstract class AttackSkill extends NightSkill {
+  protected abstract readonly cause: CauseId;
+  protected use(g: GameContext, me: Seat, [target]: Target[]) {
+    g.attack(this.cause, target, me);
+  }
+}
+
+/** 女巫的毒药；觉醒隐狼模仿女巫也得到它 */
+export class Poison extends AttackSkill {
+  readonly id: string = 'poison';
+  override readonly action = 'poison';
+  protected readonly cause = 'poison';
+  override readonly self: true | string = true;
+  override readonly family = 'poison';
+  override readonly perGame = { times: 1, code: 'potionUsed' };
+  override readonly oneOf?: { group: string; code: string } = { group: 'potion', code: 'onePotionPerNight' };
+  protected override repeat(): Repeat {
+    return { rule: 'tonight', code: 'sameTargetTwice' };
+  }
+  override info(g: GameView, me: Seat): Record<string, unknown> {
+    return { poison: !this.spent(g, me) };
+  }
+}
+
+/** 警犬咬人：守卫和解药都挡不住 */
+export class Bite extends AttackSkill {
+  readonly id = 'bite';
+  protected readonly cause = 'bitten';
+  override info() {
+    return { bite: true };
+  }
+}
+
+/** 猎魔人狩猎：对方是狼就对方出局，是好人就自己出局 */
+export class Hunt extends AttackSkill {
+  readonly id = 'hunt';
+  protected readonly cause = 'hunted';
+  override readonly nights = { from: 2 };
+  protected override use(g: GameContext, me: Seat, [target]: Target[]) {
+    g.attack(this.cause, isWolf(g, target.seat) ? target : me, me);
+  }
+}
+
+/** 单独带刀：狼队全部出局后才能用，同一晚不能刀同一人两次 */
+export class KnifeSkill extends AttackSkill {
+  readonly id: string = 'knife';
+  protected readonly cause = 'knife';
+  override readonly self = true;
+  protected override ready(g: GameView, _me: Seat) {
+    return g.teamAlive() ? 'noKnife' : null;
+  }
+  protected override allow(g: GameView, _me: Seat, target: Seat) {
+    return g.attacked('knife').includes(target) ? 'sameTargetTwice' : null;
+  }
+  override info(g: GameView, me: Seat): Record<string, unknown> {
+    return { [this.id]: !this.ready(g, me) && !this.spent(g, me) };
+  }
+}
+
+/** 觉醒隐狼模仿普通狼人后的「多一刀」 */
+export class ExtraKnife extends KnifeSkill {
+  override readonly id = 'extraKnife';
+  override readonly perGame: Quota = { times: 1, code: 'noKnife' };
+}

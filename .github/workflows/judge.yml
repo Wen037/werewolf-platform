@@ -30,6 +30,16 @@ jobs:
           cache-dependency-path: judge/package-lock.json
       - run: npm ci
       - run: npm test
+      - name: Engine tests, only when the engine changes
+        if: github.event_name == 'pull_request'
+        run: |
+          if git fetch -q --depth=1 origin "$BASE" && git diff --quiet FETCH_HEAD HEAD -- engine; then
+            echo 'engine/ has not changed.'
+          else
+            npm run test:engine
+          fi
+        env:
+          BASE: ${{ github.base_ref }}
       - run: npm run build
       - run: npx cf deploy --prebuilt --dry-run
       - run: npx playwright install --with-deps chromium

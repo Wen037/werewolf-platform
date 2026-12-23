@@ -10,6 +10,8 @@ export type RoomStatus = 'connecting' | 'live' | 'reconnecting' | 'closed' | 'si
 /** Keeps one room up to date, and reconnects by itself after a dropped network or a locked phone. */
 export function useRoom({ code, token }: Ticket) {
   const [room, setRoom] = useState<RoomView | null>(null);
+  /** Server clock minus this device's clock. */
+  const [clockGap, setClockGap] = useState(0);
   const [status, setStatus] = useState<RoomStatus>('connecting');
   const [error, setError] = useState<ErrorCode | null>(null);
   const socket = useRef<WebSocket | null>(null);
@@ -39,6 +41,7 @@ export function useRoom({ code, token }: Ticket) {
         else if (m.type === 'room') {
           attempts = 0;
           setRoom(m.room);
+          setClockGap(m.now - Date.now());
           setStatus('live');
         } else if (m.error === 'signedOut') finish('signedOut');
         else if (m.error === 'noRoom') finish('closed');
@@ -92,5 +95,9 @@ export function useRoom({ code, token }: Ticket) {
     if (socket.current?.readyState === WebSocket.OPEN) socket.current.send(JSON.stringify(m));
   }, []);
 
-  return { room, status, error, send };
+  /** An error message goes away when the game moves on. */
+  const stage = JSON.stringify(room?.game?.stage);
+  useEffect(() => setError(null), [stage]);
+
+  return { room, status, error, clockGap, send };
 }

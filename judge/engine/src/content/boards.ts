@@ -1,0 +1,62 @@
+import type { BoardConfig } from '../contract/index.ts';
+import type { RoleName } from './roles.ts';
+
+/** 夜间总顺序。加新角色时，把它的步骤插进来，所有板子自动按这个顺序排。 */
+export const nightOrder = [
+  // 金宝宝互认，然后是最先行动的：封技能、换号码、送技能
+  'goldenBaby', 'nightmare', 'magician', 'merchant', 'luckyNotice',
+  'lonelyGirl', 'gravekeeper', 'dancer', 'masker', 'hiddenWolf', 'gargoyle', 'mirror', 'guard',
+  'wolves', 'awakened', 'turned', 'wolfBeauty', 'phantomKing', 'witch', 'witcher', 'dog', 'seer',
+  // 幸运儿最后行动，行动完才天亮
+  'lucky',
+];
+
+/** 12 人板：四神、四民，加上狼 */
+const twelve = (gods: RoleName[], wolves: RoleName[], villagers: RoleName[] = ['villager']): BoardConfig => {
+  const fill = (list: RoleName[], n: number, role: RoleName) => [...list, ...Array<RoleName>(n - list.length).fill(role)];
+  return { roles: [...gods, ...fill(villagers, 4, 'villager'), ...fill(wolves, 8 - gods.length, 'wolf')] };
+};
+
+/** 预设板子：只有数据。玩家自定义的板子也是同样的格式。 */
+export const boards = {
+  /** 预女猎白 */
+  classic: twelve(['seer', 'witch', 'hunter', 'idiot'], []),
+  /** 预女猎白混：一个平民换成孤独少女（混血儿） */
+  classicMixed: twelve(['seer', 'witch', 'hunter', 'idiot'], [], ['lonelyGirl']),
+  /** 狼王守卫 */
+  wolfKing: twelve(['seer', 'witch', 'hunter', 'guard'], ['wolfKing']),
+  /** 魔镜少女，手册叫镜隐迷踪 */
+  mirror: twelve(['mirror', 'witch', 'hunter', 'guard'], ['hiddenWolf']),
+  /** 狼美人骑士 */
+  beauty: twelve(['seer', 'witch', 'guard', 'knight'], ['wolfBeauty']),
+  /** 石像鬼守墓人 */
+  gargoyle: twelve(['seer', 'witch', 'hunter', 'gravekeeper'], ['gargoyle']),
+  /** 侦探怪盗 */
+  detective: twelve(['detective', 'dog', 'witch', 'guard'], ['phantomKing']),
+  /** 舞者假面 */
+  dance: twelve(['seer', 'witch', 'guard', 'dancer'], ['masker']),
+  /** 狼王魔术师 */
+  magician: twelve(['seer', 'witch', 'hunter', 'magician'], ['wolfKing']),
+  /** 灯影预言家：灯影算平民 */
+  lampSeer: twelve(['seer', 'witch', 'guard', 'knight'], ['wolfKing'], ['lampSeer']),
+  /** 觉醒石像鬼：五神三狼，首夜转化一人后是四狼 */
+  awakenedGargoyle: twelve(['seer', 'witch', 'hunter', 'guard', 'gravekeeper'], ['awakenedGargoyle']),
+  /** 血月猎魔人 */
+  bloodMoon: twelve(['seer', 'witch', 'idiot', 'witcher'], ['bloodMoon']),
+  /** 梦魇守卫 */
+  nightmare: twelve(['seer', 'witch', 'hunter', 'guard'], ['nightmare']),
+  /** 奇迹商人 */
+  merchant: twelve(['seer', 'witch', 'guard', 'merchant'], ['wolfKing']),
+  /** 双身份（金宝宝）：9 人，每人两张牌、两条命。六张神牌可以换成任意神牌。 */
+  dualIdentity: {
+    cardsEach: 2,
+    mustDeal: ['goldenBaby'],
+    wins: ['wolfKillBabies', 'goodKillWolfCards'],
+    roles: [
+      ...Array<RoleName>(7).fill('villager'), ...Array<RoleName>(3).fill('wolf'), 'lurkingWolf', 'copycat',
+      'seer', 'witch', 'hunter', 'guard', 'idiot', 'scapegoat',
+    ],
+  },
+} satisfies Record<string, BoardConfig>;
+
+export type BoardId = keyof typeof boards;

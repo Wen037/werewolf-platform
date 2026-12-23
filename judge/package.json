@@ -12,6 +12,7 @@
     "build": "npm run typecheck && cf build",
     "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.worker.json",
     "test": "vitest run",
+    "test:engine": "node --test engine/tests/*.test.ts",
     "test:e2e": "playwright test",
     "deploy": "npm run build && cf deploy --prebuilt"
   },

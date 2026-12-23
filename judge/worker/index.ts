@@ -1,5 +1,6 @@
 import type { ErrorCode } from '../shared/protocol.ts';
-import { randomBelow, type Outcome, type Room } from './room.ts';
+import { randomBelow } from './random.ts';
+import type { Outcome, Room } from './room.ts';
 
 export { Room } from './room.ts';
 
