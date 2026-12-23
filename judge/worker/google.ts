@@ -1,5 +1,6 @@
 import { HOME_ORIGIN } from '../shared/site.ts';
 import { cleanEmail } from './email-codes.ts';
+import { pictureType, type Picture } from './picture-store.ts';
 import { randomToken } from './random.ts';
 
 export interface GoogleKeys {
@@ -33,7 +34,7 @@ export async function start(keys: GoogleKeys, origin: string, to: string): Promi
 }
 
 /** Returns null when the sign-in was cancelled, too old, or not started by this browser. */
-export async function finish(keys: GoogleKeys, callback: URL, attempt: Attempt | null): Promise<{ id: string; name: string; email: string | null } | null> {
+export async function finish(keys: GoogleKeys, callback: URL, attempt: Attempt | null): Promise<{ id: string; name: string; email: string | null; picture: unknown } | null> {
   const code = callback.searchParams.get('code');
   if (!code || !attempt || callback.searchParams.get('state') !== attempt.state) return null;
   const res = await fetch('https://oauth2.googleapis.com/token', {
@@ -58,7 +59,26 @@ export async function finish(keys: GoogleKeys, callback: URL, attempt: Attempt |
   // Google only vouches for Gmail and Workspace addresses. Any other may have a new owner by now.
   const email = cleanEmail(who.email);
   const vouched = email !== null && who.email_verified === true && (email.endsWith('@gmail.com') || typeof who.hd === 'string');
-  return { id: who.sub, name: typeof who.name === 'string' ? who.name : '', email: vouched ? email : null };
+  return { id: who.sub, name: typeof who.name === 'string' ? who.name : '', email: vouched ? email : null, picture: who.picture };
+}
+
+const PICTURE_BYTES = 200_000;
+
+/** The person's Google picture. Kept here so that their friends' phones do not have to ask Google for it. */
+export async function fetchPicture(address: unknown): Promise<Picture | null> {
+  if (typeof address !== 'string' || !URL.canParse(address)) return null;
+  const url = new URL(address);
+  if (url.protocol !== 'https:' || !url.hostname.endsWith('.googleusercontent.com')) return null;
+  try {
+    // The end of the address says how big the picture should be.
+    const res = await fetch(url.href.replace(/=s\d+(-c)?$/, '=s256-c'), { signal: AbortSignal.timeout(4000) });
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    const type = pictureType(bytes);
+    return res.ok && type && bytes.length <= PICTURE_BYTES ? { type, bytes } : null;
+  } catch {
+    // Signing in matters more than the picture.
+    return null;
+  }
 }
 
 /** Only pages of this site and the front page, so a crafted link cannot send people elsewhere after signing in. */

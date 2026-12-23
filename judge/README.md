@@ -124,6 +124,8 @@ python scripts/voice/record.py missing.json <模型文件夹>
 
 **同一个邮箱两种方式都用，是同一个账号。** 只有 Google 能担保的地址（Gmail 和 Google Workspace）才会合并。用别的邮箱注册的 Google 账号，会和邮箱登录分成两个账号，因为那个地址可能已经换了主人。邮箱不会显示给任何人。
 
+**头像**：用 Google 登录的默认用 Google 头像，邮箱注册的默认给一张角色图，都可以换成角色图、自己上传的图或随机像素脸。头像在代码里是一小段文字（`shared/avatar.ts`），不存网址。上传的图先在浏览器里裁成 256×256，再存进 D1 的 `pictures` 表，每个账号每天最多 10 张。没登录的人可以选角色图，不能上传。
+
 ## 上线
 
 推到 `main` 后，GitHub Actions 会先测试，再部署到 judge.werewolf.sg 和 werewolf.sg。仓库要先有两个 Secrets：`CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID`。没有的话只测试，不部署。
