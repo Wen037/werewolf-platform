@@ -4,5 +4,6 @@
     "lib": ["ES2023"],
     "types": ["@cloudflare/workers-types", "node"]
   },
-  "include": ["worker", "shared", "engine/src", "tests/*.ts"]
+  "include": ["worker", "shared", "engine/src", "tests/*.ts"],
+  "exclude": ["tests/voice.test.ts"]
 }
