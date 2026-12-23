@@ -1,7 +1,7 @@
 import { engine, type BoardId } from '../engine/src/index.ts';
 import { boards, findBoard, type Board } from '../shared/boards.ts';
 import { AVATAR, HOST_SEAT, NAME_MAX, type ClaimView, type Envelope, type RoomAction, type RoomView, type TestMove } from '../shared/protocol.ts';
-import { daySteps, SECONDS_MAX, SECONDS_MIN, SECONDS_STEP, type DayStep } from '../shared/steps.ts';
+import { daySteps, SECONDS_MAX, SECONDS_MIN, type DayStep } from '../shared/steps.ts';
 import { RoomError } from './errors.ts';
 import * as play from './game.ts';
 
@@ -156,7 +156,7 @@ export function applyAction(s: RoomState, token: string, a: RoomAction, { now, s
     case 'setSeconds': {
       requireHost(me);
       lobbyOnly(s);
-      const valid = a.seconds >= SECONDS_MIN && a.seconds <= SECONDS_MAX && a.seconds % SECONDS_STEP === 0;
+      const valid = Number.isInteger(a.seconds) && a.seconds >= SECONDS_MIN && a.seconds <= SECONDS_MAX;
       if (!valid || !stepsOf(s.board).includes(a.step)) throw new RoomError('badRequest');
       return { ...s, seconds: { ...s.seconds, [a.step]: a.seconds } };
     }

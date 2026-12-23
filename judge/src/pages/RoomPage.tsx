@@ -82,7 +82,7 @@ function Phone({ ticket, onSignedOut }: { ticket: Ticket; onSignedOut: () => voi
   const { t } = useLang();
   const { room, status, error, waiting, done, clockGap, send } = useRoom(ticket);
   const live = status === 'live';
-  const voice = useVoice(ticket.code, room?.game, live, send);
+  const voice = useVoice(ticket.code, room?.game, live, clockGap, send);
   useWakeLock(!!room?.game);
 
   if (status === 'closed') {

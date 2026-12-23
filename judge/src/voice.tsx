@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Lang } from '../shared/boards.ts';
 import type { ClientMessage, GameView, Stage } from '../shared/protocol.ts';
-import { steps } from '../shared/steps.ts';
+import { COUNTDOWN, steps } from '../shared/steps.ts';
 import { dayTexts } from './day-text.ts';
 import { Tick } from './feedback.tsx';
 import { useLang } from './i18n.tsx';
@@ -44,7 +44,7 @@ export interface Voice {
 }
 
 /** Reads each stage aloud once. Phones only allow sound after a tap, so it always starts off. */
-export function useVoice(code: string, game: GameView | null | undefined, live: boolean, send: (m: ClientMessage) => void): Voice {
+export function useVoice(code: string, game: GameView | null | undefined, live: boolean, clockGap: number, send: (m: ClientMessage) => void): Voice {
   const { t, lang } = useLang();
   const [on, setOn] = useState(false);
   const [volume, setVolume] = useState(80);
@@ -71,6 +71,18 @@ export function useVoice(code: string, game: GameView | null | undefined, live: 
     spoken.current = key;
     if (on && key && stage) speak(lineFor(stage, t, lang), lang, volume);
   }, [key, on, stage, t, lang, volume]);
+
+  // Counts down the last seconds of each step of the night, one number at a time so that it keeps to the clock.
+  const endsAt = stage?.kind === 'night' && stage.part === 'act' ? (game?.endsAt ?? null) : null;
+  useEffect(() => {
+    if (!on || endsAt === null) return;
+    const end = endsAt - clockGap - Date.now();
+    const timers = t.say.count.flatMap((word, i) => {
+      const wait = end - (COUNTDOWN - i) * 1000;
+      return wait > 0 ? [window.setTimeout(() => speak(word, lang, volume), wait)] : [];
+    });
+    return () => timers.forEach(window.clearTimeout);
+  }, [on, endsAt, clockGap, t, lang, volume]);
 
   const turnOn = () => {
     setOn(true);
