@@ -133,16 +133,23 @@
   opacity: 0;
   animation: firefly var(--time) ease-in-out var(--wait) infinite;
 }
+/* Blinks, grows and wanders, as on the old werewolf.sg. */
 @keyframes firefly {
+  0%,
+  100% {
+    transform: scale(0.4);
+  }
   25% {
-    opacity: 0.9;
+    opacity: 1;
+    transform: translate(var(--dx), var(--dy)) scale(1.3);
   }
   50% {
-    opacity: 0.4;
-    transform: translate(var(--dx), var(--dy));
+    opacity: 0.35;
+    transform: scale(0.8);
   }
   75% {
-    opacity: 0.8;
+    opacity: 1;
+    transform: translate(calc(var(--dx) * -1), calc(var(--dy) * -0.6)) scale(1.2);
   }
 }
 .mist {
@@ -181,11 +188,8 @@
     opacity: 0.5;
   }
 }
+/* The fireflies and the wolf in the logo are small and keep moving. Large movements and flashes stop. */
 @media (prefers-reduced-motion: reduce) {
-  .firefly {
-    animation: none;
-    opacity: 0.6;
-  }
   .mist {
     animation: none;
   }

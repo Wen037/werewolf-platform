@@ -20,7 +20,7 @@ export function Brand() {
   const { t } = useLang();
   return (
     <strong className="flex items-center gap-2 font-serif text-xl font-black">
-      <img src="/wolf.webp" alt="" className="size-9 animate-[spin_20s_linear_infinite] motion-reduce:animate-none" />
+      <img src="/wolf.webp" alt="" className="size-9 animate-[spin_20s_linear_infinite]" />
       {t.brand}
     </strong>
   );
@@ -30,7 +30,7 @@ export function Loading() {
   const { t } = useLang();
   return (
     <main className="glow grid min-h-dvh place-content-center justify-items-center gap-5">
-      <img src="/wolf.webp" alt="" className="size-24 animate-[spin_4s_linear_infinite] motion-reduce:animate-none" />
+      <img src="/wolf.webp" alt="" className="size-24 animate-[spin_4s_linear_infinite]" />
       <p role="status" className="font-bold">{t.connecting}</p>
     </main>
   );
