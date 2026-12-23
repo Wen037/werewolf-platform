@@ -116,14 +116,14 @@ describe('a test room', () => {
     expect(t.stage).toMatchObject({ kind: 'night', part: 'fall' });
   });
 
-  it('simulated wolves vote together, and follow the tester’s vote', () => {
+  it('simulated wolves follow the tester’s vote', () => {
     const t = new Tester();
     t.do({ type: 'start' });
     const wolves = t.seats('wolf');
     t.waitFor('wolves');
     t.watch(wolves[0]!);
     const aims = () => t.view.game!.me!.turn!.votes!;
-    expect(new Set(Object.values(aims())).size).toBe(1);
+    expect(aims()).toEqual({});
     const prey = t.seats('seer')[0] ?? t.seats('villager')[0]!;
     t.do({ type: 'move', skill: 'wolfVote', targets: [prey] });
     for (const w of wolves) expect(aims()[w]).toBe(prey);
@@ -146,6 +146,96 @@ describe('a test room', () => {
     };
     expect(checks(false)).toBeGreaterThan(5);
     expect(checks(true)).toBe(0);
+  });
+
+  /** The tester switches to one seat with this role and uses its skill. */
+  const play = (t: Tester, step: string, role: string, skill: string, target: number | null) => {
+    t.waitFor(step);
+    const seat = t.view.tester!.seats.find((x) => x.roles.includes(role) && x.seat !== target)!.seat;
+    t.watch(seat);
+    t.do({ type: 'move', skill, targets: target === null ? [] : [target] });
+    return seat;
+  };
+  /** Whom the judge announces in the morning, which on day 1 is after the sheriff election. */
+  const deaths = (t: Tester): number[] => {
+    for (let i = 0; i < 40; i++) {
+      if (t.stage.kind === 'news') for (const e of t.stage.events) if (e.type === 'nightDeaths') return e.seats;
+      t.do({ type: 'skipStage' });
+    }
+    throw new Error('no announcement');
+  };
+  /** Someone the wolves, the guard and the witch can all choose. */
+  const villager = (t: Tester) => t.view.tester!.seats.find((x) => x.roles.includes('villager'))!.seat;
+  const each = (run: (t: Tester) => void) => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const t = new Tester('wolfKing', seed);
+      t.do({ type: 'start' });
+      run(t);
+    }
+  };
+
+  it('settles the night from what the tester tapped: guarded and saved at once, the victim dies', () => {
+    each((t) => {
+      const v = villager(t);
+      play(t, 'guard', 'guard', 'guard', v);
+      play(t, 'wolves', 'wolf', 'wolfVote', v);
+      play(t, 'witch', 'witch', 'save', v);
+      expect(deaths(t)).toEqual([v]);
+    });
+  });
+
+  it('nobody dies when the tester only guards the victim, or only saves it', () => {
+    for (const how of ['guard', 'save']) each((t) => {
+      const v = villager(t);
+      if (how === 'guard') play(t, 'guard', 'guard', 'guard', v);
+      play(t, 'wolves', 'wolf', 'wolfVote', v);
+      if (how === 'save') play(t, 'witch', 'witch', 'save', v);
+      expect(deaths(t)).toEqual([]);
+    });
+  });
+
+  it('kills whom the tester chose, even after looking at every wolf first', () => {
+    each((t) => {
+      const v = villager(t);
+      t.waitFor('wolves');
+      for (const w of t.view.tester!.seats.filter((x) => x.acting)) t.watch(w.seat);
+      play(t, 'wolves', 'wolf', 'wolfVote', v);
+      expect(deaths(t)).toEqual([v]);
+    });
+  });
+
+  it('writes down what the tester tapped apart from what was made up', () => {
+    const t = new Tester('wolfKing', 3);
+    t.do({ type: 'start' });
+    const v = villager(t);
+    const wolf = play(t, 'wolves', 'wolf', 'wolfVote', v);
+    const log = () => t.view.tester!.log.filter((m) => m.skill === 'wolfVote');
+    expect(log().filter((m) => m.you)).toMatchObject([{ seat: wolf, targets: [v], night: true, round: 1 }]);
+    expect(log().filter((m) => !m.you).length).toBe(3);
+    // Taking the vote back leaves nothing behind.
+    t.do({ type: 'takeBack' });
+    expect(log()).toEqual([]);
+    expect(t.view.game!.me!.turn!.votes).toEqual({});
+    t.do({ type: 'move', skill: 'wolfVote', targets: [] });
+    expect(deaths(t)).toEqual([]);
+    expect(log().filter((m) => m.you)).toMatchObject([{ seat: wolf, targets: [] }]);
+    // The night leaves nobody dead by a made up skill.
+    expect(t.view.tester!.log.filter((m) => !m.you && !['wolfVote', 'check'].includes(m.skill))).toEqual([]);
+    t.do({ type: 'redeal' });
+    expect(t.view.tester!.log).toEqual([]);
+  });
+
+  it('by day the simulated players vote with the tester', () => {
+    each((t) => {
+      while (t.stage.kind !== 'exileVote') t.do({ type: 'skipStage' });
+      const { voters, candidates } = t.stage;
+      const voter = voters[0]!;
+      const target = candidates.findLast((x) => x !== voter)!;
+      t.watch(voter);
+      t.do({ type: 'vote', target });
+      while (!t.s.game!.state.log.some((e) => e.type === 'exiled' || e.type === 'idiotRevealed')) t.do({ type: 'skipStage' });
+      expect(t.s.game!.state.log.find((e) => e.type === 'exiled' || e.type === 'idiotRevealed')).toMatchObject({ seat: target });
+    });
   });
 
   it.each(boards)('$id plays itself to the end', (b) => {
