@@ -4,11 +4,14 @@ import { daySteps, defaultSeconds, happens } from '../shared/steps.ts';
 import { dayStage, dayView, isDayStage, lastWordsSince, newsSince, statuses, toDayAction, type DayAction, type DayStage } from './day.ts';
 import { RoomError } from './errors.ts';
 import { toAction, turnOf } from './night.ts';
+import { pastOf, remember, type Seen } from './past.ts';
 
 /** Time for the judge to say "Night falls, close your eyes" or "Wolves, close your eyes". */
 const PAUSE_MS = 6_000;
 /** Time for the judge to finish asking before the countdown reaches the set number of seconds. */
 const VOICE_MS = 4_000;
+/** Even the shortest step lets the judge finish asking before counting down the last five seconds. */
+const SHORTEST_STEP_MS = 12_000;
 /** Time for the judge to read out the news: some for opening, and more for each event. */
 const NEWS_MS = 5_000;
 const NEWS_EACH_MS = 3_000;
@@ -27,6 +30,8 @@ export interface Game {
   told: number;
   /** How much of the engine's log has been looked at for last words. */
   heard: number;
+  /** What each player was shown on earlier turns. */
+  seen?: Seen;
   /** The last day on which the open talk has begun. */
   talked: number;
   /**
@@ -114,7 +119,7 @@ export function timeUp(before: Game, seconds: Seconds, now: number, voice: boole
       if (waiting(g)) return g;
       const endsAt = voice || g.quiet ? now + PAUSE_MS : null;
       if (stage.part !== 'act') return endsAt === null ? { ...g, endsAt } : openStep(g, seconds, now);
-      return { ...g, state: engine.apply(state, { type: 'next' }), stage: { ...stage, part: 'close' }, endsAt };
+      return { ...g, seen: remember(g.seen ?? {}, state), state: engine.apply(state, { type: 'next' }), stage: { ...stage, part: 'close' }, endsAt };
     }
     case 'news':
     case 'turnCheck':
@@ -216,7 +221,7 @@ function openStep(g: Game, seconds: Seconds, now: number): Game {
   while (state.phase.kind === 'night' && state.round === night) {
     const step = state.steps[state.phase.step]!;
     if (happens(step, night)) {
-      const endsAt = now + VOICE_MS + secondsFor(step, seconds) * 1000;
+      const endsAt = now + Math.max(VOICE_MS + secondsFor(step, seconds) * 1000, SHORTEST_STEP_MS);
       return { ...g, state, stage: { kind: 'night', night, part: 'act', step }, endsAt };
     }
     state = engine.apply(state, { type: 'next' });
@@ -241,6 +246,7 @@ export function gameView(g: Game, seat: number | null): GameView {
       order: engine.myTurn(g.state, seat)?.number ?? null,
       armed: engine.armed(g.state, seat)?.team ?? null,
       ready: g.ready.includes(seat),
+      past: pastOf(g.state, g.seen ?? {}, seat),
       turn: stage.kind === 'night' && stage.part === 'act' ? turnOf(g.state, seat, g.chat) : null,
       day: isDayStage(stage) ? dayView(g.state, stage, seat) : null,
     },

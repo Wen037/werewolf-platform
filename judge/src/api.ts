@@ -1,6 +1,6 @@
 import type { ErrorCode, Me, Ticket } from '../shared/protocol.ts';
 import type { Review } from '../shared/review.ts';
-import { DOMAIN, HOME_ORIGIN, JUDGE_ORIGIN } from '../shared/site.ts';
+import { HOME_ORIGIN, JUDGE_ORIGIN } from '../shared/site.ts';
 
 export type Failure = ErrorCode | 'offline';
 export type Result = { ticket: Ticket } | { error: Failure };
@@ -78,8 +78,7 @@ export async function fetchReview(id: string): Promise<Review | null | 'offline'
 export const signOut = () => fetch('/api/auth/logout', { method: 'POST' });
 /** Google only knows the judge address, so signing in always goes through it. */
 export const signInUrl = (to: string) => {
-  const back = isFrontPage() ? HOME_ORIGIN : location.origin;
-  const start = `/api/auth/google?to=${encodeURIComponent(back + to)}`;
+  const start = `/api/auth/google?to=${encodeURIComponent(location.origin + to)}`;
   return isFrontPage() ? JUDGE_ORIGIN + start : start;
 };
-export const isFrontPage = () => [HOME_ORIGIN, `https://www.${DOMAIN}`].includes(location.origin);
+export const isFrontPage = () => location.origin === HOME_ORIGIN;

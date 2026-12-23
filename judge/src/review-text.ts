@@ -169,17 +169,19 @@ function nightLine(e: ReviewEvent, review: Review, lang: Lang): Line {
   const by = e.by as number;
   const name = review.players[by - 1]!.roles.map((r) => roles[r]!.name[lang]).join(' + ');
   const targets = (e.targets as number[] | undefined) ?? (e.target ? [e.target as number] : []);
-  return { who: `${by} ${name}`, text: capital(action()) };
+  return { who: `${by} ${name}`, text: capital(skillLine({ skill: e.type, targets, result: e.result, choice: e.choice }, lang)) };
 
-  function action(): string {
-    if (e.type === 'check') return t.checked(one(e.target), resultName(e.result as string));
-    if (e.type === 'peek') return t.peeked(one(e.target), !!e.result);
-    if (e.type === 'mimic') return t.mimicked(one(e.target), resultName(e.result as string));
-    return t.did[e.type]?.(t.seats(targets), t.gifts[e.choice as string] ?? '') ?? e.type;
-  }
-  function resultName(result: string) {
-    return result === 'good' ? t.good : result === 'wolf' ? t.wolf : roles[result]!.name[lang];
-  }
+}
+
+/** One use of a skill, without saying whose. */
+export function skillLine({ skill, targets, result, choice }: { skill: string; targets: number[]; result?: unknown; choice?: unknown }, lang: Lang): string {
+  const t = reviewTexts[lang];
+  const seats = t.seats(targets);
+  const name = () => (result === 'good' ? t.good : result === 'wolf' ? t.wolf : roles[result as string]!.name[lang]);
+  if (skill === 'check') return t.checked(seats, name());
+  if (skill === 'peek') return t.peeked(seats, !!result);
+  if (skill === 'mimic') return t.mimicked(seats, name());
+  return t.did[skill]?.(seats, t.gifts[choice as string] ?? '') ?? skill;
 }
 
 function dayLine(e: ReviewEvent, lang: Lang): Line {
@@ -195,7 +197,7 @@ function dayLine(e: ReviewEvent, lang: Lang): Line {
 
 type Votes = Record<string, number | null>;
 /** Who chose whom, the most chosen first and nobody last. */
-function grouped(votes: Votes): [number | null, number[]][] {
+export function grouped(votes: Votes): [number | null, number[]][] {
   const groups = new Map<number | null, number[]>();
   for (const [seat, target] of Object.entries(votes)) groups.set(target, [...(groups.get(target) ?? []), Number(seat)]);
   return [...groups].sort(([a, x], [b, y]) => Number(a === null) - Number(b === null) || y.length - x.length);

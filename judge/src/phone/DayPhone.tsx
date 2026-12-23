@@ -82,7 +82,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   };
 
   return (
-    <PhoneFrame rose title={t.day(stage.day)} sub={`${common.seatNo(mySeat)} ${room.me.name}`} action={<PeekButton me={me} board={room.board} />}>
+    <PhoneFrame rose title={t.day(stage.day)} sub={`${common.seatNo(mySeat)} ${room.me.name}`} action={<PeekButton me={me} seat={mySeat} board={room.board} />}>
       <main className="flex flex-1 flex-col gap-2 px-5">
         <div className="min-h-20 flex-none [text-shadow:0_0_6px_#13112a,0_0_12px_#13112a]">
           <h1 className="text-[26px]">{task?.head?.title ?? title}</h1>

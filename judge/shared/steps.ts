@@ -9,28 +9,32 @@ export interface Step {
   nights?: { from?: number; to?: number };
 }
 
+const DEFAULT_SECONDS = 15;
+
 /** Stages of the day that have a countdown. The talk has none. */
 export const daySteps = {
-  turnCheck: day('看有没有被转化', 'Check if turned', 20),
-  signup: day('上警报名', 'Sheriff sign-up', 20),
-  sheriffVote: day('警长投票', 'Sheriff vote', 30),
-  exit: day('出局技能', 'Exit skills', 30),
-  direction: day('选发言顺序', 'Speaking order', 20),
-  verdict: day('侦探指定', 'Detective names', 30),
-  exileVote: day('放逐投票', 'Exile vote', 30),
+  turnCheck: day('看有没有被转化', 'Check if turned'),
+  signup: day('上警报名', 'Sheriff sign-up'),
+  sheriffVote: day('警长投票', 'Sheriff vote'),
+  exit: day('出局技能', 'Exit skills'),
+  direction: day('选发言顺序', 'Speaking order'),
+  verdict: day('侦探指定', 'Detective names'),
+  exileVote: day('放逐投票', 'Exile vote'),
 } satisfies Record<string, Pick<Step, 'name' | 'seconds'>>;
 export type DayStep = keyof typeof daySteps;
 
 export const stepName = (id: string): Text => (id in daySteps ? daySteps[id as DayStep] : steps[id]!).name;
 export const defaultSeconds = (id: string): number => (id in daySteps ? daySteps[id as DayStep] : steps[id]!).seconds;
 
-function day(zh: string, en: string, seconds: number) {
-  return { name: { zh, en }, seconds };
+function day(zh: string, en: string) {
+  return { name: { zh, en }, seconds: DEFAULT_SECONDS };
 }
 
-export const SECONDS_MIN = 10;
-export const SECONDS_MAX = 300;
+export const SECONDS_MIN = 5;
+export const SECONDS_MAX = 90;
 export const SECONDS_STEP = 5;
+/** The judge counts down the last seconds of every step of the night. */
+export const COUNTDOWN = 5;
 
 /** Night steps, named as in the engine. */
 export const steps: Record<string, Step> = {
@@ -39,7 +43,7 @@ export const steps: Record<string, Step> = {
   magician: step('魔术师', 'Magician', '请选两名玩家交换号码', 'choose two players to swap'),
   // The gift has to be given in the first night, so later nights go without these two.
   merchant: { ...step('奇迹商人', 'Merchant', '请选一名幸运儿，送一个技能', 'choose a lucky player and a gift'), nights: { to: 1 } },
-  luckyNotice: { ...step('看手机', 'Phone check', '', ''), seconds: 10, nights: { to: 1 } },
+  luckyNotice: { ...step('看手机', 'Phone check', '', ''), nights: { to: 1 } },
   lonelyGirl: { ...step('混血儿', 'Half-Blood', '请选一名玩家做榜样', 'choose your idol'), nights: { to: 1 } },
   gravekeeper: { ...step('守墓人', 'Gravekeeper', '请看昨天被放逐的人是好是坏', 'see whether yesterday’s exile was good'), nights: { from: 2 } },
   dancer: { ...step('舞者', 'Dancer', '请选三名玩家共舞', 'choose three players to dance'), nights: { from: 2 } },
@@ -48,7 +52,7 @@ export const steps: Record<string, Step> = {
   gargoyle: step('石像鬼', 'Gargoyle', '请选一名玩家查验', 'choose a player to check'),
   mirror: step('魔镜少女', 'Mirror Girl', '请选一名玩家查验', 'choose a player to check'),
   guard: step('守卫', 'Guard', '请选一名玩家守护', 'choose a player to guard'),
-  wolves: { ...step('狼人', 'Werewolves', '和队友选一名玩家击杀', 'choose a target with your pack'), seconds: 90 },
+  wolves: { ...step('狼人', 'Werewolves', '和队友选一名玩家击杀', 'choose a target with your pack'), seconds: 50 },
   awakened: { ...step('觉醒石像鬼', 'Awakened Gargoyle', '请选一名挨着狼人的玩家转化', 'choose a player beside a wolf to turn'), nights: { to: 1 } },
   wolfBeauty: step('狼美人', 'Wolf Beauty', '请选一名玩家魅惑，也可以空连', 'choose a player to charm, or nobody'),
   phantomKing: step('怪盗狼王', 'Phantom Wolf', '请决定今晚要不要顶盾', 'decide whether to use your shield'),
@@ -64,7 +68,7 @@ export const steps: Record<string, Step> = {
 };
 
 function step(zh: string, en: string, askZh: string, askEn: string): Step {
-  return { name: { zh, en }, ask: { zh: askZh, en: askEn }, seconds: 30 };
+  return { name: { zh, en }, ask: { zh: askZh, en: askEn }, seconds: DEFAULT_SECONDS };
 }
 
 export function happens(id: string, night: number): boolean {

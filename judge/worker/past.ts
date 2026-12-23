@@ -1,0 +1,51 @@
+import type { GameState, Seat } from '../engine/src/index.ts';
+import type { PastNote, TurnView } from '../shared/protocol.ts';
+import { turnOf } from './night.ts';
+
+/** What the phones showed in a step that has ended. The engine's log does not keep it. */
+export type Seen = Record<Seat, (PastNote & { at: number })[]>;
+
+/** Writes down what each player is being shown now, just before the step ends. */
+export function remember(seen: Seen, s: GameState): Seen {
+  const next = { ...seen };
+  for (const { seat } of s.players) {
+    const turn = turnOf(s, seat, []);
+    const notes = turn ? notesOf(turn) : [];
+    if (notes.length) next[seat] = [...(next[seat] ?? []), ...notes.map((n) => ({ ...n, night: s.round, at: s.log.length }))];
+  }
+  return next;
+}
+
+type NewNote = PastNote extends infer N ? (N extends PastNote ? Omit<N, 'night'> : never) : never;
+
+/** Only from the player's own view, so it can never say more than they were told at the time. */
+function notesOf(turn: TurnView): NewNote[] {
+  if (turn.sealed) return [{ kind: 'sealed', pack: turn.teammates !== undefined }];
+  const notes: NewNote[] = [];
+  if (turn.babies) notes.push({ kind: 'babies', seats: turn.babies });
+  if (turn.teammates) notes.push({ kind: 'pack', mates: turn.teammates, votes: turn.votes ?? {} });
+  if (turn.knives) notes.push({ kind: 'hit', seats: turn.knives });
+  if (turn.canShoot !== undefined) notes.push({ kind: 'gun', works: turn.canShoot });
+  if (turn.lucky) notes.push({ kind: 'lucky', gift: turn.lucky });
+  if (turn.exiled) notes.push({ kind: 'exiled', ...turn.exiled });
+  return notes;
+}
+
+/** Everything a player did and was told on earlier turns, in order. For that player only. */
+export function pastOf(s: GameState, seen: Seen, seat: Seat): PastNote[] {
+  const skills = s.log.flatMap((e, at): (PastNote & { at: number })[] => {
+    // Whether a turned player really joined the wolves is only for the review.
+    if (e.public || e.by !== seat || e.night === undefined || e.type === 'converted') return [];
+    const targets = (e.targets as Seat[] | undefined) ?? (typeof e.target === 'number' ? [e.target] : []);
+    const result = typeof e.result === 'string' || typeof e.result === 'boolean' ? { result: e.result } : {};
+    return [{ kind: 'skill', night: e.night, skill: e.type, targets, ...result, ...(typeof e.choice === 'string' ? { choice: e.choice } : {}), at }];
+  });
+  // What was shown first, then what the player did about it.
+  const order = (n: PastNote & { at: number }) => [n.night, n.kind === 'skill' ? 1 : 0, n.at] as const;
+  return [...skills, ...(seen[seat] ?? [])]
+    .sort((a, b) => {
+      const [x, y] = [order(a), order(b)];
+      return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+    })
+    .map(({ at: _at, ...note }) => note);
+}

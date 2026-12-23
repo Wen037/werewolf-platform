@@ -244,8 +244,18 @@ export interface GameView {
   sheriff: number | null;
   /** The id of the review page, once the finished game is stored. */
   review: string | null;
-  me: { cards: CardView[]; combos: string[]; mimic: string | null; /** First or second Seer to wake, on boards with two. */ order: number | null; /** This wolf now kills alone: the seats of the pack, which is gone. */ armed: number[] | null; ready: boolean; turn: TurnView | null; day: DayView | null } | null;
+  me: { cards: CardView[]; combos: string[]; mimic: string | null; /** First or second Seer to wake, on boards with two. */ order: number | null; /** This wolf now kills alone: the seats of the pack, which is gone. */ armed: number[] | null; ready: boolean; /** What this player did and was told on earlier turns. */ past: PastNote[]; turn: TurnView | null; day: DayView | null } | null;
 }
+
+export type PastNote = { night: number } & (
+  | { kind: 'skill'; skill: string; targets: number[]; result?: string | boolean; choice?: string }
+  | { kind: 'babies' | 'hit'; seats: number[] }
+  | { kind: 'pack'; mates: number[]; votes: Record<number, number | null> }
+  | { kind: 'gun'; works: boolean }
+  | { kind: 'lucky'; gift: string }
+  | { kind: 'exiled'; seat: number; camp: string }
+  | { kind: 'sealed'; pack: boolean }
+);
 
 /** Every role, for the host of a test room only. */
 export interface TesterView {
