@@ -98,13 +98,6 @@ describe('exit skills', () => {
     expect(t.turn(hunter)).toMatchObject({ canShoot: false, skills: [] });
     for (const x of t.tokens) if (x !== hunter) expect(t.turn(x)).toBeNull();
   });
-  it('a poisoned hunter cannot, and learns it only from the missing button', () => {
-    const { t, cast } = morning({ poison: 'hunter' });
-    const hunter = t.tokens.find((x) => cast[x] === 'hunter')!;
-    until(t, 'exit');
-    expect(day(t, hunter).skills).toEqual([]);
-    expect(JSON.stringify(t.view(hunter))).not.toContain('poison');
-  });
 });
 
 describe('the talk and the exile', () => {
@@ -183,5 +176,26 @@ describe('two Seers', () => {
       expect(t.tokens.filter((x) => t.turn(x)).map(order)).toEqual([n]);
     }
     for (const x of [...t.tokens, 'screen']) expect(JSON.stringify(t.view(x).game)).not.toContain('lampSeer');
+  });
+});
+
+describe('a shooter who cannot shoot', () => {
+  const at = (t: Table) => { until(t, 'exit'); return t; };
+  it('is told why once out, and nobody else is told', () => {
+    const { t, cast } = morning({ poison: 'hunter' });
+    const hunter = t.tokens.find((x) => cast[x] === 'hunter')!;
+    while (t.stage.kind !== 'exit') {
+      for (const x of [...t.tokens, 'screen']) expect(JSON.stringify(t.view(x))).not.toContain('"blocked"');
+      if (t.s.game!.endsAt === null) t.do('t1', { type: 'next' });
+      else t.wait();
+    }
+    expect(day(t, hunter)).toMatchObject({ skills: [], blocked: ['poison'] });
+    for (const x of [...t.tokens, 'screen']) if (x !== hunter) expect(JSON.stringify(t.view(x))).not.toContain('"blocked"');
+  });
+  it('is not told anything when shooting is possible', () => {
+    const { t, victim } = morning({ kill: 'hunter' });
+    at(t);
+    expect(day(t, victim).skills.map((k) => k.skill)).toEqual(['shoot']);
+    expect(day(t, victim).blocked).toBeUndefined();
   });
 });

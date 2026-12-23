@@ -77,8 +77,8 @@ export interface LostCard {
   causes: CauseId[];
   night?: number;
   day?: number;
-  /** 掉牌时还能发动、等公布后处理的出局技能 */
-  exit: SkillId[];
+  /** 掉牌时的出局技能，等公布后处理 */
+  exit: ExitState;
 }
 
 export interface Player {
@@ -129,10 +129,18 @@ export interface NightRecord {
   groups: string[];
 }
 
-export interface ExitEntry {
-  seat: Seat;
+/** 为什么不能发动出局技能：sealed 是当晚被封（例如被恐惧），其余是死因（例如 poison）。加新死因时标上 noExitSkill，原因自动就有 */
+export type BlockReason = 'sealed' | CauseId;
+/** 出局的一刻，出局技能能不能发动 */
+export interface ExitState {
   /** 还能发动的出局技能 */
   skills: SkillId[];
+  /** 本来有出局技能，却不能发动的原因；没有就是空的 */
+  blocked: BlockReason[];
+}
+
+export interface ExitEntry extends ExitState {
+  seat: Seat;
   hasBadge: boolean;
 }
 

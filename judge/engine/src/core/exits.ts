@@ -1,7 +1,7 @@
-import { isExitUsable, type CauseId, type ExitEntry, type Seat } from '../contract/index.ts';
+import type { CauseId, ExitEntry, Seat } from '../contract/index.ts';
 import type { Deaths, Elections, Exits, Flow, MatchBase, Speaking, Then } from './ports.ts';
 
-type Needs = Pick<MatchBase, 's' | 'context' | 'at' | 'skillsOf' | 'cause' | 'log' | 'go'> & {
+type Needs = Pick<MatchBase, 's' | 'context' | 'at' | 'exitState' | 'log' | 'go'> & {
   deaths: Pick<Deaths, 'strike'>; election: Pick<Elections, 'interruptedBy'>; flow: Flow; speaking: Pick<Speaking, 'day'>;
 };
 
@@ -52,15 +52,11 @@ export class ExitService implements Exits {
   entry(seat: Seat, atNight = false): ExitEntry {
     const { m } = this;
     const p = m.at(seat);
-    // 先前掉的牌留下的出局技能，加上现在这张牌的
-    const earlier = p.lost.flatMap((x) => x.exit.splice(0));
-    const hasBadge = this.mustPassBadge(seat);
-    // 只掉了一张牌的警长也要处理警徽，可以移交给自己
-    if (p.alive) return { seat, skills: earlier, hasBadge };
-    // 死因不许发动，或者夜里出局时技能正被封着
-    const silenced = p.causes.some((c) => m.cause(c).noExitSkill) || (atNight && m.context.isSealed(seat));
-    const skills = silenced ? [] : m.skillsOf(seat).filter(isExitUsable).map((k) => k.id);
-    return { seat, skills: [...earlier, ...skills], hasBadge };
+    // 先前掉的牌留下的，加上现在这张牌的；只掉了一张牌的警长也要处理警徽，可以移交给自己
+    const states = p.lost.map((x) => x.exit);
+    for (const x of p.lost) x.exit = { skills: [], blocked: [] };
+    if (!p.alive) states.push(m.exitState(seat, atNight));
+    return { seat, skills: states.flatMap((x) => x.skills), blocked: states.flatMap((x) => x.blocked), hasBadge: this.mustPassBadge(seat) };
   }
 
   /** 要不要等本人移交警徽。违规离场的人不等：还活着就留着，出局就算撕掉。 */

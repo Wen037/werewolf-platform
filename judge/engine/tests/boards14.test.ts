@@ -314,3 +314,42 @@ test('猎人的状态和真正能不能开枪一致：换号码、被恐惧、�
   g.shield(3, ['knife', 'poison'], 12);
   assert.equal(g.isSilenced(3), false);
 });
+
+// ── 出局后不能开枪的原因 ──
+test('狼王中毒：公布之前从任何方法都看不出来；公布后只告诉本人原因', () => {
+  // 对照局：没有中毒，其余相同
+  const play = (poison: boolean) => {
+    const t = new Table('wolfKing').to('witch');
+    return poison ? t.do({ type: 'poison', seat: 2, target: 12 }) : t;
+  };
+  const seen = (t: Table) => [engine.nightInfo(t.s, 12), engine.myActions(t.s, 12), engine.exitStatus(t.s, 12), engine.turnedTo(t.s, 12), engine.hand(t.s, 12).lost, t.s.log.filter((e) => e.public)];
+  const [a, b] = [play(true), play(false)];
+  assert.deepEqual(a.s.steps.filter((x) => 'wolves' !== x && x in content.roles.wolfKing.night), []);
+  while (a.kind !== 'speech' && a.kind !== 'skills') {
+    assert.deepEqual(seen(a), seen(b), a.kind);
+    a.next();
+    b.next();
+  }
+  assert.deepEqual([a.kind, engine.exitStatus(a.s, 12), engine.exitStatus(a.s, 2)], ['skills', { skills: [], blocked: ['poison'] }, null]);
+  assert.ok(!JSON.stringify(a.s.log.filter((e) => e.public)).includes('poison'));
+});
+test('猎人出局后：能开枪就给技能；被恐惧、被毒说原因，两样都有就都说', () => {
+  const status = (t: Table) => { t.dawn().next(); return engine.exitStatus(t.s, 3); };
+  assert.deepEqual(status(new Table('nightmare').knife(3)), { skills: ['shoot'], blocked: [] });
+  const feared = () => new Table('nightmare').do({ type: 'fear', seat: 12, target: 3 });
+  assert.deepEqual(status(feared().to('witch').do({ type: 'poison', seat: 2, target: 3 })), { skills: [], blocked: ['sealed', 'poison'] });
+  // 被恐惧时狼队照常能刀
+  assert.deepEqual(status(feared().knife(3)), { skills: [], blocked: ['sealed'] });
+  // 恐惧只管当晚：白天被放逐照样开枪
+  assert.deepEqual(engine.exitStatus(feared().toSpeech().exile(3).s, 3), { skills: ['shoot'], blocked: [] });
+});
+
+test('梦魇在任何板子里都最先睁眼；恐惧到狼队友，狼队每个人得到同样的提示，看不出是谁', () => {
+  assert.equal(content.nightOrder[0], 'nightmare');
+  const roles = ['magician', 'lonelyGirl', 'merchant', 'dancer', 'guard', 'witch', 'seer', 'villager', 'wolf', 'wolf', 'nightmare', 'awakenedGargoyle'];
+  assert.equal(engine.newGame({ board: { roles }, seed: 1 }).steps[0], 'nightmare');
+  const t = fear(9).to('wolves');
+  assert.deepEqual([9, 10, 11, 12].map((x) => t.info(x)!.sealed), [true, true, true, true]);
+  assert.deepEqual([t.info(9), t.info(11)], [t.info(10), t.info(12)]);
+  for (const seat of [9, 10, 11, 12]) t.rejects({ type: 'wolfVote', seat, target: 5 }, 'sealed');
+});

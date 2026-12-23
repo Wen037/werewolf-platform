@@ -28,6 +28,7 @@ npm run dev
 | 位置 | 内容 |
 | --- | --- |
 | `src/` | 网页（React、Vite、Tailwind），文字都在 `i18n.tsx` |
+| `src/feedback.tsx` | 所有画面共用的操作反馈：提交中、已确定、已取消。按钮样式在 `index.css`，要先问一次的事用 `ui.tsx` 的 `Confirm` |
 | `worker/index.ts` | 接口入口（Cloudflare Workers） |
 | `worker/room.ts` | 一个房间一个 Durable Object：连接、密码、保存、12 小时没人用就清掉 |
 | `src/useRoom.ts` | 手机和大屏的连接：自动重连、确认、补发 |
@@ -35,7 +36,7 @@ npm run dev
 | `worker/game.ts` | 一局的流程和计时：看身份、天黑、每个角色行动、天亮 |
 | `worker/night.ts` | 轮到谁行动、他能看到什么；引擎和网页之间只在这里转换 |
 | `worker/test-room.ts` | 测试房间：模拟玩家、切换座位、跳到下一步 |
-| `engine/` | 结算引擎 v0.12，胜负和技能规则都在这里 |
+| `engine/` | 结算引擎 v0.13，胜负和技能规则都在这里 |
 | `shared/` | 前后端共用的消息格式、板子资料、夜里每个阶段的名字和秒数（`steps.ts`） |
 | `cloudflare.config.ts` | Cloudflare 设置和网址 |
 

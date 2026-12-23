@@ -58,6 +58,8 @@ export type RoomAction =
   | { type: 'ready' }
   | { type: 'nightfall' }
   | ({ type: 'move' } & Move)
+  /** A wolf takes back tonight's vote, as if none had been cast. */
+  | { type: 'takeBack' }
   | { type: 'chat'; text: string }
   | { type: 'signup'; join: boolean }
   | { type: 'withdraw' }
@@ -177,6 +179,8 @@ export interface DayView {
   vote?: number | null;
   /** Behind the "Skill" button that every phone shows. */
   skills: SkillView[];
+  /** Why this player's exit skills cannot be used, such as 'poison'. Only for that player, once they are out. */
+  blocked?: string[];
   /** Whom the badge can go to, when this player has to pass it on. */
   badge?: number[];
   turned?: boolean;

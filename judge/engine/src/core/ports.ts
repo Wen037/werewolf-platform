@@ -1,5 +1,5 @@
 import type {
-  Cause, CauseId, Content, Deed, GameContext, GameState, PhaseData, Player, Right, Seat, Skill, SkillId,
+  Cause, CauseId, Content, Deed, ExitState, GameContext, GameState, PhaseData, Player, Right, Seat, Skill, SkillId,
 } from '../contract/index.ts';
 
 /**
@@ -23,6 +23,7 @@ export interface MatchBase {
   cause(id: CauseId): Cause;
   now(): { night: number } | { day: number };
   log(isPublic: boolean, type: string, data?: Record<string, unknown>): void;
+  exitState(seat: Seat, atNight: boolean): ExitState;
   /** 掉一张牌，换用下一张 */
   loseCard(seat: Seat): void;
   /** 今天能不能发言和投票 */

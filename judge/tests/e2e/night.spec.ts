@@ -102,7 +102,7 @@ test('12 phones play the first night', async ({ page: host, browser }) => {
   await witch.getByRole('button', { name: `${victim} 号，被刀`, exact: true }).click();
   await shot(witch, 'witch');
   await witch.getByRole('button', { name: '确定' }).click();
-  await expect(witch.getByRole('button', { name: '已确认，请闭眼' })).toBeVisible();
+  await expect(witch.getByRole('button', { name: '已确定' })).toBeVisible();
 
   await expect(hunter.getByRole('heading', { name: '你今晚可以开枪' })).toBeVisible({ timeout: 40_000 });
   await expect(seer.getByRole('heading', { name: '今晚查谁？' })).toBeVisible({ timeout: 40_000 });
@@ -116,7 +116,7 @@ test('12 phones play the first night', async ({ page: host, browser }) => {
   await expect(villager.getByRole('heading', { name: '天亮了，竞选警长' })).toBeVisible();
   await shot(host, 'dawn');
   await host.getByRole('button', { name: '结束这局，回到入座' }).click();
-  await host.getByRole('dialog').getByRole('button', { name: '确定' }).click();
+  await host.getByRole('dialog').getByRole('button', { name: '结束这局' }).click();
   await expect(host.getByText('12 / 12')).toBeVisible();
   expect(errors).toEqual([]);
 });

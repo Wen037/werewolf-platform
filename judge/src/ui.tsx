@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { renderSVG } from 'uqr';
 import { Avatar } from './Avatar.tsx';
 import type { SeatView } from '../shared/protocol.ts';
@@ -82,8 +82,8 @@ export function PhoneFrame({ title, sub, action, night = false, stormy = false, 
 export function ErrorText({ error }: { error: Failure | null }) {
   const { t } = useLang();
   return (
-    <p role="alert" className="min-h-6 text-center text-[15px] font-medium">
-      {error && (error === 'offline' ? t.offlineError : t.errors[error])}
+    <p role="alert" className="min-h-6 text-center text-[15px] font-bold">
+      {error && <><span aria-hidden="true">✕ </span>{error === 'offline' ? t.offlineError : t.errors[error]}</>}
     </p>
   );
 }
@@ -136,7 +136,7 @@ export function SeatColumns({ seats, big = false, onPick, children }: {
       {list.map((s) => {
         const tone = tones[s.tone];
         const className = `relative flex flex-none flex-col items-center justify-center rounded-full leading-tight ${big ? 'size-24' : 'size-13'} ${tone.fill} ${
-          s.mine ? `border-[3px] ${tone.ring}` : `border-[1.5px] ${tone.edge}`
+          s.mine || s.tone === 'nightPicked' ? `border-[3px] ${tone.ring}` : `border-[1.5px] ${tone.edge}`
         } ${s.dim ? 'opacity-40' : ''}`;
         const face = s.avatar !== undefined ? (
           <>
@@ -208,12 +208,15 @@ export function JoinQr({ code, password }: { code: string; password: string }) {
 
 export function Sheet({ onClose, children }: { onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // A finger that slides off a button also ends in a click on the dialog, so the press must start outside too.
+  const outside = useRef(false);
   useEffect(() => ref.current?.showModal(), []);
   return (
     <dialog
       ref={ref}
       onClose={onClose}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onPointerDown={(e) => { outside.current = e.target === e.currentTarget; }}
+      onClick={(e) => outside.current && e.target === e.currentTarget && onClose()}
       className="m-auto w-[min(92vw,380px)] rounded-2xl bg-panel p-0 text-ink backdrop:bg-black/70"
     >
       <div className="flex max-h-[84dvh] flex-col gap-4 overflow-y-auto p-5">{children}</div>
@@ -230,15 +233,29 @@ export function Notice({ text, children }: { text: string; children?: ReactNode 
   );
 }
 
-export function Confirm({ title, text, onYes, onNo }: { title: string; text?: string; onYes: () => void; onNo: () => void }) {
+/** Asks once before something that cannot be taken back. Stays open until the server has answered. */
+export function Confirm({ title, text, yes, no, busy = false, onYes, onNo }: {
+  title: string;
+  text?: string;
+  /** What the buttons do, in their own words. */
+  yes?: string;
+  no?: string;
+  busy?: boolean;
+  onYes: () => void;
+  onNo: () => void;
+}) {
   const { t } = useLang();
+  const [asked, setAsked] = useState(false);
+  useEffect(() => {
+    if (asked && !busy) onNo();
+  }, [asked, busy, onNo]);
   return (
     <Sheet onClose={onNo}>
       <h2 className="text-xl">{title}</h2>
       {text && <p>{text}</p>}
       <div className="grid grid-cols-2 gap-3">
-        <button type="button" className="btn btn-line" onClick={onNo}>{t.cancel}</button>
-        <button type="button" className="btn bg-wolf text-white" onClick={onYes}>{t.confirm}</button>
+        <button type="button" disabled={asked} className="btn btn-line" onClick={onNo}>{no ?? t.cancel}</button>
+        <button type="button" disabled={asked} className="btn bg-wolf text-white" onClick={() => { onYes(); setAsked(true); }}>{asked ? t.sending : yes ?? t.confirm}</button>
       </div>
     </Sheet>
   );

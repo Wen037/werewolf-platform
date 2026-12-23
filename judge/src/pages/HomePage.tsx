@@ -22,6 +22,7 @@ export function HomePage() {
   };
   const openScreen = async () => {
     setBusy(true);
+    setError(null);
     const result = await joinAsScreen(code, password);
     setBusy(false);
     if ('error' in result) return setError(result.error);
@@ -56,11 +57,11 @@ export function HomePage() {
               <Digits label={t.code} hint={t.codeHint} length={4} value={code} onChange={setCode} />
               <Digits label={t.password} hint={t.passwordHint} length={3} value={password} onChange={setPassword} />
             </div>
-            <button disabled={!ready} className="btn btn-line disabled:opacity-55">
+            <button disabled={!ready} className="btn btn-line">
               {t.join}
             </button>
             <button type="button" onClick={openScreen} disabled={!ready || busy} className="min-h-11 text-sm font-bold underline disabled:opacity-55">
-              {t.openScreen}
+              {busy ? t.openingScreen : t.openScreen}
             </button>
             <Link to="/test" className="flex min-h-11 items-center justify-center text-sm font-bold underline">{t.testLink}</Link>
             <ErrorText error={error} />

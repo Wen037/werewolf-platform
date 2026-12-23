@@ -3,8 +3,8 @@ import type { RoleName } from './roles.ts';
 
 /** 夜间总顺序。加新角色时，把它的步骤插进来，所有板子自动按这个顺序排。 */
 export const nightOrder = [
-  // 金宝宝互认，然后是最先行动的：封技能、换号码、送技能
-  'goldenBaby', 'nightmare', 'magician', 'merchant', 'luckyNotice',
+  // 梦魇每晚最先睁眼：先封技能，别人才行动。然后是金宝宝互认、换号码、送技能
+  'nightmare', 'goldenBaby', 'magician', 'merchant', 'luckyNotice',
   'lonelyGirl', 'gravekeeper', 'dancer', 'masker', 'hiddenWolf', 'gargoyle', 'mirror', 'guard',
   'wolves', 'awakened', 'turned', 'wolfBeauty', 'phantomKing', 'witch', 'witcher',
   // 看开枪状态，要排在用毒之后

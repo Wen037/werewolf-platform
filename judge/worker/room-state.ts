@@ -186,6 +186,8 @@ export function applyAction(s: RoomState, token: string, a: RoomAction, { now, s
     case 'next':
       requireHost(me);
       return { ...s, game: play.next(gameOf(s), s.seconds, now) };
+    case 'takeBack':
+      return { ...s, game: play.takeBack(gameOf(s), seatOf(me), now) };
     case 'chat':
       return { ...s, game: play.chat(gameOf(s), seatOf(me), a.text, now) };
     case 'carryOn':

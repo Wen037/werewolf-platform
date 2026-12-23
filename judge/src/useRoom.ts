@@ -15,7 +15,7 @@ export type RoomStatus = 'connecting' | 'live' | 'reconnecting' | 'closed' | 'si
 /** These need no confirmation: they are repeated on every connection, or show at once whether they worked. */
 const untracked = new Set<ClientMessage['type']>(['hello', 'sound', 'close', 'watch', 'skipStage', 'redeal']);
 /** A player needs to know when one of these did not count. */
-const matters = new Set<ClientMessage['type']>(['move', 'chat']);
+const matters = new Set<ClientMessage['type']>(['move', 'takeBack', 'chat']);
 
 /** crypto.randomUUID is missing when testing over plain http on a home network. */
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -31,8 +31,10 @@ export function useRoom({ code, token }: Ticket) {
   const [clockGap, setClockGap] = useState(0);
   const [status, setStatus] = useState<RoomStatus>('connecting');
   const [error, setError] = useState<ErrorCode | null>(null);
-  /** An action is on its way and not confirmed yet. */
-  const [busy, setBusy] = useState(false);
+  /** Actions on their way and not confirmed yet. */
+  const [waiting, setWaiting] = useState<ClientMessage[]>([]);
+  /** The action the server confirmed last. */
+  const [done, setDone] = useState<ClientMessage | null>(null);
   const post = useRef<(m: ClientMessage) => void>(() => {});
 
   useEffect(() => {
@@ -60,7 +62,7 @@ export function useRoom({ code, token }: Ticket) {
       const m = id === undefined ? undefined : pending.get(id);
       if (id !== undefined) pending.delete(id);
       if (!pending.size) window.clearTimeout(unconfirmed);
-      setBusy(pending.size > 0);
+      setWaiting([...pending.values()]);
       return m;
     };
 
@@ -106,7 +108,7 @@ export function useRoom({ code, token }: Ticket) {
         if (e.data === 'pong') return;
         const m: ServerMessage = JSON.parse(e.data);
         if (m.type === 'closed') finish('closed');
-        else if (m.type === 'done') settle(m.id);
+        else if (m.type === 'done') setDone(settle(m.id) ?? null);
         else if (m.type === 'room') {
           at = m.room.game?.at ?? '';
           setRoom(m.room);
@@ -172,7 +174,7 @@ export function useRoom({ code, token }: Ticket) {
       const id = newId();
       const full = { ...m, id, at };
       pending.set(id, full);
-      setBusy(true);
+      setWaiting([...pending.values()]);
       if (!open) return;
       open.send(JSON.stringify(full));
       expectConfirmation(open);
@@ -202,5 +204,5 @@ export function useRoom({ code, token }: Ticket) {
   const at = room?.game?.at ?? '';
   useEffect(() => setError((e) => (e === 'tooLate' && at ? e : null)), [at]);
 
-  return { room, status, error, busy, clockGap, send };
+  return { room, status, error, waiting, done, clockGap, send };
 }

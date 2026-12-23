@@ -108,6 +108,8 @@ export function dayView(s: GameState, stage: DayStage, seat: Seat): DayView {
     view.badge = m.present().filter((x) => m.can(x, 'badge'));
   }
   view.skills = daySkills(s, seat);
+  const blocked = engine.exitStatus(s, seat)?.blocked;
+  if (blocked?.length) view.blocked = blocked;
   return view;
 }
 

@@ -3,6 +3,7 @@ import type { Lang } from '../shared/boards.ts';
 import type { ClientMessage, GameView, Stage } from '../shared/protocol.ts';
 import { steps } from '../shared/steps.ts';
 import { dayTexts } from './day-text.ts';
+import { Tick } from './feedback.tsx';
 import { useLang } from './i18n.tsx';
 import { Sheet } from './ui.tsx';
 
@@ -101,11 +102,10 @@ export function VoiceSheet({ voice, onClose }: { voice: Voice; onClose: () => vo
     <Sheet onClose={onClose}>
       <h2 className="text-xl">{t.voice}</h2>
       <p className="text-sm text-muted">{t.voiceSub}</p>
-      <button type="button" aria-pressed={voice.on} onClick={voice.toggle} className={`btn ${voice.on ? 'bg-ink text-white' : 'btn-line'}`}>
-        {voice.on ? t.voiceOn : t.voiceOff}
-      </button>
+      <p role="status" className="font-bold">{voice.on ? <>{t.voiceOn}<Tick /></> : t.voiceIsOff}</p>
+      <button type="button" onClick={voice.toggle} className={`btn ${voice.on ? 'btn-line' : 'btn-gold'}`}>{voice.on ? t.voiceTurnOff : t.voiceOff}</button>
       <VolumeSlider voice={voice} />
-      <button type="button" onClick={voice.turnOn} className="btn btn-gold">{t.voiceTest}</button>
+      {voice.on && <button type="button" onClick={voice.turnOn} className="btn btn-line">{t.voiceTest}</button>}
       <p className="text-sm text-muted">{t.voiceMute}</p>
       <button type="button" onClick={onClose} className="btn bg-rule text-ink">{t.close}</button>
     </Sheet>

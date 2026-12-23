@@ -218,7 +218,7 @@ test('the witch can leave the victim and poison someone else, and cancel before 
   expect(a.x + a.width).toBeLessThan(b.x);
   expect(b.y + b.height).toBeLessThan((await main.getByRole('button', { name: /^1 号/ }).boundingBox())!.y);
   await confirm.click();
-  await expect(main.getByRole('button', { name: '已确认，请闭眼' })).toBeVisible();
+  await expect(main.getByRole('button', { name: '已确定' })).toBeVisible();
   await expect(cancel).toBeDisabled();
   await expect(page.getByRole('heading', { name: `已毒 ${other} 号` })).toBeVisible();
   await expect(main.getByText('解药 1　毒药 0')).toBeVisible();

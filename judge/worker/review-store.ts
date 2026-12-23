@@ -3,7 +3,7 @@ import type { Review } from '../shared/review.ts';
 import type { RoomState } from './room-state.ts';
 
 /** The engine's version, see README.md. Stored with each game, because later rules may read its log differently. */
-const ENGINE_VERSION = '0.12';
+const ENGINE_VERSION = '0.13';
 
 interface Card { seat: number; no: number; role: string; copied: number }
 interface Item { seat: number; no: number; key: string; points: number; target?: number; night?: number; day?: number }

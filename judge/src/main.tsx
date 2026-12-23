@@ -21,6 +21,9 @@ function NotFound() {
   );
 }
 
+// Without a touch listener, Safari on iPhone does not show the pressed look of a button.
+document.addEventListener('touchstart', () => {}, { passive: true });
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <LangProvider>

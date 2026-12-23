@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tick } from './feedback.tsx';
 import { useLang } from './i18n.tsx';
 import { JoinQr } from './ui.tsx';
 
@@ -30,7 +31,8 @@ export function ShareRoom({ code, password, board }: { code: string; password: s
         <a className={`${button} bg-[#0b7a3b]`} target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`${text}\n${link}`)}`}>WhatsApp</a>
         <a className={`${button} bg-[#0a6ea8]`} target="_blank" rel="noreferrer" href={`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`}>Telegram</a>
       </div>
-      <button type="button" onClick={copy} className="btn btn-line">{copied ? t.linkCopied : t.copyLink}</button>
+      <button type="button" onClick={copy} data-on={copied || undefined} className="btn btn-line">{copied ? <>{t.linkCopied}<Tick /></> : t.copyLink}</button>
+      {copied === false && <p role="alert" className="font-bold text-wolf"><span aria-hidden="true">✕ </span>{t.copyFailed}</p>}
       {copied === false && <p className="select-all wrap-anywhere text-sm">{link}</p>}
     </>
   );

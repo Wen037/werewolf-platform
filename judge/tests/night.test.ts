@@ -103,6 +103,20 @@ describe('dealing', () => {
 });
 
 describe('the classic night', () => {
+  it('a wolf can take back a vote until the step ends', () => {
+    const t = Table.start('classic', 12, 5);
+    t.do('t1', { type: 'nightfall' });
+    t.waitFor('wolves');
+    const [wolf, other] = t.tokens.filter((x) => t.roleOf(x) === 'wolf') as [string, string];
+    const villager = t.who('villager');
+    t.do(wolf, { type: 'move', skill: 'wolfVote', targets: [t.seat(villager)] });
+    t.do(wolf, { type: 'takeBack' });
+    expect(t.turn(other)!.votes).toEqual({});
+    expect(() => t.do(villager, { type: 'takeBack' })).toThrow('notNow');
+    t.waitFor('witch');
+    expect(t.turn(t.who('witch'))!.knives).toEqual([]);
+  });
+
   it('wolves see each other and share votes and chat; nobody else does', () => {
     const t = classic();
     t.waitFor('wolves');

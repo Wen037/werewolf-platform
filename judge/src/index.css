@@ -38,6 +38,11 @@
   button:disabled {
     cursor: default;
   }
+  /* Everything that can be tapped answers at once, without waiting for the server. Darker, never brighter, so it is safe at night. */
+  :is(button, summary, a.btn):active:not(:disabled, .hold) {
+    filter: brightness(0.78);
+    scale: 0.97;
+  }
   :focus-visible {
     outline: 3px solid var(--color-gold);
     outline-offset: 2px;
@@ -58,13 +63,49 @@
 @utility btn-gold {
   background: var(--color-gold);
   color: var(--color-ink);
-  &:disabled {
-    background: var(--color-dim);
-    color: var(--color-soft);
+  &:disabled:not([data-on]) {
+    @apply btn-off;
+  }
+  &[data-on] {
+    @apply btn-on;
   }
 }
 @utility btn-line {
   border: 1.5px solid currentColor;
+  &:disabled:not([data-on]) {
+    @apply btn-off;
+  }
+  &[data-on] {
+    @apply btn-on;
+  }
+}
+/* Cannot be tapped now. */
+@utility btn-off {
+  border: 2px dashed currentColor;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+}
+/* Just tapped, on its way, or done. */
+@utility btn-on {
+  border: 3px solid var(--color-gold);
+  background: var(--color-ink);
+  color: var(--color-gold);
+}
+/* At night only the border, the words and a tick change much; the fill stays dark in every state. */
+@utility btn-night {
+  border: 2px solid #6c6198;
+  background: #2f2656;
+  color: #cdc6df;
+  &:disabled:not([data-on]) {
+    border: 2px dashed #5b5085;
+    color: #9a90ba;
+  }
+  &[data-on] {
+    border: 3px solid #a89eca;
+    background: #4e4478;
+    color: #fff;
+  }
 }
 @utility field {
   width: 100%;
@@ -75,6 +116,9 @@
   background: #fff;
   color: var(--color-ink);
   font-size: 17px;
+  &[aria-invalid='true'] {
+    border: 3px solid var(--color-wolf);
+  }
 }
 
 .firefly {

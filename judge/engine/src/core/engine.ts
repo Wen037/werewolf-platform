@@ -1,5 +1,5 @@
 import {
-  isFlowAction, isTeamUsable, need, type Action, type BoardConfig, type CampId, type Card, type ComboId, type Content, type GameState, type RoleId, type RuleValue, type Seat, type StepId,
+  isFlowAction, isTeamUsable, need, type Action, type BoardConfig, type CampId, type Card, type ComboId, type Content, type ExitState, type GameState, type RoleId, type RuleValue, type Seat, type StepId,
 } from '../contract/index.ts';
 import { boardProblems, checkContent, completeBoard } from './board.ts';
 import { Match } from './match.ts';
@@ -127,6 +127,18 @@ export class Engine<Board extends string = string> {
   myTurn(s: GameState, seat: Seat): { step: StepId; number: number } | null {
     const t = Object.values(s.turns).find((x) => x.seat === seat);
     return t ? { step: t.step, number: t.number } : null;
+  }
+
+  /**
+   * 出局技能阶段，本人的出局技能（例如开枪）能不能发动；没有出局技能就是 null。
+   * blocked 是不能发动的原因：sealed 是被恐惧，poison 是被毒，其余是别的死因。只能发给本人，不公布。
+   * 公布出局之前一直是 null，本人不会提前知道自己中了毒。
+   */
+  exitStatus(s: GameState, seat: Seat): ExitState | null {
+    if (s.phase.kind !== 'skills') return null;
+    const mine = s.phase.entries.filter((e) => e.seat === seat);
+    const status = { skills: mine.flatMap((e) => e.skills), blocked: [...new Set(mine.flatMap((e) => e.blocked))] };
+    return status.skills.length || status.blocked.length ? status : null;
   }
 
   /** 本人今晚用过的技能和结果，给界面在目标头像上显示；天亮就没有了。只能发给本人。 */

@@ -75,6 +75,16 @@ export function move(g: Game, seat: number, m: Move, seconds: Seconds, now: numb
   return { ...g, state: apply(g.state, toAction(seat, m)) };
 }
 
+/** A vote only counts when the step ends, so until then it can be removed. */
+export function takeBack(g: Game, seat: number, now: number): Game {
+  inTime(g, now);
+  const skill = turnOf(g.state, seat, [])?.skills.find((k) => k.team);
+  if (!skill) throw new RoomError('notNow');
+  const state = structuredClone(g.state);
+  for (const votes of Object.values(state.night.teamVotes)) delete votes[seat];
+  return { ...g, state };
+}
+
 export function chat(g: Game, seat: number, raw: string, now: number): Game {
   const text = raw.replace(/[\p{C}\s]+/gu, ' ').trim();
   if (!text || [...text].length > CHAT_MAX) throw new RoomError('badRequest');

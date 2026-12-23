@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { artOf } from '../art.ts';
 import { dayTexts, type DayStage } from '../day-text.ts';
+import { isWaiting, Label } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
 import { reviewTexts } from '../review-text.ts';
 import { reviewLink, ShareButton } from '../ShareButton.tsx';
@@ -13,7 +14,7 @@ import type { PhoneProps } from './types.ts';
 export type OverStage = Extract<DayStage, { kind: 'over' }>;
 export const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
-export function OverPhone({ room, live, busy, error, send, stage, review }: PhoneProps & { stage: OverStage; review: string | null }) {
+export function OverPhone({ room, live, waiting, error, send, stage, review }: PhoneProps & { stage: OverStage; review: string | null }) {
   const { lang, t: common } = useLang();
   const t = dayTexts[lang];
   const [manual, setManual] = useState(false);
@@ -48,8 +49,8 @@ export function OverPhone({ room, live, busy, error, send, stage, review }: Phon
           </>
         )}
         <div className="flex-1" />
-        <BottomBar live={live} busy={busy} error={error}>
-          <button type="button" disabled={!live || room.me.kind !== 'host'} onClick={() => send({ type: 'endGame' })} className="btn btn-gold">{room.me.kind === 'host' ? t.again : t.waitAgain}</button>
+        <BottomBar live={live} waiting={waiting} error={error}>
+          <button type="button" disabled={!live || waiting.length > 0 || room.me.kind !== 'host'} onClick={() => send({ type: 'endGame' })} className="btn btn-gold">{room.me.kind === 'host' ? <Label sending={isWaiting(waiting, 'endGame')}>{t.again}</Label> : t.waitAgain}</button>
         </BottomBar>
       </main>
     </PhoneFrame>

@@ -1,5 +1,5 @@
 import {
-  isExitUsable, isSkillReplacer, type Cause, type CauseId, type Content, type GameState, type PhaseData, type Player, type Right, type Seat, type Skill, type SkillId, type StepId,
+  isExitUsable, isSkillReplacer, type Cause, type CauseId, type Content, type ExitState, type GameState, type PhaseData, type Player, type Right, type Seat, type Skill, type SkillId, type StepId,
 } from '../contract/index.ts';
 import { SkillContext } from './context.ts';
 import { DeathService } from './deaths.ts';
@@ -60,14 +60,20 @@ export class Match implements MatchBase {
   muted(seat: Seat): boolean {
     return this.at(seat).absent || this.at(seat).muted.includes(this.s.round);
   }
+  /** 现在这张牌的出局技能能不能发动。死因不许，或者夜里出局时技能正被封着，就不能。 */
+  exitState(seat: Seat, atNight: boolean): ExitState {
+    const skills = this.skillsOf(seat).filter(isExitUsable).map((k) => k.id);
+    if (!skills.length) return { skills, blocked: [] };
+    const blocked = this.at(seat).causes.filter((c) => this.cause(c).noExitSkill);
+    if (atNight && this.context.isSealed(seat)) blocked.unshift('sealed');
+    return { skills: blocked.length ? [] : skills, blocked };
+  }
   loseCard(seat: Seat) {
     const p = this.at(seat);
     const when = this.now();
     // 夜里掉牌的人，天亮后这一天不能发言和投票
     if ('night' in when) p.muted.push(when.night);
-    const silenced = p.causes.some((c) => this.cause(c).noExitSkill) || ('night' in when && this.context.isSealed(seat));
-    const exit = silenced ? [] : this.skillsOf(seat).filter(isExitUsable).map((k) => k.id);
-    p.lost.push({ role: p.role, causes: p.causes, ...when, exit });
+    p.lost.push({ role: p.role, causes: p.causes, ...when, exit: this.exitState(seat, 'night' in when) });
     // 新的一张牌从头算：次数、被取消的资格、翻过的身份都不带过去
     for (const k of this.context.roleOf(seat).allSkills()) delete p.usage[k.id];
     p.cards.shift();
