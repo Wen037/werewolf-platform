@@ -73,6 +73,8 @@ export interface SeatLook {
   tag: string;
   tone: SeatTone;
   mine?: boolean;
+  /** A small picture on top of the seat. */
+  mark?: ReactNode;
   /** What a screen reader says, when it is more than the tag. */
   spoken?: string;
   /** Set only when faces are shown, never at night. */
@@ -118,6 +120,7 @@ export function SeatColumns({ seats, big = false, onPick, children }: {
           </>
         ) : (
           <>
+            {s.mark}
             <strong className={`tabular-nums ${big ? 'text-3xl' : 'text-lg leading-none'}`}>{s.seat}</strong>
             {s.tag && <span className={`max-w-[92%] truncate ${big ? 'text-base' : 'text-xs'}`}>{s.tag}</span>}
           </>

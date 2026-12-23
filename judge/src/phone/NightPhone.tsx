@@ -5,7 +5,8 @@ import { steps } from '../../shared/steps.ts';
 import { useLang } from '../i18n.tsx';
 import { PhoneFrame, SeatColumns, type SeatLook } from '../ui.tsx';
 import { useSeconds } from '../useSeconds.ts';
-import { StatusLine } from './StatusLine.tsx';
+import { SkillMark, useMarks } from './SkillMark.tsx';
+import { BottomBar } from './BottomBar.tsx';
 import type { PhoneProps } from './types.ts';
 
 type NightStage = Extract<Stage, { kind: 'night' }>;
@@ -56,6 +57,12 @@ export function NightPhone({ room, live, error, send, game, stage, turn, clockGa
   };
   const filled = !!active && choice.seats.length === active.pick && (!active.choices.length || choice.option !== null);
   const canConfirm = canPick && (team ? vote !== undefined : choice.skip || filled);
+  const canCancel = live && !!turn && left > 0 && (closed || choice.skip || choice.skill !== null || choice.option !== null || choice.seats.length > 0);
+  /** Takes back whatever has not been sent. A skill that was used cannot be taken back. */
+  const cancel = () => {
+    setClosed(false);
+    setChoice(nothing);
+  };
   const confirm = () => {
     if (team) {
       if (choice.skill) send({ type: 'move', skill: choice.skill, targets: [] });
@@ -68,12 +75,13 @@ export function NightPhone({ room, live, error, send, game, stage, turn, clockGa
   };
 
   const who = step ? steps[step]!.name[lang] : '';
-  const { head, text } = useHead(turn, active, me, step, acting, who);
-  const looks = room.seats.map(({ seat }) => lookOf(seat, me, turn, choice.seats, t, lang));
+  const { head, text } = useHead(turn, active, me, game.me?.mimic ?? null, closed && choice.skip, step, acting, who);
+  const marks = useMarks(turn, me);
+  const looks = room.seats.map(({ seat }) => lookOf(seat, me, turn, marks.get(seat), game.me?.mimic ?? null, choice.seats, t, lang));
 
   return (
     <PhoneFrame night rose title={t.night(stage.night)} sub={step ? t.phase(who) : t.closeEyes}>
-      <main className="flex flex-1 flex-col gap-2 px-5 pb-4">
+      <main className="flex flex-1 flex-col gap-2 px-5">
         <div aria-live="off" className="h-24 flex-none overflow-hidden">
           <h1 className="text-[26px]">{head}</h1>
           <p className="mt-1 text-sm text-[#a89eca]">{text}</p>
@@ -85,16 +93,20 @@ export function NightPhone({ room, live, error, send, game, stage, turn, clockGa
           <span className="text-sm tabular-nums">{acting ? t.left(left) : ' '}</span>
         </SeatColumns>
         <Chat turn={turn} me={me} open={live && left > 0} send={(line) => send({ type: 'chat', text: line })} />
-        <StatusLine live={live} error={error} />
-        <button type="button" disabled={!canConfirm} onClick={confirm} className="btn bg-[#2f2656] text-[#cdc6df]">
-          {!turn ? t.wait : turn.lucky !== undefined ? t.eyesClosed : finished ? t.confirmed : t.confirm}
-        </button>
+        <BottomBar night live={live} error={error}>
+          <div className="grid grid-cols-[1fr_2fr] gap-3">
+            <button type="button" disabled={!canCancel} onClick={cancel} className="btn border-[1.5px] border-[#6c6198] text-[#cdc6df] disabled:text-[#7d749c]">{t.cancel}</button>
+            <button type="button" disabled={!canConfirm} onClick={confirm} className="btn bg-[#2f2656] text-[#cdc6df]">
+              {!turn ? t.wait : turn.lucky !== undefined ? t.eyesClosed : finished ? t.confirmed : t.confirm}
+            </button>
+          </div>
+        </BottomBar>
       </main>
     </PhoneFrame>
   );
 }
 
-function useHead(turn: TurnView | null, active: SkillView | null, me: number, step: string | null, acting: boolean, who: string) {
+function useHead(turn: TurnView | null, active: SkillView | null, me: number, mimic: string | null, skipped: boolean, step: string | null, acting: boolean, who: string) {
   const { lang, t } = useLang();
   const say = (head: string, text: string) => ({ head, text });
   if (!turn) return say(t.closeEyes, acting && step !== 'luckyNotice' ? t.othersTurn(who) : t.listen);
@@ -106,6 +118,12 @@ function useHead(turn: TurnView | null, active: SkillView | null, me: number, st
   const checked = turn.used.find((u) => u.skill === 'check')?.targets[0];
   const result = turn.checked?.findLast((c) => c.seat === checked);
   if (result) return say(t.isRole(result.seat, resultName(result.result, t, lang)), t.onlyYou);
+  if (mimic && turn.used.some((u) => u.skill === 'mimic')) return say(t.nowRole(roles[mimic]!.name[lang]), t.mimicGives[mimic] ?? roles[mimic]!.text[lang]);
+  if (turn.dancing) return say(t.dancing(turn.dancing.seat, turn.dancing.yes), active ? t.skills[active.skill]!.title : t.onlyYou);
+  if (turn.exiled !== undefined) return turn.exiled ? say(t.isRole(turn.exiled.seat, resultName(turn.exiled.camp, t, lang)), t.onlyYou) : say(t.nobodyExiled, t.listen);
+  if (skipped) return say(skipLabelOf(turn, t), t.skipped);
+  const last = turn.used.at(-1);
+  if (last && !turn.skills.length && t.did[last.skill]) return say(t.did[last.skill]!(last.targets), t.onlyYou);
   if (turn.knives !== undefined && active?.skill !== 'poison') {
     const { knives } = turn;
     const mine = knives?.includes(me) && !turn.skills.some((k) => k.skill === 'save' && k.seats.includes(me)) && turn.potions?.save;
@@ -115,7 +133,8 @@ function useHead(turn: TurnView | null, active: SkillView | null, me: number, st
     return say(knives.length === 1 && knives[0] === me ? t.hitYou : t.hitTonight(knives), text);
   }
   const words = t.skills[(active ?? turn.skills[0])?.skill ?? turn.used[0]?.skill ?? ''];
-  return words ? say(words.title, words.text) : say(t.nothingToDo, t.listen);
+  if (words) return say(words.title, words.text);
+  return mimic ? say(t.mimicked(roles[mimic]!.name[lang]), t.nothingToDo) : say(t.nothingToDo, t.listen);
 }
 
 function Middle({ turn, team, solo, single, active, me, vote, choice, used, onVoteNone, onChoice }: {
@@ -167,15 +186,23 @@ function Middle({ turn, team, solo, single, active, me, vote, choice, used, onVo
 
   const words = active && t.skills[active.skill];
   const chosen = choice.seats.length ? choice.seats.map(t.seatNo).join(t.list) : null;
+  const known = turn.exiled ? t.seatNo(turn.exiled.seat) : '';
   const usedText = used.flatMap((u) => u.targets).map(t.seatNo).join(t.list);
-  const skipLabel = turn.potions ? t.noPotion : (t.skills[solo[0]?.skill ?? '']?.skip ?? t.skip);
+  const potion = (skill: string, seat: number) => (skill === 'poison' ? t.poisonSeat(seat) : seat === me ? t.saveSelf : t.save(seat));
+  const picked = () => {
+    if (choice.skip) return skipLabel;
+    if (turn.potions && active) return chosen ? potion(active.skill, choice.seats[0]!) : t.tapSeat;
+    if (turn.potions && used[0]) return potion(used[0].skill, used[0].targets[0]!);
+    if (chosen) return chosen;
+    if (solo.length) return words && !active.pick ? words.button : turn.potions ? t.pickPotion : t.notPicked;
+    return usedText || (used.length ? t.picked : known);
+  };
+  const skipLabel = skipLabelOf(turn, t);
   return (
     <>
       {turn.potions && <span className="text-sm">{t.potions(turn.potions.save, turn.potions.poison)}</span>}
       {!turn.potions && active && active.pick > 1 && <span className="text-sm">{t.pickN(active.pick)}</span>}
-      <strong className="text-2xl leading-tight">
-        {choice.skip ? skipLabel : active?.skill === 'save' ? (choice.seats[0] === me ? t.saveSelf : t.save(choice.seats[0]!)) : chosen ?? (solo.length ? (words && !active.pick ? words.button : t.notPicked) : usedText || t.picked)}
-      </strong>
+      <strong className="text-2xl leading-tight">{picked()}</strong>
       {!single && solo.flatMap((k) =>
         k.skill === 'save'
           ? k.seats.map((x) => (
@@ -253,20 +280,24 @@ function Chat({ turn, me, open, send }: { turn: TurnView | null; me: number; ope
 type Texts = ReturnType<typeof useLang>['t'];
 type Lang = ReturnType<typeof useLang>['lang'];
 
+const skipLabelOf = (turn: TurnView, t: Texts) => (turn.potions ? t.noPotion : (t.skills[turn.skills.find((k) => !k.team)?.skill ?? '']?.skip ?? t.skip));
 const resultName = (result: string, t: Texts, lang: Lang) => (result === 'wolf' ? t.wolf : result === 'good' ? t.good : roles[result]!.name[lang]);
 
-function lookOf(seat: number, me: number, turn: TurnView | null, picks: number[], t: Texts, lang: Lang): SeatLook {
+function lookOf(seat: number, me: number, turn: TurnView | null, mark: string | undefined, mimic: string | null, picks: number[], t: Texts, lang: Lang): SeatLook {
   const mine = seat === me;
   const you = mine ? t.you : '';
   const look = (tone: SeatLook['tone'], tag: string): SeatLook => ({ seat, mine, tone, tag });
   if (!turn) return look('night', you);
   if (picks.includes(seat)) return look('nightPicked', t.picked);
+  if (mark === 'mimic' && mimic) return look('nightPicked', roles[mimic]!.name[lang]);
+  if (mark === 'peek' && turn.dancing) return look('nightPicked', turn.dancing.yes ? t.inPool : t.notInPool);
+  if (mark && t.marks[mark]) return { ...look('nightPicked', t.marks[mark]), mark: <SkillMark skill={mark} /> };
   const seen = turn.checked?.findLast((c) => c.seat === seat);
   if (seen) return look(seen.result === 'wolf' || roles[seen.result]?.camp === 'wolf' ? 'nightWolf' : 'nightGood', resultName(seen.result, t, lang));
-  if (Object.values(turn.votes ?? {}).includes(seat)) return look(turn.votes![me] === seat ? 'nightPicked' : 'nightHit', t.kill);
+  if (Object.values(turn.votes ?? {}).includes(seat)) return { ...look(turn.votes![me] === seat ? 'nightPicked' : 'nightHit', t.kill), mark: <SkillMark skill="knife" /> };
   if (turn.teammates?.includes(seat)) return look('nightWolf', you || t.pack);
   if (turn.babies?.includes(seat)) return look('nightGold', you || t.baby);
   if (turn.knives?.includes(seat)) return look('nightHit', you || t.hit);
-  if (turn.used.some((u) => u.targets.includes(seat))) return look('nightPicked', t.picked);
+  if (turn.exiled?.seat === seat) return look(turn.exiled.camp === 'wolf' ? 'nightWolf' : 'nightGood', resultName(turn.exiled.camp, t, lang));
   return look('night', you);
 }

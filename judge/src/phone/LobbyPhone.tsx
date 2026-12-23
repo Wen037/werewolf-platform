@@ -8,7 +8,7 @@ import { useLang } from '../i18n.tsx';
 import { ShareRoom } from '../ShareRoom.tsx';
 import { Confirm, PhoneFrame, SeatColumns, Sheet, useNamedSeats } from '../ui.tsx';
 import { VoiceSheet, type Voice } from '../voice.tsx';
-import { StatusLine } from './StatusLine.tsx';
+import { BottomBar } from './BottomBar.tsx';
 import type { PhoneProps } from './types.ts';
 
 type Open = 'share' | 'board' | 'seconds' | 'voice' | 'close' | { clear: number; name: string } | null;
@@ -51,7 +51,7 @@ export function LobbyPhone({ room, live, error, send, voice }: PhoneProps & { vo
         )
       }
     >
-      <main className="flex flex-1 flex-col gap-4 px-5 pb-5">
+      <main className="flex flex-1 flex-col gap-4 px-5">
         <div>
           <h1 className="text-[26px]">{room.test ? t.testLobby : isHost ? t.invite : t.findSeat}</h1>
           <p className="mt-1 text-sm text-soft">{room.test ? t.testLobbySub : isHost ? t.inviteSub : t.findSeatSub}</p>
@@ -79,7 +79,13 @@ export function LobbyPhone({ room, live, error, send, voice }: PhoneProps & { vo
               <button type="button" className="btn btn-line text-[15px]" onClick={() => setOpen('seconds')}>{t.settings}</button>
             </div>
           )}
-          <StatusLine live={live} error={error} />
+          {isHost && (
+            <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setOpen('close')}>
+              {t.closeRoom}
+            </button>
+          )}
+        </div>
+        <BottomBar live={live} error={error}>
           {isHost && !room.voice && !room.test ? (
             <button type="button" className="btn btn-gold" onClick={() => setOpen('voice')}>{t.voiceFirst}</button>
           ) : (
@@ -87,12 +93,7 @@ export function LobbyPhone({ room, live, error, send, voice }: PhoneProps & { vo
               {empty.length ? t.waitSeats : isHost ? t.startGame : t.waitHost}
             </button>
           )}
-          {isHost && (
-            <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setOpen('close')}>
-              {t.closeRoom}
-            </button>
-          )}
-        </div>
+        </BottomBar>
       </main>
 
       {open === 'share' && (

@@ -4,7 +4,7 @@ import { artOf } from '../art.ts';
 import type { CardView, GameView } from '../../shared/protocol.ts';
 import { useLang } from '../i18n.tsx';
 import { Confirm, PhoneFrame } from '../ui.tsx';
-import { StatusLine } from './StatusLine.tsx';
+import { BottomBar } from './BottomBar.tsx';
 import type { Mine, PhoneProps } from './types.ts';
 
 export function CardsPhone({ room, live, error, send, game, me }: PhoneProps & { game: GameView; me: Mine }) {
@@ -15,26 +15,27 @@ export function CardsPhone({ room, live, error, send, game, me }: PhoneProps & {
 
   return (
     <PhoneFrame rose title={two ? t.yourCards : t.yourCard} sub={`${t.seatNo(room.me.seat!)} · ${t.readyCount(game.ready, room.seats.length)}`}>
-      <main className="flex flex-1 flex-col gap-3 px-5 pb-5">
+      <main className="flex flex-1 flex-col gap-3 px-5">
         <HoldCard me={me} seat={room.me.seat!} />
         {two && <p className="text-center text-sm text-soft">{t.orderNote}</p>}
-        <StatusLine live={live} error={error} />
-        <div className="flex gap-3">
-          {two && (
-            <button type="button" disabled={!live || me.ready} className="btn btn-line flex-1 disabled:opacity-55" onClick={() => send({ type: 'swapCards' })}>
-              {t.swapCards}
-            </button>
-          )}
-          <button type="button" disabled={!live || me.ready} className="btn btn-gold flex-1" onClick={() => send({ type: 'ready' })}>
-            {me.ready ? t.waitOthers : t.gotIt}
-          </button>
-        </div>
         {isHost && (
           <div className="flex justify-between text-sm font-bold">
             <button type="button" className="min-h-11 underline" onClick={() => setEnding(true)}>{t.endGame}</button>
             <button type="button" className="min-h-11 underline" onClick={() => send({ type: 'nightfall' })}>{t.nightNow}</button>
           </div>
         )}
+        <BottomBar live={live} error={error}>
+          <div className="flex gap-3">
+            {two && (
+              <button type="button" disabled={!live || me.ready} className="btn btn-line flex-1 disabled:opacity-55" onClick={() => send({ type: 'swapCards' })}>
+                {t.swapCards}
+              </button>
+            )}
+            <button type="button" disabled={!live || me.ready} className="btn btn-gold flex-1" onClick={() => send({ type: 'ready' })}>
+              {me.ready ? t.waitOthers : t.gotIt}
+            </button>
+          </div>
+        </BottomBar>
       </main>
       {ending && <Confirm title={t.endGame} text={t.endGameAsk} onNo={() => setEnding(false)} onYes={() => send({ type: 'endGame' })} />}
     </PhoneFrame>
@@ -74,7 +75,7 @@ export function HoldCard({ me, seat }: { me: Mine; seat: number }) {
 }
 
 function Shown({ me, seat }: { me: Mine; seat: number }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const wolf = me.cards.some((c) => roles[c.role]!.camp === 'wolf');
   const two = me.cards.length > 1;
   return (
@@ -86,6 +87,12 @@ function Shown({ me, seat }: { me: Mine; seat: number }) {
       <span className={`flex min-h-0 flex-1 ${two ? 'gap-3' : 'flex-col'}`}>
         {me.cards.map((c, i) => <RoleText key={i} card={c} order={two ? (i ? t.secondCard : t.firstCard) : null} />)}
       </span>
+      {me.mimic && (
+        <span className="block">
+          <strong className="block text-lg">{t.mimicked(roles[me.mimic]!.name[lang])}</strong>
+          {t.mimicGives[me.mimic] ?? roles[me.mimic]!.text[lang]}
+        </span>
+      )}
       {me.combos.map((c) => <strong key={c} className="text-lg">{t.combo[c]}</strong>)}
     </>
   );

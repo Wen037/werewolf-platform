@@ -96,7 +96,8 @@ export function gameView(g: Game, seat: number | null): GameView {
 
 function ownCards(s: GameState, seat: number) {
   const { cards, combos } = engine.hand(s, seat);
-  return { cards, combos };
+  // Only a mimic changes how a player looks to others.
+  return { cards, combos, mimic: s.players[seat - 1]!.disguise };
 }
 
 const acting = (g: Game, now: number) => g.stage.kind === 'night' && g.stage.part === 'act' && g.endsAt !== null && now < g.endsAt;
