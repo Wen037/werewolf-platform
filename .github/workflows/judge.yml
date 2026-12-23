@@ -1,0 +1,68 @@
+name: Judge
+
+on:
+  push:
+    branches: [main]
+    paths: ['judge/**', '.github/workflows/judge.yml']
+  pull_request:
+    paths: ['judge/**', '.github/workflows/judge.yml']
+
+permissions:
+  contents: read
+
+env:
+  CF_SEND_TELEMETRY: 'false'
+
+defaults:
+  run:
+    working-directory: judge
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: judge/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx cf deploy --prebuilt --dry-run
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: judge-deploy
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Check the Cloudflare secrets
+        id: secrets
+        working-directory: .
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Not deployed. Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets."
+          fi
+      - if: steps.secrets.outputs.ready
+        uses: actions/checkout@v4
+      - if: steps.secrets.outputs.ready
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: judge/package-lock.json
+      - if: steps.secrets.outputs.ready
+        run: npm ci
+      - if: steps.secrets.outputs.ready
+        run: npm run deploy
