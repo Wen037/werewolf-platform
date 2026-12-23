@@ -408,6 +408,10 @@ test('a player marks what the others might be, and only their own phone shows it
   await sheet.getByRole('button', { name: '清除标记' }).click();
   await expect(seat(5)).not.toContainText('狼人');
   await expect(seat(6)).toContainText('好人');
+  // A mark hides how a player left, and seat 6 may be the one who dies.
+  await seat(6).click();
+  await sheet.getByRole('button', { name: '清除标记' }).click();
+  await expect(seat(6)).not.toContainText('好人');
 
   // A player who is out can be marked too, also while voting.
   const gone = main.getByRole('button', { name: /^\d+ 号，(夜间|放逐)$/ }).first();
