@@ -138,6 +138,50 @@ describe('the classic night', () => {
     }
   });
 
+  it.each([['nightmare', 'nightmare', '梦魇'], ['beauty', 'wolfBeauty', '狼美人'], ['wolfKing', 'wolfKing', '狼王']])('the pack on %s knows which wolf each of them is, and nobody else learns it', (board, special, name) => {
+    const t = Table.start(board, 12, 7);
+    const big = t.who(special);
+    const wolves = t.tokens.filter((x) => roles[t.roleOf(x)]!.camp === 'wolf');
+    t.do('t1', { type: 'nightfall' });
+    t.waitFor('wolves');
+    for (const w of wolves) expect(t.turn(w)!.packRoles).toEqual(Object.fromEntries(wolves.map((x) => [t.seat(x), t.roleOf(x)])));
+    while (t.stage.kind === 'night') t.wait();
+    for (const x of t.tokens) {
+      const { past } = t.view(x).game!.me!;
+      const text = pastLines(past, t.seat(x), 'zh').map((l) => l.text).join('\n');
+      if (wolves.includes(x)) {
+        for (const w of wolves) expect(text).toContain(`${t.seat(w)} 号${w === big ? name : '狼人'}`);
+      } else {
+        expect(JSON.stringify(past)).not.toContain(special);
+      }
+    }
+    expect(JSON.stringify(t.view('screen').game)).not.toContain('packRoles');
+  });
+
+  it('tells the pack who is who even when it is blocked the first night', () => {
+    const t = Table.start('nightmare', 12, 7);
+    const [big, small] = [t.who('nightmare'), t.who('wolf')];
+    t.do('t1', { type: 'nightfall' });
+    while (!t.turn(big)?.skills.some((k) => !k.team)) t.wait();
+    const [fear] = t.turn(big)!.skills;
+    t.do(big, { type: 'move', skill: fear!.skill, targets: [t.seat(small)] });
+    while (t.stage.kind === 'night') t.wait();
+    const [first] = pastLines(t.view(small).game!.me!.past, t.seat(small), 'zh');
+    expect(first!.text).toMatch(new RegExp(`狼队：.*${t.seat(big)} 号梦魇.*狼队不能刀`));
+  });
+
+  it.each([['mirror', 'hiddenWolf'], ['gargoyle', 'gargoyle'], ['dance', 'masker']])('on %s the wolf that does not meet the pack neither sees it nor is seen', (board, loner) => {
+    const t = Table.start(board, 12, 7);
+    const alone = t.who(loner);
+    t.do('t1', { type: 'nightfall' });
+    t.waitFor('wolves');
+    expect(t.turn(alone)).toBeNull();
+    for (const x of t.tokens.filter((y) => t.roleOf(y) === 'wolf')) expect(t.turn(x)!.packRoles).not.toHaveProperty(String(t.seat(alone)));
+    while (t.stage.kind === 'night') t.wait();
+    for (const x of t.tokens) if (x !== alone) expect(JSON.stringify(t.view(x).game!.me!.past)).not.toContain(`"${loner}"`);
+    expect(t.view(alone).game!.me!.past.some((n) => n.kind === 'pack')).toBe(false);
+  });
+
   it('the pack can read its chat again by day, night by night, and nobody else can', () => {
     const t = classic();
     t.waitFor('wolves');
