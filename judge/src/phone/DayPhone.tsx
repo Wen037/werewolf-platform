@@ -1,17 +1,23 @@
 import { useState, type ReactNode } from 'react';
+import { roles } from '../../shared/boards.ts';
 import type { GameView, SkillView } from '../../shared/protocol.ts';
 import { daySeats } from '../day-seats.ts';
 import { dayTexts, type DayStage } from '../day-text.ts';
 import { isWaiting, Label, Tick } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
 import { Confirm, PhoneFrame, SeatColumns, Sheet } from '../ui.tsx';
+import { useMarks } from '../useMarks.ts';
 import { useSeconds } from '../useSeconds.ts';
 import { EndGame, PeekButton, useHold } from './CardsPhone.tsx';
+import { MarkSheet, markName } from './MarkSheet.tsx';
 import { StatusLine } from './StatusLine.tsx';
 import type { Mine, PhoneProps } from './types.ts';
 
 /** From here on the player is told that nothing counts yet. */
 const HURRY_SECONDS = 5;
+
+/** Nothing to choose here, so there is time to mark the others. */
+const TALKS = ['campaign', 'speech', 'exilePk', 'lastWords'];
 
 type Props = PhoneProps & { game: GameView; me: Mine; stage: Exclude<DayStage, { kind: 'over' }>; clockGap: number };
 
@@ -29,12 +35,16 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   /** null is "nobody": abstain, do not shoot, or tear up the badge. */
   const [pick, setPick] = useState<number | null | undefined>(undefined);
   const [sheet, setSheet] = useState<'skill' | 'end' | 'next' | 'withdraw' | null>(null);
+  const { marks, mark } = useMarks(game.at, mySeat);
+  const [marking, setMarking] = useState<number | null>(null);
   const busy = waiting.length > 0;
   const can = live && !busy && (game.endsAt === null || left > 0);
 
   const task = taskNow();
   const looks = daySeats(game, stage, lang).map((look) => ({
     ...look,
+    // A role that was shown to all and the judge's news come before a player's own guess.
+    ...(marks[look.seat] && stage.kind !== 'news' && !game.seats[look.seat - 1]!.role ? { tag: markName(marks[look.seat]!, lang), ...(look.tone === 'normal' && roles[marks[look.seat]!]?.camp === 'wolf' ? { tone: 'marked' as const } : {}) } : {}),
     mine: look.seat === mySeat,
     ...(pick === look.seat && task ? { tone: 'picked' as const, tag: t.picked } : look.seat === mySeat && !look.tag ? { tag: t.you } : {}),
   }));
@@ -69,6 +79,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
 
   const [refused, setRefused] = useState<number | null>(null);
   const choose = (target: number | null) => {
+    if (!task && target !== null && target !== mySeat) setMarking(target);
     if (!can || !task) return;
     const ok = target === null || task.seats.includes(target);
     setRefused(ok ? null : target);
@@ -111,11 +122,13 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
               {task.none && <Choice on={pick === null} onClick={() => choose(null)}>{task.none}</Choice>}
             </>
           ) : middle()}
+          {TALKS.includes(stage.kind) && <span className="text-sm">{t.markHint}</span>}
           {stage.kind in room.seconds && <span className="text-sm tabular-nums">{common.left(left)}</span>}
         </SeatColumns>
         <div className="flex-1" />
         {isHost && <button type="button" className="mb-3 min-h-11 text-sm font-bold underline" onClick={() => setSheet('end')}>{common.endGame}</button>}
       </main>
+      {marking !== null && !task && <MarkSheet seat={marking} board={room.board} mark={marks[marking]} onMark={(role) => mark(marking, role)} onClose={() => setMarking(null)} />}
       {sheet === 'skill' && (
         <SkillSheet skills={day.skills} onClose={() => setSheet(null)} onUse={(k, target) => { send({ type: 'move', skill: k.skill, targets: target === null ? [] : [target] }); setSheet(null); }} />
       )}

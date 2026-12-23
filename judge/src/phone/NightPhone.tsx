@@ -140,7 +140,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
           <div className="grid grid-cols-2 gap-3">
             <button type="button" disabled={!canCancel} onClick={cancel} data-on={cancelled.on || undefined} className="btn btn-night px-1 whitespace-nowrap">{cancelled.on ? <>{t.cancelledShort}<Tick /></> : t.cancel}</button>
             <button type="button" disabled={!canConfirm} onClick={confirm} data-on={(sending && !team) || finished || undefined} className="btn btn-night px-1 whitespace-nowrap">
-              {!turn ? t.wait : turn.lucky !== undefined || turn.canShoot !== undefined ? t.eyesClosed : (
+              {!turn ? t.wait : onlyLook(turn) ? t.eyesClosed : (
                 <Label sending={sending && !team} done={finished} doneText={t.confirmed}>{failed ? t.retry : t.confirm}</Label>
               )}
             </button>
@@ -250,7 +250,7 @@ function Middle({ turn, team, solo, single, active, me, vote, choice, used, lear
   const words = active && t.skills[active.skill];
   const chosen = choice.seats.length ? choice.seats.map(t.seatNo).join(t.list) : null;
   const known = turn.exiled ? t.seatNo(turn.exiled.seat) : '';
-  const usedText = used.flatMap((u) => u.targets).map(t.seatNo).join(t.list);
+  const usedText = [...used.flatMap((u) => u.targets).map(t.seatNo), ...used.flatMap((u) => (u.choice ? [t.gifts[u.choice]!] : []))].join(t.list);
   const potion = (skill: string, seat: number) => (skill === 'poison' ? t.poisonSeat(seat) : seat === me ? t.saveSelf : t.save(seat));
   const picked = () => {
     if (choice.skip) return skipLabel;
@@ -329,7 +329,7 @@ function Chat({ turn, learned, armed, me, unsent, open, send }: { turn: TurnView
                 {armed && <><p className="font-bold text-[#f0a9bc]">{t.armed}</p><p>{t.armedPack(armed)}</p></>}
                 {learned && <><p className="font-bold">{t.mimicked(learned.seat, roles[learned.role]!.name[lang])}</p><p>{t.mimicGives[learned.role] ?? roles[learned.role]!.text[lang]}</p></>}
               </>
-            ) : <p>{turn && turn.lucky === undefined && turn.canShoot === undefined ? t.nightPanelAct : t.nightPanelText}</p>}
+            ) : <p>{turn && !onlyLook(turn) ? t.nightPanelAct : t.nightPanelText}</p>}
           {unsent.map((text, i) => <p key={`unsent${i}`} className="wrap-anywhere text-[#a89eca]">{t.sending} {text}</p>)}
         </div>
       </div>
@@ -349,6 +349,9 @@ function Chat({ turn, learned, armed, me, unsent, open, send }: { turn: TurnView
     </section>
   );
 }
+
+/** There is something to read and nothing to choose. */
+const onlyLook = (turn: TurnView) => (turn.sealed && !turn.skills.length) || [turn.lucky, turn.canShoot, turn.exiled, turn.babies].some((x) => x !== undefined);
 
 type Texts = ReturnType<typeof useLang>['t'];
 type Lang = ReturnType<typeof useLang>['lang'];

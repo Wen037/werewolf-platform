@@ -61,7 +61,7 @@ export function OverPhone({ room, live, waiting, error, send, stage, review }: P
 export function RoleGrid({ players, big = false }: { players: { seat: number; roles: string[] }[]; big?: boolean }) {
   const { lang, t } = useLang();
   return (
-    <ul className={`grid gap-3 rounded-2xl bg-panel p-4 text-center text-ink ${big ? 'grid-cols-6 text-lg' : 'grid-cols-4 text-[13px]'}`}>
+    <ul className={`grid gap-x-1 gap-y-3 rounded-2xl bg-panel p-4 text-center text-ink ${big ? 'grid-cols-6 text-lg' : `grid-cols-4 ${lang === 'zh' ? 'text-[13px]' : 'text-[11px]'}`}`}>
       {players.map((p) => {
         const wolf = p.roles.some((r) => roles[r]!.camp === 'wolf');
         return (

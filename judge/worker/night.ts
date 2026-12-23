@@ -19,7 +19,9 @@ export function turnOf(s: GameState, seat: number, chat: { step: string; seat: n
     skills: mine.flatMap((k) => skillView(m, seat, k) ?? []),
     used: mine.filter((k) => !isTeamUsable(k)).flatMap((k) => {
       const u = m.context.usage(seat, k.id);
-      return u.lastRound === s.round ? [{ skill: actionOf(k), targets: u.last }] : [];
+      if (u.lastRound !== s.round) return [];
+      const choice = s.log.findLast((e) => e.type === actionOf(k) && e.by === seat && e.night === s.round)?.choice;
+      return [{ skill: actionOf(k), targets: u.last, ...(typeof choice === 'string' && { choice }) }];
     }),
     sealed: info.sealed === true,
     chat: 'teammates' in info || 'babies' in info ? chat.filter((c) => c.step === step).map(({ seat, text }) => ({ seat, text })) : null,

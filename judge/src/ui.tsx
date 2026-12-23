@@ -91,7 +91,7 @@ export function ErrorText({ error }: { error: Failure | null }) {
   );
 }
 
-export type SeatTone = 'empty' | 'normal' | 'away' | 'picked' | 'dim' | 'leaving' | 'night' | 'nightPicked' | 'nightWolf' | 'nightGood' | 'nightGold' | 'nightHit';
+export type SeatTone = 'empty' | 'normal' | 'away' | 'marked' | 'picked' | 'dim' | 'leaving' | 'night' | 'nightPicked' | 'nightWolf' | 'nightGood' | 'nightGold' | 'nightHit';
 export interface SeatLook {
   seat: number;
   tag: string;
@@ -115,6 +115,7 @@ export interface SeatLook {
 const tones: Record<SeatTone, { fill: string; edge: string; ring: string }> = {
   empty: { fill: 'bg-night/70 text-panel', edge: 'border-dashed border-soft', ring: 'border-gold' },
   normal: { fill: 'bg-panel text-ink', edge: 'border-panel', ring: 'border-gold' },
+  marked: { fill: 'bg-[#f6bfcd] text-ink', edge: 'border-[#f6bfcd]', ring: 'border-gold' },
   away: { fill: 'bg-[#686475] text-white', edge: 'border-panel', ring: 'border-gold' },
   picked: { fill: 'bg-gold text-ink', edge: 'border-gold', ring: 'border-panel' },
   dim: { fill: 'bg-[#2a2150] text-soft', edge: 'border-[#4a3f70]', ring: 'border-gold' },
@@ -127,6 +128,12 @@ const tones: Record<SeatTone, { fill: string; edge: string; ring: string }> = {
   nightHit: { fill: 'bg-[#1d1638] text-[#cdc6df]', edge: 'border-[3px] border-[#c0426a]', ring: 'border-[#c0426a]' },
 };
 
+/** Too wide for a small seat at the usual size, such as 掉一张牌 or Detective. */
+const isLong = (tag: string) => [...tag].reduce((n, c) => n + (c > '\u2e80' ? 1 : 0.55), 0) > 3.5;
+
+/** Six of them fit above the footer of a laptop screen, where the sound button is. */
+const BIG_SEAT = 'size-[clamp(3.5rem,(90dvh-10.5rem)/6,6rem)]';
+
 /** Seats 1 to N/2 on the left, the rest on the right, as people sit around the table. */
 export function SeatColumns({ seats, big = false, onPick, children }: {
   seats: SeatLook[];
@@ -137,16 +144,16 @@ export function SeatColumns({ seats, big = false, onPick, children }: {
   const { t } = useLang();
   const half = Math.ceil(seats.length / 2);
   const column = (list: SeatLook[]) => (
-    <div className={`flex flex-none flex-col ${big ? 'gap-5' : 'gap-3'}`}>
+    <div className={`flex flex-none flex-col ${big ? 'gap-[min(1.25rem,2dvh)]' : 'gap-3'}`}>
       {list.map((s) => {
         const tone = tones[s.tone];
-        const className = `relative flex flex-none flex-col items-center justify-center rounded-full leading-tight ${big ? 'size-24' : 'size-13'} ${tone.fill} ${
+        const className = `relative flex flex-none flex-col items-center justify-center rounded-full leading-tight ${big ? BIG_SEAT : 'size-13'} ${tone.fill} ${
           s.mine || s.tone === 'nightPicked' ? `border-[3px] ${tone.ring}` : `border-[1.5px] ${tone.edge}`
         } ${s.dim ? 'opacity-40' : ''}`;
         const face = s.avatar !== undefined ? (
           <>
             <Avatar seed={s.avatar} className={`size-full ${s.tone === 'away' ? 'opacity-40' : ''}`} />
-            <span className={`absolute -bottom-1.5 flex max-w-[calc(100%+12px)] items-baseline gap-1 rounded-full px-1.5 ${tone.fill} ${big ? 'text-base' : 'text-[11px]'}`}>
+            <span className={`absolute -bottom-1.5 flex items-baseline gap-1 rounded-full px-1.5 ${tone.fill} ${big ? 'max-w-[calc(100%+2.5rem)] text-base' : 'max-w-[calc(100%+12px)] text-[11px]'}`}>
               <strong className={`tabular-nums ${big ? 'text-2xl' : 'text-sm'}`}>{s.seat}</strong>
               <span className="truncate">{s.tag}</span>
             </span>
@@ -155,7 +162,7 @@ export function SeatColumns({ seats, big = false, onPick, children }: {
           <>
             {s.mark}{s.badge}
             <strong className={`tabular-nums ${big ? 'text-3xl' : 'text-lg leading-none'}`}>{s.seat}</strong>
-            {s.tag && <span className={`max-w-[92%] truncate ${big ? 'text-base' : 'text-xs'}`}>{s.tag}</span>}
+            {s.tag && <span className={big ? 'max-w-[92%] truncate text-base' : isLong(s.tag) ? 'max-w-[108%] truncate text-[10px] tracking-tighter' : 'max-w-[92%] truncate text-xs'}>{s.tag}</span>}
           </>
         );
         const inside = <>{face}{s.sheriff && <Badge big={big} />}</>;
