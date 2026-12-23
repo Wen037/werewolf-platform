@@ -37,7 +37,7 @@ const winners = ['good', 'wolf', 'third'].map((winner) => ({ winner }));
 const events: Events = {
   signup: seats, nightDeaths: seats, followed: seats.slice(1),
   withdraw: seat, sheriffElected: seat, idiotRevealed: seat, lastStand: seat, standIn: seat, disqualified: seat, badgeTaken: seat, exiled: seat, selfDestruct: seat,
-  badgeLost: [{}], noExile: [{}], electionPaused: [{}],
+  badgeLost: [{}], noExile: [{}], electionPaused: [{}], noLastWords: [{}],
   sheriffVote: votes, exileVote: votes,
   cardLost: SEATS.flatMap((s) => both.map((muted) => ({ seat: s, left: 1, muted }))),
   revealed: SEATS.flatMap((s) => [...Object.keys(roles).map((role) => ({ seat: s, role })), { seat: s, role: 'phantomKing', shielded: true as const }]),
@@ -61,7 +61,7 @@ const stages: Stages = {
   ].map((s) => ({ ...s, order, candidates: order, clockwise })))),
   sheriffVote: rounds.flatMap((round) => lists.map((candidates) => ({ round, candidates, voters: [] }))),
   news: [{ dawn: true, events: [] }, ...allEvents.map((e) => ({ dawn: false, events: [e] }))],
-  exit: [null, ...SEATS].flatMap((badge) => both.map((keeps) => ({ badge, keeps }))),
+  exit: [null, ...SEATS].flatMap((badge) => both.map((keeps) => ({ badge, keeps, asks: true }))),
   lastCall: [{ candidates: [], withdrawn: [] }],
   direction: SEATS.map((sheriff) => ({ sheriff })),
   speech: starts.flatMap((start) => both.flatMap((clockwise) => SEATS.map((s) => ({ start, clockwise, order: [s, other(s)] })))),

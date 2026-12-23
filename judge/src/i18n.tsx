@@ -16,7 +16,7 @@ const zh = {
   switchTo: 'EN',
   switchLabel: 'Switch to English',
   slogan: '天黑，请闭眼。',
-  create: '创建房间，请法官',
+  create: '创建房间',
   already: '朋友已经开好房',
   code: '房间号',
   codeHint: '4 位数字',
@@ -84,6 +84,8 @@ const zh = {
   notSent: '还没确定',
   notSentSoon: (n: number): string => `只剩 ${n} 秒，还没确定`,
   notSentLate: '刚才没点「确定」，这次不算',
+  counts: '时间到就按这个算，可以改',
+  pickMore: (n: number): string => `还要选 ${n} 个`,
   pickFirst: '先选好，再点「确定」',
   pickSeatFirst: '先点一个号码',
   cannotPick: (n: number): string => `${n} 号这次不能选`,
@@ -297,7 +299,7 @@ const zh = {
   } as Record<string, string>,
   dancing: (n: number, yes: boolean) => `${n} 号${yes ? '在' : '不在'}舞池`,
   nobodyExiled: '昨天无人被放逐',
-  skipped: '已确定。想改就点「取消」。',
+  skipped: '想改就重新选。',
   /** The heading after a skill is used. */
   did: (() => {
     const at = (before: string, after = '') => (seats: number[]) => `${before} ${seats.join('、')} 号${after}`;
@@ -348,7 +350,7 @@ const zh = {
   armed: '您已带刀，请在狼人夜睁眼。',
   armedPack: (seats: number[]) => `小狼：${seats.join('、')} 号`,
   small: '小狼',
-  nightPanelAct: '选好后点「确定」，然后闭上眼。',
+  nightPanelAct: '时间到以前都可以改。',
   chatHint: '打字商量',
   chatOff: '现在不能打字',
   sendChat: '发送',
@@ -507,6 +509,8 @@ const en: typeof zh = {
   notSent: 'Not confirmed yet',
   notSentSoon: (n) => `${n} sec left, not confirmed yet`,
   notSentLate: 'You did not confirm, so that did not count',
+  counts: 'Counts when time is up. You can change it',
+  pickMore: (n) => `Pick ${n} more`,
   pickFirst: 'Choose first, then confirm',
   pickSeatFirst: 'Tap a seat first',
   cannotPick: (n) => `Seat ${n} cannot be picked now`,
@@ -720,7 +724,7 @@ const en: typeof zh = {
   },
   dancing: (n, yes) => `Seat ${n} is ${yes ? '' : 'not '}dancing`,
   nobodyExiled: 'Nobody was exiled yesterday',
-  skipped: 'Done. Tap Cancel to change it.',
+  skipped: 'Pick again to change it.',
   did: (() => {
     const at = (before: string, after = '') => (seats: number[]) => `${before} ${seats.join(', ')}${after}`;
     return {
@@ -769,7 +773,7 @@ const en: typeof zh = {
   armed: 'You now hold the knife. Open your eyes when the Werewolves are called.',
   armedPack: (seats) => `Pack wolves: ${seats.join(', ')}`,
   small: 'Pack',
-  nightPanelAct: 'Confirm, then close your eyes.',
+  nightPanelAct: 'You can change it until time is up.',
   chatHint: 'Type a message',
   chatOff: 'Chat is off now',
   sendChat: 'Send',

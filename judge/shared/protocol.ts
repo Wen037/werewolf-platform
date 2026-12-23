@@ -69,8 +69,10 @@ export type RoomAction =
   | { type: 'ready' }
   | { type: 'nightfall' }
   | ({ type: 'move' } & Move)
-  /** A wolf takes back tonight's vote, as if none had been cast. */
-  | { type: 'takeBack' }
+  /** Picks a skill that counts when the step ends. Until then the last pick wins. */
+  | ({ type: 'choose' } & Move)
+  /** Takes back a pick or a wolf's vote, as if there had been none. Without `skill`, everything of this step. */
+  | { type: 'takeBack'; skill?: string }
   | { type: 'chat'; text: string }
   | { type: 'signup'; join: boolean }
   | { type: 'withdraw' }
@@ -140,7 +142,7 @@ export type Stage =
   /** The judge announces what just happened. */
   | { kind: 'news'; day: number; dawn: boolean; events: PublicEvent[] }
   /** Time for exit skills and the badge. The same for every exit, so nobody can tell who had a skill. */
-  | { kind: 'exit'; day: number; badge: number | null; /** The sheriff only lost a card, so may keep the badge. */ keeps: boolean }
+  | { kind: 'exit'; day: number; badge: number | null; /** The sheriff only lost a card, so may keep the badge. */ keeps: boolean; /** False when everyone knows that nobody can use a skill, and only the badge is left. */ asks: boolean }
   | { kind: 'direction'; day: number; sheriff: number }
   | { kind: 'speech'; day: number; order: number[]; clockwise: boolean; start: SpeechStart }
   /** The detective names a player instead of a vote. */
@@ -148,7 +150,7 @@ export type Stage =
   | { kind: 'exileVote'; day: number; round: 1 | 2; candidates: number[]; voters: number[] }
   | { kind: 'exilePk'; day: number; tied: number[] }
   | { kind: 'lastWords'; day: number; seats: number[] }
-  | { kind: 'over'; day: number; winner: string; winners: number[]; players: Revealed[]; mvp: number[] };
+  | { kind: 'over'; day: number; winner: string; winners: number[]; players: Revealed[]; mvp: number[]; /** What ended the game. Missing in games stored before it was added. */ events?: PublicEvent[]; dawn?: boolean };
 
 /** Who decided where the talk starts: nobody but chance, the sheriff, chance because the sheriff did not choose or has left, or it goes on after a break. */
 export type SpeechStart = 'random' | 'chosen' | 'silent' | 'absent' | 'again';
@@ -160,7 +162,8 @@ export type PublicEvent =
   | { type: 'signup' | 'nightDeaths' | 'followed'; seats: number[] }
   | { type: 'withdraw' | 'sheriffElected' | 'idiotRevealed' | 'lastStand' | 'standIn' | 'disqualified' | 'badgeTaken' | 'exiled' | 'selfDestruct'; seat: number }
   /** `electionPaused`: a self-destruct stopped the election, and it goes on tomorrow. */
-  | { type: 'badgeLost' | 'noExile' | 'electionPaused' }
+  /** `noLastWords`: somebody left, and nobody may speak. */
+  | { type: 'badgeLost' | 'noExile' | 'electionPaused' | 'noLastWords' }
   | ({ type: 'sheriffVote' | 'exileVote' } & Votes)
   | { type: 'cardLost'; seat: number; left: number; /** May not talk or vote today. */ muted: boolean }
   /** `shielded`: the Phantom Wolf's shield held, so nobody left today. */
@@ -222,11 +225,15 @@ export interface SkillView {
   team: boolean;
   /** The server picks at random if the player does not. */
   required: boolean;
+  /** Used at once when the player confirms it. Any other skill of the night is picked with `choose`. */
+  confirm: boolean;
 }
 
 /** What one player sees when it is their turn at night. */
 export interface TurnView {
   skills: SkillView[];
+  /** Picked but not used yet: these count when the step ends. */
+  picks: Move[];
   /** Skills already used in this step. */
   used: { skill: string; targets: number[]; /** What was given, for a gift. */ choice?: string }[];
   sealed: boolean;

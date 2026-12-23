@@ -1,5 +1,5 @@
 import {
-  isFlowAction, isNightUsable, isTeamUsable, need, type Action, type BoardConfig, type CampId, type Card, type ComboId, type Content, type ExitState, type GameState, type RoleId, type RuleValue, type Seat, type Skill, type StepId,
+  isExitUsable, isFlowAction, isNightUsable, isTeamUsable, need, type Action, type BoardConfig, type CampId, type Card, type ComboId, type Content, type ExitState, type GameState, type RoleId, type RuleValue, type Seat, type Skill, type StepId,
 } from '../contract/index.ts';
 import { boardProblems, checkContent, completeBoard } from './board.ts';
 import { Match } from './match.ts';
@@ -141,6 +141,16 @@ export class Engine<Board extends string = string> {
     const mine = s.phase.entries.filter((e) => e.seat === seat);
     const status = { skills: mine.flatMap((e) => e.skills), blocked: [...new Set(mine.flatMap((e) => e.blocked))] };
     return status.skills.length || status.blocked.length ? status : null;
+  }
+
+  /**
+   * 出局技能阶段，要不要问「是否发动技能」。只看大家都知道的事：板子上有没有出局能发动技能的角色，出局的人是不是都明摆着不能发动。
+   * 所以问不问都不透露谁有技能。
+   */
+  exitAsked(s: GameState): boolean {
+    if (s.phase.kind !== 'skills' || s.phase.entries.every((e) => e.known)) return false;
+    const dealt = s.players.flatMap((p) => [...p.lost, ...p.cards]);
+    return dealt.some((c) => this.content.roles[c.role].allSkills().some(isExitUsable));
   }
 
   /**

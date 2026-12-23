@@ -51,7 +51,7 @@ test('TC09 首夜被毒、未公布的狼可以自爆，按自爆出局', () => 
   const t = new Table('classic').to('witch').do({ type: 'poison', seat: 6, target: 4 }).dawn();
   t.do({ type: 'selfDestruct', seat: 4 });
   assert.deepEqual(t.causes(4), ['selfDestruct']);
-  assert.deepEqual(t.last('nightDeaths')!.seats, []);
+  assert.deepEqual(t.last('nightDeaths')!.seats, [4]);
 });
 test('TC10 第二夜被毒，继续竞选时仍可自爆', () => {
   const t = day1().signup(1, 2, 4).do({ type: 'selfDestruct', seat: 4 }).sleep();
@@ -161,4 +161,14 @@ test('E2E01 示例对局：第 5 天狼人胜', () => {
   assert.equal(t.kind, 'ended');
   assert.equal(t.s.winner, 'wolf');
   assert.equal(t.s.round, 5);
+});
+
+test('夜里中毒的狼在公布死讯前自爆：死讯照样列出他，不是平安夜', () => {
+  const t = new Table('classic').to('witch').do({ type: 'poison', seat: 6, target: 12 }).dawn();
+  assert.equal(t.kind, 'signup');
+  t.do({ type: 'selfDestruct', seat: 12 });
+  assert.deepEqual([t.last('nightDeaths')!.seats, t.causes(12), t.s.players[11].out], [[12], ['selfDestruct'], true]);
+  // 没有中毒的人自爆，不算昨夜出局
+  const alive = new Table('classic').dawn().do({ type: 'selfDestruct', seat: 12 });
+  assert.deepEqual(alive.last('nightDeaths')!.seats, []);
 });

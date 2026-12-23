@@ -15,7 +15,7 @@ export type RoomStatus = 'connecting' | 'live' | 'reconnecting' | 'closed' | 'si
 /** These need no confirmation: they are repeated on every connection, or show at once whether they worked. */
 const untracked = new Set<ClientMessage['type']>(['hello', 'sound', 'close', 'watch', 'skipStage', 'redeal']);
 /** A player needs to know when one of these did not count. */
-const matters = new Set<ClientMessage['type']>(['move', 'takeBack', 'chat']);
+const matters = new Set<ClientMessage['type']>(['move', 'choose', 'takeBack', 'chat']);
 
 /** crypto.randomUUID is missing when testing over plain http on a home network. */
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
