@@ -27,7 +27,7 @@ export function LobbyPhone({ room, live, error, send, voice }: PhoneProps & { vo
   const pick = (n: number) => {
     const { name } = seats[n - 1]!;
     if (!live || n === me.seat) return;
-    if (name === null) send({ type: 'sit', seat: n });
+    if (name === null || room.test) send({ type: 'sit', seat: n });
     else if (isHost) setOpen({ clear: n, name });
   };
   const leave = () => {
@@ -53,8 +53,8 @@ export function LobbyPhone({ room, live, error, send, voice }: PhoneProps & { vo
     >
       <main className="flex flex-1 flex-col gap-4 px-5 pb-5">
         <div>
-          <h1 className="text-[26px]">{isHost ? t.invite : t.findSeat}</h1>
-          <p className="mt-1 text-sm text-soft">{isHost ? t.inviteSub : t.findSeatSub}</p>
+          <h1 className="text-[26px]">{room.test ? t.testLobby : isHost ? t.invite : t.findSeat}</h1>
+          <p className="mt-1 text-sm text-soft">{room.test ? t.testLobbySub : isHost ? t.inviteSub : t.findSeatSub}</p>
         </div>
         <SeatColumns seats={looks} onPick={pick}>
           <span className="text-sm">{t.seated}</span>
@@ -62,7 +62,7 @@ export function LobbyPhone({ room, live, error, send, voice }: PhoneProps & { vo
             {seats.length - empty.length} / {seats.length}
           </strong>
           <span className="text-sm">{empty.length ? t.missing(empty) : t.full}</span>
-          <button type="button" className={quiet} onClick={() => setOpen('share')}>{t.qr}</button>
+          {!room.test && <button type="button" className={quiet} onClick={() => setOpen('share')}>{t.qr}</button>}
           {isHost && (
             <button type="button" className={quiet} onClick={() => setOpen('voice')}>{voice.on ? t.voiceOn : t.voiceOff}</button>
           )}
@@ -80,7 +80,7 @@ export function LobbyPhone({ room, live, error, send, voice }: PhoneProps & { vo
             </div>
           )}
           <StatusLine live={live} error={error} />
-          {isHost && !room.voice ? (
+          {isHost && !room.voice && !room.test ? (
             <button type="button" className="btn btn-gold" onClick={() => setOpen('voice')}>{t.voiceFirst}</button>
           ) : (
             <button type="button" disabled={!isHost || empty.length > 0 || !live} className="btn btn-gold" onClick={() => send({ type: 'start' })}>

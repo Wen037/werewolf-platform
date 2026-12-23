@@ -13,6 +13,8 @@ export interface Member {
   name: string;
   avatar: string;
   seat: number | null;
+  /** A simulated player in a test room. */
+  bot?: true;
 }
 
 /** Stays on the server. Browsers only ever get `viewFor`. */
@@ -26,6 +28,11 @@ export interface RoomState {
   /** Keyed by the member's secret token. */
   members: Record<string, Member>;
   game: play.Game | null;
+  /** Only in a test room. Set when the room is made and never added later, so a real room cannot become one. */
+  test?: {
+    /** Seats the tester has looked at in this stage. Simulated play leaves them alone. */
+    taken: number[];
+  };
 }
 
 /** Who is connected, and who has the judge's voice on. */
@@ -71,6 +78,8 @@ export function newRoom(code: string, password: string, board: unknown, token: s
 }
 
 export function addMember(s: RoomState, token: string, kind: 'player' | 'screen', name?: unknown, avatar?: unknown): RoomState {
+  // The host of a test room sees every role, so nobody may join it as a player.
+  if (s.test && kind === 'player') throw new RoomError('testRoom');
   if (Object.keys(s.members).length >= MEMBER_LIMIT) throw new RoomError('roomFull');
   const member: Member = kind === 'screen' ? { kind, name: '', avatar: '', seat: null } : { kind, name: cleanName(name), avatar: cleanAvatar(avatar), seat: null };
   return { ...s, members: { ...s.members, [token]: member } };
@@ -152,7 +161,7 @@ export function requireHost(m: Member) {
 export function viewFor(s: RoomState, token: string, { online, voice }: Presence): RoomView {
   const me = memberOf(s, token);
   const steps = stepsOf(s.board);
-  const bySeat = new Map(Object.entries(s.members).map(([t, m]) => [m.seat, { name: m.name, avatar: m.avatar, online: online.has(t) }]));
+  const bySeat = new Map(Object.entries(s.members).map(([t, m]) => [m.seat, { name: m.name, avatar: m.avatar, online: !!m.bot || online.has(t) }]));
   return {
     code: s.code,
     password: s.password,
@@ -164,8 +173,9 @@ export function viewFor(s: RoomState, token: string, { online, voice }: Presence
       return { seat: i + 1, name: who?.name ?? null, avatar: who?.avatar ?? '', online: who?.online ?? false };
     }),
     voice,
-    me: { ...me },
+    me: { kind: me.kind, name: me.name, avatar: me.avatar, seat: me.seat },
     game: s.game && play.gameView(s.game, me.seat),
+    test: !!s.test,
   };
 }
 
