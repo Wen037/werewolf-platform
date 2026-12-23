@@ -5,7 +5,7 @@ import { fetchMe, isFrontPage, signInUrl } from '../api.ts';
 import { Avatar } from '../Avatar.tsx';
 import { Castle } from '../Castle.tsx';
 import { useLang } from '../i18n.tsx';
-import { LangButton } from '../ui.tsx';
+import { Brand, LangButton } from '../ui.tsx';
 import { roles } from '../../shared/boards.ts';
 import { howItWorks, rules, sides } from './welcome-text.ts';
 
@@ -30,7 +30,7 @@ export function WelcomePage() {
     <div className="bg-[#eff5f6] text-[#0e1b2b]">
       <Castle className="flex min-h-[92dvh] flex-col">
         <header className={`${wide} flex w-full items-center justify-between py-3`}>
-          <strong className="font-serif text-xl font-black">{t.brand}</strong>
+          <Brand />
           <div className="flex items-center gap-3">
             {me?.account ? (
               <span className="flex items-center gap-2 font-bold"><Avatar seed={me.account.avatar} className="size-9" />{me.account.name}</span>
@@ -95,6 +95,11 @@ export function WelcomePage() {
           ))}
         </div>
       </section>
+
+      <footer className={`${wide} flex items-center justify-center gap-3 pb-10 text-[#42596b]`}>
+        <img src="/moon.svg" alt="" className="size-8" />
+        {t.brand}
+      </footer>
     </div>
   );
 }

@@ -13,7 +13,7 @@ import { ClaimSheet, NewPhone } from '../phone/NewPhone.tsx';
 import { TestBar } from '../phone/TestBar.tsx';
 import type { PhoneProps } from '../phone/types.ts';
 import { WaitingPhone } from '../phone/WaitingPhone.tsx';
-import { ErrorText, Notice, PhoneFrame } from '../ui.tsx';
+import { ErrorText, Loading, Notice, PhoneFrame } from '../ui.tsx';
 import { useRoom } from '../useRoom.ts';
 import { useWakeLock } from '../useWakeLock.ts';
 import { RestoreVoice, useVoice, type Voice } from '../voice.tsx';
@@ -97,7 +97,7 @@ function Phone({ ticket, onSignedOut }: { ticket: Ticket; onSignedOut: () => voi
       </Notice>
     );
   }
-  if (!room) return <Notice text={t.connecting} />;
+  if (!room) return <Loading />;
 
   return (
     <>

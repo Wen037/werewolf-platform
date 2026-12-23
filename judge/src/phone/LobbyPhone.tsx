@@ -5,7 +5,8 @@ import { SECONDS_MAX, SECONDS_MIN, SECONDS_STEP, steps } from '../../shared/step
 import { dropTicket } from '../api.ts';
 import { BoardList } from '../BoardList.tsx';
 import { useLang } from '../i18n.tsx';
-import { ShareRoom } from '../ShareRoom.tsx';
+import { ShareButton } from '../ShareButton.tsx';
+import { ShareRoom, roomLink } from '../ShareRoom.tsx';
 import { Confirm, PhoneFrame, SeatColumns, Sheet, useNamedSeats } from '../ui.tsx';
 import { VoiceSheet, type Voice } from '../voice.tsx';
 import { NewPhone } from './NewPhone.tsx';
@@ -37,6 +38,7 @@ export function LobbyPhone({ room, live, busy, error, send, voice }: PhoneProps 
     navigate('/');
   };
   if (me.claim !== null || (open === 'newPhone' && me.seat === null)) return <NewPhone room={room} live={live} busy={busy} error={error} send={send} onBack={shut} />;
+  const boardName = findBoard(room.board)!.name[lang];
   const quiet = 'btn w-full bg-panel text-ink';
 
   return (
@@ -44,13 +46,16 @@ export function LobbyPhone({ room, live, busy, error, send, voice }: PhoneProps 
       stormy
       rose
       title={`${t.room} ${room.code}`}
-      sub={`${t.password} ${room.password} · ${findBoard(room.board)!.name[lang]}`}
+      sub={`${t.password} ${room.password} · ${boardName}`}
       action={
-        isHost ? <HomeLink /> : (
-          <button type="button" onClick={leave} disabled={!live} className="min-h-11 px-2 font-bold text-gold">
-            {t.leave}
-          </button>
-        )
+        <>
+          {!room.test && <ShareButton label={t.shareLink} text={t.shareText(room.code, room.password, boardName)} url={roomLink(room.code, room.password)} onManual={() => setOpen('share')} />}
+          {isHost ? <HomeLink /> : (
+            <button type="button" onClick={leave} disabled={!live} className="min-h-11 px-2 font-bold text-gold">
+              {t.leave}
+            </button>
+          )}
+        </>
       }
     >
       <main className="flex flex-1 flex-col gap-4 px-5 pb-5">
@@ -102,7 +107,7 @@ export function LobbyPhone({ room, live, busy, error, send, voice }: PhoneProps 
 
       {open === 'share' && (
         <Sheet onClose={shut}>
-          <ShareRoom code={room.code} password={room.password} board={findBoard(room.board)!.name[lang]} />
+          <ShareRoom code={room.code} password={room.password} board={boardName} />
           <button type="button" className="btn btn-gold" onClick={shut}>{t.close}</button>
         </Sheet>
       )}

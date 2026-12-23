@@ -13,7 +13,7 @@ export function DawnPhone({ room, live, busy, error, send, me }: PhoneProps & { 
           <h1 className="text-[26px]">{t.dawn}</h1>
           <p className="mt-1 text-sm text-soft">{t.dawnText}</p>
         </div>
-        <HoldCard me={me} seat={room.me.seat!} />
+        <HoldCard me={me} board={room.board} />
         <StatusLine live={live} busy={busy} error={error} />
         {room.me.kind === 'host' && (
           <button type="button" disabled={!live} className="btn btn-gold" onClick={() => send({ type: 'endGame' })}>{t.endGame}</button>
