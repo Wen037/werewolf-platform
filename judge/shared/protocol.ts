@@ -252,6 +252,20 @@ export interface TesterView {
   /** The seat whose phone is being shown. */
   watching: number | null;
   seats: { seat: number; roles: string[]; acting: boolean }[];
+  /** Every skill used so far, in order. */
+  log: TestMove[];
+}
+
+export interface TestMove {
+  /** The stage it was used in, as in `GameView.at`. */
+  at: string;
+  round: number;
+  night: boolean;
+  seat: number;
+  skill: string;
+  targets: number[];
+  /** Tapped by the tester, not made up for a simulated player. */
+  you: boolean;
 }
 
 export interface ClaimView {
