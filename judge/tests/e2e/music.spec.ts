@@ -62,19 +62,22 @@ test('the host picks music that stays on the device and plays only at night', as
   await page.reload();
   await page.getByRole('button', { name: '打开声音' }).click();
   await expect(sheet.getByText('我的音乐.mp3')).toBeVisible();
+  // It can be tried before the voice is on.
+  await sheet.getByRole('button', { name: '试听音乐' }).click();
+  await expect.poll(async () => (await sound()).rounds.length).toBe(1);
   await sheet.getByRole('button', { name: '打开声音' }).click();
   await sheet.getByRole('button', { name: '关闭' }).last().click();
 
   await page.getByRole('button', { name: '开始游戏' }).click();
   const next = page.getByRole('button', { name: '下一步' });
   await expect(next).toBeVisible();
-  expect((await sound()).rounds).toHaveLength(0);
+  expect(await sound()).toMatchObject({ rounds: [expect.any(Number)], stopped: 1 });
   // Night falls: one start, which lasts through every step until the day.
-  for (let i = 0; i < 60 && (await sound()).stopped < 1; i++) {
+  for (let i = 0; i < 60 && (await sound()).stopped < 2; i++) {
     await next.click();
     await page.waitForTimeout(300);
   }
   const heard = await sound();
-  expect([heard.rounds.length, heard.stopped]).toEqual([1, 1]);
+  expect([heard.rounds.length, heard.stopped]).toEqual([2, 2]);
   expect(uploads).toEqual([]);
 });
