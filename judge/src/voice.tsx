@@ -143,9 +143,21 @@ function MusicSettings({ music }: { music: Music }) {
     <fieldset className="flex flex-col gap-3">
       <legend className="mb-1 text-lg font-bold">{t.music}</legend>
       <p className="text-sm text-muted">{t.musicSub}</p>
-      <button type="button" aria-pressed={music.on} onClick={() => { music.setOn(!music.on); setTrying(!music.on); }} className="btn btn-line">{music.on ? t.musicTurnOff : t.musicTurnOn}</button>
-      {music.on && <VolumeSlider label={t.musicVolume} volume={music.volume} setVolume={music.setVolume} />}
-      {music.on && <button type="button" onClick={() => { music.prepare(); setTrying(true); }} className="btn btn-line">{t.musicTest}</button>}
+      {music.name && <p className="font-bold break-all">{music.name}</p>}
+      {music.name && music.on && (
+        <>
+          <VolumeSlider label={t.musicVolume} volume={music.volume} setVolume={music.setVolume} />
+          <button type="button" onClick={() => { music.prepare(); setTrying(true); }} className="btn btn-line">{t.musicTest}</button>
+        </>
+      )}
+      {music.name && <button type="button" onClick={() => { music.setOn(!music.on); setTrying(false); }} className="btn btn-line">{music.on ? t.musicTurnOff : t.musicTurnOn}</button>}
+      {/* Tapping the picker is also the tap that allows sound. */}
+      <label className="btn btn-line flex cursor-pointer items-center justify-center focus-within:outline-3">
+        {music.busy ? t.musicLoading : music.name ? t.musicChange : t.musicPick}
+        <input type="file" accept="audio/*,.mp3,.m4a,.wav,.weba" disabled={music.busy} className="sr-only" onClick={unlockSound} onChange={(e) => { const file = e.target.files?.[0]; if (file) music.choose(file); e.target.value = ''; }} />
+      </label>
+      {music.failed && <p role="alert" className="font-bold text-wolf">{t.musicFailed}</p>}
+      {music.name && <button type="button" onClick={music.remove} className="min-h-11 text-sm font-bold underline">{t.musicRemove}</button>}
     </fieldset>
   );
 }
