@@ -252,12 +252,23 @@ function Middle({ turn, team, solo, single, active, me, vote, choice, used, onVo
     return usedText || (used.length ? t.picked : known);
   };
   const skipLabel = skipLabelOf(turn, t);
+  /** Both bottles always show, so an empty or useless one says why it cannot be used. */
+  const bottle = (skill: 'save' | 'poison') => {
+    const k = solo.find((x) => x.skill === skill);
+    const name = t.skills[skill]!.button;
+    if (k) return <NightButton key={skill} on={active === k} onClick={() => onChoice({ ...nothing, skill })}>{name}</NightButton>;
+    let why = t.cannotUse;
+    if (used.length) why = t.onePerNight;
+    else if (skill === 'save' && !turn.knives?.length) why = t.nobodyHit;
+    else if (skill === 'save' && turn.knives?.includes(me)) why = t.notYourself;
+    return <NightButton key={skill} on={false} disabled>{turn.potions![skill] ? t.notTonight(name, why) : t.usedUp(name)}</NightButton>;
+  };
   return (
     <>
       {turn.potions && <span className="text-sm">{t.potions(turn.potions.save, turn.potions.poison)}</span>}
       {!turn.potions && active && active.pick > 1 && <span className="text-sm">{t.pickN(active.pick)}</span>}
       <strong className="text-2xl leading-tight">{picked()}</strong>
-      {!single && solo.map((k) => (
+      {turn.potions ? (['save', 'poison'] as const).map(bottle) : !single && solo.map((k) => (
         <NightButton key={k.skill} on={active === k} onClick={() => onChoice({ ...nothing, skill: k.skill })}>{t.skills[k.skill]?.button ?? k.skill}</NightButton>
       ))}
       {active?.choices.map((c) => (
@@ -270,9 +281,9 @@ function Middle({ turn, team, solo, single, active, me, vote, choice, used, onVo
   );
 }
 
-function NightButton({ on, onClick, children }: { on: boolean; onClick: () => void; children: string }) {
+function NightButton({ on, disabled, onClick, children }: { on: boolean; disabled?: boolean; onClick?: () => void; children: string }) {
   return (
-    <button type="button" aria-pressed={on} onClick={onClick} data-on={on || undefined} className="btn-night min-h-11 w-full rounded-lg px-2 py-1 text-[15px] font-bold">
+    <button type="button" aria-pressed={on} disabled={disabled} onClick={onClick} data-on={on || undefined} className="btn-night min-h-11 w-full rounded-lg px-2 py-1 text-[15px] font-bold">
       {children}{on && <Tick />}
     </button>
   );
