@@ -34,6 +34,10 @@ export function turnOf(s: GameState, seat: number, chat: ChatLine[]): TurnView |
   };
   if ('teammates' in info) {
     turn.teammates = info.teammates as number[];
+    // A turned player is a plain wolf to the pack: what they were before is not told.
+    turn.packRoles = Object.fromEntries(turn.teammates.map((x) => {
+      return [x, m.context.roleOf(x).camp === 'wolf' ? m.at(x).role : 'wolf'];
+    }));
     turn.votes = info.votes as Record<number, number | null>;
   }
   if ('knives' in info) {

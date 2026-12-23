@@ -238,6 +238,8 @@ export interface TurnView {
   sealed: boolean;
   chat: { seat: number; text: string }[] | null;
   teammates?: number[];
+  /** Which wolf each of the pack is, this player too, by seat. */
+  packRoles?: Record<number, string>;
   votes?: Record<number, number | null>;
   /** null: the antidote is gone, so the witch no longer sees who was attacked. */
   knives?: number[] | null;
@@ -278,11 +280,11 @@ export type PastNote = { night: number } & (
   | { kind: 'babies' | 'hit'; seats: number[] }
   /** What the pack or the Golden Babies wrote to each other. */
   | { kind: 'chat'; pack: boolean; lines: { seat: number; text: string }[] }
-  | { kind: 'pack'; mates: number[]; votes: Record<number, number | null> }
+  | { kind: 'pack'; mates: number[]; /** By seat. Missing in games from before it was told. */ roles?: Record<number, string>; votes: Record<number, number | null> }
   | { kind: 'gun'; works: boolean }
   | { kind: 'lucky'; gift: string }
   | { kind: 'exiled'; seat: number; camp: string }
-  | { kind: 'sealed'; pack: boolean }
+  | { kind: 'sealed'; pack: boolean; roles?: Record<number, string> }
   /** Could use this skill and did not. */
   | { kind: 'idle'; skill: string }
 );

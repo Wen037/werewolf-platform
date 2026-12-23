@@ -20,11 +20,11 @@ type NewNote = PastNote extends infer N ? (N extends PastNote ? Omit<N, 'night'>
 
 /** Only from the player's own view, so it can never say more than they were told at the time. */
 function notesOf(turn: TurnView): NewNote[] {
-  const notes: NewNote[] = turn.sealed ? [{ kind: 'sealed', pack: turn.teammates !== undefined }] : [];
+  const notes: NewNote[] = turn.sealed ? [{ kind: 'sealed', pack: turn.teammates !== undefined, ...(turn.packRoles && { roles: turn.packRoles }) }] : [];
   if (turn.chat?.length) notes.push({ kind: 'chat', pack: !turn.babies, lines: turn.chat });
   if (turn.sealed) return notes;
   if (turn.babies) notes.push({ kind: 'babies', seats: turn.babies });
-  if (turn.teammates) notes.push({ kind: 'pack', mates: turn.teammates, votes: turn.votes ?? {} });
+  if (turn.teammates) notes.push({ kind: 'pack', mates: turn.teammates, roles: turn.packRoles, votes: turn.votes ?? {} });
   if (turn.knives) notes.push({ kind: 'hit', seats: turn.knives });
   if (turn.canShoot !== undefined) notes.push({ kind: 'gun', works: turn.canShoot });
   if (turn.lucky) notes.push({ kind: 'lucky', gift: turn.lucky });
