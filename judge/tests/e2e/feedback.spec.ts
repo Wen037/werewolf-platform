@@ -125,3 +125,29 @@ test('a smaller role set asks first and names who loses a seat', async ({ page: 
   await host.mouse.up();
   await expect(sheet).toBeVisible();
 });
+
+test('the confirm button turns green while only that tap is missing', async ({ page }) => {
+  await page.goto('/test');
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('radio', { name: /侦探/ }).or(page.getByRole('button', { name: /侦探/ })).first().click();
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  await page.getByRole('button', { name: '开始游戏' }).click();
+  await page.getByRole('group', { name: '切换到谁的手机' }).getByRole('button', { name: /怪盗/ }).click();
+  const main = page.getByRole('main');
+  const button = (name: string) => main.getByRole('button', { name, exact: true });
+  await expect(async () => {
+    if (!(await button('顶盾').count())) await page.getByRole('button', { name: '下一步', exact: true }).click();
+    await expect(button('顶盾')).toBeVisible({ timeout: 700 });
+  }).toPass({ timeout: 20_000 });
+  const fill = (name: string) => button(name).evaluate((e) => getComputedStyle(e).backgroundColor);
+  const plain = await fill('确定');
+  await button('顶盾').click();
+  await expect(main.getByRole('status')).toHaveText('还没确定');
+  expect(await fill('确定')).toBe('rgb(27, 94, 61)');
+  await button('取消').click();
+  expect(await fill('确定')).toBe(plain);
+  await button('顶盾').click();
+  await button('确定').click();
+  await expect(button('已确定')).toBeVisible();
+  expect(await fill('已确定')).not.toBe('rgb(27, 94, 61)');
+});
