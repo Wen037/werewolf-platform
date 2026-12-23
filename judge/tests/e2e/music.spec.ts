@@ -9,11 +9,11 @@ test('the music plays at night on the device with the voice, and stops by day', 
     Object.assign(window, { sound });
     const { start, stop } = AudioBufferSourceNode.prototype;
     AudioBufferSourceNode.prototype.start = function (...args) {
-      if (this.loop && this.buffer!.duration > this.loopEnd) sound.started.push(this.loopEnd - this.loopStart);
+      if (this.loop && this.buffer!.duration > this.loopEnd) sound.started.push(Math.round((this.loopEnd - this.loopStart) * 10) / 10);
       start.apply(this, args);
     };
     AudioBufferSourceNode.prototype.stop = function (...args) {
-      sound.stopped++;
+      if (this.loop) sound.stopped++;
       stop.apply(this, args);
     };
   });
@@ -27,9 +27,9 @@ test('the music plays at night on the device with the voice, and stops by day', 
   await sheet.getByRole('button', { name: '打开声音' }).click();
   expect((await sound()).started).toEqual([]);
 
-  // Trying a track plays it only while the sheet is open.
-  await sheet.getByRole('button', { name: '古堡悬疑' }).click();
-  await expect.poll(async () => (await sound()).started).toEqual([80]);
+  // Trying the music plays it only while the sheet is open.
+  await sheet.getByRole('button', { name: '试听音乐' }).click();
+  await expect.poll(async () => (await sound()).started).toEqual([173.3]);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/music.png` });
   await sheet.getByRole('button', { name: '关闭' }).last().click();
   await expect.poll(async () => (await sound()).stopped).toBe(1);
@@ -43,5 +43,5 @@ test('the music plays at night on the device with the voice, and stops by day', 
     await next.click();
     await page.waitForTimeout(300);
   }
-  expect(await sound()).toEqual({ started: [80, 80], stopped: 2 });
+  expect(await sound()).toEqual({ started: [173.3, 173.3], stopped: 2 });
 });

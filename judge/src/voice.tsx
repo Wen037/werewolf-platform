@@ -5,7 +5,7 @@ import { COUNTDOWN, COUNTED_BY_DAY, steps } from '../shared/steps.ts';
 import { dayTexts } from './day-text.ts';
 import { Tick } from './feedback.tsx';
 import { useLang } from './i18n.tsx';
-import { tracks, useMusic, type Music } from './music.ts';
+import { useMusic, type Music } from './music.ts';
 import { hush, prepare, speak, unlockSound } from './speaker.ts';
 import { Sheet } from './ui.tsx';
 
@@ -127,15 +127,15 @@ export function VoiceSheet({ voice, onClose }: { voice: Voice; onClose: () => vo
       <button type="button" onClick={voice.toggle} className={`btn ${voice.on ? 'btn-line' : 'btn-gold'}`}>{voice.on ? t.voiceTurnOff : t.voiceOff}</button>
       <VolumeSlider label={t.volume} volume={voice.volume} setVolume={voice.setVolume} />
       {voice.on && <button type="button" onClick={voice.turnOn} className="btn btn-line">{t.voiceTest}</button>}
-      <MusicPicker music={voice.music} />
+      <MusicSettings music={voice.music} />
       <p className="text-sm text-muted">{t.voiceMute}</p>
       <button type="button" onClick={onClose} className="btn bg-rule text-ink">{t.close}</button>
     </Sheet>
   );
 }
 
-/** Picking a track plays it until the sheet closes, so "Test the voice" is heard over it. */
-function MusicPicker({ music }: { music: Music }) {
+/** Trying the music plays it until the sheet closes, so "Test the voice" is heard over it. */
+function MusicSettings({ music }: { music: Music }) {
   const { t } = useLang();
   const { setTrying } = music;
   useEffect(() => () => setTrying(false), [setTrying]);
@@ -143,14 +143,9 @@ function MusicPicker({ music }: { music: Music }) {
     <fieldset className="flex flex-col gap-3">
       <legend className="mb-1 text-lg font-bold">{t.music}</legend>
       <p className="text-sm text-muted">{t.musicSub}</p>
-      <div className="grid grid-cols-2 gap-2">
-        {[...tracks, null].map((track) => (
-          <button key={track ?? 'none'} type="button" aria-pressed={music.track === track} onClick={() => { music.setTrack(track); setTrying(true); }} className={`btn text-[15px] ${track ? '' : 'col-span-2'} ${music.track === track ? 'btn-gold' : 'btn-line'}`}>
-            {track ? t.musicTracks[track] : t.musicNone}
-          </button>
-        ))}
-      </div>
-      {music.track && <VolumeSlider label={t.musicVolume} volume={music.volume} setVolume={music.setVolume} />}
+      <button type="button" aria-pressed={music.on} onClick={() => { music.setOn(!music.on); setTrying(!music.on); }} className="btn btn-line">{music.on ? t.musicTurnOff : t.musicTurnOn}</button>
+      {music.on && <VolumeSlider label={t.musicVolume} volume={music.volume} setVolume={music.setVolume} />}
+      {music.on && <button type="button" onClick={() => { music.prepare(); setTrying(true); }} className="btn btn-line">{t.musicTest}</button>}
     </fieldset>
   );
 }
