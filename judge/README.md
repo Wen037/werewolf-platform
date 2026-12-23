@@ -30,7 +30,7 @@ npm run dev
 | `src/` | 网页（React、Vite、Tailwind），文字都在 `i18n.tsx` |
 | `src/feedback.tsx` | 所有画面共用的操作反馈：提交中、已确定、已取消。按钮样式在 `index.css`，要先问一次的事用 `ui.tsx` 的 `Confirm` |
 | `worker/index.ts` | 接口入口（Cloudflare Workers） |
-| `worker/room.ts` | 一个房间一个 Durable Object：连接、密码、保存、12 小时没人用就清掉 |
+| `worker/room.ts` | 一个房间一个 Durable Object：连接、密码、保存、开房 3 小时后解散，正在打的局先打完 |
 | `src/useRoom.ts` | 手机和大屏的连接：自动重连、确认、补发 |
 | `worker/room-state.ts` | 房间规则，以及每台设备能看到什么（`viewFor`） |
 | `worker/game.ts` | 一局的流程和计时：看身份、天黑、每个角色行动、天亮 |

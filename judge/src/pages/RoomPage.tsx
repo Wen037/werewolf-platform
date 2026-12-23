@@ -17,6 +17,7 @@ import { TestBar } from '../phone/TestBar.tsx';
 import type { PhoneProps } from '../phone/types.ts';
 import { ErrorText, Loading, Notice, PhoneFrame } from '../ui.tsx';
 import { WaitingPhone } from '../phone/WaitingPhone.tsx';
+import { reviewTexts } from '../review-text.ts';
 import { useRoom } from '../useRoom.ts';
 import { useWakeLock } from '../useWakeLock.ts';
 import { RestoreVoice, useVoice, type Voice } from '../voice.tsx';
@@ -79,8 +80,9 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (ticket: Ticket)
 }
 
 function Phone({ ticket, onSignedOut }: { ticket: Ticket; onSignedOut: () => void }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const { room, status, error, waiting, done, clockGap, send } = useRoom(ticket);
+  const forget = () => dropTicket('phone', ticket.code);
   const live = status === 'live';
   const voice = useVoice(ticket.code, room?.game, live, clockGap, send);
   useWakeLock(!!room?.game);
@@ -88,9 +90,9 @@ function Phone({ ticket, onSignedOut }: { ticket: Ticket; onSignedOut: () => voi
   if (status === 'closed') {
     return (
       <Notice text={t.closed}>
-        <Link to="/" onClick={() => dropTicket('phone', ticket.code)} className="btn btn-gold">
-          {t.home}
-        </Link>
+        <Link to={room?.test ? '/test' : '/new'} onClick={forget} className="btn btn-gold flex items-center">{t.openAgain}</Link>
+        {room?.game?.review && <Link to={`/g/${room.game.review}`} onClick={forget} className="btn btn-line flex items-center">{reviewTexts[lang].open}</Link>}
+        <Link to="/" onClick={forget} className="flex min-h-11 items-center px-2 font-bold underline">{t.home}</Link>
       </Notice>
     );
   }
