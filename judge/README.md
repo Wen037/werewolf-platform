@@ -2,7 +2,7 @@
 
 线下面杀用的电子法官。手机加入房间、入座，大屏放在桌子中间。中英双语。
 
-现在做好的是：开房、加入、入座、断线重连、大屏同步、15 个板子的发身份和第一夜、法官声音。留言板也做好了，要开了 Google 登录才能发帖。
+现在做好的是：开房、加入、入座、断线重连、大屏同步、15 个板子的发身份和第一夜、法官声音。留言板也做好了，要开了登录才能发帖。
 
 ## 在电脑上运行
 
@@ -95,9 +95,16 @@ npm run dev
 - **附上对局**：只能附自己打过的局，附上后谁都能看那局的复盘。
 - **限制**：每人每小时 10 帖、每分钟 6 条留言，每帖最多 500 条留言。
 
-## Google 登录
+## 登录
 
-加了 `GOOGLE_CLIENT_ID` 和 `GOOGLE_CLIENT_SECRET` 这两个 GitHub Secrets 后，下一次部署就会打开登录，只有留言板发帖、留言和点赞要登录，开房、测试模式、加入和看复盘都不用。没有时登录关闭，留言板只能看。Google 后台的回调网址填 `https://judge.werewolf.sg/api/auth/google/callback`。只向 Google 要名字，不要 email。
+登录页是 `/sign-in`，有两种方式，哪种的密钥先加进 GitHub Secrets，下一次部署就先开哪种。只有留言板发帖、留言和点赞要登录，开房、测试模式、加入和看复盘都不用。两种都没有时，留言板只能看。
+
+- **Google**：`GOOGLE_CLIENT_ID` 和 `GOOGLE_CLIENT_SECRET`。Google 后台的回调网址填 `https://judge.werewolf.sg/api/auth/google/callback`。
+- **邮箱**：`RESEND_API_KEY`。用 [Resend](https://resend.com) 发信，要先在那里验证 `werewolf.sg` 这个域名，发件人是 `login@werewolf.sg`。免费版每天 100 封。
+
+邮箱登录不用密码：填邮箱，收 6 位登录码，第一次用就自动注册。登录码 10 分钟内有效，只能在当初填邮箱的浏览器里用，错 5 次作废。每个邮箱和每个网络能发多少次，在 `worker/email-codes.ts` 的 `LIMITS`。
+
+**同一个邮箱两种方式都用，是同一个账号。** 只有 Google 能担保的地址（Gmail 和 Google Workspace）才会合并。用别的邮箱注册的 Google 账号，会和邮箱登录分成两个账号，因为那个地址可能已经换了主人。邮箱不会显示给任何人。
 
 ## 上线
 

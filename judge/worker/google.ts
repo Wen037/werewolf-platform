@@ -1,4 +1,5 @@
 import { HOME_ORIGIN } from '../shared/site.ts';
+import { cleanEmail } from './email-codes.ts';
 import { randomToken } from './random.ts';
 
 export interface GoogleKeys {
@@ -22,7 +23,7 @@ export async function start(keys: GoogleKeys, origin: string, to: string): Promi
     client_id: keys.id,
     redirect_uri: origin + CALLBACK,
     response_type: 'code',
-    scope: 'openid profile',
+    scope: 'openid profile email',
     state: attempt.state,
     code_challenge: base64url(new Uint8Array(digest)),
     code_challenge_method: 'S256',
@@ -32,7 +33,7 @@ export async function start(keys: GoogleKeys, origin: string, to: string): Promi
 }
 
 /** Returns null when the sign-in was cancelled, too old, or not started by this browser. */
-export async function finish(keys: GoogleKeys, callback: URL, attempt: Attempt | null): Promise<{ id: string; name: string } | null> {
+export async function finish(keys: GoogleKeys, callback: URL, attempt: Attempt | null): Promise<{ id: string; name: string; email: string | null } | null> {
   const code = callback.searchParams.get('code');
   if (!code || !attempt || callback.searchParams.get('state') !== attempt.state) return null;
   const res = await fetch('https://oauth2.googleapis.com/token', {
@@ -54,11 +55,14 @@ export async function finish(keys: GoogleKeys, callback: URL, attempt: Attempt |
   const { id_token } = (await res.json()) as { id_token: string };
   const who = JSON.parse(new TextDecoder().decode(fromBase64url(id_token.split('.')[1]!)));
   if (who.aud !== keys.id || typeof who.sub !== 'string') return null;
-  return { id: who.sub, name: typeof who.name === 'string' ? who.name : '' };
+  // Google only vouches for Gmail and Workspace addresses. Any other may have a new owner by now.
+  const email = cleanEmail(who.email);
+  const vouched = email !== null && who.email_verified === true && (email.endsWith('@gmail.com') || typeof who.hd === 'string');
+  return { id: who.sub, name: typeof who.name === 'string' ? who.name : '', email: vouched ? email : null };
 }
 
 /** Only pages of this site and the front page, so a crafted link cannot send people elsewhere after signing in. */
-function safePath(to: string, origin: string): string {
+export function safePath(to: string, origin: string): string {
   const url = URL.canParse(to, origin) ? new URL(to, origin) : null;
   return url && [origin, HOME_ORIGIN].includes(url.origin) ? url.href : `${origin}/`;
 }

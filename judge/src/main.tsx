@@ -10,6 +10,7 @@ import { PostPage } from './pages/PostPage.tsx';
 import { ReviewPage } from './pages/ReviewPage.tsx';
 import { RoomPage } from './pages/RoomPage.tsx';
 import { ScreenPage } from './pages/ScreenPage.tsx';
+import { SignInPage } from './pages/SignInPage.tsx';
 import { WelcomePage } from './pages/WelcomePage.tsx';
 import { DOMAIN, HOME_ORIGIN, JUDGE_ORIGIN } from '../shared/site.ts';
 import { isFrontPage } from './api.ts';
@@ -43,6 +44,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/welcome" element={<WelcomePage />} />
           <Route path="/new" element={<NewRoomPage />} />
           <Route path="/test" element={<NewRoomPage key="test" test />} />
+          <Route path="/sign-in" element={<SignInPage />} />
           <Route path="/r/:code" element={<RoomPage />} />
           <Route path="/g/:id" element={<ReviewPage />} />
           <Route path="/board" element={<BoardPage />} />
