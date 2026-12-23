@@ -49,7 +49,7 @@ test('12 phones play the first night', async ({ page: host, browser }) => {
   await host.getByRole('textbox', { name: '狼人（第一夜）' }).fill('20');
   await host.getByRole('textbox', { name: '狼人（第一夜）' }).press('Enter');
   for (const step of ['女巫', '猎人', '预言家']) await host.getByRole('button', { name: `${step}增加` }).click();
-  for (const step of ['狼人（第一夜）', '女巫', '猎人', '预言家']) await expect(host.getByRole('textbox', { name: step })).toHaveValue('20');
+  for (const step of ['狼人（第一夜）', '狼人（第二夜起）', '女巫', '猎人', '预言家']) await expect(host.getByRole('textbox', { name: step })).toHaveValue('20');
   await host.getByRole('button', { name: '好了' }).click();
   await shot(host, 'lobby');
 
@@ -85,6 +85,7 @@ test('12 phones play the first night', async ({ page: host, browser }) => {
   // A phone that is not acting has its seats in exactly the same places. Only the pack has a line to type in, below them.
   const layout = (p: Page) => p.locator('main > *').evaluateAll((all) => all.map((e) => [e.tagName, Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().height)]));
   expect(await layout(villager)).toEqual((await layout(wolves[1]!)).slice(0, -1));
+  await expect(wolves[1]!.getByRole('button', { name: '确定', exact: true })).toHaveCount(0);
 
   // A phone that drops in the middle of the night comes back to its turn.
   await wolves[2]!.reload();
@@ -96,7 +97,7 @@ test('12 phones play the first night', async ({ page: host, browser }) => {
   await expect(witch.getByRole('heading', { name: `今晚 ${victim} 号倒下了` })).toBeVisible({ timeout: 40_000 });
   await witch.getByRole('button', { name: '解药', exact: true }).click();
   await shot(witch, 'witch');
-  await expect(witch.getByText('时间到就按这个算，可以改')).toBeVisible();
+  await expect(witch.getByText(`救 ${victim} 号`)).toBeVisible();
 
   await expect(hunter.getByRole('heading', { name: '你今晚可以开枪' })).toBeVisible({ timeout: 40_000 });
   await expect(seer.getByRole('heading', { name: '今晚查谁？' })).toBeVisible({ timeout: 40_000 });

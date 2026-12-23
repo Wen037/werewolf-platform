@@ -15,7 +15,8 @@ describe('a player who was turned', () => {
     expect(turned).toHaveLength(1);
     // Nobody else hears of it: not the wolf who did it, and not the big screen.
     expect(JSON.stringify(t.view('screen'))).not.toContain('"turned"');
-    while (t.stage.kind !== 'night') {
+    const night = () => t.stage.kind === 'night';
+    while (!night()) {
       expect(told()).toEqual(turned);
       if (t.s.game!.endsAt === null) t.do('t1', { type: 'next' });
       else t.wait();

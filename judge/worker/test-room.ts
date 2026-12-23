@@ -89,12 +89,14 @@ function nextStage(s: RoomState, viewers: Viewer[], outside: Outside): RoomState
   return { ...played, test: { ...played.test, taken: [] }, game: play.timeUp(played.game!, s.seconds, outside.now, true) };
 }
 
+/** What the tester picked in this step. It can still change, so it is only written down when the step ends. */
+const picked = (game: play.Game): TestMove[] =>
+  Object.entries(game.picks ?? {}).flatMap(([seat, moves]) => moves.map((m) => ({ ...m, seat: Number(seat), you: true, at: play.momentOf(game), round: game.state.round, night: true })));
+
 /** What the tester picked comes first, so that nobody plays over it. */
 function ownPicks(s: RoomState): RoomState {
   const game = s.game!;
-  let next: RoomState = { ...s, game: play.usePicks(game) };
-  for (const [seat, moves] of Object.entries(game.picks ?? {})) for (const m of moves) next = note(next, game, { seat: Number(seat), ...m, you: true });
-  return next;
+  return { ...s, game: play.usePicks(game), test: { ...s.test!, log: [...(s.test!.log ?? []), ...picked(game)] } };
 }
 
 /**
@@ -226,7 +228,7 @@ function testerView(s: RoomState, watching: number | null): TesterView {
   const { game } = s;
   return {
     watching,
-    log: (game && s.test!.log) || [],
+    log: game ? [...(s.test!.log ?? []), ...picked(game)] : [],
     seats: game ? game.state.players.map(({ seat }) => ({
       seat,
       roles: game.hands[seat]!.cards.map((c) => c.role),
