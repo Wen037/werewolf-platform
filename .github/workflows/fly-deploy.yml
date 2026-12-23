@@ -1,24 +1,35 @@
-name: Deploy to Fly.io
+# The old site is retired. "stop" removes its machines on Fly.io but keeps the app, its secrets and all data;
+# "start" deploys it again.
+name: Old site
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'server/**'        # only deploy when server code changes
-      - '.github/workflows/fly-deploy.yml'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Stop or start the old site's server
+        type: choice
+        options: [stop, start]
+        required: true
+
+permissions:
+  contents: read
 
 jobs:
-  deploy:
-    name: Deploy
+  run:
     runs-on: ubuntu-latest
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-
       - uses: superfly/flyctl-actions/setup-flyctl@master
-
-      - name: Deploy to Fly.io
+      - name: State before
+        run: |
+          flyctl scale show --app werewolf-sg-api
+          flyctl volumes list --app werewolf-sg-api
+      - if: inputs.action == 'stop'
+        run: flyctl scale count 0 --app werewolf-sg-api --yes
+      - if: inputs.action == 'start'
         run: flyctl deploy --remote-only
         working-directory: server
-        env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      - name: State after
+        run: flyctl status --app werewolf-sg-api
