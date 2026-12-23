@@ -3,7 +3,7 @@ import { audioContext, onTalking, unlockSound } from './speaker.ts';
 
 const FILE = '/music/night.mp3';
 /** Seconds in one round. The file runs a second longer at both ends, so the loop has no gap. */
-const ROUND = 173.3;
+const ROUND = 190.85;
 const LOOP_START = 0.5;
 
 /** The music never stops for the voice, it only steps back, so that it still covers small noises. */

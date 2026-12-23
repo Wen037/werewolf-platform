@@ -9,7 +9,7 @@ test('the music plays at night on the device with the voice, and stops by day', 
     Object.assign(window, { sound });
     const { start, stop } = AudioBufferSourceNode.prototype;
     AudioBufferSourceNode.prototype.start = function (...args) {
-      if (this.loop && this.buffer!.duration > this.loopEnd) sound.started.push(Math.round((this.loopEnd - this.loopStart) * 10) / 10);
+      if (this.loop && this.buffer!.duration > this.loopEnd) sound.started.push(Math.round((this.loopEnd - this.loopStart) * 100) / 100);
       start.apply(this, args);
     };
     AudioBufferSourceNode.prototype.stop = function (...args) {
@@ -20,7 +20,7 @@ test('the music plays at night on the device with the voice, and stops by day', 
   const sound = () => page.evaluate(() => (window as unknown as { sound: Sound }).sound);
 
   // A silent stand-in as long as the real file, so the test does not depend on it.
-  const wav = Buffer.alloc(44 + 176 * 8000, 128);
+  const wav = Buffer.alloc(44 + 194 * 8000, 128);
   wav.write('RIFF', 0); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8);
   wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
   wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 32); wav.writeUInt16LE(8, 34);
@@ -37,7 +37,7 @@ test('the music plays at night on the device with the voice, and stops by day', 
 
   // Trying the music plays it only while the sheet is open.
   await sheet.getByRole('button', { name: '试听音乐' }).click();
-  await expect.poll(async () => (await sound()).started).toEqual([173.3]);
+  await expect.poll(async () => (await sound()).started).toEqual([190.85]);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/music.png` });
   await sheet.getByRole('button', { name: '关闭' }).last().click();
   await expect.poll(async () => (await sound()).stopped).toBe(1);
@@ -51,5 +51,5 @@ test('the music plays at night on the device with the voice, and stops by day', 
     await next.click();
     await page.waitForTimeout(300);
   }
-  expect(await sound()).toEqual({ started: [173.3, 173.3], stopped: 2 });
+  expect(await sound()).toEqual({ started: [190.85, 190.85], stopped: 2 });
 });
