@@ -78,7 +78,7 @@ export class Convert extends MarkSkill implements NightEndListener {
       if (isWolf(g, x)) continue;
       g.convert(x, WOLF, WOLF);
       g.grant(x, 'turned');
-      g.grant(x, 'knife', { step: 'turned', now: true });
+      g.grant(x, 'knife', { now: true });
       g.log(false, 'converted', { by: me, target: x });
     }
   }

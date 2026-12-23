@@ -45,10 +45,12 @@ export class Hunt extends AttackSkill {
   }
 }
 
-/** 单独带刀：狼队全部出局后才能用，同一晚不能刀同一人两次 */
+/** 带刀：狼队全部出局后，改在狼人那一步睁眼刀人。同一晚不能刀同一人两次 */
 export class KnifeSkill extends AttackSkill {
   readonly id: string = 'knife';
   protected readonly cause = 'knife';
+  override readonly step = 'wolves';
+  override readonly replacesTeam = true;
   override readonly self = true;
   protected override ready(g: GameView, _me: Seat) {
     return g.teamAlive() ? 'noKnife' : null;

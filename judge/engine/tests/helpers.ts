@@ -54,7 +54,7 @@ export class Table {
   info(seat: number) { return nightInfo(this.s, seat); }
   knife(target: number | null) {
     this.to('wolves');
-    for (const p of this.s.players) if (p.alive && p.cards.some((c, i) => 'wolves' in content.roles[c.role as RoleName][i ? 'waitingNight' : 'night'])) this.do({ type: 'wolfVote', seat: p.seat, target });
+    for (const p of this.s.players) if (p.alive && p.cards.some((c, i) => content.roles[c.role as RoleName][i ? 'waitingNight' : 'night'].wolves?.some((k) => k.id === 'wolfVote'))) this.do({ type: 'wolfVote', seat: p.seat, target });
     return this;
   }
   /** 走完这一夜 */

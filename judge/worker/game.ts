@@ -239,6 +239,7 @@ export function gameView(g: Game, seat: number | null): GameView {
       // Only a mimic changes how a player looks to others.
       mimic: g.state.players[seat - 1]!.disguise,
       order: engine.myTurn(g.state, seat)?.number ?? null,
+      armed: engine.armed(g.state, seat)?.team ?? null,
       ready: g.ready.includes(seat),
       turn: stage.kind === 'night' && stage.part === 'act' ? turnOf(g.state, seat, g.chat) : null,
       day: isDayStage(stage) ? dayView(g.state, stage, seat) : null,

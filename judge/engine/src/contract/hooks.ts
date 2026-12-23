@@ -1,5 +1,5 @@
 import type { GameContext, GameView } from './game.ts';
-import type { CampId, CauseId, Seat, SkillId, Window } from './types.ts';
+import type { CampId, CauseId, Seat, SkillId, StepId, Window } from './types.ts';
 import type { Skill } from './skill.ts';
 
 // 每个时机一个小接口。技能实现哪几个，流程就在哪几个时机叫它。
@@ -9,6 +9,11 @@ import type { Skill } from './skill.ts';
 export interface NightUsable {
   readonly required: boolean;
   readonly pick: number;
+  readonly choices?: readonly string[];
+  /** 固定在哪一步用 */
+  readonly step?: StepId;
+  /** 队伍全部出局后才顶替上来，之前在那一步不睁眼 */
+  readonly replacesTeam: boolean;
   /** 现在能不能用 */
   refusal(g: GameView, me: Seat): string | null;
   /** 能不能选这个人 */

@@ -174,27 +174,27 @@ test('觉醒隐狼模仿魔镜少女：可查具体身份，不能重复查', ()
   t.toSpeech().next().next().rejects({ type: 'check', seat: 12, target: 2 }, 'alreadyChecked');
 });
 test('觉醒隐狼带刀：狼队在时不能刀；全灭后能刀，同晚还能用技能', () => {
-  night2(2).rejects({ type: 'knife', seat: 12, target: 5 }, 'noKnife');
-  const t = night2(2, WOLVES).do({ type: 'knife', seat: 12, target: 5 }).do({ type: 'poison', seat: 12, target: 6 });
+  night2(2).to('wolves').rejects({ type: 'knife', seat: 12, target: 5 }, 'noKnife');
+  const t = night2(2, WOLVES).do({ type: 'poison', seat: 12, target: 6 }).to('wolves').do({ type: 'knife', seat: 12, target: 5 });
   assert.deepEqual(t.dawn().last('nightDeaths')!.seats, [5, 6]);
 });
 test('多一刀：带刀当晚可用，也可以留到以后；一局一次', () => {
   // 第 1 夜模仿狼人，第 1 天起逐个放逐狼人，之后带刀
-  const t = mimic(9).toSpeech().exile(9).sleep().toSpeech().exile(10).sleep();
-  t.rejects({ type: 'extraKnife', seat: 12, target: 5 }, 'noKnife').toSpeech().exile(11).sleep();
+  const t = mimic(9).toSpeech().exile(9).sleep().toSpeech().exile(10).sleep().to('wolves');
+  t.rejects({ type: 'extraKnife', seat: 12, target: 5 }, 'noKnife').toSpeech().exile(11).sleep().to('wolves');
   const saved = structuredClone(t.s);
   t.do({ type: 'knife', seat: 12, target: 5 }).do({ type: 'extraKnife', seat: 12, target: 6 }).to('witch');
   assert.deepEqual(t.info(2)!.knives, [5, 6]);
   assert.equal(t.do({ type: 'save', seat: 2, target: 6 }).dawn().alive(6), true);
-  t.toSpeech().next().next().rejects({ type: 'extraKnife', seat: 12, target: 7 }, 'noKnife');
+  t.toSpeech().next().next().to('wolves').rejects({ type: 'extraKnife', seat: 12, target: 7 }, 'noKnife');
   // 带刀当晚不用，下一晚用
   t.s = saved;
-  t.do({ type: 'knife', seat: 12, target: 5 }).toSpeech().next().next();
+  t.do({ type: 'knife', seat: 12, target: 5 }).toSpeech().next().next().to('wolves');
   t.do({ type: 'knife', seat: 12, target: 6 }).do({ type: 'extraKnife', seat: 12, target: 7 });
   assert.deepEqual(t.dawn().last('nightDeaths')!.seats, [6, 7]);
 });
 test('多一刀只限模仿普通狼人；模仿其他身份，带刀后也没有', () => {
-  for (const target of [1, 2, 3, 4, 5]) night2(target, WOLVES).rejects({ type: 'extraKnife', seat: 12, target: 6 }, 'noSkill');
+  for (const target of [1, 2, 3, 4, 5]) night2(target, WOLVES).to('wolves').rejects({ type: 'extraKnife', seat: 12, target: 6 }, 'noSkill');
 });
 
 // ── 石像鬼守墓人 ──
@@ -202,16 +202,16 @@ test('石像鬼：查具体身份；狼队全灭后同晚可查可刀；预言�
   const t = new Table('gargoyle', { dead: WOLVES }).to('gargoyle');
   t.do({ type: 'check', seat: 12, target: 2 });
   assert.equal(t.last('check')!.result, 'witch');
-  t.do({ type: 'knife', seat: 12, target: 5 }).to('seer').do({ type: 'check', seat: 1, target: 12 });
+  t.to('wolves').do({ type: 'knife', seat: 12, target: 5 }).to('seer').do({ type: 'check', seat: 1, target: 12 });
   assert.equal(t.last('check')!.result, 'wolf');
   assert.deepEqual(t.dawn().s.unannounced, [5]);
-  new Table('gargoyle').to('gargoyle').rejects({ type: 'knife', seat: 12, target: 5 }, 'noKnife');
+  new Table('gargoyle').to('wolves').rejects({ type: 'knife', seat: 12, target: 5 }, 'noKnife');
 });
 test('最后一名普通狼夜里出局：石像鬼从下一晚起带刀', () => {
   const t = new Table('gargoyle', { dead: [9, 10] });
-  t.to('gargoyle').rejects({ type: 'knife', seat: 12, target: 5 }, 'noKnife');
+  t.to('wolves').rejects({ type: 'knife', seat: 12, target: 5 }, 'noKnife');
   t.to('witch').do({ type: 'poison', seat: 2, target: 11 }).toSpeech().next().next();
-  t.to('gargoyle').do({ type: 'knife', seat: 12, target: 5 });
+  t.to('wolves').do({ type: 'knife', seat: 12, target: 5 });
 });
 test('守墓人只看到好人或狼人；没人被放逐则无结果', () => {
   const t = new Table('gargoyle').toSpeech().exile(12).sleep();

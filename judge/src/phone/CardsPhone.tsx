@@ -131,6 +131,7 @@ function Shown({ me, board }: { me: Mine; board: string }) {
             {two && `${roles[c.role]!.name[lang]}${t.colon}`}{skillText(c.role, board)[lang]}
           </span>
         ))}
+        {me.armed && <span className="mt-1 block">{t.armed}{t.armedPack(me.armed)}</span>}
         {me.order && <span className="mt-1 block">{t.seerOrder(me.order)}</span>}
         {me.mimic && <span className="mt-1 block">{t.mimicked(roles[me.mimic]!.name[lang])}{t.colon}{t.mimicGives[me.mimic] ?? roles[me.mimic]!.text[lang]}</span>}
       </span>
