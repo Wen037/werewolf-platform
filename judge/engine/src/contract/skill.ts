@@ -1,7 +1,7 @@
 import { need } from './errors.ts';
 import type { GameContext, GameView, Target } from './game.ts';
 import type { DayResult, DayUsable, NightUsable, TeamUsable } from './hooks.ts';
-import type { Seat, SkillId, Window } from './types.ts';
+import type { Seat, SkillId, StepId, Window } from './types.ts';
 
 /** 使用次数的限制。code 是拒绝时的代号。 */
 export interface Quota {
@@ -55,6 +55,10 @@ export abstract class NightSkill extends Skill implements NightUsable {
   readonly required: boolean = false;
   /** 要另外选的东西 */
   readonly choices?: readonly string[];
+  /** 固定在哪一步用；不写就在角色声明的那一步，或得到它的那一步 */
+  readonly step?: StepId;
+  /** 顶替队伍的技能：队伍（TeamSkill 的人）全部出局后才能用，之前本人在那一步不睁眼 */
+  readonly replacesTeam: boolean = false;
   /** 同一族的技能合起来算重复选人，例如自带的守护和收到的守护 */
   readonly family?: string;
 

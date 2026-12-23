@@ -1,7 +1,7 @@
 // 后加的六个板子：狼王魔术师、灯影预言家、觉醒石像鬼、血月猎魔人、梦魇守卫、奇迹商人
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BOARDS, content, engine } from './api.ts';
+import { BOARDS, content, engine, type RoleName } from './api.ts';
 import { GuardSkill } from '../src/content/skills/guards.ts';
 import { Match } from '../src/core/match.ts';
 import { Table } from './helpers.ts';
@@ -137,8 +137,9 @@ test('转化者：狼队出局前用原技能，之后失去原技能并带刀�
   const t = convert(1).to('seer').do({ type: 'check', seat: 1, target: 9 }); // 预言家被转化
   nextNight(t).to('seer').do({ type: 'check', seat: 1, target: 9 });
   for (const x of [10, 11, 12]) Object.assign(t.s.players[x - 1], { alive: false, out: true });
-  nextNight(t).to('turned');
+  nextNight(t).to('wolves');
   assert.equal(t.s.winner, null);
+  assert.deepEqual(engine.armed(t.s, 1), { team: [10, 11, 12] });
   assert.deepEqual(t.info(1), { knife: true });
   t.do({ type: 'knife', seat: 1, target: 6 }).to('seer').rejects({ type: 'check', seat: 1, target: 9 }, 'notYourTurn');
   t.toSpeech();
@@ -264,11 +265,11 @@ test('女巫收到毒：同一晚可以用两瓶，但不能毒同一人', () =>
   t.do({ type: 'poison', seat: 2, target: 10 }).dawn();
   assert.deepEqual([t.alive(9), t.alive(10)], [false, false]);
 });
-test('送给狼：狼得不到，商人天亮出局，守护和解药都救不了；一局一次', () => {
+test('送给狼：狼得不到，商人天亮出局，守护和解药都救不了；第二夜不能再送', () => {
   const t = gift(9, 'poison').to('guard').do({ type: 'guard', seat: 3, target: 4 }).to('lucky');
   assert.equal(t.info(9), null);
   assert.deepEqual(t.dawn().last('nightSettled')!.dead, [{ seat: 4, causes: ['traded'] }]);
-  nextNight(gift(5, 'check')).to('merchant').rejects({ type: 'gift', seat: 4, target: 6, choice: 'check' }, 'alreadyDone');
+  nextNight(gift(5, 'check')).to('merchant').rejects({ type: 'gift', seat: 4, target: 6, choice: 'check' }, 'notThisNight');
   new Table('merchant').rejects({ type: 'gift', seat: 4, target: 5, choice: 'shoot' }, 'badChoice');
 });
 
@@ -352,4 +353,65 @@ test('梦魇在任何板子里都最先睁眼；恐惧到狼队友，狼队每�
   assert.deepEqual([9, 10, 11, 12].map((x) => t.info(x)!.sealed), [true, true, true, true]);
   assert.deepEqual([t.info(9), t.info(11)], [t.info(10), t.info(12)]);
   for (const seat of [9, 10, 11, 12]) t.rejects({ type: 'wolfVote', seat, target: 5 }, 'sealed');
+});
+
+// ── 带刀：小狼全部出局后，大狼改在狼人那一步睁眼 ──
+test('带刀：大狼夜里自己睁眼时才告诉他，并给出小狼座位；别人看不到', () => {
+  for (const [board, own] of [['mirror', 'hiddenWolf'], ['gargoyle', 'gargoyle'], ['dance', 'masker']] as const) {
+    const t = new Table(board, { dead: [9, 10] });
+    // 小狼还在：狼人那一步不叫他
+    assert.equal(t.to('wolves').info(12), null, board);
+    assert.equal(engine.armed(t.s, 12), null);
+    const witch = t.s.players.find((p) => p.role === 'witch')!.seat;
+    t.to('witch').do({ type: 'poison', seat: witch, target: 11 });
+    // 最后一名小狼夜里出局：从竞选警长到下一夜他睁眼之前，都不提示
+    while (t.step !== own) {
+      assert.equal(engine.armed(t.s, 12), null, `${board} ${t.kind}`);
+      t.next();
+    }
+    assert.deepEqual(engine.armed(t.s, 12), { team: [9, 10, 11] });
+    assert.equal('knife' in t.info(12)!, false);
+    assert.deepEqual([1, 5, 11].map((x) => engine.armed(t.s, x)), [null, null, null]);
+    t.to('wolves');
+    assert.deepEqual([t.info(12)!.knife, engine.armed(t.s, 12)], [true, { team: [9, 10, 11] }]);
+    assert.deepEqual([1, 5, 11].map((x) => t.info(x)), [null, null, null]);
+    t.do({ type: 'knife', seat: 12, target: 5 }).dawn();
+    assert.deepEqual([t.alive(5), engine.armed(t.s, 12)], [false, null]);
+  }
+});
+test('带刀：最后一名小狼白天被放逐，当晚就能刀；和狼队一起刀人的狼王没有这个提示', () => {
+  const t = new Table('gargoyle', { dead: [9, 10] }).toSpeech().exile(11);
+  assert.equal(engine.armed(t.s, 12), null);
+  t.sleep().to('gargoyle');
+  assert.deepEqual(engine.armed(t.s, 12), { team: [9, 10, 11] });
+  t.to('wolves').do({ type: 'knife', seat: 12, target: 5 });
+  assert.equal(engine.armed(new Table('wolfKing', { dead: [9, 10, 11] }).to('wolves').s, 12), null);
+});
+test('带刀：被转化的人没有自己的一步，公布死讯后就提示，好让他知道要睁眼', () => {
+  const t = convert(1, [10]).to('witch').do({ type: 'poison', seat: 2, target: 11 }).toSpeech();
+  assert.equal(engine.armed(t.s, 1), null);
+  t.exile(12);
+  assert.deepEqual(engine.armed(t.s, 1), { team: [10, 11, 12] });
+});
+
+// ── 奇迹商人第一夜必须送 ──
+test('奇迹商人：第一夜不送就随机送一样；第二夜起不能送；离场也一样', () => {
+  const seen = new Set<unknown>();
+  for (let seed = 1; seed <= 30; seed++) {
+    const t = new Table('merchant', { seed });
+    if (seed % 2) t.s.players[3].absent = true;
+    const e = t.next().last('gift')!;
+    assert.ok(e.target !== 4 && ['check', 'poison', 'guard'].includes(e.choice as string));
+    seen.add(e.choice);
+  }
+  assert.equal(seen.size, 3);
+});
+test('奇迹商人第一夜被恐惧：送不了，也不补送', () => {
+  const roles: RoleName[] = ['seer', 'witch', 'guard', 'merchant', 'villager', 'villager', 'villager', 'wolf', 'wolf', 'nightmare'];
+  const t = new Table('merchant');
+  t.s = engine.newGame({ board: { roles }, seed: 1, roles });
+  t.do({ type: 'fear', seat: 10, target: 4 }).to('merchant').rejects({ type: 'gift', seat: 4, target: 5, choice: 'check' }, 'sealed');
+  assert.equal(t.next().last('gift'), undefined);
+  nextNight(t).to('merchant').rejects({ type: 'gift', seat: 4, target: 5, choice: 'check' }, 'notThisNight');
+  assert.deepEqual(t.info(4), { canGift: false });
 });

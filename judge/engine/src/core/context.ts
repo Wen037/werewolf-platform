@@ -82,6 +82,11 @@ export class SkillContext implements GameContext {
   teamAlive(): boolean {
     return this.m.living().some((p) => this.inTeam(p.seat));
   }
+  /** 开局以来队伍里的人，算上已经出局的，和掉了那张牌的 */
+  team(): Seat[] {
+    const hadCard = (p: Player) => p.lost.some((x) => Object.values(this.role(x.role).night).flat().some(isTeamUsable));
+    return this.s.players.filter((p) => this.inTeam(p.seat) || hadCard(p)).map((p) => p.seat);
+  }
   usage(seat: Seat, skill: SkillId): Usage {
     this.skill(skill);
     return this.at(seat).usage[skill] ?? { times: 0, targets: [], last: [], hit: [], lastRound: 0 };
@@ -142,12 +147,13 @@ export class SkillContext implements GameContext {
 
   // ── 改变玩家 ──
   grant(seat: Seat, skill: SkillId, { step, now, rounds }: GrantOptions = {}) {
-    const isNight = isNightUsable(this.skill(skill));
+    const k = this.skill(skill);
+    const isNight = isNightUsable(k);
     const ph = this.s.phase;
     // 没有指定时，夜间技能就在得到它的这一步使用；白天得到的，用本人自己的第一步
     const own = ph.kind === 'night' ? this.stepAt(ph.step) : Object.keys(this.roleOf(seat).night)[0];
     const from = isNight && !now ? this.s.round + 1 : this.s.round;
-    this.at(seat).granted.push({ skill, step: isNight ? step ?? own ?? null : null, from, to: rounds ? from + rounds - 1 : null });
+    this.at(seat).granted.push({ skill, step: isNight ? step ?? k.step ?? own ?? null : null, from, to: rounds ? from + rounds - 1 : null });
   }
   private stepAt(i: number): StepId {
     const id = this.s.steps[i];

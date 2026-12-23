@@ -57,7 +57,8 @@ export class NightPhase extends Phase<'night'> {
         const options = m.living().map((p) => p.seat).filter((x) => !skill.refusesTarget(m.context, seat, x));
         if (options.length < skill.pick) continue;
         const targets = Array.from({ length: skill.pick }, () => options.splice(m.context.random(options.length), 1)[0]);
-        this.onSkill(m, ph, { type: actionOf(skill), seat, targets });
+        const choice = skill.choices?.[m.context.random(skill.choices.length)];
+        this.onSkill(m, ph, { type: actionOf(skill), seat, targets, ...(choice === undefined ? {} : { choice }) });
       }
     }
   }

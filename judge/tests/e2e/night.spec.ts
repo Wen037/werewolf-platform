@@ -46,7 +46,7 @@ test('12 phones play the first night', async ({ page: host, browser }) => {
 
   await host.getByRole('button', { name: '每个阶段多少秒' }).click();
   await shot(host, 'seconds');
-  for (const [step, taps] of [['狼人', 7], ['女巫', 1], ['猎人', 1], ['预言家', 1]] as const)
+  for (const [step, taps] of [['狼人', 14], ['女巫', 2], ['猎人', 2], ['预言家', 2]] as const)
     for (let i = 0; i < taps; i++) await host.getByRole('button', { name: `${step}减少` }).click();
   await expect(host.getByText('20 秒')).toHaveCount(6);
   await host.getByRole('button', { name: '好了' }).click();

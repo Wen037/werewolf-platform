@@ -125,7 +125,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   const { head, text } = useHead(turn, active, me, game.me?.mimic ?? null, closed && choice.skip, step, acting, who);
   const marks = marksOf(turn, me);
   const looks = room.seats.map(({ seat }) => ({
-    ...lookOf(seat, me, turn, marks.get(seat), game.me?.mimic ?? null, choice.seats, active?.skill, t, lang),
+    ...lookOf(seat, me, turn, marks.get(seat), game.me?.mimic ?? null, choice.seats, active?.skill, game.me?.armed ?? null, t, lang),
     dim: canPick && !!active?.pick && !active.seats.includes(seat),
   }));
 
@@ -150,7 +150,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
             onChoice={(c) => { if (!canPick) return; setRefused(null); cancelled.hide(); setChoice(c); }} />
           <span className="text-sm tabular-nums">{acting ? t.left(left) : ' '}</span>
         </SeatColumns>
-        <Chat turn={turn} me={me} unsent={waiting.flatMap((m) => (m.type === 'chat' ? [m.text] : []))} open={live && left > 0} send={(line) => send({ type: 'chat', text: line })} />
+        <Chat turn={turn} armed={game.me?.armed ?? null} me={me} unsent={waiting.flatMap((m) => (m.type === 'chat' ? [m.text] : []))} open={live && left > 0} send={(line) => send({ type: 'chat', text: line })} />
         <details key={`${stage.night}${step}`} className="mb-4 flex-none text-sm">
           <summary className="flex min-h-11 cursor-pointer items-center text-[#a89eca] after:ml-1 after:content-['▾']">{t.hint}</summary>
           <p className="pb-2">{text}</p>
@@ -291,7 +291,7 @@ function NightButton({ on, disabled, onClick, children }: { on: boolean; disable
   );
 }
 
-function Chat({ turn, me, unsent, open, send }: { turn: TurnView | null; me: number; unsent: string[]; open: boolean; send: (text: string) => void }) {
+function Chat({ turn, armed, me, unsent, open, send }: { turn: TurnView | null; armed: number[] | null; me: number; unsent: string[]; open: boolean; send: (text: string) => void }) {
   const { t } = useLang();
   const [draft, setDraft] = useState('');
   const lines = turn?.chat;
@@ -316,6 +316,7 @@ function Chat({ turn, me, unsent, open, send }: { turn: TurnView | null; me: num
                   <strong className="text-[#f0a9bc]">{c.seat === me ? t.you : t.seatNo(c.seat)}</strong> {c.text}
                 </p>
               ))
+            : turn && armed ? <><p className="font-bold text-[#f0a9bc]">{t.armed}</p><p>{t.armedPack(armed)}</p></>
             : <p>{turn && turn.lucky === undefined && turn.canShoot === undefined ? t.nightPanelAct : t.nightPanelText}</p>}
           {unsent.map((text, i) => <p key={`unsent${i}`} className="wrap-anywhere text-[#a89eca]">{t.sending} {text}</p>)}
         </div>
@@ -343,7 +344,7 @@ type Lang = ReturnType<typeof useLang>['lang'];
 const skipLabelOf = (turn: TurnView, t: Texts) => (turn.potions ? t.noPotion : (t.skills[turn.skills.find((k) => !k.team)?.skill ?? '']?.skip ?? t.skip));
 const resultName = (result: string, t: Texts, lang: Lang) => (result === 'wolf' ? t.wolf : result === 'good' ? t.good : roles[result]!.name[lang]);
 
-function lookOf(seat: number, me: number, turn: TurnView | null, mark: string | undefined, mimic: string | null, picks: number[], skill: string | undefined, t: Texts, lang: Lang): SeatLook {
+function lookOf(seat: number, me: number, turn: TurnView | null, mark: string | undefined, mimic: string | null, picks: number[], skill: string | undefined, armed: number[] | null, t: Texts, lang: Lang): SeatLook {
   const mine = seat === me;
   const you = mine ? t.you : '';
   const look = (tone: SeatLook['tone'], tag: string): SeatLook => ({ seat, mine, tone, tag });
@@ -359,5 +360,6 @@ function lookOf(seat: number, me: number, turn: TurnView | null, mark: string | 
   if (turn.babies?.includes(seat)) return look('nightGold', you || t.baby);
   if (turn.knives?.includes(seat)) return look('nightHit', you || t.hit);
   if (turn.exiled?.seat === seat) return look(turn.exiled.camp === 'wolf' ? 'nightWolf' : 'nightGood', resultName(turn.exiled.camp, t, lang));
+  if (armed?.includes(seat)) return look('nightWolf', t.small);
   return look('night', you);
 }

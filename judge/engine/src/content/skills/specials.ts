@@ -82,9 +82,11 @@ export class Fear extends NightSkill {
 /** 送礼的种类，对应收到的技能 */
 const GIFTS: Record<string, string> = { check: 'giftCheck', poison: 'giftPoison', guard: 'giftGuard' };
 
-/** 奇迹商人：一局一次，送一名其他人一次查验、毒或守护。送给狼，对方得不到，自己天亮出局。 */
+/** 奇迹商人：第一夜必须送，不送就随机。送一名其他人一次查验、毒或守护。送给狼，对方得不到，自己天亮出局。 */
 export class Gift extends NightSkill {
   readonly id = 'gift';
+  override readonly required = true;
+  override readonly nights = { to: 1 };
   override readonly perGame = { times: 1, code: 'alreadyDone' };
   override readonly choices = Object.keys(GIFTS);
   protected use(g: GameContext, me: Seat, [target]: Target[], choice?: string) {
@@ -94,6 +96,6 @@ export class Gift extends NightSkill {
     return { choice };
   }
   override info(g: GameView, me: Seat) {
-    return { canGift: !this.spent(g, me) };
+    return { canGift: !this.refusal(g, me) };
   }
 }

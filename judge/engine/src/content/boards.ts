@@ -6,7 +6,7 @@ export const nightOrder = [
   // 梦魇每晚最先睁眼：先封技能，别人才行动。然后是金宝宝互认、换号码、送技能
   'nightmare', 'goldenBaby', 'magician', 'merchant', 'luckyNotice',
   'lonelyGirl', 'gravekeeper', 'dancer', 'masker', 'hiddenWolf', 'gargoyle', 'mirror', 'guard',
-  'wolves', 'awakened', 'turned', 'wolfBeauty', 'phantomKing', 'witch', 'witcher',
+  'wolves', 'awakened', 'wolfBeauty', 'phantomKing', 'witch', 'witcher',
   // 看开枪状态，要排在用毒之后
   'hunter', 'dog', 'seer',
   // 幸运儿最后行动，行动完才天亮

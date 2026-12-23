@@ -72,6 +72,13 @@ npm run dev
 
 `werewolf.sg` 是主页（`src/pages/WelcomePage.tsx`，上线前可以在 `/welcome` 看），`judge.werewolf.sg` 是开房和对局。登录一次，两边都有效。
 
+## 旧网站
+
+旧网站（`client/` 和 `server/`）2026 年 12 月停用，代码、数据库和图片都保留。要恢复：
+
+1. 主页：删掉 `cloudflare.config.ts` 里的 `triggers` 再部署，并在 Cloudflare 后台确认 Worker `werewolf-judge` 的两条路由 `werewolf.sg/*`、`www.werewolf.sg/*` 已经没有了。这两个域名仍然绑在 Cloudflare Pages 项目 `werewolf-platform` 上，路由一去掉就回到旧主页。DNS 没有改过。
+2. 后端：在 GitHub Actions 运行「Old site」，选 `start`，它会重新部署 Fly.io 的 `werewolf-sg-api`（新加坡，1 台，512 MB）。密钥还留在 Fly.io 上。
+
 ## 数据库
 
 账号、对局记录和留言板都存在 Cloudflare D1 的 `werewolf-judge` 里，表在 `migrations/`。部署时先自动建库、补上新的表，再更新网页；已经上线的文件不要改，要改表就加一个新文件。进行中的房间不进数据库，存在各自的 Durable Object 里。
@@ -84,7 +91,7 @@ npm run dev
 
 ## 上线
 
-推到 `main` 后，GitHub Actions 会先测试，再部署到 judge.werewolf.sg。仓库要先有两个 Secrets：`CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID`。没有的话只测试，不部署。
+推到 `main` 后，GitHub Actions 会先测试，再部署到 judge.werewolf.sg 和 werewolf.sg。仓库要先有两个 Secrets：`CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID`。没有的话只测试，不部署。
 
 ## 图片
 

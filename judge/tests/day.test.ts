@@ -327,3 +327,48 @@ describe('a shooter who cannot shoot', () => {
     expect(day(t, victim).blocked).toBeUndefined();
   });
 });
+
+describe('a wolf left without its pack', () => {
+  it('learns on its own turn at night that it kills alone, and nobody else does', () => {
+    const t = Table.start('gargoyle', 12, 7);
+    const loner = t.who('gargoyle');
+    const pack = t.tokens.filter((x) => roles[t.roleOf(x)]!.camp === 'wolf' && x !== loner).map(t.seat).sort((a, b) => a - b);
+    t.do('t1', { type: 'nightfall' });
+    for (const target of pack) {
+      until(t, 'exileVote');
+      expect(t.view(loner).game!.me!.armed).toBeNull();
+      allVote(t, () => target);
+    }
+    while (t.stage.kind !== 'night') {
+      expect(t.view(loner).game!.me!.armed).toBeNull();
+      if (t.s.game!.endsAt === null) t.do('t1', { type: 'next' });
+      else t.wait();
+    }
+    t.waitFor('gargoyle');
+    expect(t.view(loner).game!.me!.armed).toEqual(pack);
+    for (const x of t.tokens) if (x !== loner) expect(t.view(x).game!.me!.armed).toBeNull();
+    expect(JSON.stringify(t.view('screen'))).not.toContain('armed');
+    t.waitFor('wolves');
+    expect(t.turn(loner)!.skills).toMatchObject([{ skill: 'knife', pick: 1 }]);
+  });
+});
+
+describe('the Merchant', () => {
+  it('has to give a skill in the first night, and later nights go without the step', () => {
+    const t = Table.start('merchant', 12, 7);
+    const merchant = t.who('merchant');
+    t.do('t1', { type: 'nightfall' });
+    t.waitFor('merchant');
+    expect(t.turn(merchant)!.skills).toMatchObject([{ skill: 'gift', required: true }]);
+    until(t, 'speech');
+    until(t, 'night');
+    const played = new Set<string>();
+    while (t.stage.kind === 'night') {
+      if (t.stage.part === 'act') played.add(t.stage.step);
+      t.wait();
+    }
+    expect(played).toContain('lucky');
+    expect(played).not.toContain('merchant');
+    expect(played).not.toContain('luckyNotice');
+  });
+});

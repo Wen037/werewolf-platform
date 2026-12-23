@@ -77,7 +77,7 @@ test('quick taps on the seconds all count', async ({ page: host }) => {
   await host.getByRole('button', { name: '每个阶段多少秒' }).click();
   // All in one go, before the server can answer the first tap.
   await host.getByRole('button', { name: '狼人减少' }).evaluate(async (b: HTMLElement) => {
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 14; i++) {
       b.click();
       await Promise.resolve();
     }

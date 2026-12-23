@@ -1,5 +1,5 @@
 import {
-  actionOf, FLOW_ACTIONS, type BoardConfig, type Content, type Rules, type StepId,
+  actionOf, FLOW_ACTIONS, isNightUsable, type BoardConfig, type Content, type Rules, type StepId,
 } from '../contract/index.ts';
 
 /** 把板子补全：没写的规则取默认值，夜间顺序和胜利条件自动排好 */
@@ -58,6 +58,7 @@ export function checkContent(content: Content) {
   for (const [id, k] of Object.entries(skills)) {
     must(k.id === id, `技能 ${k.id} 登记成了 ${id}`);
     must(!(FLOW_ACTIONS as readonly string[]).includes(actionOf(k)), `技能 ${id} 的操作名和流程操作重名`);
+    if (isNightUsable(k) && k.step) must(content.nightOrder.includes(k.step), `夜间总顺序漏了技能 ${id} 的 ${k.step}`);
   }
   for (const [id, r] of Object.entries(roles)) {
     for (const k of r.allSkills()) must(skills[k.id] === k, `角色 ${id} 用了没有登记的技能 ${k.id}`);

@@ -161,11 +161,11 @@ test('假面：查人在不在舞池；面具让阵营相反，可以给自己�
   assert.deepEqual(self.last('nightDeaths')!.seats, []);
 });
 test('假面：不能自爆；其他狼都出局后带刀；预言家查为狼人', () => {
-  const t = new Table('dance').to('masker').rejects({ type: 'knife', seat: 12, target: 5 }, 'noKnife');
+  const t = new Table('dance').to('wolves').rejects({ type: 'knife', seat: 12, target: 5 }, 'noKnife');
   t.to('seer').do({ type: 'check', seat: 1, target: 12 });
   assert.equal(t.last('check')!.result, 'wolf');
   t.toSpeech().rejects({ type: 'selfDestruct', seat: 12 }, 'noSkill');
-  assert.equal(new Table('dance', { dead: WOLVES }).to('masker').do({ type: 'knife', seat: 12, target: 5 }).dawn().alive(5), false);
+  assert.equal(new Table('dance', { dead: WOLVES }).to('wolves').do({ type: 'knife', seat: 12, target: 5 }).dawn().alive(5), false);
 });
 test('狼刀先于舞池：狼刀最后一民的同时，最后一狼死在舞池，狼胜', () => {
   const t = dance(night2([6, 7, 8, 10, 11, 12]), 1, 2, 9).knife(5).dawn();

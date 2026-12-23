@@ -54,14 +54,14 @@ export const roles = {
   bloodMoon: new WolfRole({ night: { wolves: [k.packKnife] }, skills: [k.bloodMoon, k.lastStand], feature: [k.bloodMoon, k.lastStand] }),
   /** 梦魇，手册叫噩梦之影 */
   nightmare: new WolfRole({ night: { nightmare: [k.fear], wolves: [k.packKnife] }, skills: [k.selfDestruct], feature: [k.fear] }),
-  /** 觉醒石像鬼。turned 是被转化的人带刀的一步。 */
-  awakenedGargoyle: new WolfRole({ night: { wolves: [k.packKnife], awakened: [k.convert], turned: [] }, skills: [k.selfDestruct], feature: [k.convert] }),
+  /** 觉醒石像鬼 */
+  awakenedGargoyle: new WolfRole({ night: { wolves: [k.packKnife], awakened: [k.convert] }, skills: [k.selfDestruct], feature: [k.convert] }),
 
-  // 单独行动的狼：狼队全部出局后带刀
-  hiddenWolf: new WolfRole({ night: { hiddenWolf: [k.mimic, k.loneKnife] }, feature: [k.mimic] }),
-  gargoyle: new WolfRole({ night: { gargoyle: [k.checkRole, k.loneKnife] }, feature: [k.checkRole] }),
+  // 单独行动的狼：狼队全部出局后带刀，改在狼人那一步睁眼
+  hiddenWolf: new WolfRole({ night: { hiddenWolf: [k.mimic], wolves: [k.loneKnife] }, feature: [k.mimic] }),
+  gargoyle: new WolfRole({ night: { gargoyle: [k.checkRole], wolves: [k.loneKnife] }, feature: [k.checkRole] }),
   /** 假面 */
-  masker: new WolfRole({ night: { masker: [k.peek, k.mask, k.loneKnife] }, immune: ['poison'], feature: [k.mask] }),
+  masker: new WolfRole({ night: { masker: [k.peek, k.mask], wolves: [k.loneKnife] }, immune: ['poison'], feature: [k.mask] }),
 } satisfies Record<string, Role>;
 
 export type RoleName = keyof typeof roles;

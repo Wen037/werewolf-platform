@@ -1,5 +1,5 @@
 import {
-  isFlowAction, isTeamUsable, need, type Action, type BoardConfig, type CampId, type Card, type ComboId, type Content, type ExitState, type GameState, type RoleId, type RuleValue, type Seat, type StepId,
+  isFlowAction, isNightUsable, isTeamUsable, need, type Action, type BoardConfig, type CampId, type Card, type ComboId, type Content, type ExitState, type GameState, type RoleId, type RuleValue, type Seat, type Skill, type StepId,
 } from '../contract/index.ts';
 import { boardProblems, checkContent, completeBoard } from './board.ts';
 import { Match } from './match.ts';
@@ -95,7 +95,9 @@ export class Engine<Board extends string = string> {
     const step = s.steps[s.phase.step];
     const notice = this.content.notices[step];
     if (notice) return m.at(seat).alive ? notice.info(m.context, seat) : null;
-    const mine = m.at(seat).alive ? m.skillsAt(seat, step) : [];
+    // 队伍还在，顶替队伍的人这一步不睁眼
+    const asleep = (k: Skill) => isNightUsable(k) && k.replacesTeam && m.context.teamAlive();
+    const mine = m.at(seat).alive ? m.skillsAt(seat, step).filter((k) => !asleep(k)) : [];
     if (!mine.length) return null;
     // 技能被封：只告诉他被封了。本来就没有技能可用的人不提示。
     const sealed = m.context.isSealed(seat) && !mine.every((k) => k.spent(m.context, seat));
@@ -139,6 +141,23 @@ export class Engine<Board extends string = string> {
     const mine = s.phase.entries.filter((e) => e.seat === seat);
     const status = { skills: mine.flatMap((e) => e.skills), blocked: [...new Set(mine.flatMap((e) => e.blocked))] };
     return status.skills.length || status.blocked.length ? status : null;
+  }
+
+  /**
+   * 顶替队伍（带刀）的人：队伍全部出局之后，返回队伍里每个人的座位；其他人和其他时候是 null。只能发给本人。
+   * 夜里先有自己一步的人（例如石像鬼），每晚从自己那一步睁眼起才有；没有的人（例如被转化的平民），公布死讯后就有，好让他知道要睁眼。
+   */
+  armed(s: GameState, seat: Seat): { team: Seat[] } | null {
+    const m = new Match(this.content, s);
+    const p = m.at(seat);
+    const replaces = (k: Skill) => isNightUsable(k) && k.replacesTeam;
+    if (!p.alive || p.absent || m.context.teamAlive() || !m.skillsOf(seat).some(replaces)) return null;
+    const team = m.context.team();
+    // 夜里刚出局、还没公布的，不能让本人提前知道
+    if (!team.every((x) => m.at(x).out)) return null;
+    const wakes = s.steps.findIndex((id) => m.skillsAt(seat, id).length > 0);
+    const early = !m.skillsAt(seat, s.steps[wakes]).some(replaces);
+    return early && !(s.phase.kind === 'night' && s.phase.step >= wakes) ? null : { team };
   }
 
   /** 本人今晚用过的技能和结果，给界面在目标头像上显示；天亮就没有了。只能发给本人。 */

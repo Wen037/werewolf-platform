@@ -30,15 +30,16 @@ function day(zh: string, en: string, seconds: number) {
 
 export const SECONDS_MIN = 10;
 export const SECONDS_MAX = 300;
-export const SECONDS_STEP = 10;
+export const SECONDS_STEP = 5;
 
 /** Night steps, named as in the engine. */
 export const steps: Record<string, Step> = {
   goldenBaby: step('金宝宝', 'Golden Baby', '请和其他金宝宝互认', 'find the other Golden Babies'),
   nightmare: step('梦魇', 'Nightmare', '请选一名玩家恐惧', 'choose a player to block'),
   magician: step('魔术师', 'Magician', '请选两名玩家交换号码', 'choose two players to swap'),
-  merchant: step('奇迹商人', 'Merchant', '请选一名幸运儿，送一个技能', 'choose a lucky player and a gift'),
-  luckyNotice: { ...step('看手机', 'Phone check', '', ''), seconds: 10 },
+  // The gift has to be given in the first night, so later nights go without these two.
+  merchant: { ...step('奇迹商人', 'Merchant', '请选一名幸运儿，送一个技能', 'choose a lucky player and a gift'), nights: { to: 1 } },
+  luckyNotice: { ...step('看手机', 'Phone check', '', ''), seconds: 10, nights: { to: 1 } },
   lonelyGirl: { ...step('混血儿', 'Half-Blood', '请选一名玩家做榜样', 'choose your idol'), nights: { to: 1 } },
   gravekeeper: { ...step('守墓人', 'Gravekeeper', '请看昨天被放逐的人是好是坏', 'see whether yesterday’s exile was good'), nights: { from: 2 } },
   dancer: { ...step('舞者', 'Dancer', '请选三名玩家共舞', 'choose three players to dance'), nights: { from: 2 } },
@@ -49,7 +50,6 @@ export const steps: Record<string, Step> = {
   guard: step('守卫', 'Guard', '请选一名玩家守护', 'choose a player to guard'),
   wolves: { ...step('狼人', 'Werewolves', '和队友选一名玩家击杀', 'choose a target with your pack'), seconds: 90 },
   awakened: { ...step('觉醒石像鬼', 'Awakened Gargoyle', '请选一名挨着狼人的玩家转化', 'choose a player beside a wolf to turn'), nights: { to: 1 } },
-  turned: { ...step('被转化的人', 'Turned player', '请决定今晚用不用刀', 'decide whether to use a knife'), nights: { from: 2 } },
   wolfBeauty: step('狼美人', 'Wolf Beauty', '请选一名玩家魅惑，也可以空连', 'choose a player to charm, or nobody'),
   phantomKing: step('怪盗狼王', 'Phantom Wolf', '请决定今晚要不要顶盾', 'decide whether to use your shield'),
   witch: step('女巫', 'Witch', '请决定今晚用不用药', 'decide whether to use a potion'),

@@ -353,6 +353,7 @@ test('by day the tester runs for sheriff, votes and exiles from any seat', async
     }
     throw new Error('nobody could vote');
   };
+  await expect(seats.getByRole('button')).toHaveCount(12);
   const [runner, villager, other] = (await seats.getByRole('button', { name: /平民/ }).allTextContents()).map((x) => x.match(/^\d+/)![0]) as [string, string, string];
 
   await reach(main.getByRole('button', { name: '上警', exact: true }));
