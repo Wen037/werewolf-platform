@@ -185,7 +185,12 @@ test('the witch can leave the victim and poison someone else, and cancel before 
   await expect(cancel).toBeDisabled();
 
   // Save, change her mind, cancel.
-  await main.getByRole('button', { name: `救 ${victim} 号` }).click();
+  await main.getByRole('button', { name: '解药', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '今晚救谁？' })).toBeVisible();
+  // The antidote is only for the victim.
+  await tap(other);
+  await expect(confirm).toBeDisabled();
+  await tap(victim);
   await expect(confirm).toBeEnabled();
   await cancel.click();
   await expect(main.getByText('先选用哪瓶药')).toBeVisible();
@@ -197,7 +202,7 @@ test('the witch can leave the victim and poison someone else, and cancel before 
   await expect(page.getByRole('heading', { name: '不用药' })).toBeVisible();
   await cancel.click();
 
-  await main.getByRole('button', { name: '用毒药' }).click();
+  await main.getByRole('button', { name: '毒药', exact: true }).click();
   await expect(page.getByRole('heading', { name: '今晚毒谁？' })).toBeVisible();
   await expect(main.getByText('点一个座位')).toBeVisible();
   await expect(confirm).toBeDisabled();
@@ -216,13 +221,13 @@ test('the witch can leave the victim and poison someone else, and cancel before 
   await expect(cancel).toBeDisabled();
   await expect(page.getByRole('heading', { name: `已毒 ${other} 号` })).toBeVisible();
   await expect(main.getByText('解药 1　毒药 0')).toBeVisible();
-  await expect(main.getByRole('button', { name: `救 ${victim} 号` })).toHaveCount(0);
-  // A green bottle on that seat, which fades by itself.
-  await expect(main.getByRole('button', { name: `${other} 号，毒`, exact: true }).locator('[data-mark=poison]')).toBeVisible();
+  await expect(main.getByRole('button', { name: '解药', exact: true })).toHaveCount(0);
+  // A green bottle stays on that seat for the rest of her step.
+  const poisoned = main.getByRole('button', { name: `${other} 号，毒`, exact: true }).locator('[data-mark=poison]');
+  await expect(poisoned).toBeVisible();
   await shot(page, 'witch-done');
-  await page.clock.runFor(10_000);
-  await expect(main.locator('[data-mark]')).toHaveCount(0);
-  await expect(main.getByRole('button', { name: `${other} 号`, exact: true })).toBeVisible();
+  await page.clock.runFor(20_000);
+  await expect(poisoned).toBeVisible();
 });
 
 test('with no victim the witch can still poison', async ({ page }) => {
@@ -230,8 +235,8 @@ test('with no victim the witch can still poison', async ({ page }) => {
   await main.getByRole('button', { name: '空刀' }).click();
   await toWitch();
   await expect(page.getByRole('heading', { name: '今晚没有刀口' })).toBeVisible();
-  await expect(main.getByRole('button', { name: /^救/ })).toHaveCount(0);
-  await main.getByRole('button', { name: '用毒药' }).click();
+  await expect(main.getByRole('button', { name: '解药', exact: true })).toHaveCount(0);
+  await main.getByRole('button', { name: '毒药', exact: true }).click();
   const [target] = (await seatsOf('平民')) as [string];
   await tap(target);
   await main.getByRole('button', { name: '确定' }).click();
@@ -244,7 +249,8 @@ test('a saved player gets a red bottle, only on the witch’s phone and only in 
   await tap(victim);
   await expect(main.getByRole('button', { name: `${victim} 号，刀`, exact: true }).locator('[data-mark=knife]')).toBeVisible();
   await toWitch();
-  await main.getByRole('button', { name: `救 ${victim} 号` }).click();
+  await main.getByRole('button', { name: '解药', exact: true }).click();
+  await tap(victim);
   await main.getByRole('button', { name: '确定' }).click();
   await expect(main.getByRole('button', { name: `${victim} 号，救`, exact: true }).locator('[data-mark=save]')).toBeVisible();
   await shot(page, 'witch-saved');

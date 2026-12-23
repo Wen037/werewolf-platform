@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HOST_SEAT } from '../shared/protocol.ts';
 import { addMember, applyAction, newRoom, once, viewFor, voiceBack, type RoomState } from '../worker/room-state.ts';
-
 import { act, seen, Table } from './table.ts';
 
 const night = () => {

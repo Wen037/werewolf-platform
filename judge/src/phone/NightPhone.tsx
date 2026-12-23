@@ -5,7 +5,7 @@ import { steps } from '../../shared/steps.ts';
 import { useLang } from '../i18n.tsx';
 import { PhoneFrame, SeatColumns, type SeatLook } from '../ui.tsx';
 import { useSeconds } from '../useSeconds.ts';
-import { SkillMark, useMarks } from './SkillMark.tsx';
+import { SkillMark, marksOf } from './SkillMark.tsx';
 import { StatusLine } from './StatusLine.tsx';
 import type { PhoneProps } from './types.ts';
 
@@ -40,7 +40,7 @@ export function NightPhone({ room, live, busy, error, send, game, stage, turn, c
   const solo = turn?.skills.filter((k) => !k.team) ?? [];
   const vote = turn?.votes?.[me];
   // With one skill there is nothing to choose between, so it starts selected.
-  const single = !team && solo.length === 1 && solo[0]!.skill !== 'poison' && solo[0]!.pick > 0 ? solo[0]! : null;
+  const single = !team && solo.length === 1 && !turn?.potions && solo[0]!.pick > 0 ? solo[0]! : null;
   const active = single ?? solo.find((k) => k.skill === choice.skill) ?? null;
   const finished = closed || (!!turn && !team && !solo.length && turn.used.length > 0);
   // Votes can change at any time; anything else waits until the last tap is confirmed.
@@ -77,7 +77,7 @@ export function NightPhone({ room, live, busy, error, send, game, stage, turn, c
 
   const who = step ? steps[step]!.name[lang] : '';
   const { head, text } = useHead(turn, active, me, game.me?.mimic ?? null, closed && choice.skip, step, acting, who);
-  const marks = useMarks(turn, me);
+  const marks = marksOf(turn, me);
   const looks = room.seats.map(({ seat }) => ({
     ...lookOf(seat, me, turn, marks.get(seat), game.me?.mimic ?? null, choice.seats, active?.skill, t, lang),
     dim: canPick && !!active?.pick && !active.seats.includes(seat),
@@ -131,7 +131,7 @@ function useHead(turn: TurnView | null, active: SkillView | null, me: number, mi
   if (skipped) return say(skipLabelOf(turn, t), t.skipped);
   const last = turn.used.at(-1);
   if (last && !turn.skills.length && t.did[last.skill]) return say(t.did[last.skill]!(last.targets), t.onlyYou);
-  if (turn.knives !== undefined && active?.skill !== 'poison') {
+  if (turn.knives !== undefined && !active) {
     const { knives } = turn;
     const mine = knives?.includes(me) && !turn.skills.some((k) => k.skill === 'save' && k.seats.includes(me)) && turn.potions?.save;
     const text = t.potionText + (mine ? t.cannotSaveSelf : '');
@@ -211,17 +211,9 @@ function Middle({ turn, team, solo, single, active, me, vote, choice, used, onVo
       {turn.potions && <span className="text-sm">{t.potions(turn.potions.save, turn.potions.poison)}</span>}
       {!turn.potions && active && active.pick > 1 && <span className="text-sm">{t.pickN(active.pick)}</span>}
       <strong className="text-2xl leading-tight">{picked()}</strong>
-      {!single && solo.flatMap((k) =>
-        k.skill === 'save'
-          ? k.seats.map((x) => (
-              <NightButton key={`save${x}`} on={active === k && choice.seats[0] === x} onClick={() => onChoice({ ...nothing, skill: 'save', seats: [x] })}>
-                {x === me ? t.saveSelf : t.save(x)}
-              </NightButton>
-            ))
-          : (
-              <NightButton key={k.skill} on={active === k} onClick={() => onChoice({ ...nothing, skill: k.skill })}>{t.skills[k.skill]?.button ?? k.skill}</NightButton>
-            ),
-      )}
+      {!single && solo.map((k) => (
+        <NightButton key={k.skill} on={active === k} onClick={() => onChoice({ ...nothing, skill: k.skill })}>{t.skills[k.skill]?.button ?? k.skill}</NightButton>
+      ))}
       {active?.choices.map((c) => (
         <NightButton key={c} on={choice.option === c} onClick={() => onChoice({ ...choice, option: c, skip: false })}>{t.gifts[c] ?? c}</NightButton>
       ))}
