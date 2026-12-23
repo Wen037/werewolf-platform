@@ -1,0 +1,77 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-night: #13112a;
+  --color-panel: #f5f3f9;
+  --color-ink: #1c1433;
+  --color-muted: #574e70;
+  --color-rule: #cfc8de;
+  --color-soft: #dad2ec;
+  --color-dim: #3a2f66;
+  --color-gold: #f4b544;
+  --color-wolf: #a30f3a;
+  --font-sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-serif: 'Noto Serif SC', 'Songti SC', serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-night);
+    color: var(--color-panel);
+  }
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    line-height: 1.5;
+  }
+  h1,
+  h2 {
+    font-family: var(--font-serif);
+    font-weight: 900;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+}
+
+@utility glow {
+  background: radial-gradient(60% 45% at 50% 48%, #4a1f5c 0%, #2a1a4a 45%, transparent 100%) no-repeat var(--color-night);
+}
+
+@utility btn {
+  min-height: 52px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 17px;
+}
+@utility btn-gold {
+  background: var(--color-gold);
+  color: var(--color-ink);
+  &:disabled {
+    background: var(--color-dim);
+    color: var(--color-soft);
+  }
+}
+@utility btn-line {
+  border: 1.5px solid currentColor;
+}
+@utility field {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1.5px solid var(--color-ink);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--color-ink);
+  font-size: 17px;
+}

@@ -1,0 +1,241 @@
+[
+  {
+    "id": "classic-12",
+    "name": {
+      "zh": "预女猎白",
+      "en": "Classic 12"
+    },
+    "players": 12,
+    "roles": {
+      "wolf": 4,
+      "seer": 1,
+      "witch": 1,
+      "hunter": 1,
+      "idiot": 1,
+      "villager": 4
+    }
+  },
+  {
+    "id": "classic-with-half-blood",
+    "name": {
+      "zh": "预女猎白混",
+      "en": "Classic with Half-Blood"
+    },
+    "players": 12,
+    "roles": {
+      "wolf": 4,
+      "seer": 1,
+      "witch": 1,
+      "hunter": 1,
+      "idiot": 1,
+      "villager": 3,
+      "hybrid": 1
+    }
+  },
+  {
+    "id": "wolf-king-and-guard",
+    "name": {
+      "zh": "狼王守卫",
+      "en": "Wolf King and Guard"
+    },
+    "players": 12,
+    "roles": {
+      "wolfking": 1,
+      "wolf": 3,
+      "seer": 1,
+      "witch": 1,
+      "hunter": 1,
+      "guard": 1,
+      "villager": 4
+    }
+  },
+  {
+    "id": "wolf-king-and-magician",
+    "name": {
+      "zh": "狼王魔术师",
+      "en": "Wolf King and Magician"
+    },
+    "players": 12,
+    "roles": {
+      "wolfking": 1,
+      "wolf": 3,
+      "seer": 1,
+      "witch": 1,
+      "hunter": 1,
+      "magician": 1,
+      "villager": 4
+    }
+  },
+  {
+    "id": "wolf-beauty-and-knight",
+    "name": {
+      "zh": "狼美人骑士",
+      "en": "Wolf Beauty and Knight"
+    },
+    "players": 12,
+    "roles": {
+      "beauty": 1,
+      "wolf": 3,
+      "seer": 1,
+      "witch": 1,
+      "guard": 1,
+      "knight": 1,
+      "villager": 4
+    }
+  },
+  {
+    "id": "gargoyle-and-gravekeeper",
+    "name": {
+      "zh": "石像鬼守墓人",
+      "en": "Gargoyle and Gravekeeper"
+    },
+    "players": 12,
+    "roles": {
+      "garg": 1,
+      "wolf": 3,
+      "seer": 1,
+      "witch": 1,
+      "hunter": 1,
+      "keeper": 1,
+      "villager": 4
+    }
+  },
+  {
+    "id": "awakened-gargoyle",
+    "name": {
+      "zh": "觉醒石像鬼",
+      "en": "Awakened Gargoyle"
+    },
+    "players": 12,
+    "roles": {
+      "agarg": 1,
+      "wolf": 2,
+      "seer": 1,
+      "witch": 1,
+      "hunter": 1,
+      "guard": 1,
+      "keeper": 1,
+      "villager": 4
+    }
+  },
+  {
+    "id": "mirror-girl",
+    "name": {
+      "zh": "魔镜少女",
+      "en": "Mirror Girl"
+    },
+    "players": 12,
+    "roles": {
+      "hidden": 1,
+      "wolf": 3,
+      "mirror": 1,
+      "witch": 1,
+      "hunter": 1,
+      "guard": 1,
+      "villager": 4
+    }
+  },
+  {
+    "id": "shadow-seer",
+    "name": {
+      "zh": "灯影预言家",
+      "en": "Shadow Seer"
+    },
+    "players": 12,
+    "roles": {
+      "wolfking": 1,
+      "wolf": 3,
+      "seer": 1,
+      "witch": 1,
+      "guard": 1,
+      "knight": 1,
+      "villager": 3,
+      "lamp": 1
+    }
+  },
+  {
+    "id": "blood-moon-and-demon-hunter",
+    "name": {
+      "zh": "血月猎魔人",
+      "en": "Blood Moon and Demon Hunter"
+    },
+    "players": 12,
+    "roles": {
+      "moon": 1,
+      "wolf": 3,
+      "seer": 1,
+      "witch": 1,
+      "idiot": 1,
+      "witcher": 1,
+      "villager": 4
+    }
+  },
+  {
+    "id": "nightmare-and-guard",
+    "name": {
+      "zh": "梦魇守卫",
+      "en": "Nightmare and Guard"
+    },
+    "players": 12,
+    "roles": {
+      "nightmare": 1,
+      "wolf": 3,
+      "seer": 1,
+      "witch": 1,
+      "hunter": 1,
+      "guard": 1,
+      "villager": 4
+    }
+  },
+  {
+    "id": "detective-and-phantom-wolf",
+    "name": {
+      "zh": "侦探怪盗",
+      "en": "Detective and Phantom Wolf"
+    },
+    "players": 12,
+    "roles": {
+      "thief": 1,
+      "wolf": 3,
+      "detective": 1,
+      "dog": 1,
+      "witch": 1,
+      "guard": 1,
+      "villager": 4
+    }
+  },
+  {
+    "id": "dancer-and-masked-wolf",
+    "name": {
+      "zh": "舞者假面",
+      "en": "Dancer and Masked Wolf"
+    },
+    "players": 12,
+    "roles": {
+      "mask": 1,
+      "wolf": 3,
+      "seer": 1,
+      "witch": 1,
+      "idiot": 1,
+      "dancer": 1,
+      "villager": 4
+    }
+  },
+  {
+    "id": "miracle-merchant",
+    "name": {
+      "zh": "奇迹商人",
+      "en": "Miracle Merchant"
+    },
+    "players": 12,
+    "roles": {
+      "wolfking": 1,
+      "wolf": 3,
+      "seer": 1,
+      "witch": 1,
+      "guard": 1,
+      "merchant": 1,
+      "villager": 4
+    }
+  }
+]

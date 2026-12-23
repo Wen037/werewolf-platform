@@ -1,0 +1,191 @@
+{
+  "wolf": {
+    "name": {
+      "zh": "狼人",
+      "en": "Werewolf"
+    },
+    "camp": "wolf"
+  },
+  "wolfking": {
+    "name": {
+      "zh": "狼王",
+      "en": "Wolf King"
+    },
+    "camp": "wolf"
+  },
+  "beauty": {
+    "name": {
+      "zh": "狼美人",
+      "en": "Wolf Beauty"
+    },
+    "camp": "wolf"
+  },
+  "nightmare": {
+    "name": {
+      "zh": "梦魇",
+      "en": "Nightmare"
+    },
+    "camp": "wolf"
+  },
+  "moon": {
+    "name": {
+      "zh": "血月使徒",
+      "en": "Blood Moon"
+    },
+    "camp": "wolf"
+  },
+  "thief": {
+    "name": {
+      "zh": "怪盗狼王",
+      "en": "Phantom Wolf"
+    },
+    "camp": "wolf"
+  },
+  "agarg": {
+    "name": {
+      "zh": "觉醒石像鬼",
+      "en": "Awakened Gargoyle"
+    },
+    "camp": "wolf"
+  },
+  "garg": {
+    "name": {
+      "zh": "石像鬼",
+      "en": "Gargoyle"
+    },
+    "camp": "wolf"
+  },
+  "hidden": {
+    "name": {
+      "zh": "觉醒隐狼",
+      "en": "Hidden Wolf"
+    },
+    "camp": "wolf"
+  },
+  "mask": {
+    "name": {
+      "zh": "假面",
+      "en": "Masked Wolf"
+    },
+    "camp": "wolf"
+  },
+  "seer": {
+    "name": {
+      "zh": "预言家",
+      "en": "Seer"
+    },
+    "camp": "god"
+  },
+  "witch": {
+    "name": {
+      "zh": "女巫",
+      "en": "Witch"
+    },
+    "camp": "god"
+  },
+  "hunter": {
+    "name": {
+      "zh": "猎人",
+      "en": "Hunter"
+    },
+    "camp": "god"
+  },
+  "idiot": {
+    "name": {
+      "zh": "白痴",
+      "en": "Idiot"
+    },
+    "camp": "god"
+  },
+  "guard": {
+    "name": {
+      "zh": "守卫",
+      "en": "Guard"
+    },
+    "camp": "god"
+  },
+  "knight": {
+    "name": {
+      "zh": "骑士",
+      "en": "Knight"
+    },
+    "camp": "god"
+  },
+  "magician": {
+    "name": {
+      "zh": "魔术师",
+      "en": "Magician"
+    },
+    "camp": "god"
+  },
+  "mirror": {
+    "name": {
+      "zh": "魔镜少女",
+      "en": "Mirror Girl"
+    },
+    "camp": "god"
+  },
+  "keeper": {
+    "name": {
+      "zh": "守墓人",
+      "en": "Gravekeeper"
+    },
+    "camp": "god"
+  },
+  "witcher": {
+    "name": {
+      "zh": "猎魔人",
+      "en": "Demon Hunter"
+    },
+    "camp": "god"
+  },
+  "detective": {
+    "name": {
+      "zh": "侦探",
+      "en": "Detective"
+    },
+    "camp": "god"
+  },
+  "dog": {
+    "name": {
+      "zh": "警犬",
+      "en": "Police Dog"
+    },
+    "camp": "god"
+  },
+  "dancer": {
+    "name": {
+      "zh": "舞者",
+      "en": "Dancer"
+    },
+    "camp": "god"
+  },
+  "merchant": {
+    "name": {
+      "zh": "奇迹商人",
+      "en": "Merchant"
+    },
+    "camp": "god"
+  },
+  "villager": {
+    "name": {
+      "zh": "平民",
+      "en": "Villager"
+    },
+    "camp": "villager"
+  },
+  "lamp": {
+    "name": {
+      "zh": "灯影预言家",
+      "en": "Shadow Seer"
+    },
+    "camp": "villager"
+  },
+  "hybrid": {
+    "name": {
+      "zh": "混血儿",
+      "en": "Half-Blood"
+    },
+    "camp": "villager"
+  }
+}

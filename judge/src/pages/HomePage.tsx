@@ -1,0 +1,84 @@
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { joinAsScreen, loadTicket, saveTicket, type Failure } from '../api.ts';
+import { useLang } from '../i18n.tsx';
+import { ErrorText, LangButton } from '../ui.tsx';
+
+export function HomePage() {
+  const { t } = useLang();
+  const navigate = useNavigate();
+  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<Failure | null>(null);
+  const [busy, setBusy] = useState(false);
+  const current = loadTicket('phone');
+  const ready = code.length === 4 && password.length === 3;
+
+  const join = (e: FormEvent) => {
+    e.preventDefault();
+    navigate(`/r/${code}#${password}`);
+  };
+  const openScreen = async () => {
+    setBusy(true);
+    const result = await joinAsScreen(code, password);
+    setBusy(false);
+    if ('error' in result) return setError(result.error);
+    saveTicket('screen', result.ticket);
+    navigate(`/screen/${code}`);
+  };
+
+  return (
+    <div className="glow min-h-dvh">
+      <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3">
+        <strong className="font-serif text-xl font-black">{t.brand}</strong>
+        <LangButton />
+      </header>
+      <main className="mx-auto grid max-w-5xl items-center gap-8 px-5 pt-8 pb-12 md:min-h-[75dvh] md:grid-cols-[1fr_380px]">
+        <div>
+          <h1 className="text-5xl md:text-7xl">{t.slogan}</h1>
+          <p className="mt-4 max-w-md text-lg text-soft">{t.intro}</p>
+        </div>
+        <div className="flex flex-col gap-4 rounded-2xl bg-panel p-5 text-ink">
+          {current && (
+            <Link to={`/r/${current.code}`} className="btn btn-line flex items-center justify-center">
+              {t.backTo(current.code)}
+            </Link>
+          )}
+          <Link to="/new" className="btn btn-gold flex items-center justify-center">
+            {t.create}
+          </Link>
+          <p className="text-center text-sm text-muted">{t.already}</p>
+          <form onSubmit={join} className="flex flex-col gap-3">
+            <div className="grid grid-cols-2 gap-3">
+              <Digits label={t.code} hint={t.codeHint} length={4} value={code} onChange={setCode} />
+              <Digits label={t.password} hint={t.passwordHint} length={3} value={password} onChange={setPassword} />
+            </div>
+            <button disabled={!ready} className="btn btn-line disabled:opacity-55">
+              {t.join}
+            </button>
+            <button type="button" onClick={openScreen} disabled={!ready || busy} className="min-h-11 text-sm font-bold underline disabled:opacity-55">
+              {t.openScreen}
+            </button>
+            <ErrorText error={error} />
+          </form>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function Digits({ label, hint, length, value, onChange }: { label: string; hint: string; length: number; value: string; onChange: (v: string) => void }) {
+  return (
+    <label className="block text-sm font-bold">
+      {label}
+      <input
+        className="field mt-1 font-normal tabular-nums"
+        inputMode="numeric"
+        autoComplete="off"
+        placeholder={hint}
+        value={value}
+        onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, length))}
+      />
+    </label>
+  );
+}

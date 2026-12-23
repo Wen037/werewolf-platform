@@ -1,0 +1,35 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import { LangProvider, useLang } from './i18n.tsx';
+import './index.css';
+import { HomePage } from './pages/HomePage.tsx';
+import { NewRoomPage } from './pages/NewRoomPage.tsx';
+import { RoomPage } from './pages/RoomPage.tsx';
+import { ScreenPage } from './pages/ScreenPage.tsx';
+import { Notice } from './ui.tsx';
+
+function NotFound() {
+  const { t } = useLang();
+  return (
+    <Notice text={t.notFound}>
+      <Link to="/" className="btn btn-gold">{t.home}</Link>
+    </Notice>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <LangProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/new" element={<NewRoomPage />} />
+          <Route path="/r/:code" element={<RoomPage />} />
+          <Route path="/screen/:code" element={<ScreenPage />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </BrowserRouter>
+    </LangProvider>
+  </StrictMode>,
+);
