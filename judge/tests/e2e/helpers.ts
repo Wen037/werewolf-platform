@@ -23,3 +23,31 @@ export async function scan(page: Page, room: { code: string; password: string },
   await page.getByRole('button', { name: '加入房间' }).click();
   await expect(page.getByRole('heading', { name: '找到你的座位' })).toBeVisible();
 }
+
+/**
+ * Taps "下一步" and waits until the page shows the stage that follows. A fixed wait is not enough on a slow machine:
+ * the next look would still see the old stage, and tapping again would skip the one the test wants.
+ * Call before the page opens its room.
+ */
+export async function stepper(page: Page): Promise<() => Promise<void>> {
+  await page.addInitScript(() => {
+    const Real = window.WebSocket;
+    window.WebSocket = class extends Real {
+      constructor(url: string | URL, protocols?: string | string[]) {
+        super(url, protocols);
+        this.addEventListener('message', (e) => {
+          const text = String(e.data);
+          const stage = text.startsWith('{') && JSON.parse(text).room?.game?.at;
+          if (stage) document.documentElement.dataset.stage = stage;
+        });
+      }
+    };
+  });
+  const stage = () => page.evaluate(() => document.documentElement.dataset.stage);
+  return async () => {
+    const before = await stage();
+    await page.getByRole('button', { name: '下一步' }).click();
+    await expect.poll(stage, { intervals: [20] }).not.toBe(before);
+    await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
+  };
+}
