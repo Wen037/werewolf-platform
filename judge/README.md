@@ -34,7 +34,7 @@ npm run dev
 | `worker/game.ts` | 一局的流程和计时：看身份、天黑、每个角色行动、天亮 |
 | `worker/night.ts` | 轮到谁行动、他能看到什么；引擎和网页之间只在这里转换 |
 | `worker/test-room.ts` | 测试房间：模拟玩家、切换座位、跳到下一步 |
-| `engine/` | 结算引擎 v0.10，胜负和技能规则都在这里 |
+| `engine/` | 结算引擎 v0.11，胜负和技能规则都在这里 |
 | `shared/` | 前后端共用的消息格式、板子资料、夜里每个阶段的名字和秒数（`steps.ts`） |
 | `cloudflare.config.ts` | Cloudflare 设置和网址 |
 

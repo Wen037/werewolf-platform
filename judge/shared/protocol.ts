@@ -194,6 +194,8 @@ export interface TurnView {
   checked?: { seat: number; result: string }[];
   babies?: number[];
   lucky?: string | null;
+  /** Whether the hunter could shoot tonight. Never says why not. */
+  canShoot?: boolean;
   exiled?: { seat: number; camp: string } | null;
 }
 

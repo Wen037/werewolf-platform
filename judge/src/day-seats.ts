@@ -1,0 +1,49 @@
+import { roles, type Lang } from '../shared/boards.ts';
+import type { GameView, PublicEvent } from '../shared/protocol.ts';
+import { dayTexts, type DayStage } from './day-text.ts';
+import type { SeatLook } from './ui.tsx';
+
+/** What everybody may see on the seats by day. The phones and the big screen use the same. */
+export function daySeats(game: GameView, stage: DayStage, lang: Lang): SeatLook[] {
+  const t = dayTexts[lang];
+  const votes = stage.kind === 'news' ? stage.events.findLast((e): e is Extract<PublicEvent, { votes: unknown }> => 'votes' in e)?.votes : undefined;
+  const leaving = new Set(stage.kind === 'news' ? stage.events.flatMap(gone) : []);
+
+  return game.seats.map((s): SeatLook => {
+    const { seat } = s;
+    const look = (tone: SeatLook['tone'], tag: string): SeatLook => ({ seat, tone, tag, sheriff: game.sheriff === seat });
+    if (leaving.has(seat) && s.out) return look('leaving', t.way[s.out]);
+    if (s.out) return look('away', t.way[s.out]);
+    if (s.absent) return look('away', t.absent);
+    if (votes && seat in votes) return look('normal', votes[seat] === null ? t.abstained : t.votedFor(votes[seat]!));
+
+    const role = s.role ? roles[s.role]!.name[lang] : s.hurt ? t.hurt : '';
+    switch (stage.kind) {
+      case 'campaign':
+        return stage.candidates.includes(seat) ? look('normal', stage.order[0] === seat ? t.first : t.running) : look('dim', role);
+      case 'sheriffVote':
+        return stage.candidates.includes(seat) ? look('normal', t.running) : look('dim', role);
+      case 'speech':
+        return look('normal', stage.order[0] === seat ? t.first : role);
+      case 'exilePk':
+        return stage.tied.includes(seat) ? look('normal', t.tied) : look('dim', role);
+      case 'exileVote':
+        return stage.candidates.includes(seat) ? look('normal', stage.round === 2 ? t.tied : role) : look('dim', role);
+      default:
+        return look('normal', role);
+    }
+  }).map((look) => (stage.kind === 'lastWords' && stage.seat === look.seat ? { ...look, tag: t.words } : look));
+}
+
+function gone(e: PublicEvent): number[] {
+  switch (e.type) {
+    case 'nightDeaths':
+    case 'followed': return e.seats;
+    case 'exiled':
+    case 'selfDestruct': return [e.seat];
+    case 'duel': return [e.hit ? e.target : e.by];
+    case 'shoot':
+    case 'accuse': return [e.target];
+    default: return [];
+  }
+}

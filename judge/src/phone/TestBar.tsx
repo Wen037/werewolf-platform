@@ -35,7 +35,7 @@ export function TestBar({ room, live, send }: { room: RoomView; live: boolean; s
         <span className="flex">
           {game && (
             <>
-              <button type="button" className={link} disabled={!live || game.stage.kind === 'dawn'} onClick={() => send({ type: 'skipStage' })}>{t.testNext}</button>
+              <button type="button" className={link} disabled={!live || game.stage.kind === 'over'} onClick={() => send({ type: 'skipStage' })}>{t.testNext}</button>
               <button type="button" className={link} disabled={!live} onClick={() => send({ type: 'redeal' })}>{t.testRedeal}</button>
             </>
           )}

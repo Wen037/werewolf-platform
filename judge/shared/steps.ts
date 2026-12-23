@@ -54,6 +54,7 @@ export const steps: Record<string, Step> = {
   phantomKing: step('怪盗狼王', 'Phantom Wolf', '请决定今晚要不要顶盾', 'decide whether to use your shield'),
   witch: step('女巫', 'Witch', '请决定今晚用不用药', 'decide whether to use a potion'),
   witcher: { ...step('猎魔人', 'Demon Hunter', '请选一名玩家狩猎', 'choose a player to hunt'), nights: { from: 2 } },
+  hunter: step('猎人', 'Hunter', '请看今晚能不能开枪', 'see whether you can shoot tonight'),
   dog: { ...step('警犬', 'Police Dog', '请选一名玩家', 'choose a player'), nights: { from: 2 } },
   seer: step('预言家', 'Seer', '请选一名玩家查验', 'choose a player to check'),
   lucky: step('幸运儿', 'Lucky One', '请决定今晚用不用技能', 'decide whether to use your skill'),

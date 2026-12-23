@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { findBoard } from '../../shared/boards.ts';
-import { SECONDS_MAX, SECONDS_MIN, SECONDS_STEP, steps } from '../../shared/steps.ts';
+import { SECONDS_MAX, SECONDS_MIN, SECONDS_STEP, stepName } from '../../shared/steps.ts';
 import { dropTicket } from '../api.ts';
 import { BoardList } from '../BoardList.tsx';
 import { useLang } from '../i18n.tsx';
@@ -116,7 +116,7 @@ export function LobbyPhone({ room, live, error, send, voice }: PhoneProps & { vo
           <h2 className="text-xl">{t.settings}</h2>
           <div>
             {room.steps.map((id) => (
-              <Stepper key={id} name={steps[id]!.name[lang]} value={room.seconds[id]!} onChange={(seconds) => send({ type: 'setSeconds', step: id, seconds })} />
+              <Stepper key={id} name={stepName(id)[lang]} value={room.seconds[id]!} onChange={(seconds) => send({ type: 'setSeconds', step: id, seconds })} />
             ))}
           </div>
           <button type="button" className="btn btn-gold" onClick={shut}>{t.done}</button>

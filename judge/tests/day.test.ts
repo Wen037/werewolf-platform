@@ -88,6 +88,16 @@ describe('exit skills', () => {
     expect(t.stage.kind).toBe('exit');
     expect(t.view('screen').game!.seats[target - 1]!.out).toBe('shot');
   });
+  it('the hunter learns at night whether the gun works, and nobody else sees it', () => {
+    const t = Table.start('classic', 12, 7);
+    for (const token of t.tokens) t.do(token, { type: 'ready' });
+    const hunter = t.who('hunter');
+    t.waitFor('witch');
+    t.do(t.who('witch'), { type: 'move', skill: 'poison', targets: [t.seat(hunter)] });
+    t.waitFor('hunter');
+    expect(t.turn(hunter)).toMatchObject({ canShoot: false, skills: [] });
+    for (const x of t.tokens) if (x !== hunter) expect(t.turn(x)).toBeNull();
+  });
   it('a poisoned hunter cannot, and learns it only from the missing button', () => {
     const { t, cast } = morning({ poison: 'hunter' });
     const hunter = t.tokens.find((x) => cast[x] === 'hunter')!;

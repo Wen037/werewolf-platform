@@ -102,6 +102,12 @@ export class SkillContext implements GameContext {
   isSealed(seat: Seat): boolean {
     return this.at(seat).sealed.includes(this.s.round);
   }
+  isSilenced(seat: Seat): boolean {
+    const { attacks, shields } = this.s.night;
+    const blocked = (cause: CauseId) =>
+      this.roleOf(seat).immune.includes(cause) || this.isProtected(seat, cause) || shields.some((x) => x.target === seat && x.blocks.includes(cause));
+    return this.isSealed(seat) || attacks.some((x) => x.target === seat && this.m.cause(x.cause).noExitSkill && !blocked(x.cause));
+  }
 
   // ── 夜里先记下 ──
   attack(cause: CauseId, target: Target | Seat, by?: Seat) {

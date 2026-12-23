@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Lang } from '../shared/boards.ts';
 import type { ClientMessage, Stage } from '../shared/protocol.ts';
 import { steps } from '../shared/steps.ts';
+import { dayTexts } from './day-text.ts';
 import { useLang } from './i18n.tsx';
 import { Sheet } from './ui.tsx';
 
@@ -10,7 +11,7 @@ type Texts = ReturnType<typeof useLang>['t'];
 /** What the judge says in this stage. The big screen shows the same words. */
 export function lineFor(stage: Stage, t: Texts, lang: Lang): string {
   if (stage.kind === 'cards') return t.say.cards;
-  if (stage.kind === 'dawn') return t.say.dawn;
+  if (stage.kind !== 'night') return dayTexts[lang].say(stage);
   if (stage.part === 'fall') return t.say.fall;
   const step = steps[stage.step]!;
   if (stage.step === 'luckyNotice') return stage.part === 'act' ? t.say.notice : t.say.noticeClose;
@@ -40,7 +41,8 @@ export function useVoice(stage: Stage | undefined, live: boolean, send: (m: Clie
   const { t, lang } = useLang();
   const [on, setOn] = useState(false);
   const [volume, setVolume] = useState(80);
-  const key = stage ? JSON.stringify(stage) : '';
+  // Somebody withdrawing changes the stage, but not enough to say it all again.
+  const key = stage ? JSON.stringify(stage.kind === 'campaign' ? [stage.kind, stage.day, stage.clockwise] : stage.kind === 'exit' ? [stage.kind, stage.day] : stage) : '';
   const spoken = useRef('');
 
   useEffect(() => {

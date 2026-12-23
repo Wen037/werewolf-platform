@@ -2,11 +2,14 @@ import { useState, type ReactNode } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { findBoard } from '../../shared/boards.ts';
 import type { GameView, RoomView, Ticket } from '../../shared/protocol.ts';
-import { steps } from '../../shared/steps.ts';
+import { stepName } from '../../shared/steps.ts';
 import { dropTicket, loadTicket } from '../api.ts';
+import { daySeats } from '../day-seats.ts';
+import { dayTexts } from '../day-text.ts';
 import { Fireflies } from '../Fireflies.tsx';
 import { useLang } from '../i18n.tsx';
 import { Lightning } from '../Lightning.tsx';
+import { RoleGrid } from '../phone/OverPhone.tsx';
 import { Brand, JoinQr, LangButton, Loading, Notice, Rose, SeatColumns, useNamedSeats } from '../ui.tsx';
 import { useRoom } from '../useRoom.ts';
 import { useSeconds } from '../useSeconds.ts';
@@ -38,10 +41,11 @@ function Screen({ ticket }: { ticket: Ticket }) {
 
   const stage = room.game?.stage;
   const night = stage?.kind === 'night';
-  const fall = stage?.kind === 'night' && stage.part === 'fall';
+  // Lightning only at moments everybody knows about.
+  const flash = (stage?.kind === 'night' && stage.part === 'fall') || stage?.kind === 'over' || (stage?.kind === 'news' && stage.events.some((e) => e.type === 'exiled'));
   return (
     <div className={`isolate flex min-h-dvh flex-col px-7 ${night ? 'bg-[#0b0a18] text-[#cdc6df]' : 'glow'}`}>
-      {!room.game ? <Lightning /> : fall && <Lightning once />}
+      {!room.game ? <Lightning /> : flash && <Lightning once />}
       <Rose big dim={night} />
       <Fireflies behind dim={night} />
       <header className="flex items-center justify-between gap-4 py-3">
@@ -70,7 +74,12 @@ function Screen({ ticket }: { ticket: Ticket }) {
 }
 
 function Table({ room, night, children }: { room: RoomView; night: boolean; children: ReactNode }) {
-  return <SeatColumns seats={useNamedSeats(room.seats, null, night)} big>{children}</SeatColumns>;
+  const { lang } = useLang();
+  const named = useNamedSeats(room.seats, null, night);
+  const stage = room.game?.stage;
+  const day = room.game && stage && stage.kind !== 'cards' && stage.kind !== 'night' ? daySeats(room.game, stage, lang) : null;
+  const seats = day ? day.map((look, i) => ({ ...look, tag: look.tag || named[i]!.tag, avatar: named[i]!.avatar })) : named;
+  return <SeatColumns seats={seats} big>{children}</SeatColumns>;
 }
 
 function Invite({ room }: { room: RoomView }) {
@@ -100,17 +109,23 @@ function Invite({ room }: { room: RoomView }) {
 function Judge({ room, game, clockGap }: { room: RoomView; game: GameView; clockGap: number }) {
   const { lang, t } = useLang();
   const { stage } = game;
-  const step = stage.kind === 'night' && stage.part === 'act' ? stage.step : null;
+  const step = stage.kind === 'night' ? (stage.part === 'act' ? stage.step : null) : stage.kind in room.seconds ? stage.kind : null;
   const left = useSeconds(step ? game.endsAt : null, clockGap, step ? room.seconds[step]! : 0);
-  const line = lineFor(stage, t, lang);
-  const title = stage.kind === 'cards' ? t.screenCards : stage.kind === 'dawn' ? t.dawn : step ? steps[step]!.name[lang] : t.closeEyes;
+  const day = dayTexts[lang];
+  const words = stage.kind === 'cards'
+    ? { top: t.readyCount(game.ready, room.seats.length), title: t.screenCards, foot: t.screenCardsText }
+    : stage.kind === 'night'
+      ? { top: t.night(stage.night), title: step ? stepName(step)[lang] : t.closeEyes, foot: t.noPause }
+      : { top: day.day(stage.day), title: day.heading(stage).title, foot: stage.kind === 'over' ? '' : day.heading(stage).sub };
   return (
     <>
-      <span className="text-xl">{stage.kind === 'cards' ? t.readyCount(game.ready, room.seats.length) : t.night(stage.night)}</span>
-      <h1 className="text-4xl lg:text-6xl">{title}</h1>
-      {stage.kind === 'night' && <strong className="h-44 text-[11rem] leading-none text-[#b9aedb] tabular-nums">{step ? left : ''}</strong>}
-      <p className="max-w-2xl rounded-xl border-[1.5px] border-[#4a3f70] bg-[#1a1433] px-6 py-3 text-xl">{line}</p>
-      <span className="text-sm">{stage.kind === 'cards' ? t.screenCardsText : stage.kind === 'dawn' ? t.dawnText : t.noPause}</span>
+      <span className="text-xl">{words.top}</span>
+      <h1 className="text-4xl lg:text-6xl">{words.title}</h1>
+      {(stage.kind === 'night' || step) && <strong className="h-44 text-[11rem] leading-none text-[#b9aedb] tabular-nums">{step ? left : ''}</strong>}
+      {stage.kind === 'over' ? <RoleGrid stage={stage} big /> : (
+        <p className="max-w-2xl rounded-xl border-[1.5px] border-[#4a3f70] bg-[#1a1433] px-6 py-3 text-xl">{lineFor(stage, t, lang)}</p>
+      )}
+      <span className="text-sm">{words.foot}</span>
     </>
   );
 }

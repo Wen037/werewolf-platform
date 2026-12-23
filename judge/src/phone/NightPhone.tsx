@@ -87,7 +87,7 @@ export function NightPhone({ room, live, error, send, game, stage, turn, clockGa
         <Chat turn={turn} me={me} open={live && left > 0} send={(line) => send({ type: 'chat', text: line })} />
         <StatusLine live={live} error={error} />
         <button type="button" disabled={!canConfirm} onClick={confirm} className="btn bg-[#2f2656] text-[#cdc6df]">
-          {!turn ? t.wait : turn.lucky !== undefined ? t.eyesClosed : finished ? t.confirmed : t.confirm}
+          {!turn ? t.wait : turn.lucky !== undefined || turn.canShoot !== undefined ? t.eyesClosed : finished ? t.confirmed : t.confirm}
         </button>
       </main>
     </PhoneFrame>
@@ -99,6 +99,7 @@ function useHead(turn: TurnView | null, active: SkillView | null, me: number, st
   const say = (head: string, text: string) => ({ head, text });
   if (!turn) return say(t.closeEyes, acting && step !== 'luckyNotice' ? t.othersTurn(who) : t.listen);
   if (turn.lucky !== undefined) return say(turn.lucky ? t.luckyYes : t.luckyNo, t.luckyText);
+  if (turn.canShoot !== undefined) return say(turn.canShoot ? t.canShoot : t.cannotShoot, t.shootText);
   if (turn.babies) return say(t.babyYes, t.babyText);
   if (turn.sealed) return turn.teammates ? say(t.packBlocked, t.packBlockedText) : say(t.blocked, t.blockedText);
   if (turn.teammates) return say(t.skills.knife!.title, t.packText);
@@ -140,6 +141,7 @@ function Middle({ turn, team, solo, single, active, me, vote, choice, used, onVo
   );
   if (!turn) return big('', t.eyesClosed);
   if (turn.lucky !== undefined) return big(t.luckyGift, turn.lucky ? t.gifts[turn.lucky]! : t.none);
+  if (turn.canShoot !== undefined) return big(t.shootLabel, turn.canShoot ? t.shootYes : t.shootNo);
   if (turn.babies) return big(t.babyOthers, turn.babies.filter((x) => x !== me).map(t.seatNo).join(t.list) || t.none);
   if (turn.sealed) return big('', t.skillOff);
 
@@ -230,7 +232,7 @@ function Chat({ turn, me, open, send }: { turn: TurnView | null; me: number; ope
                   <strong className="text-[#f0a9bc]">{c.seat === me ? t.you : t.seatNo(c.seat)}</strong> {c.text}
                 </p>
               ))
-            : <p>{turn && turn.lucky === undefined ? t.nightPanelAct : t.nightPanelText}</p>}
+            : <p>{turn && turn.lucky === undefined && turn.canShoot === undefined ? t.nightPanelAct : t.nightPanelText}</p>}
         </div>
       </div>
       <form onSubmit={submit} className="flex flex-none border-t-[1.5px] border-[#4a3f70]">

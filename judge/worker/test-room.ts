@@ -1,4 +1,3 @@
-import { engine } from '../engine/src/index.ts';
 import { findBoard } from '../shared/boards.ts';
 import type { ClientMessage, RoomAction, RoomView, SkillView, TestAction, TesterView } from '../shared/protocol.ts';
 import type { DayAction } from './day.ts';
@@ -187,7 +186,7 @@ function testerView(s: RoomState, watching: number | null): TesterView {
     watching,
     seats: game ? game.state.players.map(({ seat }) => ({
       seat,
-      roles: engine.hand(game.state, seat).cards.map((c) => c.role),
+      roles: game.hands[seat]!.cards.map((c) => c.role),
       acting: isActing(game, seat),
     })) : [],
   };

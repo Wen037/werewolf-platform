@@ -6,7 +6,9 @@ export const nightOrder = [
   // 金宝宝互认，然后是最先行动的：封技能、换号码、送技能
   'goldenBaby', 'nightmare', 'magician', 'merchant', 'luckyNotice',
   'lonelyGirl', 'gravekeeper', 'dancer', 'masker', 'hiddenWolf', 'gargoyle', 'mirror', 'guard',
-  'wolves', 'awakened', 'turned', 'wolfBeauty', 'phantomKing', 'witch', 'witcher', 'dog', 'seer',
+  'wolves', 'awakened', 'turned', 'wolfBeauty', 'phantomKing', 'witch', 'witcher',
+  // 看开枪状态，要排在用毒之后
+  'hunter', 'dog', 'seer',
   // 幸运儿最后行动，行动完才天亮
   'lucky',
 ];
