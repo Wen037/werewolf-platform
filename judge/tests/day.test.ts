@@ -130,6 +130,8 @@ describe('what the judge announces', () => {
     t.wait();
     expect(t.stage.kind).toBe('exit');
     t.wait();
+    expect(news(t)).toEqual([{ type: 'noLastWords' }]);
+    t.wait();
     expect(t.stage.kind).toBe('speech');
   });
 });
@@ -275,7 +277,7 @@ describe('the talk and the exile', () => {
     expect(day(t, rest[0]!).skills).toEqual([]);
     expect(() => t.do(rest[0]!, { type: 'move', skill: 'selfDestruct', targets: [] })).toThrow('refused');
     t.do(wolves[0]!, { type: 'move', skill: 'selfDestruct', targets: [] });
-    expect(news(t)).toEqual([{ type: 'selfDestruct', seat: t.seat(wolves[0]!) }]);
+    expect(news(t)).toEqual([{ type: 'selfDestruct', seat: t.seat(wolves[0]!) }, { type: 'noLastWords' }]);
     until(t, 'night');
     expect(t.stage).toMatchObject({ night: 2 });
   });
@@ -292,8 +294,8 @@ describe('the end', () => {
     for (const w of wolves) {
       until(t, 'exileVote');
       const target = t.seat(w);
-      for (const x of t.tokens) if ((t.stage as { voters?: number[] }).voters?.includes(t.seat(x))) t.do(x, { type: 'vote', target });
       expect(JSON.stringify(t.view('screen'))).not.toContain('"roles"');
+      for (const x of t.tokens) if ((t.stage as { voters?: number[] }).voters?.includes(t.seat(x))) t.do(x, { type: 'vote', target });
       if (w !== wolves.at(-1)) until(t, 'night');
     }
     until(t, 'over');
@@ -444,7 +446,7 @@ describe('the shield of the Phantom Wolf', () => {
   it('does not save a wolf who never raised it', () => {
     const game = shielded(false);
     accuse(game);
-    expect(news(game.t).map((e) => e.type)).toEqual(['accuse', 'revealed']);
+    expect(news(game.t).map((e) => e.type)).toEqual(['accuse', 'revealed', 'noLastWords']);
     expect(game.t.view('t1').game!.seats[game.seat - 1]!.out).toBe('named');
   });
 });

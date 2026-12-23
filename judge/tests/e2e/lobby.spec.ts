@@ -75,18 +75,18 @@ test('a player leaves and the language switches', async ({ page: host, browser }
 test('quick taps on the seconds all count', async ({ page: host }) => {
   await openRoom(host);
   await host.getByRole('button', { name: '每个阶段多少秒' }).click();
-  const wolves = host.getByRole('textbox', { name: '狼人' });
+  const wolves = host.getByRole('textbox', { name: '狼人（第一夜）' });
   // All in one go, before the server can answer the first tap.
-  await host.getByRole('button', { name: '狼人减少' }).evaluate(async (b: HTMLElement) => {
+  await host.getByRole('button', { name: '狼人（第一夜）减少' }).evaluate(async (b: HTMLElement) => {
     for (let i = 0; i < 6; i++) {
       b.click();
       await Promise.resolve();
     }
   });
-  await expect(wolves).toHaveValue('20');
+  await expect(wolves).toHaveValue('10');
   await host.reload();
   await host.getByRole('button', { name: '每个阶段多少秒' }).click();
-  await expect(wolves).toHaveValue('20');
+  await expect(wolves).toHaveValue('10');
 });
 
 test('the share icon opens the share menu, or copies the link', async ({ page: host, context }) => {
