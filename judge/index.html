@@ -5,16 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#13112A" />
     <title>坡の狼人杀</title>
-    <link rel="icon" href="/favicon.svg" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@900&display=swap"
     />
+    <style>
+      /* Shown until the app itself has loaded. */
+      #loading { position: fixed; inset: 0; background: #13112a; display: grid; place-items: center; }
+      #loading img { width: 96px; animation: loading 4s linear infinite; }
+      @keyframes loading { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { #loading img { animation: none; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div id="loading"><img src="/wolf.webp" alt="" /></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

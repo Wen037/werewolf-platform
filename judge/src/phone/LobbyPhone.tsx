@@ -5,15 +5,17 @@ import { SECONDS_MAX, SECONDS_MIN, SECONDS_STEP, steps } from '../../shared/step
 import { dropTicket } from '../api.ts';
 import { BoardList } from '../BoardList.tsx';
 import { useLang } from '../i18n.tsx';
-import { ShareRoom } from '../ShareRoom.tsx';
+import { ShareButton } from '../ShareButton.tsx';
+import { ShareRoom, roomLink } from '../ShareRoom.tsx';
 import { Confirm, PhoneFrame, SeatColumns, Sheet, useNamedSeats } from '../ui.tsx';
 import { VoiceSheet, type Voice } from '../voice.tsx';
 import { BottomBar } from './BottomBar.tsx';
+import { NewPhone } from './NewPhone.tsx';
 import type { PhoneProps } from './types.ts';
 
-type Open = 'share' | 'board' | 'seconds' | 'voice' | 'close' | { clear: number; name: string } | null;
+type Open = 'share' | 'board' | 'seconds' | 'voice' | 'close' | 'newPhone' | { clear: number; name: string } | null;
 
-export function LobbyPhone({ room, live, error, send, voice }: PhoneProps & { voice: Voice }) {
+export function LobbyPhone({ room, live, busy, error, send, voice }: PhoneProps & { voice: Voice }) {
   const { lang, t } = useLang();
   const navigate = useNavigate();
   const [open, setOpen] = useState<Open>(null);
@@ -35,6 +37,8 @@ export function LobbyPhone({ room, live, error, send, voice }: PhoneProps & { vo
     dropTicket('phone', room.code);
     navigate('/');
   };
+  if (me.claim !== null || (open === 'newPhone' && me.seat === null)) return <NewPhone room={room} live={live} busy={busy} error={error} send={send} onBack={shut} />;
+  const boardName = findBoard(room.board)!.name[lang];
   const quiet = 'btn w-full bg-panel text-ink';
 
   return (
@@ -42,13 +46,16 @@ export function LobbyPhone({ room, live, error, send, voice }: PhoneProps & { vo
       stormy
       rose
       title={`${t.room} ${room.code}`}
-      sub={`${t.password} ${room.password} · ${findBoard(room.board)!.name[lang]}`}
+      sub={`${t.password} ${room.password} · ${boardName}`}
       action={
-        isHost ? <HomeLink /> : (
-          <button type="button" onClick={leave} disabled={!live} className="min-h-11 px-2 font-bold text-gold">
-            {t.leave}
-          </button>
-        )
+        <>
+          {!room.test && <ShareButton label={t.shareLink} text={t.shareText(room.code, room.password, boardName)} url={roomLink(room.code, room.password)} onManual={() => setOpen('share')} />}
+          {isHost ? <HomeLink /> : (
+            <button type="button" onClick={leave} disabled={!live} className="min-h-11 px-2 font-bold text-gold">
+              {t.leave}
+            </button>
+          )}
+        </>
       }
     >
       <main className="flex flex-1 flex-col gap-4 px-5">
@@ -79,13 +86,16 @@ export function LobbyPhone({ room, live, error, send, voice }: PhoneProps & { vo
               <button type="button" className="btn btn-line text-[15px]" onClick={() => setOpen('seconds')}>{t.settings}</button>
             </div>
           )}
+          {!isHost && me.seat === null && !room.test && (
+            <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setOpen('newPhone')}>{t.newPhone}</button>
+          )}
           {isHost && (
             <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setOpen('close')}>
               {t.closeRoom}
             </button>
           )}
         </div>
-        <BottomBar live={live} error={error}>
+        <BottomBar live={live} busy={busy} error={error}>
           {isHost && !room.voice && !room.test ? (
             <button type="button" className="btn btn-gold" onClick={() => setOpen('voice')}>{t.voiceFirst}</button>
           ) : (
@@ -98,7 +108,7 @@ export function LobbyPhone({ room, live, error, send, voice }: PhoneProps & { vo
 
       {open === 'share' && (
         <Sheet onClose={shut}>
-          <ShareRoom code={room.code} password={room.password} board={findBoard(room.board)!.name[lang]} />
+          <ShareRoom code={room.code} password={room.password} board={boardName} />
           <button type="button" className="btn btn-gold" onClick={shut}>{t.close}</button>
         </Sheet>
       )}

@@ -22,7 +22,7 @@ const nothing: Choice = { skill: null, seats: [], option: null, skip: false };
  * Every phone keeps this same layout all night, whether or not it is the player's turn,
  * so nobody can tell from across the table who is acting. The host's phone too.
  */
-export function NightPhone({ room, live, error, send, game, stage, turn, clockGap }: PhoneProps & {
+export function NightPhone({ room, live, busy, error, send, game, stage, turn, clockGap }: PhoneProps & {
   game: GameView;
   stage: NightStage;
   turn: TurnView | null;
@@ -43,7 +43,8 @@ export function NightPhone({ room, live, error, send, game, stage, turn, clockGa
   const single = !team && solo.length === 1 && !turn?.potions && solo[0]!.pick > 0 ? solo[0]! : null;
   const active = single ?? solo.find((k) => k.skill === choice.skill) ?? null;
   const finished = closed || (!!turn && !team && !solo.length && turn.used.length > 0);
-  const canPick = live && !!turn && !finished && left > 0;
+  // Votes can change at any time; anything else waits until the last tap is confirmed.
+  const canPick = live && !(busy && !team) && !!turn && !finished && left > 0;
 
   const tap = (seat: number) => {
     if (!canPick) return;
@@ -57,7 +58,7 @@ export function NightPhone({ room, live, error, send, game, stage, turn, clockGa
   };
   const filled = !!active && choice.seats.length === active.pick && (!active.choices.length || choice.option !== null);
   const canConfirm = canPick && (team ? vote !== undefined : choice.skip || filled);
-  const canCancel = live && !!turn && left > 0 && (closed || choice.skip || choice.skill !== null || choice.option !== null || choice.seats.length > 0);
+  const canCancel = live && !busy && !!turn && left > 0 && (closed || choice.skip || choice.skill !== null || choice.option !== null || choice.seats.length > 0);
   /** Takes back whatever has not been sent. A skill that was used cannot be taken back. */
   const cancel = () => {
     setClosed(false);
@@ -93,7 +94,7 @@ export function NightPhone({ room, live, error, send, game, stage, turn, clockGa
               {!turn ? t.wait : turn.lucky !== undefined ? t.eyesClosed : finished ? t.confirmed : t.confirm}
             </button>
           </div>
-          <StatusLine live={live} error={error} />
+          <StatusLine live={live} busy={busy} error={error} />
         </div>
         <SeatColumns seats={looks} onPick={tap}>
           <Middle turn={turn} team={team} solo={solo} single={single} active={active} me={me} vote={vote} choice={choice} used={turn?.used ?? []}

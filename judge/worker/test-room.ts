@@ -42,7 +42,7 @@ export function testAction(s: RoomState, viewer: Viewer, a: RoomAction | TestAct
   if (isTestAction(a)) {
     requireTester(s, viewer);
     if (!s.game) throw new RoomError('notNow');
-    if (a.type === 'redeal') return { ...s, test: { taken: [] }, game: play.newGame(s.board, outside.seed()) };
+    if (a.type === 'redeal') return { ...s, test: { taken: [] }, game: play.newGame(s.board, outside.seed(), outside.now) };
     if (a.type === 'skipStage') return nextStage(s, viewers, outside);
     throw new RoomError('badRequest');
   }
@@ -68,7 +68,7 @@ function nextStage(s: RoomState, viewers: Viewer[], outside: Outside): RoomState
   if (game.stage.kind === 'cards') return { ...s, test: { taken: [] }, game: play.nightfall(game, outside.now) };
 
   const played = game.stage.part === 'act' ? playSkills(game, freeSeats(s, viewers), outside.seed) : game;
-  const next: RoomState = { ...s, test: { taken: [] }, game: play.timeUp(played, s.seconds, outside.now) };
+  const next: RoomState = { ...s, test: { taken: [] }, game: play.timeUp(played, s.seconds, outside.now, true) };
   return { ...next, game: packVotes(next.game!, freeSeats(next, viewers), outside) };
 }
 

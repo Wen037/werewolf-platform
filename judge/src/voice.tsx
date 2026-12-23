@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Lang } from '../shared/boards.ts';
-import type { ClientMessage, Stage } from '../shared/protocol.ts';
+import type { ClientMessage, GameView, Stage } from '../shared/protocol.ts';
 import { steps } from '../shared/steps.ts';
 import { useLang } from './i18n.tsx';
 import { Sheet } from './ui.tsx';
@@ -27,37 +27,71 @@ function speak(text: string, lang: Lang, volume: number) {
   window.speechSynthesis.speak(words);
 }
 
+/** The room where this device was the voice. */
+const KEY = 'voice';
+
 export interface Voice {
   on: boolean;
   volume: number;
   setVolume: (v: number) => void;
   toggle: () => void;
-  test: () => void;
+  turnOn: () => void;
+  turnOff: () => void;
+  /** The voice was on here before the page was opened again. Phones need a new tap to allow sound. */
+  lost: boolean;
 }
 
 /** Reads each stage aloud once. Phones only allow sound after a tap, so it always starts off. */
-export function useVoice(stage: Stage | undefined, live: boolean, send: (m: ClientMessage) => void): Voice {
+export function useVoice(code: string, game: GameView | null | undefined, live: boolean, send: (m: ClientMessage) => void): Voice {
   const { t, lang } = useLang();
   const [on, setOn] = useState(false);
   const [volume, setVolume] = useState(80);
-  const key = stage ? JSON.stringify(stage) : '';
+  const [hidden, setHidden] = useState(document.hidden);
+  const [lost, setLost] = useState(() => localStorage.getItem(KEY) === code);
+  const stage = game?.stage;
+  // While the night waits for the voice there is nothing to say; the line is said again once it goes on.
+  const waiting = stage?.kind === 'night' && game?.endsAt === null;
+  const key = stage && !waiting ? JSON.stringify([game?.at, game?.endsAt]) : '';
   const spoken = useRef('');
 
+  // A locked phone or a page in the background may not speak, so it does not count as the voice.
   useEffect(() => {
-    if (live) send({ type: 'sound', on });
-  }, [live, on, send]);
+    const look = () => setHidden(document.hidden);
+    document.addEventListener('visibilitychange', look);
+    return () => document.removeEventListener('visibilitychange', look);
+  }, []);
+  useEffect(() => {
+    if (live) send({ type: 'sound', on: on && !hidden });
+  }, [live, on, hidden, send]);
 
   useEffect(() => {
     if (spoken.current === key) return;
     spoken.current = key;
-    if (on && stage) speak(lineFor(stage, t, lang), lang, volume);
+    if (on && key && stage) speak(lineFor(stage, t, lang), lang, volume);
   }, [key, on, stage, t, lang, volume]);
 
   const turnOn = () => {
     setOn(true);
-    speak(t.voiceSample, lang, volume);
+    setLost(false);
+    localStorage.setItem(KEY, code);
+    speak(stage ? lineFor(stage, t, lang) : t.voiceSample, lang, volume);
   };
-  return { on, volume, setVolume, test: turnOn, toggle: () => (on ? setOn(false) : turnOn()) };
+  const turnOff = () => {
+    setOn(false);
+    setLost(false);
+    localStorage.removeItem(KEY);
+  };
+  return { on, volume, setVolume, turnOn, turnOff, lost, toggle: on ? turnOff : turnOn };
+}
+
+export function RestoreVoice({ voice }: { voice: Voice }) {
+  const { t } = useLang();
+  return (
+    <Sheet onClose={voice.turnOff}>
+      <h2 className="text-xl">{t.voiceLost}</h2>
+      <button type="button" onClick={voice.turnOn} className="btn btn-gold">{t.voiceRestore}</button>
+    </Sheet>
+  );
 }
 
 export function VoiceSheet({ voice, onClose }: { voice: Voice; onClose: () => void }) {
@@ -70,7 +104,7 @@ export function VoiceSheet({ voice, onClose }: { voice: Voice; onClose: () => vo
         {voice.on ? t.voiceOn : t.voiceOff}
       </button>
       <VolumeSlider voice={voice} />
-      <button type="button" onClick={voice.test} className="btn btn-gold">{t.voiceTest}</button>
+      <button type="button" onClick={voice.turnOn} className="btn btn-gold">{t.voiceTest}</button>
       <p className="text-sm text-muted">{t.voiceMute}</p>
       <button type="button" onClick={onClose} className="btn bg-rule text-ink">{t.close}</button>
     </Sheet>
