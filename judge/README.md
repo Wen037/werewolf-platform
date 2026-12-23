@@ -97,7 +97,7 @@ npm run dev
 
 ## Google 登录
 
-加了 `GOOGLE_CLIENT_ID` 和 `GOOGLE_CLIENT_SECRET` 这两个 GitHub Secrets 后，下一次部署就会打开登录，开房要先登录，加入不用。没有时登录关闭，谁都能开房。Google 后台的回调网址填 `https://judge.werewolf.sg/api/auth/google/callback`。只向 Google 要名字，不要 email。
+加了 `GOOGLE_CLIENT_ID` 和 `GOOGLE_CLIENT_SECRET` 这两个 GitHub Secrets 后，下一次部署就会打开登录，只有留言板发帖、留言和点赞要登录，开房、测试模式、加入和看复盘都不用。没有时登录关闭，留言板只能看。Google 后台的回调网址填 `https://judge.werewolf.sg/api/auth/google/callback`。只向 Google 要名字，不要 email。
 
 ## 上线
 

@@ -24,7 +24,6 @@ const STATUS: Partial<Record<ErrorCode, number>> = {
   testRoom: 403,
   roomFull: 409,
   noFreeRoom: 503,
-  signInFirst: 401,
 };
 
 export default {
@@ -45,7 +44,6 @@ export default {
       const body = await readBody(request);
       if (!body) return fail('badRequest');
       const account = keys && (await accountOf(request, accounts));
-      if (keys && !account) return fail('signInFirst');
       const made = await createRoom(rooms, body, account?.id);
       // The room has checked both, so they are safe to keep for next time.
       if (made.ok && account) await accounts.rename(account.id, String(body.name).trim(), String(body.avatar));
