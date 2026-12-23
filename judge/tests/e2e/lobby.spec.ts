@@ -86,3 +86,22 @@ test('quick taps on the seconds all count', async ({ page: host }) => {
   await host.getByRole('button', { name: '每个阶段多少秒' }).click();
   await expect(host.getByText('20 秒')).toHaveCount(1);
 });
+
+test('the share icon opens the share menu, or copies the link', async ({ page: host, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  // Neither Chromium on Linux nor WeChat has a share menu.
+  await host.addInitScript(() => Reflect.deleteProperty(Navigator.prototype, 'share'));
+  const room = await openRoom(host);
+  const icon = host.getByRole('button', { name: '分享房间链接' });
+  await icon.click();
+  await expect(host.getByText('链接已复制，去微信粘贴')).toBeVisible();
+  expect(await host.evaluate(() => navigator.clipboard.readText())).toContain(`/r/${room.code}#${room.password}`);
+
+  const shared = await host.evaluateHandle(() => {
+    const calls: ShareData[] = [];
+    Object.assign(navigator, { share: async (d: ShareData) => void calls.push(d) });
+    return calls;
+  });
+  await icon.click();
+  expect((await shared.jsonValue())[0]?.url).toContain(`/r/${room.code}#${room.password}`);
+});

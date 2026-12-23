@@ -11,7 +11,7 @@ import { HomeLink, LobbyPhone } from '../phone/LobbyPhone.tsx';
 import { NightPhone } from '../phone/NightPhone.tsx';
 import { TestBar } from '../phone/TestBar.tsx';
 import type { PhoneProps } from '../phone/types.ts';
-import { ErrorText, Notice, PhoneFrame } from '../ui.tsx';
+import { ErrorText, Loading, Notice, PhoneFrame } from '../ui.tsx';
 import { useRoom } from '../useRoom.ts';
 import { useWakeLock } from '../useWakeLock.ts';
 import { useVoice, type Voice } from '../voice.tsx';
@@ -95,7 +95,7 @@ function Phone({ ticket, onSignedOut }: { ticket: Ticket; onSignedOut: () => voi
       </Notice>
     );
   }
-  if (!room) return <Notice text={t.connecting} />;
+  if (!room) return <Loading />;
 
   return (
     <>
