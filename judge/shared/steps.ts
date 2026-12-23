@@ -30,7 +30,7 @@ function day(zh: string, en: string, seconds: number) {
 
 export const SECONDS_MIN = 10;
 export const SECONDS_MAX = 300;
-export const SECONDS_STEP = 10;
+export const SECONDS_STEP = 5;
 
 /** Night steps, named as in the engine. */
 export const steps: Record<string, Step> = {
