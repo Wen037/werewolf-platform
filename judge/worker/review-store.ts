@@ -1,5 +1,5 @@
 import { content, type BoardId } from '../engine/src/index.ts';
-import type { Review } from '../shared/review.ts';
+import { GUEST_DAYS, type Review } from '../shared/review.ts';
 import type { RoomState } from './room-state.ts';
 
 /** The engine's version, see README.md. Stored with each game, because later rules may read its log differently. */
@@ -11,7 +11,8 @@ interface Player { seat: number; account: number | null; name: string; avatar: s
 export interface FinishedGame {
   id: string;
   code: string;
-  host: number;
+  /** Null for a test room, and when the host was not signed in. */
+  host: number | null;
   board: string;
   winner: string;
   lastDay: number;
@@ -23,13 +24,12 @@ export interface FinishedGame {
 }
 
 /**
- * The game to keep, once it is over. Null for a test room, for a game that is already kept, and while sign-in
- * is not set up: without an account behind it, anyone could fill the database.
+ * The game to keep, once it is over. Null for a game that is already kept.
  */
 export function finishedGame(s: RoomState): FinishedGame | null {
   const { game } = s;
-  const host = Object.values(s.members).find((m) => m.kind === 'host')?.account;
-  if (!game || game.stage.kind !== 'over' || game.kept || s.test || host === undefined) return null;
+  if (!game || game.stage.kind !== 'over' || game.kept) return null;
+  const host = s.test ? null : (Object.values(s.members).find((m) => m.kind === 'host')?.account ?? null);
   const { stage, state } = game;
   const bySeat = new Map(Object.values(s.members).map((m) => [m.seat, m]));
   // One person may have joined on two phones. The game counts for the first seat only.
@@ -54,6 +54,9 @@ export function finishedGame(s: RoomState): FinishedGame | null {
   };
 }
 
+/** Without an account behind them, anyone could fill the database, so only the newest of these games stay. */
+const GUEST_KEEP = 5_000;
+
 /** Finished games in the D1 database. The tables are in migrations/. */
 export class ReviewStore {
   constructor(private db: D1Database) {}
@@ -63,6 +66,7 @@ export class ReviewStore {
    * Adding the same game twice changes nothing.
    */
   async add(g: FinishedGame, now = Date.now()) {
+    if (g.host === null) return this.addGuest(g, now);
     const each = (into: string, fields: string, rows: unknown[]) =>
       this.db.prepare(`INSERT INTO ${into} SELECT ?, ${fields.split(' ').map((f) => `value ->> '${f}'`).join(', ')} FROM json_each(?) WHERE true ON CONFLICT DO NOTHING`).bind(g.id, JSON.stringify(rows));
     await this.db.batch([
@@ -76,6 +80,23 @@ export class ReviewStore {
     ]);
   }
 
+  private async addGuest(g: FinishedGame, now: number) {
+    const review: Review = {
+      board: g.board, code: g.code, winner: g.winner, lastDay: g.lastDay, endedAt: now, guest: true,
+      players: g.players.map(({ seat, name, avatar, won, mvp, score }) => ({
+        seat, name, avatar, won: !!won, mvp: !!mvp, score,
+        roles: g.cards.filter((c) => c.seat === seat).map((c) => c.role),
+        items: g.items.filter((x) => x.seat === seat).map(({ key, points }) => ({ key, points })),
+      })),
+      events: g.events as Review['events'],
+    };
+    await this.db.batch([
+      this.db.prepare('INSERT INTO guest_reviews (id, review, ended_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING').bind(g.id, JSON.stringify(review), now),
+      this.db.prepare('DELETE FROM guest_reviews WHERE ended_at < ?').bind(now - GUEST_DAYS * 86_400_000),
+      this.db.prepare('DELETE FROM guest_reviews WHERE id IN (SELECT id FROM guest_reviews ORDER BY ended_at DESC LIMIT -1 OFFSET ?)').bind(GUEST_KEEP),
+    ]);
+  }
+
   async find(id: string): Promise<Review | null> {
     const row = await this.db
       .prepare(`SELECT g.board_id AS board, g.room_code AS code, g.winner, g.last_day AS lastDay, g.ended_at AS endedAt, r.events,
@@ -85,7 +106,10 @@ export class ReviewStore {
         FROM games g JOIN game_reviews r ON r.game_id = g.id WHERE g.id = ?`)
       .bind(id)
       .first<Pick<Review, 'board' | 'code' | 'winner' | 'lastDay' | 'endedAt'> & Record<'events' | 'players' | 'cards' | 'items', string>>();
-    if (!row) return null;
+    if (!row) {
+      const guest = await this.db.prepare('SELECT review FROM guest_reviews WHERE id = ?').bind(id).first<{ review: string }>();
+      return guest && (JSON.parse(guest.review) as Review);
+    }
     const { events, players, cards, items, ...game } = row;
     const roles = JSON.parse(cards) as { seat: number; role: string }[];
     const points = JSON.parse(items) as { seat: number; key: string; points: number }[];

@@ -43,14 +43,18 @@ describe('the election', () => {
 
   it('runs with talk and votes, then announces the death, without saying how', () => {
     const { t, victim, rest } = morning({ signup: ['t1', 't2'] });
+    expect(t.s.game!.endsAt! - t.now).toBe(14_000);
     t.wait();
-    expect(news(t)).toEqual([{ type: 'signup', seats: [1, 2] }]);
-    expect(() => t.do('t1', { type: 'withdraw' })).toThrow('notNow');
-    t.wait();
+    expect(words(t)).toMatch(/^上警的玩家有 1、2 号。随机由 [12] 号玩家(顺|逆)时针开始发言。$/);
     expect(t.stage).toMatchObject({ kind: 'campaign', candidates: [1, 2] });
     expect(t.s.game!.endsAt).toBeNull();
     expect(() => t.do('t3', { type: 'next' })).toThrow('notHost');
     t.do('t1', { type: 'next' });
+    expect(t.stage).toEqual({ kind: 'lastCall', day: 1, candidates: [1, 2], withdrawn: [] });
+    expect(words(t)).toBe('退水自爆环节。');
+    expect(t.s.game!.endsAt! - t.now).toBe(9_000);
+    t.wait();
+    expect(words(t)).toBe('仍在警上的玩家有 1、2 号，请警下玩家给心目中的警长投票。');
     expect(t.stage).toMatchObject({ kind: 'sheriffVote', voters: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12] });
     const before = JSON.stringify(t.view('t4'));
     t.do('t3', { type: 'vote', target: 2 });
@@ -134,12 +138,27 @@ describe('the election in detail', () => {
   it('reads out who withdraws', () => {
     const { t } = morning({ signup: ['t1', 't2', 't3'] });
     until(t, 'campaign');
-    expect(words(t)).toMatch(/先发言，(顺|逆)时针。想退水的玩家/);
     t.do('t2', { type: 'withdraw' });
     expect(t.stage).toMatchObject({ kind: 'campaign', candidates: [1, 3], withdrawn: [2] });
-    expect(words(t)).toBe('2 号退水。请继续发言。');
+    expect(words(t)).toBe('2 号退水。');
     until(t, 'sheriffVote');
     expect((t.stage as { voters: number[] }).voters).not.toContain(2);
+  });
+
+  it('lets candidates withdraw and wolves blow up in the last call, without more time for it', () => {
+    const { t, wolves } = morning({ signup: ['t1', 't2', 't3'] });
+    until(t, 'lastCall');
+    const { endsAt } = t.s.game!;
+    t.do('t2', { type: 'withdraw' });
+    expect(t.stage).toEqual({ kind: 'lastCall', day: 1, candidates: [1, 3], withdrawn: [2] });
+    expect(t.s.game!.endsAt).toBe(endsAt);
+    expect(() => t.do('t2', { type: 'withdraw' })).toThrow('refused');
+    const before = t.s;
+    t.do(wolves[0]!, { type: 'move', skill: 'selfDestruct', targets: [] });
+    expect(news(t)[0]).toMatchObject({ type: 'selfDestruct' });
+    t.s = before;
+    t.do('t3', { type: 'withdraw' });
+    expect(news(t).map((e) => e.type)).toEqual(['sheriffElected', 'nightDeaths']);
   });
 
   it('votes once more after a tie, and a second tie leaves no sheriff', () => {
@@ -149,14 +168,18 @@ describe('the election in detail', () => {
     expect(news(t).map((e) => e.type)).toEqual(['sheriffVote']);
     t.wait();
     expect(t.stage).toMatchObject({ kind: 'campaign', round: 2, candidates: [1, 2] });
-    expect(words(t)).toContain('1、2 号平票，请再次发言。');
-    until(t, 'sheriffVote');
-    expect(t.stage).toMatchObject({ round: 2, voters: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12] });
-    expect(words(t)).toBe('请再投一次，只能投 1 号或 2 号。平票的人不能投。');
+    expect(words(t)).toBe('1 号、2 号平票 PK，请各发言两轮。');
+    t.do('t1', { type: 'next' });
+    expect(t.stage).toMatchObject({ kind: 'sheriffVote', round: 2, voters: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12] });
+    expect(words(t)).toBe('请除 1 号、2 号以外的玩家投警徽票。');
     allVote(t, (seat) => (seat % 2 ? 1 : 2));
     expect(news(t).map((e) => e.type)).toEqual(['sheriffVote', 'badgeLost', 'nightDeaths']);
     expect(words(t)).toContain('再次平票。');
     expect(t.view('screen').game!.sheriff).toBeNull();
+    // Everyone can look up who voted for whom, also later.
+    const { votes } = t.view('screen').game!;
+    expect(votes).toMatchObject([{ day: 1, type: 'sheriffVote', round: 1 }, { day: 1, type: 'sheriffVote', round: 2 }]);
+    expect(votes[0]!.votes).toMatchObject({ 4: 2, 5: 1, 12: null });
   });
 
   it('goes on the next day when a wolf blows up while people sign up', () => {
@@ -171,7 +194,7 @@ describe('the election in detail', () => {
     }
     while (t.stage.kind === 'night') t.wait();
     expect(t.stage).toMatchObject({ kind: 'campaign', day: 2, dawn: true, resumed: true });
-    expect(words(t)).toMatch(/^天亮了，请睁眼。继续昨天的竞选。候选人是/);
+    expect(words(t)).toMatch(/^天亮了，继续昨天的竞选。仍在警上的玩家有 /);
   });
 
   it('lets the sheriff choose a side, and says so when the choice was left to chance', () => {
@@ -194,7 +217,9 @@ describe('the election in detail', () => {
     t.do(victim, { type: 'signup', join: true });
     until(t, 'exit');
     const seat = t.seat(victim);
-    expect(words(t)).toContain(`请 ${seat} 号警长决定警徽交给谁`);
+    expect(words(t)).toBe(`是否发动技能？请 ${seat} 号警长移交警徽，或者撕掉。`);
+    // Longer than the 5 seconds for a skill alone.
+    expect(t.s.game!.endsAt! - t.now).toBe(19_000);
     const heir = day(t, victim).badge![0]!;
     t.do(victim, { type: 'badge', target: heir });
     t.wait();

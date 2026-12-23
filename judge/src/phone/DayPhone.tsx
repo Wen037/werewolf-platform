@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { roles } from '../../shared/boards.ts';
+import { stageSeconds } from '../../shared/steps.ts';
 import type { GameView, SkillView } from '../../shared/protocol.ts';
 import { daySeats } from '../day-seats.ts';
 import { dayTexts, type DayStage } from '../day-text.ts';
@@ -8,6 +9,7 @@ import { useLang } from '../i18n.tsx';
 import { Confirm, PhoneFrame, SeatColumns, Sheet } from '../ui.tsx';
 import { useMarks } from '../useMarks.ts';
 import { useSeconds } from '../useSeconds.ts';
+import { VoteList } from '../VoteList.tsx';
 import { EndGame, PeekButton, useHold } from './CardsPhone.tsx';
 import { MarkSheet, markName } from './MarkSheet.tsx';
 import { StatusLine } from './StatusLine.tsx';
@@ -22,7 +24,7 @@ const TALKS = ['campaign', 'speech', 'exilePk', 'lastWords'];
 type Props = PhoneProps & { game: GameView; me: Mine; stage: Exclude<DayStage, { kind: 'over' }>; clockGap: number };
 
 /** Stages in which some role may step in. Everyone still in the game gets the same button. */
-const SKILL_STAGES = ['signup', 'campaign', 'sheriffVote', 'direction', 'speech', 'exilePk'];
+const SKILL_STAGES = ['signup', 'campaign', 'lastCall', 'sheriffVote', 'direction', 'speech', 'exilePk'];
 
 export function DayPhone({ room, live, waiting, error, send, game, me, stage, clockGap }: Props) {
   const { lang, t: common } = useLang();
@@ -31,10 +33,10 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   const day = me.day!;
   const isHost = room.me.kind === 'host';
   const out = game.seats[mySeat - 1]!.out !== null;
-  const left = useSeconds(game.endsAt, clockGap, room.seconds[stage.kind] ?? 0);
+  const left = useSeconds(game.endsAt, clockGap, stage.kind in room.seconds ? stageSeconds(stage, room.seconds) : 0);
   /** null is "nobody": abstain, do not shoot, or tear up the badge. */
   const [pick, setPick] = useState<number | null | undefined>(undefined);
-  const [sheet, setSheet] = useState<'skill' | 'end' | 'next' | 'withdraw' | null>(null);
+  const [sheet, setSheet] = useState<'skill' | 'end' | 'next' | 'withdraw' | 'votes' | null>(null);
   const { marks, mark } = useMarks(game.at, mySeat);
   const [marking, setMarking] = useState<number | null>(null);
   const busy = waiting.length > 0;
@@ -126,11 +128,26 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
           {stage.kind in room.seconds && <span className="text-sm tabular-nums">{common.left(left)}</span>}
         </SeatColumns>
         <div className="flex-1" />
-        {isHost && <button type="button" className="mb-3 min-h-11 text-sm font-bold underline" onClick={() => setSheet('end')}>{common.endGame}</button>}
+        <div className="mb-3 flex justify-center gap-6">
+          {game.votes.length > 0 && <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setSheet('votes')}>{t.voteRecord}</button>}
+          {isHost && <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setSheet('end')}>{common.endGame}</button>}
+        </div>
       </main>
       {marking !== null && !task && <MarkSheet seat={marking} board={room.board} mark={marks[marking]} onMark={(role) => mark(marking, role)} onClose={() => setMarking(null)} />}
       {sheet === 'skill' && (
         <SkillSheet skills={day.skills} onClose={() => setSheet(null)} onUse={(k, target) => { send({ type: 'move', skill: k.skill, targets: target === null ? [] : [target] }); setSheet(null); }} />
+      )}
+      {sheet === 'votes' && (
+        <Sheet onClose={() => setSheet(null)}>
+          <h2 className="text-xl">{t.voteRecord}</h2>
+          {game.votes.toReversed().map((v, i) => (
+            <section key={i} className="border-t-[1.5px] border-rule pt-2">
+              <h3 className="font-bold">{t.voteTitle(v)}</h3>
+              <VoteList votes={v.votes} />
+            </section>
+          ))}
+          <button type="button" onClick={() => setSheet(null)} className="btn bg-rule text-ink">{common.close}</button>
+        </Sheet>
       )}
       {sheet === 'end' && <EndGame busy={busy} onNo={() => setSheet(null)} send={send} />}
       {sheet === 'next' && <Confirm title={t.endTalkAsk} yes={talkEnd} busy={busy} onNo={() => setSheet(null)} onYes={() => send({ type: 'next' })} />}
@@ -168,6 +185,8 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
             {stage.kind === 'campaign' && stage.candidates.includes(mySeat) && <Choice on={false} onClick={() => can && setSheet('withdraw')}>{t.withdraw}</Choice>}
           </>
         );
+      case 'lastCall':
+        return stage.candidates.includes(mySeat) ? <Choice on={false} onClick={() => can && setSheet('withdraw')}>{t.withdraw}</Choice> : <span>{t.wait}</span>;
       case 'sheriffVote':
       case 'exileVote':
         if (day.vote === undefined) return <span>{t.cannotVote}</span>;
@@ -194,7 +213,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
           </>
         );
       case 'news':
-        return <div role="status" className="flex flex-col gap-2 rounded-xl bg-night/80 p-3">{stage.events.map((e, i) => <strong key={i}>{t.news(e)}</strong>)}</div>;
+        return <div role="status" className="flex flex-col gap-2 rounded-xl bg-night/80 p-3">{stage.events.map((e, i) => <div key={i}><strong>{t.news(e)}</strong>{'votes' in e && <div className="text-sm"><VoteList votes={e.votes} /></div>}</div>)}</div>;
       default:
         return <span>{t.wait}</span>;
     }

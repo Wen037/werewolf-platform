@@ -91,11 +91,13 @@ export function ErrorText({ error }: { error: Failure | null }) {
   );
 }
 
-export type SeatTone = 'empty' | 'normal' | 'away' | 'marked' | 'picked' | 'dim' | 'leaving' | 'night' | 'nightPicked' | 'nightWolf' | 'nightGood' | 'nightGold' | 'nightHit';
+export type SeatTone = 'empty' | 'normal' | 'away' | 'marked' | 'picked' | 'dim' | 'leaving' | 'night' | 'nightPicked' | 'nightWolf' | 'nightGood' | 'nightGold' | 'nightHit' | 'nightOut';
 export interface SeatLook {
   seat: number;
   tag: string;
   tone: SeatTone;
+  /** Out of the game, on a seat that shows something else. */
+  out?: boolean;
   mine?: boolean;
   /** A small picture on top of the seat. */
   mark?: ReactNode;
@@ -125,6 +127,7 @@ const tones: Record<SeatTone, { fill: string; edge: string; ring: string }> = {
   nightWolf: { fill: 'bg-[#42132b] text-[#f0a9bc]', edge: 'border-[#8e3355]', ring: 'border-[#a89eca]' },
   nightGood: { fill: 'bg-[#1e3148] text-[#bfdcf2]', edge: 'border-[#4e7596]', ring: 'border-[#a89eca]' },
   nightGold: { fill: 'bg-[#4a3a10] text-[#f0d79a]', edge: 'border-[#a07c26]', ring: 'border-[#a89eca]' },
+  nightOut: { fill: 'bg-[#686475]/60 text-[#d9d5e3]', edge: 'border-[#686475]', ring: 'border-[#a89eca]' },
   nightHit: { fill: 'bg-[#1d1638] text-[#cdc6df]', edge: 'border-[3px] border-[#c0426a]', ring: 'border-[#c0426a]' },
 };
 
@@ -149,7 +152,7 @@ export function SeatColumns({ seats, big = false, onPick, children }: {
         const tone = tones[s.tone];
         const className = `relative flex flex-none flex-col items-center justify-center rounded-full leading-tight ${big ? BIG_SEAT : 'size-13'} ${tone.fill} ${
           s.mine || s.tone === 'nightPicked' ? `border-[3px] ${tone.ring}` : `border-[1.5px] ${tone.edge}`
-        } ${s.dim ? 'opacity-40' : ''}`;
+        } ${s.dim ? 'opacity-40' : s.out ? 'opacity-60' : ''}`;
         const face = s.avatar !== undefined ? (
           <>
             <Avatar seed={s.avatar} className={`size-full ${s.tone === 'away' ? 'opacity-40' : ''}`} />

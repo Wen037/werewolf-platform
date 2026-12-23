@@ -71,14 +71,29 @@ describe('storing a finished game', () => {
     expect(JSON.stringify(await reviews.find(ID))).not.toMatch(/account/);
   });
 
-  it('keeps nothing from a test room, an unfinished game, a host without an account, or a game that is already stored', () => {
+  it('keeps nothing from an unfinished game, or a game that is already stored', () => {
     const s = played('classic', 3);
     expect(finishedGame(s)).not.toBeNull();
-    expect(finishedGame({ ...s, test: { taken: [] } })).toBeNull();
     expect(finishedGame({ ...s, game: null })).toBeNull();
     expect(finishedGame({ ...s, game: { ...s.game!, stage: { kind: 'cards' } } })).toBeNull();
     expect(finishedGame({ ...s, game: { ...s.game!, kept: true } })).toBeNull();
-    expect(finishedGame({ ...s, members: { ...s.members, host: { ...s.members.host!, account: undefined } } })).toBeNull();
+  });
+
+  it('keeps a test game and a game without a sign-in for a while, apart from the others', async () => {
+    const { reviews, sqlite, count } = store();
+    const s = played('dualIdentity', 3);
+    await reviews.add(finishedGame(s)!, 5000);
+    const full = await reviews.find(ID);
+    sqlite.exec('DELETE FROM game_reviews; DELETE FROM score_items; DELETE FROM game_cards; DELETE FROM game_players; DELETE FROM games');
+    const guests = [{ ...s, test: { taken: [] } }, { ...s, members: { ...s.members, host: { ...s.members.host!, account: undefined } } }];
+    for (const [i, guest] of guests.entries()) {
+      const id = ID.replace(/^./, String(i + 1));
+      await reviews.add({ ...finishedGame(guest)!, id }, 5000);
+      expect(await reviews.find(id)).toEqual({ ...full, guest: true });
+    }
+    expect([count('games'), count('guest_reviews')]).toEqual([0, 2]);
+    await reviews.add({ ...finishedGame(guests[0]!)!, id: ID }, 5000 + 31 * 86_400_000);
+    expect(count('guest_reviews')).toBe(1);
   });
 
   it('gives the link to the table only once the game is stored', () => {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Lang } from '../shared/boards.ts';
 import type { ClientMessage, GameView, Stage } from '../shared/protocol.ts';
-import { COUNTDOWN, steps } from '../shared/steps.ts';
+import { COUNTDOWN, COUNTED_BY_DAY, steps } from '../shared/steps.ts';
 import { dayTexts } from './day-text.ts';
 import { Tick } from './feedback.tsx';
 import { useLang } from './i18n.tsx';
@@ -16,7 +16,7 @@ export function lineFor(stage: Stage, t: Texts, lang: Lang): string {
   if (stage.part === 'fall') return t.say.fall;
   const step = steps[stage.step]!;
   if (stage.step === 'luckyNotice') return stage.part === 'act' ? t.say.notice : t.say.noticeClose;
-  return stage.part === 'act' ? t.say.open(step.name[lang], step.ask[lang]) : t.say.close(step.name[lang]);
+  return stage.part === 'act' ? t.say.open(step.name[lang]) : t.say.close(step.name[lang]);
 }
 
 function speak(text: string, lang: Lang, volume: number) {
@@ -72,8 +72,9 @@ export function useVoice(code: string, game: GameView | null | undefined, live: 
     if (on && key && stage) speak(lineFor(stage, t, lang), lang, volume);
   }, [key, on, stage, t, lang, volume]);
 
-  // Counts down the last seconds of each step of the night, one number at a time so that it keeps to the clock.
-  const endsAt = stage?.kind === 'night' && stage.part === 'act' ? (game?.endsAt ?? null) : null;
+  // Counts down the last seconds of a step, one number at a time so that it keeps to the clock.
+  const counted = stage && (stage.kind === 'night' ? stage.part === 'act' : COUNTED_BY_DAY.includes(stage.kind));
+  const endsAt = counted ? (game?.endsAt ?? null) : null;
   useEffect(() => {
     if (!on || endsAt === null) return;
     const end = endsAt - clockGap - Date.now();
