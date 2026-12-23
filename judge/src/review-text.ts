@@ -1,0 +1,203 @@
+import { roles, type Lang } from '../shared/boards.ts';
+import type { PublicEvent } from '../shared/protocol.ts';
+import type { Review, ReviewEvent } from '../shared/review.ts';
+import { dayTexts } from './day-text.ts';
+
+type Seats = (seats: number[]) => string;
+interface Words {
+  title: string;
+  open: string;
+  share: string;
+  shareText: (board: string, result: string) => string;
+  gone: string;
+  goneText: string;
+  day: (n: number) => string;
+  night: (n: number) => string;
+  quiet: string;
+  allRoles: string;
+  scores: string;
+  play: string;
+  retry: string;
+  seats: Seats;
+  list: string;
+  wolves: string;
+  pack: (by: string, target: string | null) => string;
+  packEnd: (target: string | null) => string;
+  votes: (by: string, target: string | null) => string;
+  election: string;
+  exile: string;
+  round2: string;
+  good: string;
+  wolf: string;
+  checked: (seat: string, result: string) => string;
+  peeked: (seat: string, dancing: boolean) => string;
+  mimicked: (seat: string, role: string) => string;
+  gifts: Record<string, string>;
+  /** What a skill did, by its name in the engine. */
+  did: Record<string, (seats: string, gift: string) => string>;
+}
+
+const zh: Words = {
+  title: '复盘',
+  open: '看复盘',
+  share: '分享复盘',
+  shareText: (board, result) => `狼人杀复盘，${board}：${result}。`,
+  gone: '找不到这一局',
+  goneText: '请看看链接有没有复制完整。',
+  day: (n) => `第 ${n} 天`,
+  night: (n) => `第 ${n} 夜`,
+  quiet: '没有人用技能',
+  allRoles: '全员身份',
+  scores: '得分',
+  play: '我也开一局',
+  retry: '再试一次',
+  seats: (s) => `${s.join('、')} 号`,
+  list: '，',
+  wolves: '狼人',
+  pack: (by, target) => (target ? `${by}刀 ${target}` : `${by}空刀`),
+  packEnd: (target) => (target ? `最后刀 ${target}` : '最后空刀'),
+  votes: (by, target) => (target ? `${by}投 ${target}` : `${by}弃票`),
+  election: '选警长',
+  exile: '放逐投票',
+  round2: '平票再投',
+  good: '好人',
+  wolf: '狼人',
+  checked: (seat, result) => `查 ${seat}，是${result}`,
+  peeked: (seat, dancing) => `看 ${seat}，${dancing ? '在舞池' : '不在舞池'}`,
+  mimicked: (seat, role) => `模仿 ${seat}，变成${role}`,
+  gifts: { poison: '毒药', check: '查验', guard: '守护' },
+  did: {
+    save: (s) => `用解药救 ${s}`,
+    poison: (s) => `用毒药毒 ${s}`,
+    guard: (s) => `守护 ${s}`,
+    charm: (s) => `魅惑 ${s}`,
+    fear: (s) => `恐惧 ${s}`,
+    swap: (s) => `交换 ${s}`,
+    worship: (s) => `选 ${s}做榜样`,
+    convert: (s) => `转化 ${s}`,
+    converted: (s) => `${s}变成狼人阵营`,
+    hunt: (s) => `狩猎 ${s}`,
+    bite: (s) => `撕咬 ${s}`,
+    knife: (s) => `刀 ${s}`,
+    extraKnife: (s) => `多刀 ${s}`,
+    cloak: () => '顶盾',
+    slaughter: () => '用了完杀',
+    dance: (s) => `和 ${s}共舞`,
+    mask: (s) => `给 ${s}戴面具`,
+    gift: (s, gift) => `送 ${s}${gift || '礼物'}`,
+  },
+};
+
+const en: Words = {
+  title: 'Review',
+  open: 'See the review',
+  share: 'Share the review',
+  shareText: (board, result) => `Werewolf review, ${board}: ${result}.`,
+  gone: 'This game cannot be found',
+  goneText: 'Please check that the whole link was copied.',
+  day: (n) => `Day ${n}`,
+  night: (n) => `Night ${n}`,
+  quiet: 'Nobody used a skill',
+  allRoles: 'All roles',
+  scores: 'Scores',
+  play: 'Start my own game',
+  retry: 'Try again',
+  seats: (s) => `${s.length > 1 ? 'seats' : 'seat'} ${s.join(', ')}`,
+  list: '; ',
+  wolves: 'Wolves',
+  pack: (by, target) => (target ? `${by}: kill ${target}` : `${by}: kill nobody`),
+  packEnd: (target) => (target ? `in the end, ${target}` : 'in the end, nobody'),
+  votes: (by, target) => (target ? `${by} voted for ${target}` : `${by} abstained`),
+  election: 'Sheriff vote',
+  exile: 'Exile vote',
+  round2: 'Second vote',
+  good: 'good',
+  wolf: 'a wolf',
+  checked: (seat, result) => `checked ${seat}: ${result}`,
+  peeked: (seat, dancing) => `looked at ${seat}: ${dancing ? 'dancing' : 'not dancing'}`,
+  mimicked: (seat, role) => `mimicked ${seat} and became the ${role}`,
+  gifts: { poison: 'a poison', check: 'a check', guard: 'a guard' },
+  did: {
+    save: (s) => `saved ${s} with the antidote`,
+    poison: (s) => `poisoned ${s}`,
+    guard: (s) => `guarded ${s}`,
+    charm: (s) => `charmed ${s}`,
+    fear: (s) => `blocked ${s}`,
+    swap: (s) => `swapped ${s}`,
+    worship: (s) => `chose ${s} as idol`,
+    convert: (s) => `turned ${s}`,
+    converted: (s) => `${s} joined the wolf side`,
+    hunt: (s) => `hunted ${s}`,
+    bite: (s) => `bit ${s}`,
+    knife: (s) => `killed ${s}`,
+    extraKnife: (s) => `extra kill on ${s}`,
+    cloak: () => 'raised the shield',
+    slaughter: () => 'used Slaughter',
+    dance: (s) => `danced with ${s}`,
+    mask: (s) => `masked ${s}`,
+    gift: (s, gift) => `gave ${s} ${gift || 'a gift'}`,
+  },
+};
+
+export const reviewTexts: Record<Lang, Words> = { zh, en };
+
+/** One line of the review: who or what, and what happened. */
+export interface Line {
+  who: string;
+  text: string;
+}
+
+/** Of use to the server only, or shown elsewhere on the page. */
+const HIDDEN = new Set(['nightSettled', 'hands', 'speakingOrder', 'gameOver']);
+
+export function linesOf(review: Review, when: { night: number } | { day: number }, lang: Lang): Line[] {
+  const night = 'night' in when;
+  return review.events
+    .filter((e) => (night ? e.night === when.night : e.day === when.day) && !HIDDEN.has(e.type))
+    .map((e) => (e.public ? dayLine(e, lang) : nightLine(e, review, lang)));
+}
+
+function nightLine(e: ReviewEvent, review: Review, lang: Lang): Line {
+  const t = reviewTexts[lang];
+  const one = (seat: unknown) => t.seats([seat as number]);
+  if (e.type === 'packKnife') {
+    const groups = grouped(e.votes as Votes).map(([target, by]) => t.pack(t.seats(by), target === null ? null : one(target)));
+    // When the pack disagreed, the votes alone do not say who was attacked.
+    const end = groups.length === 1 ? [] : [t.packEnd(e.target ? one(e.target) : null)];
+    return { who: t.wolves, text: capital([...groups, ...end].join(t.list)) };
+  }
+  const by = e.by as number;
+  const name = review.players[by - 1]!.roles.map((r) => roles[r]!.name[lang]).join(' + ');
+  const targets = (e.targets as number[] | undefined) ?? (e.target ? [e.target as number] : []);
+  return { who: `${by} ${name}`, text: capital(action()) };
+
+  function action(): string {
+    if (e.type === 'check') return t.checked(one(e.target), resultName(e.result as string));
+    if (e.type === 'peek') return t.peeked(one(e.target), !!e.result);
+    if (e.type === 'mimic') return t.mimicked(one(e.target), resultName(e.result as string));
+    return t.did[e.type]?.(t.seats(targets), t.gifts[e.choice as string] ?? '') ?? e.type;
+  }
+  function resultName(result: string) {
+    return result === 'good' ? t.good : result === 'wolf' ? t.wolf : roles[result]!.name[lang];
+  }
+}
+
+function dayLine(e: ReviewEvent, lang: Lang): Line {
+  const t = reviewTexts[lang];
+  if (e.type !== 'sheriffVote' && e.type !== 'exileVote') {
+    // The Blood Moon's self-destruct reads like any other.
+    const event = e.type === 'bloodMoon' ? { ...e, type: 'selfDestruct' } : e;
+    return { who: '', text: dayTexts[lang].news(event as unknown as PublicEvent) };
+  }
+  const text = grouped(e.votes as Votes).map(([target, by]) => t.votes(t.seats(by), target === null ? null : t.seats([target]))).join(t.list);
+  return { who: e.round === 2 ? t.round2 : e.type === 'sheriffVote' ? t.election : t.exile, text: capital(text) };
+}
+
+type Votes = Record<string, number | null>;
+/** Who chose whom, the most chosen first and nobody last. */
+function grouped(votes: Votes): [number | null, number[]][] {
+  const groups = new Map<number | null, number[]>();
+  for (const [seat, target] of Object.entries(votes)) groups.set(target, [...(groups.get(target) ?? []), Number(seat)]);
+  return [...groups].sort(([a, x], [b, y]) => Number(a === null) - Number(b === null) || y.length - x.length);
+}
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

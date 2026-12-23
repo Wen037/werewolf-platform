@@ -32,8 +32,12 @@ export interface Game {
   hands: Record<Seat, Hand>;
   /** Counts the stages of the day, so that an action meant for one vote never counts for the next. */
   opened: number;
+  /** Cannot be guessed, because it becomes the link to the review. */
+  id: string;
   /** When these cards were dealt, to tell this game from the next one. */
-  deal?: number;
+  deal: number;
+  /** Stored in the database, so there is a review to look at. */
+  kept?: true;
   /** The players chose to go on without the voice. */
   quiet?: boolean;
 }
@@ -41,9 +45,9 @@ export interface Game {
 export type Seconds = Record<string, number>;
 export const secondsFor = (id: string, set: Seconds) => set[id] ?? defaultSeconds(id);
 
-export function newGame(board: string, seed: number, now: number): Game {
+export function newGame(board: string, seed: number, now: number, id: string): Game {
   const state = engine.newGame({ board: board as BoardId, seed });
-  return withState({ state, stage: { kind: 'cards' }, endsAt: null, ready: [], chat: [], deal: now, opened: 0, told: 0, hands: {} }, state);
+  return withState({ id, state, stage: { kind: 'cards' }, endsAt: null, ready: [], chat: [], deal: now, opened: 0, told: 0, hands: {} }, state);
 }
 
 export function ready(g: Game, seat: number, now: number): Game {
@@ -129,8 +133,8 @@ export function carryOn(g: Game, now: number, quiet: boolean): Game {
 export function momentOf(g: Game | null): string {
   if (!g) return '';
   const { stage } = g;
-  if (stage.kind === 'night') return [g.deal ?? 0, stage.kind, stage.night, stage.part, stage.part === 'fall' ? '' : stage.step].join(':');
-  return [g.deal ?? 0, stage.kind, g.opened].join(':');
+  if (stage.kind === 'night') return [g.deal, stage.kind, stage.night, stage.part, stage.part === 'fall' ? '' : stage.step].join(':');
+  return [g.deal, stage.kind, g.opened].join(':');
 }
 
 const NO_ACTIONS: Stage['kind'][] = ['turnCheck', 'news', 'lastWords', 'over'];
@@ -203,6 +207,7 @@ export function gameView(g: Game, seat: number | null): GameView {
     ready: g.ready.length,
     seats: statuses(g.state),
     sheriff: g.state.sheriff,
+    review: g.kept ? g.id : null,
     me: seat === null ? null : {
       ...g.hands[seat]!,
       // Only a mimic changes how a player looks to others.

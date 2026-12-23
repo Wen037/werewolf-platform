@@ -22,6 +22,8 @@ export interface Member {
   seat: number | null;
   /** A simulated player in a test room. */
   bot?: true;
+  /** Whose games these are. Missing for someone who is not signed in. */
+  account?: number;
   /** Asks for another member's place, from a new phone. */
   claim?: { id: number; seat: number; agreed: string[] };
 }
@@ -56,6 +58,7 @@ export interface Presence {
 export interface Outside {
   now: number;
   seed: () => number;
+  id: () => string;
   online: ReadonlySet<string>;
 }
 
@@ -93,16 +96,16 @@ const boardSteps = new Map(boards.map((b) => {
 }));
 const stepsOf = (board: string) => boardSteps.get(board)!;
 
-export function newRoom(code: string, password: string, board: unknown, token: string, hostName: unknown, avatar: unknown): RoomState {
-  const host: Member = { kind: 'host', name: cleanName(hostName), avatar: cleanAvatar(avatar), seat: null };
+export function newRoom(code: string, password: string, board: unknown, token: string, hostName: unknown, avatar: unknown, account?: number): RoomState {
+  const host: Member = { kind: 'host', name: cleanName(hostName), avatar: cleanAvatar(avatar), seat: null, account };
   return { version: STATE_VERSION, code, password, board: boardOf(board).id, seconds: {}, members: { [token]: host }, game: null };
 }
 
-export function addMember(s: RoomState, token: string, kind: 'player' | 'screen', name?: unknown, avatar?: unknown): RoomState {
+export function addMember(s: RoomState, token: string, kind: 'player' | 'screen', name?: unknown, avatar?: unknown, account?: number): RoomState {
   // The host of a test room sees every role, so nobody may join it as a player.
   if (s.test && kind === 'player') throw new RoomError('testRoom');
   if (Object.keys(s.members).length >= MEMBER_LIMIT) throw new RoomError('roomFull');
-  const member: Member = kind === 'screen' ? { kind, name: '', avatar: '', seat: null } : { kind, name: cleanName(name), avatar: cleanAvatar(avatar), seat: null };
+  const member: Member = kind === 'screen' ? { kind, name: '', avatar: '', seat: null } : { kind, name: cleanName(name), avatar: cleanAvatar(avatar), seat: null, account };
   return { ...s, members: { ...s.members, [token]: member } };
 }
 
@@ -117,7 +120,7 @@ export function once(s: RoomState, { id, at }: Envelope, run: () => RoomState): 
   return id === undefined ? next : { ...next, done: [...(s.done ?? []), id].slice(-DONE_KEEP) };
 }
 
-export function applyAction(s: RoomState, token: string, a: RoomAction, { now, seed, online }: Outside): RoomState {
+export function applyAction(s: RoomState, token: string, a: RoomAction, { now, seed, id, online }: Outside): RoomState {
   const me = memberOf(s, token);
   switch (a.type) {
     case 'sit': {
@@ -158,7 +161,7 @@ export function applyAction(s: RoomState, token: string, a: RoomAction, { now, s
       lobbyOnly(s);
       const seated = Object.values(s.members).filter((m) => m.seat !== null).length;
       if (seated !== boardOf(s.board).players) throw new RoomError('notReady');
-      return { ...s, game: play.newGame(s.board, seed(), now) };
+      return { ...s, game: play.newGame(s.board, seed(), now, id()) };
     }
     case 'endGame':
       requireHost(me);

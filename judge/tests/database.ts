@@ -14,7 +14,14 @@ export function database() {
     run: async () => void sqlite.prepare(query).run(...values),
   });
   const batch = async (all: ReturnType<typeof prepare>[]) => {
-    for (const statement of all) await statement.run();
+    sqlite.exec('BEGIN');
+    try {
+      for (const statement of all) await statement.run();
+      sqlite.exec('COMMIT');
+    } catch (e) {
+      sqlite.exec('ROLLBACK');
+      throw e;
+    }
   };
   return { sqlite, db: { prepare, batch } as unknown as D1Database };
 }

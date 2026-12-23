@@ -233,6 +233,8 @@ export interface GameView {
   ready: number;
   seats: SeatStatus[];
   sheriff: number | null;
+  /** The id of the review page, once the finished game is stored. */
+  review: string | null;
   me: { cards: CardView[]; combos: string[]; mimic: string | null; /** First or second Seer to wake, on boards with two. */ order: number | null; ready: boolean; turn: TurnView | null; day: DayView | null } | null;
 }
 

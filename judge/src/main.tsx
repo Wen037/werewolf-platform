@@ -5,6 +5,7 @@ import { LangProvider, useLang } from './i18n.tsx';
 import './index.css';
 import { HomePage } from './pages/HomePage.tsx';
 import { NewRoomPage } from './pages/NewRoomPage.tsx';
+import { ReviewPage } from './pages/ReviewPage.tsx';
 import { RoomPage } from './pages/RoomPage.tsx';
 import { ScreenPage } from './pages/ScreenPage.tsx';
 import { WelcomePage } from './pages/WelcomePage.tsx';
@@ -30,6 +31,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/new" element={<NewRoomPage />} />
           <Route path="/test" element={<NewRoomPage key="test" test />} />
           <Route path="/r/:code" element={<RoomPage />} />
+          <Route path="/g/:id" element={<ReviewPage />} />
           <Route path="/screen/:code" element={<ScreenPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

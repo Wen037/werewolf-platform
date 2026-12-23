@@ -127,7 +127,7 @@ function Judge({ room, game, clockGap }: { room: RoomView; game: GameView; clock
       <span className="text-xl">{words.top}</span>
       <h1 className="text-4xl lg:text-6xl">{words.title}</h1>
       {(stage.kind === 'night' || step) && <strong className="h-44 text-[11rem] leading-none text-[#b9aedb] tabular-nums">{step ? left : ''}</strong>}
-      {stage.kind === 'over' ? <RoleGrid stage={stage} big /> : (
+      {stage.kind === 'over' ? <RoleGrid players={stage.players} big /> : (
         <p className="max-w-2xl rounded-xl border-[1.5px] border-[#4a3f70] bg-[#1a1433] px-6 py-3 text-xl">{waiting ? t.voiceGoneScreen : lineFor(stage, t, lang)}</p>
       )}
       {away.length > 0 && <strong className="text-xl">{t.awayNow(away)}</strong>}

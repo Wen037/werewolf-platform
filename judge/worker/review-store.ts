@@ -1,0 +1,102 @@
+import { content, type BoardId } from '../engine/src/index.ts';
+import type { Review } from '../shared/review.ts';
+import type { RoomState } from './room-state.ts';
+
+/** The engine's version, see README.md. Stored with each game, because later rules may read its log differently. */
+const ENGINE_VERSION = '0.12';
+
+interface Card { seat: number; no: number; role: string; copied: number }
+interface Item { seat: number; no: number; key: string; points: number; target?: number; night?: number; day?: number }
+interface Player { seat: number; account: number | null; name: string; avatar: string; won: number; score: number; mvp: number }
+export interface FinishedGame {
+  id: string;
+  code: string;
+  host: number;
+  board: string;
+  winner: string;
+  lastDay: number;
+  startedAt: number;
+  players: Player[];
+  cards: Card[];
+  items: Item[];
+  events: unknown[];
+}
+
+/**
+ * The game to keep, once it is over. Null for a test room, for a game that is already kept, and while sign-in
+ * is not set up: without an account behind it, anyone could fill the database.
+ */
+export function finishedGame(s: RoomState): FinishedGame | null {
+  const { game } = s;
+  const host = Object.values(s.members).find((m) => m.kind === 'host')?.account;
+  if (!game || game.stage.kind !== 'over' || game.kept || s.test || host === undefined) return null;
+  const { stage, state } = game;
+  const bySeat = new Map(Object.values(s.members).map((m) => [m.seat, m]));
+  // One person may have joined on two phones. The game counts for the first seat only.
+  const seen = new Set<number>();
+  return {
+    id: game.id,
+    code: s.code,
+    host,
+    board: s.board,
+    winner: stage.winner,
+    lastDay: stage.day,
+    startedAt: game.deal,
+    players: stage.players.map(({ seat, score }) => {
+      const { name, avatar, account } = bySeat.get(seat)!;
+      const counts = account !== undefined && !seen.has(account);
+      if (counts) seen.add(account);
+      return { seat, account: counts ? account : null, name, avatar, won: Number(stage.winners.includes(seat)), score, mvp: Number(stage.mvp.includes(seat)) };
+    }),
+    cards: state.players.flatMap(({ seat, lost, cards }) => [...lost, ...cards].map((c, i) => ({ seat, no: i + 1, role: c.role, copied: Number('copied' in c && c.copied) }))),
+    items: stage.players.flatMap(({ seat, items }) => items.map((x, i) => ({ ...x, seat, no: i + 1 }))),
+    events: state.log,
+  };
+}
+
+/** Finished games in the D1 database. The tables are in migrations/. */
+export class ReviewStore {
+  constructor(private db: D1Database) {}
+
+  /**
+   * One statement for each table, however many players there are, because the number of statements per request is limited.
+   * Adding the same game twice changes nothing.
+   */
+  async add(g: FinishedGame, now = Date.now()) {
+    const each = (into: string, fields: string, rows: unknown[]) =>
+      this.db.prepare(`INSERT INTO ${into} SELECT ?, ${fields.split(' ').map((f) => `value ->> '${f}'`).join(', ')} FROM json_each(?) WHERE true ON CONFLICT DO NOTHING`).bind(g.id, JSON.stringify(rows));
+    await this.db.batch([
+      this.db
+        .prepare('INSERT INTO games (id, room_code, host_account_id, board_id, board_config, engine_version, winner, last_day, started_at, ended_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING')
+        .bind(g.id, g.code, g.host, g.board, JSON.stringify(content.boards[g.board as BoardId]), ENGINE_VERSION, g.winner, g.lastDay, g.startedAt, now),
+      each('game_players (game_id, seat, account_id, name, avatar, won, score, is_mvp)', 'seat account name avatar won score mvp', g.players),
+      each('game_cards (game_id, seat, card_no, role_id, copied)', 'seat no role copied', g.cards),
+      each('score_items (game_id, seat, item_no, item, points, target_seat, night, day)', 'seat no key points target night day', g.items),
+      this.db.prepare('INSERT INTO game_reviews (game_id, events) VALUES (?, ?) ON CONFLICT DO NOTHING').bind(g.id, JSON.stringify(g.events)),
+    ]);
+  }
+
+  async find(id: string): Promise<Review | null> {
+    const row = await this.db
+      .prepare(`SELECT g.board_id AS board, g.room_code AS code, g.winner, g.last_day AS lastDay, g.ended_at AS endedAt, r.events,
+        (SELECT json_group_array(json_object('seat', seat, 'name', name, 'avatar', avatar, 'won', won, 'mvp', is_mvp, 'score', score)) FROM (SELECT * FROM game_players WHERE game_id = g.id ORDER BY seat)) AS players,
+        (SELECT json_group_array(json_object('seat', seat, 'role', role_id)) FROM (SELECT * FROM game_cards WHERE game_id = g.id ORDER BY seat, card_no)) AS cards,
+        (SELECT json_group_array(json_object('seat', seat, 'key', item, 'points', points)) FROM (SELECT * FROM score_items WHERE game_id = g.id ORDER BY seat, item_no)) AS items
+        FROM games g JOIN game_reviews r ON r.game_id = g.id WHERE g.id = ?`)
+      .bind(id)
+      .first<Pick<Review, 'board' | 'code' | 'winner' | 'lastDay' | 'endedAt'> & Record<'events' | 'players' | 'cards' | 'items', string>>();
+    if (!row) return null;
+    const { events, players, cards, items, ...game } = row;
+    const roles = JSON.parse(cards) as { seat: number; role: string }[];
+    const points = JSON.parse(items) as { seat: number; key: string; points: number }[];
+    return {
+      ...game,
+      players: (JSON.parse(players) as Player[]).map(({ seat, name, avatar, won, mvp, score }) => ({
+        seat, name, avatar, won: !!won, mvp: !!mvp, score,
+        roles: roles.filter((c) => c.seat === seat).map((c) => c.role),
+        items: points.filter((x) => x.seat === seat).map(({ key, points: n }) => ({ key, points: n })),
+      })),
+      events: JSON.parse(events),
+    };
+  }
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HOST_SEAT } from '../shared/protocol.ts';
 import { addMember, applyAction, newRoom, once, viewFor, voiceBack, type RoomState } from '../worker/room-state.ts';
-import { momentOf } from '../worker/game.ts';
+
 import { act, seen, Table } from './table.ts';
 
 const night = () => {
@@ -13,7 +13,7 @@ const night = () => {
 /** What the room does with an action, `at` being what the phone saw when it was tapped. */
 function post(t: Table, token: string, id: string, at: string, seat: number) {
   const { s, now } = t;
-  t.s = once(s, { id, at }, () => applyAction(s, token, { type: 'move', skill: 'check', targets: [seat] }, { now, seed: () => 1, online: new Set() }));
+  t.s = once(s, { id, at }, () => applyAction(s, token, { type: 'move', skill: 'check', targets: [seat] }, { now, seed: () => 1, id: () => '', online: new Set() }));
 }
 
 describe('an action sent again after a dropped connection', () => {
@@ -205,15 +205,5 @@ describe('a new phone', () => {
     expect(() => act(s, 'S', { type: 'claim', seat: HOST_SEAT })).toThrow('badRequest');
     expect(() => act(s, 'H', { type: 'claim', seat: HOST_SEAT })).toThrow('badRequest');
     expect(() => act({ ...s, test: { taken: [] } }, 'A', { type: 'claim', seat: HOST_SEAT })).toThrow('badRequest');
-  });
-
-  it('keeps an old room without the new fields working', () => {
-    const t = Table.start('classic', 12, 7);
-    const { deal: _deal, ...old } = t.s.game!;
-    t.s = { ...t.s, game: old };
-    expect(momentOf(t.s.game)).toBe('0:cards:0');
-    for (const token of t.tokens) t.do(token, { type: 'ready' });
-    while (t.stage.kind === 'night') t.wait();
-    expect(t.stage.kind).toBe('signup');
   });
 });
