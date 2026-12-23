@@ -36,6 +36,8 @@ export function turnOf(s: GameState, seat: number, chat: { step: string; seat: n
   if ('babies' in info) turn.babies = info.babies as number[];
   if ('lucky' in info) turn.lucky = info.lucky as string | null;
   if ('exiled' in info) turn.exiled = info.exiled === null ? null : { seat: info.exiled as number, camp: info.side as string };
+  const peek = s.log.findLast((e) => e.type === 'peek' && e.by === seat && e.night === s.round);
+  if (peek && mine.some((k) => k.id === 'peek')) turn.dancing = { seat: peek.target as number, yes: peek.result === true };
   return turn;
 }
 

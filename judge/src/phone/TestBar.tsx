@@ -29,7 +29,7 @@ export function TestBar({ room, live, send }: { room: RoomView; live: boolean; s
 
   return (
     <aside aria-label={t.testMode} className="sticky top-0 z-10 border-b-[1.5px] border-gold bg-night">
-      <style>{`html { --phone-height: calc(100dvh - ${game ? 98 : 42}px) }`}</style>
+      <style>{`html { --phone-height: calc(100dvh - ${game ? 98 : 42}px); --bar-top: ${game ? 98 : 42}px }`}</style>
       <div className="mx-auto flex h-10 max-w-md items-center justify-between px-3">
         <strong className="text-sm text-gold">{t.testMode}</strong>
         <span className="flex">

@@ -4,8 +4,8 @@ import { artOf } from '../art.ts';
 import type { CardView, GameView } from '../../shared/protocol.ts';
 import { useLang } from '../i18n.tsx';
 import { Confirm, PhoneFrame } from '../ui.tsx';
+import { BottomBar } from './BottomBar.tsx';
 import { canStayAwake } from '../useWakeLock.ts';
-import { StatusLine } from './StatusLine.tsx';
 import type { Mine, PhoneProps } from './types.ts';
 
 export function CardsPhone({ room, live, busy, error, send, game, me }: PhoneProps & { game: GameView; me: Mine }) {
@@ -17,28 +17,29 @@ export function CardsPhone({ room, live, busy, error, send, game, me }: PhonePro
 
   return (
     <PhoneFrame rose title={two ? t.yourCards : t.yourCard} sub={`${t.seatNo(room.me.seat!)} · ${t.readyCount(game.ready, room.seats.length)}`}>
-      <main className="flex flex-1 flex-col gap-3 px-5 pb-5">
+      <main className="flex flex-1 flex-col gap-3 px-5">
         <HoldCard me={me} board={room.board} />
         {two && <p className="text-center text-sm text-soft">{t.orderNote}</p>}
         {!canStayAwake && <p className="text-center text-sm text-soft">{t.stayAwake}</p>}
         {isHost && away.length > 0 && <p className="text-center text-sm font-bold">{t.awayNow(away)}</p>}
-        <StatusLine live={live} busy={busy} error={error} />
-        <div className="flex gap-3">
-          {two && (
-            <button type="button" disabled={!live || me.ready} className="btn btn-line flex-1 disabled:opacity-55" onClick={() => send({ type: 'swapCards' })}>
-              {t.swapCards}
-            </button>
-          )}
-          <button type="button" disabled={!live || me.ready} className="btn btn-gold flex-1" onClick={() => send({ type: 'ready' })}>
-            {me.ready ? t.waitOthers : t.gotIt}
-          </button>
-        </div>
         {isHost && (
           <div className="flex justify-between text-sm font-bold">
             <button type="button" className="min-h-11 underline" onClick={() => setEnding(true)}>{t.endGame}</button>
             <button type="button" className="min-h-11 underline" onClick={() => send({ type: 'nightfall' })}>{t.nightNow}</button>
           </div>
         )}
+        <BottomBar live={live} busy={busy} error={error}>
+          <div className="flex gap-3">
+            {two && (
+              <button type="button" disabled={!live || me.ready} className="btn btn-line flex-1 disabled:opacity-55" onClick={() => send({ type: 'swapCards' })}>
+                {t.swapCards}
+              </button>
+            )}
+            <button type="button" disabled={!live || me.ready} className="btn btn-gold flex-1" onClick={() => send({ type: 'ready' })}>
+              {me.ready ? t.waitOthers : t.gotIt}
+            </button>
+          </div>
+        </BottomBar>
       </main>
       {ending && <Confirm title={t.endGame} text={t.endGameAsk} onNo={() => setEnding(false)} onYes={() => send({ type: 'endGame' })} />}
     </PhoneFrame>
@@ -93,6 +94,11 @@ function Shown({ me, board }: { me: Mine; board: string }) {
             {two && `${roles[c.role]!.name[lang]}${t.colon}`}{skillText(c.role, board)[lang]}
           </span>
         ))}
+        {me.mimic && (
+          <span className="mt-1 block">
+            <strong>{t.mimicked(roles[me.mimic]!.name[lang])}</strong>{t.colon}{t.mimicGives[me.mimic] ?? roles[me.mimic]!.text[lang]}
+          </span>
+        )}
       </span>
     </span>
   );

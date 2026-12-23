@@ -83,13 +83,22 @@ test('12 phones play the first night', async ({ page: host, browser }) => {
   // A phone that is not acting has its buttons in exactly the same places.
   const layout = (p: Page) => p.locator('main > *').evaluateAll((all) => all.map((e) => [e.tagName, Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().height)]));
   expect(await layout(villager)).toEqual(await layout(wolves[1]!));
+  // On a small phone the main button is still on screen, for those who act and those who wait.
+  for (const [p, name] of [[wolves[1]!, '确定'], [villager, '请等待']] as const) {
+    const size = p.viewportSize()!;
+    await p.setViewportSize({ width: 375, height: 553 });
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await expect(p.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+    await p.setViewportSize(size);
+  }
 
   // A phone that drops in the middle of the night comes back to its turn.
   await wolves[2]!.reload();
   await expect(wolves[2]!.getByRole('button', { name: `${victim} 号，刀`, exact: true })).toBeVisible();
 
   await expect(witch.getByRole('heading', { name: `今晚 ${victim} 号倒下了` })).toBeVisible({ timeout: 40_000 });
-  await witch.getByRole('button', { name: `救 ${victim} 号` }).click();
+  await witch.getByRole('button', { name: '解药', exact: true }).click();
+  await witch.getByRole('button', { name: `${victim} 号，被刀`, exact: true }).click();
   await shot(witch, 'witch');
   await witch.getByRole('button', { name: '确定' }).click();
   await expect(witch.getByRole('button', { name: '已确认，请闭眼' })).toBeVisible();
