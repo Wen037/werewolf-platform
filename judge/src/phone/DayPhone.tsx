@@ -104,7 +104,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         <div className="sticky top-(--bar-top,0px) z-5 -mx-5 flex flex-none flex-col bg-night/90 px-5 py-1">
           <div className="flex gap-2">
             {task ? (
-              <button type="button" disabled={!can || pick === undefined} data-on={busy || undefined} onClick={() => task.go(pick!)} className="btn btn-gold flex-1"><Label sending={busy}>{task.confirm}</Label></button>
+              <button type="button" disabled={!can || pick === undefined} data-on={busy || undefined} data-ready={(can && pick !== undefined && !busy) || undefined} onClick={() => task.go(pick!)} className="btn btn-gold flex-1"><Label sending={busy}>{task.confirm}</Label></button>
             ) : isHost && talkEnd ? (
               <button type="button" disabled={!live || busy} onClick={() => setSheet('next')} className="btn btn-gold flex-1">{talkEnd}</button>
             ) : (
