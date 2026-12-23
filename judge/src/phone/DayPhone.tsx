@@ -5,8 +5,8 @@ import { dayTexts, type DayStage } from '../day-text.ts';
 import { useLang } from '../i18n.tsx';
 import { Confirm, PhoneFrame, SeatColumns, Sheet } from '../ui.tsx';
 import { useSeconds } from '../useSeconds.ts';
-import { BottomBar } from './BottomBar.tsx';
 import { PeekButton, useHold } from './CardsPhone.tsx';
+import { StatusLine } from './StatusLine.tsx';
 import type { Mine, PhoneProps } from './types.ts';
 
 type Props = PhoneProps & { game: GameView; me: Mine; stage: Exclude<DayStage, { kind: 'over' }>; clockGap: number };
@@ -68,19 +68,7 @@ export function DayPhone({ room, live, busy, error, send, game, me, stage, clock
           <h1 className="text-[26px]">{task?.head?.title ?? title}</h1>
           <p className="mt-1 text-sm text-soft">{task?.head?.sub ?? sub}</p>
         </div>
-        <SeatColumns seats={looks} onPick={tap}>
-          {task ? (
-            <>
-              <span className="text-sm">{task.label}</span>
-              <strong className="text-2xl leading-tight">{pick === undefined ? common.notPicked : pick === null ? task.none : common.seatNo(pick)}</strong>
-              {task.none && <Choice on={pick === null} onClick={() => can && setPick(null)}>{task.none}</Choice>}
-            </>
-          ) : middle()}
-          {stage.kind in room.seconds && <span className="text-sm tabular-nums">{common.left(left)}</span>}
-        </SeatColumns>
-        <div className="flex-1" />
-        {isHost && <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setSheet('end')}>{common.endGame}</button>}
-        <BottomBar live={live} busy={busy} error={error}>
+        <div className="sticky top-(--bar-top,0px) z-5 -mx-5 flex flex-none flex-col bg-night/90 px-5 py-1">
           <div className="flex gap-2">
             {task ? (
               <button type="button" disabled={!can || pick === undefined} onClick={() => task.go(pick!)} className="btn btn-gold flex-1">{task.confirm}</button>
@@ -93,7 +81,20 @@ export function DayPhone({ room, live, busy, error, send, game, me, stage, clock
               <button type="button" onClick={() => setSheet('skill')} className="btn bg-panel text-ink">{t.skill}</button>
             )}
           </div>
-        </BottomBar>
+          <StatusLine live={live} busy={busy} error={error} />
+        </div>
+        <SeatColumns seats={looks} onPick={tap}>
+          {task ? (
+            <>
+              <span className="text-sm">{task.label}</span>
+              <strong className="text-2xl leading-tight">{pick === undefined ? common.notPicked : pick === null ? task.none : common.seatNo(pick)}</strong>
+              {task.none && <Choice on={pick === null} onClick={() => can && setPick(null)}>{task.none}</Choice>}
+            </>
+          ) : middle()}
+          {stage.kind in room.seconds && <span className="text-sm tabular-nums">{common.left(left)}</span>}
+        </SeatColumns>
+        <div className="flex-1" />
+        {isHost && <button type="button" className="mb-3 min-h-11 text-sm font-bold underline" onClick={() => setSheet('end')}>{common.endGame}</button>}
       </main>
       {sheet === 'skill' && (
         <SkillSheet skills={day.skills} onClose={() => setSheet(null)} onUse={(k, target) => { send({ type: 'move', skill: k.skill, targets: target === null ? [] : [target] }); setSheet(null); }} />

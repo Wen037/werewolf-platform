@@ -169,7 +169,6 @@ const zh = {
   tapSeat: '点一个座位',
   poisonSeat: (n: number) => `毒 ${n} 号`,
   nothingToDo: '今晚没有可以用的技能',
-  nowRole: (what: string) => `你现在的身份是${what}`,
   mimicked: (what: string) => `你模仿了${what}`,
   mimicGives: {
     villager: '平民没有技能。',
@@ -186,7 +185,7 @@ const zh = {
   did: (() => {
     const at = (before: string, after = '') => (seats: number[]) => `${before} ${seats.join('、')} 号${after}`;
     return {
-      poison: at('已毒'), save: at('已救'), guard: at('已守护'), charm: at('已魅惑'), fear: at('已恐惧'), swap: at('已交换'), worship: at('你的榜样是'), convert: at('已转化'),
+      mimic: at('已模仿'), poison: at('已毒'), save: at('已救'), guard: at('已守护'), charm: at('已魅惑'), fear: at('已恐惧'), swap: at('已交换'), worship: at('你的榜样是'), convert: at('已转化'),
       gift: at('礼物送给了'), dance: at('今晚共舞的是'), mask: at('已给', '戴面具'), hunt: at('已狩猎'), bite: at('已撕咬'), knife: at('已刀'), extraKnife: at('多刀了'), cloak: () => '今晚已顶盾',
     } as Record<string, (seats: number[]) => string>;
   })(),
@@ -223,6 +222,7 @@ const zh = {
   packChatNote: '只有见面的狼看得到',
   babyChat: '金宝宝频道',
   babyChatNote: '只有金宝宝看得到',
+  hint: '说明',
   nightPanel: '夜间',
   nightPanelText: '闭上眼，听法官念。',
   nightPanelAct: '选好后点「确定」，然后闭上眼。',
@@ -463,7 +463,6 @@ const en: typeof zh = {
   tapSeat: 'Tap a seat',
   poisonSeat: (n) => `Poison seat ${n}`,
   nothingToDo: 'No skill to use tonight',
-  nowRole: (what) => `You are now: ${what}`,
   mimicked: (what) => `You mimicked: ${what}`,
   mimicGives: {
     villager: 'A Villager has no skill.',
@@ -479,7 +478,7 @@ const en: typeof zh = {
   did: (() => {
     const at = (before: string, after = '') => (seats: number[]) => `${before} ${seats.join(', ')}${after}`;
     return {
-      poison: at('Poisoned seat'), save: at('Saved seat'), guard: at('Guarding seat'), charm: at('Charmed seat'), fear: at('Blocked seat'), swap: at('Swapped seats'), worship: at('Your idol: seat'), convert: at('Turned seat'),
+      mimic: at('Mimicked seat'), poison: at('Poisoned seat'), save: at('Saved seat'), guard: at('Guarding seat'), charm: at('Charmed seat'), fear: at('Blocked seat'), swap: at('Swapped seats'), worship: at('Your idol: seat'), convert: at('Turned seat'),
       gift: at('Gift sent to seat'), dance: at('Dancing: seats'), mask: at('Masked seat'), hunt: at('Hunting seat'), bite: at('Bit seat'), knife: at('Killing seat'), extraKnife: at('Extra kill: seat'), cloak: () => 'Shield is up tonight',
     };
   })(),
@@ -515,6 +514,7 @@ const en: typeof zh = {
   packChatNote: 'Only wolves who met',
   babyChat: 'Golden Baby chat',
   babyChatNote: 'Only Golden Babies',
+  hint: 'Help',
   nightPanel: 'Night',
   nightPanelText: 'Keep your eyes closed and listen.',
   nightPanelAct: 'Confirm, then close your eyes.',
