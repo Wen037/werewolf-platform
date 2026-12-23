@@ -172,7 +172,7 @@ export function SeatColumns({ seats, big = false, onPick, foot, children }: {
             {s.tag && <span className={big && !tight ? 'max-w-[92%] truncate text-base' : isLong(s.tag) ? 'max-w-[108%] truncate text-[10px] tracking-tighter' : 'max-w-[92%] truncate text-[length:calc(var(--seat,3.25rem)*0.23)]'}>{s.tag}</span>}
           </>
         );
-        const inside = <>{face}{s.sheriff && <Badge big={big} />}{s.label && <span className="absolute -bottom-2 rounded-full bg-[#c81e4a] px-1.5 text-[11px] leading-4 font-bold whitespace-nowrap text-white">{s.label}</span>}</>;
+        const inside = <>{face}{s.sheriff && <Badge big={big} />}{s.label && <span className="absolute -bottom-3 rounded-full bg-[#c81e4a] px-1.5 text-[11px] leading-4 font-bold whitespace-nowrap text-white">{s.label}</span>}</>;
         return onPick ? (
           <button key={s.seat} type="button" onClick={() => onPick(s.seat)} aria-label={s.tag || s.label ? t.seatLabel(s.seat, [s.spoken ?? s.tag, s.label].filter(Boolean).join(t.list)) : t.seatNo(s.seat)} className={className}>
             {inside}

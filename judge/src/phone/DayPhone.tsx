@@ -101,7 +101,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   return (
     <PhoneFrame rose title={t.day(stage.day)} sub={`${common.seatNo(mySeat)} ${room.me.name}`} action={
       <>
-        {!out && SKILL_STAGES.includes(stage.kind) && <button type="button" onClick={() => setSheet('skill')} className="btn-line min-h-11 rounded-lg px-3 text-sm font-bold">{t.skill}</button>}
+        {!out && SKILL_STAGES.includes(stage.kind) && <button type="button" onClick={() => setSheet('skill')} className="btn-line min-h-11 rounded-lg px-2.5 text-sm font-bold">{t.skill}</button>}
         <PeekButton me={me} seat={mySeat} board={room.board} />
       </>
     }>
@@ -116,7 +116,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         <StatusLine live={live} waiting={waiting} error={error} note={note()} />
         <SeatColumns seats={looks} onPick={choose} foot={foot()}>
           {most > 0 && <Clock left={left} most={most} />}
-          {me.armed && <strong className="rounded-xl bg-night/85 px-3 py-2 text-[#ff8ba3]">{common.armed}</strong>}
+          {me.armed && !task && <strong className="rounded-xl text-balance bg-night/85 px-3 py-2 text-[#ff8ba3]">{common.armed}</strong>}
           {task ? (
             <>
               <span className="text-sm">{task.label}</span>
@@ -163,7 +163,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
     }
     if (!sending && !answered) return null;
     const text = stage.kind === 'signup' ? t.runDone : day.vote !== undefined ? t.voted : common.confirmed;
-    return <span className="btn-seat grid place-content-center bg-ink/90 text-[15px] text-gold"><span><Label sending={sending} done={answered} doneText={text}>{null}</Label></span></span>;
+    return <button type="button" disabled data-on className="btn-seat btn-gold"><Label sending={sending} done={answered} doneText={text}>{null}</Label></button>;
   }
 
   function middle() {

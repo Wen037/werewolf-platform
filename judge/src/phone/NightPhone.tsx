@@ -191,7 +191,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
             <h1 className="text-[22px]">{head}</h1>
             {text && <p className="mt-1 text-[13px] leading-snug text-[#a89eca]">{text}</p>}
           </div>
-          {game.me?.armed && !turn && <strong className="text-[17px] leading-snug text-[#f0708f]">{t.armed}</strong>}
+          {game.me?.armed && !turn && <strong className="text-[17px] leading-snug text-balance text-[#f0708f]">{t.armed}</strong>}
           {turn && <Middle turn={turn} team={team} solo={solo} single={single} active={active} me={me} vote={vote} choice={choice} used={turn.used} learned={learned?.role ?? null} act={act} />}
           <ChatLines lines={lines} unsent={unsentLines} me={me} />
         </SeatColumns>

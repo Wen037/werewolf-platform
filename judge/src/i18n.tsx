@@ -754,7 +754,7 @@ const en: typeof zh = {
   gifts: { check: 'Check', poison: 'Poison', guard: 'Guard' },
   packChat: 'Pack chat',
   babyChat: 'Golden Baby chat',
-  armed: 'You now hold the knife. Open your eyes when the Werewolves are called and pick who to kill',
+  armed: 'You hold the knife. Open your eyes with the Werewolves and kill',
   armedPack: (seats) => `Pack wolves: ${seats.join(', ')}`,
   small: 'Pack',
   chatHint: 'Type a message',
