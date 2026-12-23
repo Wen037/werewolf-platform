@@ -9,12 +9,12 @@ import { whenText } from './text.ts';
 const KEY = 'draft:post';
 export const hasDraft = () => sessionStorage.getItem(KEY) !== null;
 
-/** `about` is the game that the person came from. */
-export function PostForm({ account, about, onRenamed, onPosted, onClose }: { account: Profile; about: string | null; onRenamed: () => void; onPosted: () => void; onClose: () => void }) {
+/** `about` is the game that the person came from, and `from` the category they were reading. */
+export function PostForm({ account, about, from, onRenamed, onPosted, onClose }: { account: Profile; about: string | null; from: Category | null; onRenamed: () => void; onPosted: () => void; onClose: () => void }) {
   const { lang, common, t } = useBoardText();
   const { draft, change, clear } = useDraft<{ title: string; body: string; category: Category | null; game: string | null }>(KEY, { title: '', body: '', category: null, game: null });
   const { title, body } = draft;
-  const category = draft.category ?? (about ? 'review' : 'chat');
+  const category = draft.category ?? (about ? 'review' : from ?? 'chat');
   const wanted = draft.game ?? about;
   const [games, setGames] = useState<MyGame[]>([]);
   const [busy, setBusy] = useState(false);
@@ -58,12 +58,12 @@ export function PostForm({ account, about, onRenamed, onPosted, onClose }: { acc
       </label>
       <label className="font-bold">
         {t.postBody}
-        <textarea value={body} rows={5} maxLength={BODY_MAX} placeholder={t.postBodyHint} onChange={(e) => change({ body: e.target.value })} className="field mt-1 py-2 font-normal" />
+        <textarea value={body} rows={5} maxLength={BODY_MAX} placeholder={category === 'bug' ? t.bugHint : t.postBodyHint} onChange={(e) => change({ body: e.target.value })} className="field mt-1 py-2 font-normal" />
       </label>
       {games.length > 0 && (
         <label className="font-bold">
           {t.game}
-          <select value={game} onChange={(e) => change({ game: e.target.value, ...(e.target.value && { category: 'review' }) })} className="field mt-1 font-normal">
+          <select value={game} onChange={(e) => change({ game: e.target.value, ...(e.target.value && category !== 'bug' && { category: 'review' }) })} className="field mt-1 font-normal">
             <option value="">{t.noGame}</option>
             {games.map((g) => <option key={g.id} value={g.id}>{`${findBoard(g.board)?.name[lang] ?? g.board} · ${common.room} ${g.code} · ${whenText(g.endedAt, lang)}`}</option>)}
           </select>

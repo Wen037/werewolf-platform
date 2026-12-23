@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { PAGE_SIZE, type PostList, type PostPage } from '../shared/posts.ts';
 import { cleanBody, cleanComment, cleanTitle, lockOf, PostStore } from '../worker/post-store.ts';
@@ -191,5 +193,32 @@ describe('cleaning text', () => {
     expect(cleanComment(' \n ')).toBeNull();
     expect(cleanComment('👍'.repeat(500))).not.toBeNull();
     expect(cleanComment('字'.repeat(501))).toBeNull();
+  });
+});
+
+describe('the bug report category', () => {
+  it('is added without touching old posts, replies or likes', () => {
+    const sqlite = new DatabaseSync(':memory:');
+    const run = (from: string, to: string) => {
+      for (const file of readdirSync('migrations').sort()) if (file >= from && file < to) sqlite.exec(readFileSync(`migrations/${file}`, 'utf8'));
+    };
+    run('0001', '0007');
+    sqlite.exec(`
+      INSERT INTO accounts (id, name, avatar, created_at) VALUES (1, 'A', 'x', 0);
+      INSERT INTO posts (id, account_id, category, title, body, like_count, created_at, deleted_at) VALUES (1, 1, 'rules', 'T', 'B', 1, 5, NULL), (2, 1, 'chat', 'U', '', 0, 6, 7);
+      INSERT INTO comments (id, post_id, account_id, body, created_at) VALUES (1, 1, 1, 'C', 6);
+      INSERT INTO post_likes VALUES (1, 1);`);
+    const all = () => ['posts', 'comments', 'post_likes'].map((t) => sqlite.prepare(`SELECT * FROM ${t}`).all().map((row) => ({ ...row })));
+    const before = all();
+    run('0007', '0008');
+    expect(all()).toEqual(before);
+    expect(sqlite.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+  });
+
+  it('can be posted to and filtered by', async () => {
+    const { post, list } = setup();
+    const id = await post(ana, { category: 'bug' });
+    await post();
+    expect((await list(null, '?category=bug')).posts.map((p) => p.id)).toEqual([id]);
   });
 });

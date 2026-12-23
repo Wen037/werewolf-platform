@@ -1,5 +1,5 @@
 /** The message board, as the browser sees it. It never holds account numbers. */
-export const CATEGORIES = ['review', 'rules', 'meetup', 'board', 'chat'] as const;
+export const CATEGORIES = ['review', 'rules', 'meetup', 'board', 'chat', 'bug'] as const;
 export type Category = (typeof CATEGORIES)[number];
 export type Sort = 'new' | 'top';
 
