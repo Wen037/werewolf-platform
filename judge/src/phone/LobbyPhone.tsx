@@ -130,14 +130,22 @@ export function LobbyPhone({ room, live, error, send, voice }: PhoneProps & { vo
 
 function Stepper({ name, value, onChange }: { name: string; value: number; onChange: (n: number) => void }) {
   const { t } = useLang();
+  // Quick taps must add up, so count from the number just asked for until the server confirms it.
+  const [asked, setAsked] = useState<number | null>(null);
+  if (asked === value) setAsked(null);
+  const shown = asked ?? value;
+  const ask = (n: number) => {
+    setAsked(n);
+    onChange(n);
+  };
   const button = 'size-11 text-2xl disabled:opacity-30';
   return (
     <div className="flex min-h-13 items-center justify-between border-b-[1.5px] border-rule">
       <span>{name}</span>
       <span className="flex items-center">
-        <button type="button" aria-label={t.less(name)} disabled={value <= SECONDS_MIN} onClick={() => onChange(value - SECONDS_STEP)} className={button}>−</button>
-        <strong className="w-15 text-center tabular-nums">{t.secondsOf(value)}</strong>
-        <button type="button" aria-label={t.more(name)} disabled={value >= SECONDS_MAX} onClick={() => onChange(value + SECONDS_STEP)} className={button}>+</button>
+        <button type="button" aria-label={t.less(name)} disabled={shown <= SECONDS_MIN} onClick={() => ask(shown - SECONDS_STEP)} className={button}>−</button>
+        <strong className="w-15 text-center tabular-nums">{t.secondsOf(shown)}</strong>
+        <button type="button" aria-label={t.more(name)} disabled={shown >= SECONDS_MAX} onClick={() => ask(shown + SECONDS_STEP)} className={button}>+</button>
       </span>
     </div>
   );

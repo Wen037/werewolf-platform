@@ -70,3 +70,19 @@ test('a player leaves and the language switches', async ({ page: host, browser }
   await a.getByRole('button', { name: 'Switch to English' }).click();
   await expect(a.getByRole('heading', { name: /Night falls/ })).toBeVisible();
 });
+
+test('quick taps on the seconds all count', async ({ page: host }) => {
+  await openRoom(host);
+  await host.getByRole('button', { name: '每个阶段多少秒' }).click();
+  // All in one go, before the server can answer the first tap.
+  await host.getByRole('button', { name: '狼人减少' }).evaluate(async (b: HTMLElement) => {
+    for (let i = 0; i < 7; i++) {
+      b.click();
+      await Promise.resolve();
+    }
+  });
+  await expect(host.getByText('20 秒')).toHaveCount(1);
+  await host.reload();
+  await host.getByRole('button', { name: '每个阶段多少秒' }).click();
+  await expect(host.getByText('20 秒')).toHaveCount(1);
+});
