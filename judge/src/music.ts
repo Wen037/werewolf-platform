@@ -4,13 +4,15 @@ import { audioContext, onTalking, unlockSound } from './speaker.ts';
 
 /** The music never stops for the voice, it only steps back, so that it still covers small noises. */
 const DUCKED = 0.5;
+/** The site's own music, used until the host picks a file. Its licence is in README.md. */
+const OWN = '/music/night.mp3';
 /** Full volume here is still quieter than the judge. */
 const LOUDEST = 0.8;
 
 let knobs: { level: GainNode; duck: GainNode } | null = null;
 interface Playing { source?: AudioBufferSourceNode; fade: GainNode }
 let playing: Playing | null = null;
-let loop: Promise<Loop | null> | null = null;
+let loop: Promise<Loop> | null = null;
 
 /** The music's own two knobs, once a tap has allowed sound. */
 function mixer() {
@@ -33,10 +35,18 @@ onTalking((talking) => {
   else release = window.setTimeout(() => mix.duck.gain.setTargetAtTime(1, mix.ctx.currentTime, 0.4), 700);
 });
 
-/** The file kept in this browser, ready to play. */
-function load(ctx: AudioContext): Promise<Loop | null> {
+/** The host's file if there is one, or else the site's music. */
+async function read(): Promise<ArrayBuffer> {
+  const file = await readFile().catch(() => undefined);
+  if (file) return file.data;
+  const answer = await fetch(OWN);
+  if (!answer.ok) throw new Error(`No music: ${answer.status}`);
+  return answer.arrayBuffer();
+}
+
+function load(ctx: AudioContext): Promise<Loop> {
   if (!loop) {
-    const mine = readFile().then(async (file) => (file ? makeLoop(await ctx.decodeAudioData(file.data)) : null));
+    const mine = read().then(async (data) => makeLoop(await ctx.decodeAudioData(data)));
     loop = mine;
     // Try again the next time it is needed.
     mine.catch(() => { if (loop === mine) loop = null; });
@@ -65,10 +75,6 @@ function start() {
   load(ctx).then(
     (music) => {
       if (playing !== mine) return;
-      if (!music) {
-        playing = null;
-        return;
-      }
       const source = ctx.createBufferSource();
       source.buffer = music.buffer;
       source.loop = true;
@@ -86,7 +92,7 @@ function start() {
 }
 
 export interface Music {
-  /** The name of the file chosen on this device, or null. */
+  /** The name of the file chosen on this device, or null for the site's music. */
   name: string | null;
   /** The last file that was picked cannot be played here. */
   failed: boolean;
@@ -120,7 +126,7 @@ export function useMusic(night: boolean): Music {
   const [state, setState] = useState<'ready' | 'busy' | 'failed'>('ready');
   const [trying, setTrying] = useState(false);
   const { on, volume } = choice;
-  const now = on && name !== null && (night || trying);
+  const now = on && (night || trying);
 
   useEffect(() => {
     readFile().then((file) => setName((picked) => picked ?? file?.name ?? null), () => undefined);
@@ -176,10 +182,9 @@ export function useMusic(night: boolean): Music {
   const remove = () => {
     stop();
     loop = null;
-    setName(null);
     setTrying(false);
     setState('ready');
-    void dropFile().catch(() => undefined);
+    void dropFile().catch(() => undefined).then(() => setName(null));
   };
   return {
     name,

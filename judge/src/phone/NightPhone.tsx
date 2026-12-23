@@ -311,6 +311,9 @@ function Chat({ id, turn, learned, armed, me, unsent, open, send }: { id: string
   const setDraft = (text: string) => { typed.set(id, text); setText(text); };
   const lines = turn?.chat;
   const can = open && !!lines;
+  // A line can show up in the chat a moment before the server confirms it, and must not be there twice.
+  const arrived = lines?.findLast((c) => c.seat === me)?.text;
+  const pending = unsent[0]?.trim() === arrived ? unsent.slice(1) : unsent;
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!can || !draft.trim()) return;
@@ -337,7 +340,7 @@ function Chat({ id, turn, learned, armed, me, unsent, open, send }: { id: string
                 {learned && <><p className="font-bold">{t.mimicked(learned.seat, roles[learned.role]!.name[lang])}</p><p>{t.mimicGives[learned.role] ?? t.mimicNothing}</p></>}
               </>
             ) : <p>{turn && !onlyLook(turn) ? t.nightPanelAct : t.nightPanelText}</p>}
-          {unsent.map((text, i) => <p key={`unsent${i}`} className="wrap-anywhere text-[#a89eca]">{t.sending} {text}</p>)}
+          {pending.map((text, i) => <p key={`unsent${i}`} className="wrap-anywhere text-[#a89eca]">{t.sending} {text}</p>)}
         </div>
       </div>
       <form onSubmit={submit} className="flex flex-none border-t-[1.5px] border-[#4a3f70]">
