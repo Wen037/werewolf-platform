@@ -11,7 +11,7 @@ import { Brand, JoinQr, LangButton, Loading, Notice, Rose, SeatColumns, useNamed
 import { useRoom } from '../useRoom.ts';
 import { useSeconds } from '../useSeconds.ts';
 import { useWakeLock } from '../useWakeLock.ts';
-import { lineFor, useVoice, VoiceSheet } from '../voice.tsx';
+import { lineFor, RestoreVoice, useVoice, VoiceSheet } from '../voice.tsx';
 
 export function ScreenPage() {
   const code = useParams().code!;
@@ -23,7 +23,7 @@ function Screen({ ticket }: { ticket: Ticket }) {
   const { lang, t } = useLang();
   const { room, status, clockGap, send } = useRoom(ticket);
   const live = status === 'live';
-  const voice = useVoice(room?.game?.stage, live, send);
+  const voice = useVoice(ticket.code, room?.game, live, send);
   const [open, setOpen] = useState(false);
   useWakeLock(true);
 
@@ -38,6 +38,7 @@ function Screen({ ticket }: { ticket: Ticket }) {
 
   const stage = room.game?.stage;
   const night = stage?.kind === 'night';
+  const silent = !!room.game && !room.voice && !room.test;
   const fall = stage?.kind === 'night' && stage.part === 'fall';
   return (
     <div className={`isolate flex min-h-dvh flex-col px-7 ${night ? 'bg-[#0b0a18] text-[#cdc6df]' : 'glow'}`}>
@@ -57,6 +58,7 @@ function Screen({ ticket }: { ticket: Ticket }) {
         <Table room={room} night={night}>
           {room.game ? <Judge room={room} game={room.game} clockGap={clockGap} /> : <Invite room={room} />}
         </Table>
+        {silent && !voice.lost && <button type="button" onClick={voice.turnOn} className="btn btn-gold mx-auto mt-8 block px-10 text-2xl">{t.voiceRestore}</button>}
       </main>
       <footer className="flex items-center justify-between gap-4 py-3">
         <span role="status">{live ? t.screenPublic : t.reconnecting}</span>
@@ -64,6 +66,7 @@ function Screen({ ticket }: { ticket: Ticket }) {
           {voice.on ? t.voiceOn : t.voiceOff}
         </button>
       </footer>
+      {voice.lost && <RestoreVoice voice={voice} />}
       {open && <VoiceSheet voice={voice} onClose={() => setOpen(false)} />}
     </div>
   );
@@ -102,15 +105,18 @@ function Judge({ room, game, clockGap }: { room: RoomView; game: GameView; clock
   const { stage } = game;
   const step = stage.kind === 'night' && stage.part === 'act' ? stage.step : null;
   const left = useSeconds(step ? game.endsAt : null, clockGap, step ? room.seconds[step]! : 0);
-  const line = lineFor(stage, t, lang);
-  const title = stage.kind === 'cards' ? t.screenCards : stage.kind === 'dawn' ? t.dawn : step ? steps[step]!.name[lang] : t.closeEyes;
+  const waiting = stage.kind === 'night' && game.endsAt === null;
+  const away = stage.kind === 'cards' ? room.seats.filter((s) => !s.online).map((s) => s.seat) : [];
+  const line = waiting ? t.voiceGoneScreen : lineFor(stage, t, lang);
+  const title = waiting ? t.voiceGone : stage.kind === 'cards' ? t.screenCards : stage.kind === 'dawn' ? t.dawn : step ? steps[step]!.name[lang] : t.closeEyes;
   return (
     <>
       <span className="text-xl">{stage.kind === 'cards' ? t.readyCount(game.ready, room.seats.length) : t.night(stage.night)}</span>
       <h1 className="text-4xl lg:text-6xl">{title}</h1>
       {stage.kind === 'night' && <strong className="h-44 text-[11rem] leading-none text-[#b9aedb] tabular-nums">{step ? left : ''}</strong>}
       <p className="max-w-2xl rounded-xl border-[1.5px] border-[#4a3f70] bg-[#1a1433] px-6 py-3 text-xl">{line}</p>
-      <span className="text-sm">{stage.kind === 'cards' ? t.screenCardsText : stage.kind === 'dawn' ? t.dawnText : t.noPause}</span>
+      {away.length > 0 && <strong className="text-xl">{t.awayNow(away)}</strong>}
+      <span className="text-sm">{stage.kind === 'cards' ? t.screenCardsText : stage.kind === 'dawn' ? t.dawnText : waiting ? '' : t.noPause}</span>
     </>
   );
 }
