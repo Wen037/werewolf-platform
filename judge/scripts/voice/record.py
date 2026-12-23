@@ -10,6 +10,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -24,6 +25,10 @@ VOICES = {"zh": ("kokoro-multi-lang-v1_1", 71, (0.9, 0.84, 0.96)), "en": ("kokor
 LISTENER = "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17"
 # Said alone, a single number comes out unclear, so the countdown is recorded in one go and cut up.
 COUNTDOWN = {"zh": (["五", "四", "三", "二", "一"], "五，四，三，二，一。", 0.65), "en": (["Five", "Four", "Three", "Two", "One"], "Five, four, three, two, one.", 0.7)}
+EXTRA_WORDS = {
+    "babies": "b ˈ A b i z", "candidates": "k ˈ æ n d ɪ d ə t s", "gets": "ɡ ˈ ɛ t s", "gravekeeper": "ɡ ɹ ˈ A v k ˌ i p ə",
+    "withdraws": "w ɪ ð d ɹ ˈ ɔ z", "yesterday's": "j ˈ ɛ s t ə d A z",
+}
 DIGITS = "零一二三四五六七八九"
 WORDS = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen".split()
 
@@ -50,7 +55,7 @@ def trim(sound):
     step = RATE // 100
     level = np.array([np.sqrt((sound[i:i + step] ** 2).mean()) for i in range(0, len(sound), step)])
     loud = np.where(level > 0.006)[0]
-    return sound[max(0, loud[0] - 3) * step:(loud[-1] + 6) * step]
+    return sound[max(0, loud[0] - 10) * step:(loud[-1] + 6) * step]
 
 
 def even(sound):
@@ -93,6 +98,19 @@ def letters(text, lang):
 
 
 class Studio:
+    def dictionary(self, folder):
+        """The British word list with what it lacks. The model skips words it does not know, so those stop the recording."""
+        self.known = {}
+        for name in ("us", "gb"):
+            for line in Path(f"{folder}/lexicon-{name}-en.txt").read_text().splitlines():
+                word, _, sounds = line.partition(" ")
+                self.known[word.lower()] = sounds
+        self.known |= EXTRA_WORDS
+        self.file = tempfile.NamedTemporaryFile("w", suffix=".txt")
+        self.file.writelines(f"{word} {sounds}\n" for word, sounds in self.known.items())
+        self.file.flush()
+        return self.file.name
+
     def __init__(self, models, lang):
         folder, self.sid, self.speeds = VOICES[lang]
         self.lang = lang
@@ -100,8 +118,7 @@ class Studio:
         model = sherpa_onnx.OfflineTtsKokoroModelConfig(
             model=f"{d}/model.onnx", voices=f"{d}/voices.bin", tokens=f"{d}/tokens.txt", data_dir=f"{d}/espeak-ng-data",
             dict_dir=f"{d}/dict",
-            # The English word list lacks words such as "withdraws" and skips them, so English goes by spelling rules instead.
-            **({"lang": "en-gb"} if lang == "en" else {"lexicon": f"{d}/lexicon-us-en.txt,{d}/lexicon-zh.txt"}))
+            lexicon=f"{d}/lexicon-us-en.txt,{d}/lexicon-zh.txt" if lang == "zh" else self.dictionary(d))
         self.tts = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(kokoro=model, num_threads=1), max_num_sentences=1))
         self.ear = sherpa_onnx.OfflineRecognizer.from_sense_voice(
             model=f"{models}/{LISTENER}/model.int8.onnx", tokens=f"{models}/{LISTENER}/tokens.txt", num_threads=1, language=lang)
@@ -119,6 +136,10 @@ class Studio:
     def record(self, words):
         """The take that is understood best. Stops at the first one without a mistake."""
         text, best = spoken(words, self.lang), None
+        if self.lang == "en":
+            unknown = set(re.findall(r"[a-z]+(?:'[a-z]+)?", text.lower())) - self.known.keys()
+            if unknown:
+                raise ValueError(f"Add to EXTRA_WORDS how to say {', '.join(unknown)}")
         for speed in self.speeds:
             sound = trim(self.say(text, speed))
             heard = self.hear(sound)
