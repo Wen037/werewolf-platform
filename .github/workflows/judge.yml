@@ -75,6 +75,19 @@ jobs:
       - if: steps.secrets.outputs.ready
         run: npm ci
       - if: steps.secrets.outputs.ready
+        name: Create the database once, then add new tables
+        shell: bash # stops when any part of a pipe fails
+        run: |
+          find_id() { npx cf d1 list --name werewolf-judge | jq -r 'first(.. | objects | select(.name? == "werewolf-judge") | .uuid) // empty'; }
+          id=$(find_id)
+          if [ -z "$id" ]; then
+            npx cf d1 create --name werewolf-judge --primary-location-hint apac
+            id=$(find_id)
+          fi
+          test -n "$id"
+          npx cf d1 migrations apply "$id"
+          echo "D1_ID=$id" >> "$GITHUB_ENV"
+      - if: steps.secrets.outputs.ready
         name: Deploy, with Google sign-in once its two secrets exist
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}

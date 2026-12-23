@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Lang } from '../shared/boards.ts';
 import type { ClientMessage, GameView, Stage } from '../shared/protocol.ts';
 import { steps } from '../shared/steps.ts';
+import { dayTexts } from './day-text.ts';
 import { Tick } from './feedback.tsx';
 import { useLang } from './i18n.tsx';
 import { Sheet } from './ui.tsx';
@@ -11,7 +12,7 @@ type Texts = ReturnType<typeof useLang>['t'];
 /** What the judge says in this stage. The big screen shows the same words. */
 export function lineFor(stage: Stage, t: Texts, lang: Lang): string {
   if (stage.kind === 'cards') return t.say.cards;
-  if (stage.kind === 'dawn') return t.say.dawn;
+  if (stage.kind !== 'night') return dayTexts[lang].say(stage);
   if (stage.part === 'fall') return t.say.fall;
   const step = steps[stage.step]!;
   if (stage.step === 'luckyNotice') return stage.part === 'act' ? t.say.notice : t.say.noticeClose;
@@ -52,7 +53,7 @@ export function useVoice(code: string, game: GameView | null | undefined, live: 
   const stage = game?.stage;
   // While the night waits for the voice there is nothing to say; the line is said again once it goes on.
   const waiting = stage?.kind === 'night' && game?.endsAt === null;
-  const key = stage && !waiting ? JSON.stringify([game?.at, game?.endsAt]) : '';
+  const key = stage && !waiting ? JSON.stringify([game?.at, game?.endsAt, stage.kind === 'campaign' && stage.withdrawn.length]) : '';
   const spoken = useRef('');
 
   // A locked phone or a page in the background may not speak, so it does not count as the voice.

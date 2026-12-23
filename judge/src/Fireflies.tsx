@@ -9,11 +9,11 @@ const flies = Array.from({ length: COUNT }, (_, i) => {
   return {
     '--x': `${mix(37) * 100}vw`,
     '--y': `${10 + mix(59) * 80}vh`,
-    '--dx': `${(mix(23) - 0.5) * 160}px`,
+    '--dx': `${(mix(23) - 0.5) * 120}px`,
     '--dy': `${(mix(71) - 0.5) * 110}px`,
     '--size': `${3 + mix(41) * 4}px`,
-    '--time': `${6 + mix(13) * 8}s`,
-    '--wait': `${mix(83) * -14}s`,
+    '--time': `${5 + mix(13) * 5}s`,
+    '--wait': `${mix(83) * -10}s`,
   } as CSSProperties;
 });
 

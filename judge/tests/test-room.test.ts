@@ -17,7 +17,7 @@ class Tester {
     this.n = seed;
     this.s = newTestRoom('4821', '375', board, 'H', '房主', 'a1');
   }
-  private outside = () => ({ now: this.now, seed: () => (this.n = (this.n * 1103515245 + 12345) % 2 ** 31) >>> 8, online: new Set<string>() });
+  private outside = () => ({ now: this.now, seed: () => (this.n = (this.n * 1103515245 + 12345) % 2 ** 31) >>> 8, id: () => `game-${this.n}`, online: new Set<string>() });
   do(a: Exclude<RoomAction | TestAction, { type: 'watch' }>) {
     this.s = testAction(this.s, this.me, a, [this.me], this.outside());
   }
@@ -87,7 +87,7 @@ describe('a test room', () => {
     expect(view.tester).toBeUndefined();
     expect(view.game!.me).toBeNull();
     expect(() => watch(t.s, screen, 3)).toThrow('notHost');
-    expect(() => testAction(t.s, screen, { type: 'skipStage' }, [], { now: 0, seed: () => 1, online: new Set() })).toThrow('notHost');
+    expect(() => testAction(t.s, screen, { type: 'skipStage' }, [], { now: 0, seed: () => 1, id: () => '', online: new Set() })).toThrow('notHost');
   });
 
   it('shows exactly the phone of the seat switched to, and deals different roles again', () => {
@@ -148,13 +148,13 @@ describe('a test room', () => {
     expect(checks(true)).toBe(0);
   });
 
-  it.each(boards)('$id plays itself to dawn', (b) => {
+  it.each(boards)('$id plays itself to the end', (b) => {
     for (const seed of [1, 2, 3]) {
       const t = new Tester(b.id, seed);
       t.do({ type: 'start' });
       for (const x of t.view.tester!.seats) for (const id of x.roles) expect(roles).toHaveProperty(id);
-      for (let i = 0; t.stage.kind !== 'dawn'; i++) {
-        expect(i).toBeLessThan(100);
+      for (let i = 0; t.stage.kind !== 'over'; i++) {
+        expect(i).toBeLessThan(1500);
         t.do({ type: 'skipStage' });
       }
       expect(() => t.do({ type: 'skipStage' })).toThrow('notNow');

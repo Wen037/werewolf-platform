@@ -8,7 +8,7 @@ const text: Check = (v) => typeof v === 'string';
 const number: Check = (v) => typeof v === 'number';
 const flag: Check = (v) => typeof v === 'boolean';
 const optionalText: Check = (v) => v === undefined || text(v);
-const seatOrNone: Check = (v) => v === null || number(v);
+const seatOrNone: Check = (v) => v === null || Number.isInteger(v);
 const tag: Check = (v) => v === undefined || (typeof v === 'string' && v.length <= 80);
 const seats: Check = (v) => Array.isArray(v) && v.length <= 18 && v.every(Number.isInteger);
 
@@ -29,6 +29,12 @@ const fields: Record<ClientMessage['type'], Record<string, Check>> = {
   move: { skill: text, targets: seats, choice: optionalText },
   takeBack: {},
   chat: { text },
+  signup: { join: flag },
+  withdraw: {},
+  vote: { target: seatOrNone },
+  direction: { clockwise: flag },
+  badge: { target: seatOrNone },
+  next: {},
   endGame: {},
   carryOn: {},
   claim: { seat: seatOrNone },

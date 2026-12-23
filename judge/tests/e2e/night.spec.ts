@@ -46,9 +46,9 @@ test('12 phones play the first night', async ({ page: host, browser }) => {
 
   await host.getByRole('button', { name: '每个阶段多少秒' }).click();
   await shot(host, 'seconds');
-  for (const [step, taps] of [['狼人', 7], ['女巫', 1], ['预言家', 1]] as const)
+  for (const [step, taps] of [['狼人', 7], ['女巫', 1], ['猎人', 1], ['预言家', 1]] as const)
     for (let i = 0; i < taps; i++) await host.getByRole('button', { name: `${step}减少` }).click();
-  await expect(host.getByText('20 秒')).toHaveCount(3);
+  await expect(host.getByText('20 秒')).toHaveCount(6);
   await host.getByRole('button', { name: '好了' }).click();
   await shot(host, 'lobby');
 
@@ -66,6 +66,7 @@ test('12 phones play the first night', async ({ page: host, browser }) => {
   const wolves = pagesOf('狼人');
   const [witch] = pagesOf('女巫') as [Page];
   const [seer] = pagesOf('预言家') as [Page];
+  const [hunter] = pagesOf('猎人') as [Page];
   const [villager] = pagesOf('平民') as [Page];
   const victim = seatOf(villager);
 
@@ -103,6 +104,7 @@ test('12 phones play the first night', async ({ page: host, browser }) => {
   await witch.getByRole('button', { name: '确定' }).click();
   await expect(witch.getByRole('button', { name: '已确定' })).toBeVisible();
 
+  await expect(hunter.getByRole('heading', { name: '你今晚可以开枪' })).toBeVisible({ timeout: 40_000 });
   await expect(seer.getByRole('heading', { name: '今晚查谁？' })).toBeVisible({ timeout: 40_000 });
   const suspect = seatOf(wolves[0]!);
   await seer.getByRole('button', { name: `${suspect} 号`, exact: true }).click();
@@ -110,8 +112,8 @@ test('12 phones play the first night', async ({ page: host, browser }) => {
   await expect(seer.getByRole('heading', { name: `${suspect} 号是狼人` })).toBeVisible();
   await shot(seer, 'seer');
 
-  await expect(screen.getByRole('heading', { name: '天亮了' })).toBeVisible({ timeout: 40_000 });
-  await expect(villager.getByRole('heading', { name: '天亮了' })).toBeVisible();
+  await expect(screen.getByRole('heading', { name: '天亮了，竞选警长' })).toBeVisible({ timeout: 40_000 });
+  await expect(villager.getByRole('heading', { name: '天亮了，竞选警长' })).toBeVisible();
   await shot(host, 'dawn');
   await host.getByRole('button', { name: '结束这局，回到入座' }).click();
   await host.getByRole('dialog').getByRole('button', { name: '结束这局' }).click();

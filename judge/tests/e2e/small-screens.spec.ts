@@ -32,7 +32,7 @@ for (const board of ['觉醒隐狼', '双身份']) {
     // A step's closing words keep its title, but not the help text.
     const now = async () => `${await title.textContent()} ${(await page.getByRole('main').locator('p').allTextContents()).join(' ')}`;
     const steps = new Set<string>();
-    while (await next.isEnabled()) {
+    while (!/第 \d+ 天/.test((await title.textContent())!)) {
       const before = await now();
       await next.click();
       await expect.poll(now).not.toBe(before);
@@ -42,6 +42,7 @@ for (const board of ['觉醒隐狼', '双身份']) {
       await expectMainButton(page, /^(确定|请闭眼|已确定)$/);
       steps.add((await title.textContent())!);
     }
+    await expectMainButton(page, /^请等待$/);
     // With two cards each, a role dealt as someone's second card does not act yet, so the deal decides how many steps there are.
     expect(steps.size).toBeGreaterThan(board === '双身份' ? 0 : 2);
   });

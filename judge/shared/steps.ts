@@ -9,6 +9,25 @@ export interface Step {
   nights?: { from?: number; to?: number };
 }
 
+/** Stages of the day that have a countdown. The talk has none. */
+export const daySteps = {
+  turnCheck: day('看有没有被转化', 'Check if turned', 20),
+  signup: day('上警报名', 'Sheriff sign-up', 20),
+  sheriffVote: day('警长投票', 'Sheriff vote', 30),
+  exit: day('出局技能', 'Exit skills', 30),
+  direction: day('选发言顺序', 'Speaking order', 20),
+  verdict: day('侦探指定', 'Detective names', 30),
+  exileVote: day('放逐投票', 'Exile vote', 30),
+} satisfies Record<string, Pick<Step, 'name' | 'seconds'>>;
+export type DayStep = keyof typeof daySteps;
+
+export const stepName = (id: string): Text => (id in daySteps ? daySteps[id as DayStep] : steps[id]!).name;
+export const defaultSeconds = (id: string): number => (id in daySteps ? daySteps[id as DayStep] : steps[id]!).seconds;
+
+function day(zh: string, en: string, seconds: number) {
+  return { name: { zh, en }, seconds };
+}
+
 export const SECONDS_MIN = 10;
 export const SECONDS_MAX = 300;
 export const SECONDS_STEP = 10;
@@ -35,8 +54,12 @@ export const steps: Record<string, Step> = {
   phantomKing: step('怪盗狼王', 'Phantom Wolf', '请决定今晚要不要顶盾', 'decide whether to use your shield'),
   witch: step('女巫', 'Witch', '请决定今晚用不用药', 'decide whether to use a potion'),
   witcher: { ...step('猎魔人', 'Demon Hunter', '请选一名玩家狩猎', 'choose a player to hunt'), nights: { from: 2 } },
+  hunter: step('猎人', 'Hunter', '请看今晚能不能开枪', 'see whether you can shoot tonight'),
   dog: { ...step('警犬', 'Police Dog', '请选一名玩家', 'choose a player'), nights: { from: 2 } },
   seer: step('预言家', 'Seer', '请选一名玩家查验', 'choose a player to check'),
+  // Two players believe to be the Seer on some boards, so they wake one after the other.
+  seer1: step('预言家 1', 'Seer 1', '请选一名玩家查验', 'choose a player to check'),
+  seer2: step('预言家 2', 'Seer 2', '请选一名玩家查验', 'choose a player to check'),
   lucky: step('幸运儿', 'Lucky One', '请决定今晚用不用技能', 'decide whether to use your skill'),
 };
 

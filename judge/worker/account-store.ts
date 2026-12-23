@@ -9,41 +9,34 @@ export interface Account {
   avatar: string;
 }
 
-export type Sql = (query: string, ...values: (string | number)[]) => Record<string, unknown>[];
-
+/** Accounts and sign-ins in the D1 database. The tables are in migrations/. */
 export class AccountStore {
-  constructor(private sql: Sql) {
-    sql(`CREATE TABLE IF NOT EXISTS accounts (
-      id INTEGER PRIMARY KEY, google_id TEXT NOT NULL UNIQUE, name TEXT NOT NULL, avatar TEXT NOT NULL, created_at INTEGER NOT NULL)`);
-    sql(`CREATE TABLE IF NOT EXISTS sessions (
-      hash TEXT PRIMARY KEY, account_id INTEGER NOT NULL REFERENCES accounts(id), expires_at INTEGER NOT NULL)`);
-  }
+  constructor(private db: D1Database) {}
 
   /** Returns a new session. The name and avatar are only used the first time someone signs in. */
-  async signIn(googleId: string, name: string, avatar: string, now: number): Promise<string> {
+  async signIn(googleId: string, name: string, avatar: string, now = Date.now()): Promise<string> {
     const session = randomToken();
-    const key = await hash(session);
-    this.sql('INSERT INTO accounts (google_id, name, avatar, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (google_id) DO NOTHING', googleId, name, avatar, now);
-    const [{ id }] = this.sql('SELECT id FROM accounts WHERE google_id = ?', googleId) as [{ id: number }];
-    this.sql('DELETE FROM sessions WHERE expires_at <= ?', now);
-    this.sql('INSERT INTO sessions (hash, account_id, expires_at) VALUES (?, ?, ?)', key, id, now + SESSION_DAYS * DAY_MS);
+    await this.db.batch([
+      this.db.prepare('INSERT INTO accounts (google_id, name, avatar, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (google_id) DO NOTHING').bind(googleId, name, avatar, now),
+      this.db.prepare('DELETE FROM sessions WHERE expires_at <= ?').bind(now),
+      this.db.prepare('INSERT INTO sessions (hash, account_id, expires_at) SELECT ?, id, ? FROM accounts WHERE google_id = ?').bind(await hash(session), now + SESSION_DAYS * DAY_MS, googleId),
+    ]);
     return session;
   }
 
-  async find(session: string, now: number): Promise<Account | null> {
-    const [row] = this.sql(
-      'SELECT a.id, a.name, a.avatar FROM sessions s JOIN accounts a ON a.id = s.account_id WHERE s.hash = ? AND s.expires_at > ?',
-      await hash(session), now,
-    );
-    return row ? ({ ...row } as unknown as Account) : null;
+  async find(session: string, now = Date.now()): Promise<Account | null> {
+    return this.db
+      .prepare('SELECT a.id, a.name, a.avatar FROM sessions s JOIN accounts a ON a.id = s.account_id WHERE s.hash = ? AND s.expires_at > ?')
+      .bind(await hash(session), now)
+      .first<Account>();
   }
 
-  rename(id: number, name: string, avatar: string) {
-    this.sql('UPDATE accounts SET name = ?, avatar = ? WHERE id = ?', name, avatar, id);
+  async rename(id: number, name: string, avatar: string) {
+    await this.db.prepare('UPDATE accounts SET name = ?, avatar = ? WHERE id = ?').bind(name, avatar, id).run();
   }
 
   async signOut(session: string) {
-    this.sql('DELETE FROM sessions WHERE hash = ?', await hash(session));
+    await this.db.prepare('DELETE FROM sessions WHERE hash = ?').bind(await hash(session)).run();
   }
 }
 

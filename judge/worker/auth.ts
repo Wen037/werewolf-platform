@@ -1,7 +1,6 @@
 import { NAME_MAX, type Me } from '../shared/protocol.ts';
 import { DOMAIN } from '../shared/site.ts';
-import { SESSION_DAYS, type Account } from './account-store.ts';
-import type { Accounts } from './accounts.ts';
+import { SESSION_DAYS, type Account, type AccountStore } from './account-store.ts';
 import { finish, start, type Attempt, type GoogleKeys } from './google.ts';
 import { randomToken } from './random.ts';
 
@@ -10,21 +9,19 @@ const SESSION = '__Secure-session';
 const ATTEMPT = '__Host-login';
 const ATTEMPT_SECONDS = 600;
 
-export type AccountsStub = DurableObjectStub<Accounts>;
-
 /** Signing in is off until both keys are set. */
 export function googleKeys(env: Env): GoogleKeys | null {
   const { GOOGLE_CLIENT_ID: id, GOOGLE_CLIENT_SECRET: secret } = env;
   return id && secret ? { id, secret } : null;
 }
 
-export async function accountOf(request: Request, accounts: AccountsStub): Promise<Account | null> {
+export async function accountOf(request: Request, accounts: AccountStore): Promise<Account | null> {
   const session = readCookie(request, SESSION);
   return session ? accounts.find(session) : null;
 }
 
 /** Handles /api/me and /api/auth/*. */
-export async function authRoute(request: Request, url: URL, keys: GoogleKeys | null, accounts: AccountsStub): Promise<Response> {
+export async function authRoute(request: Request, url: URL, keys: GoogleKeys | null, accounts: AccountStore): Promise<Response> {
   switch (`${request.method} ${url.pathname}`) {
     case 'GET /api/me': {
       const account = keys && (await accountOf(request, accounts));

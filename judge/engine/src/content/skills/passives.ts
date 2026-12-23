@@ -1,4 +1,4 @@
-import { PassiveSkill, type ExileListener, type GameContext, type GameView, type Seat, type SkillReplacer, type TieListener, type VerdictListener } from '../../contract/index.ts';
+import { PassiveSkill, type SkillId, type ExileListener, type GameContext, type GameView, type Seat, type SkillReplacer, type TieListener, type VerdictListener } from '../../contract/index.ts';
 import { isWolf, otherWolfAlive } from '../camps.ts';
 
 /** 白痴：被放逐时翻牌免死，之后不能投票、不能被投、不能持有警徽 */
@@ -57,5 +57,23 @@ export class MeetBabies extends PassiveSkill {
   readonly id = 'meetBabies';
   override info(g: GameView) {
     return { babies: g.s.players.map((p) => p.seat).filter((x) => g.has(x, this.id)) };
+  }
+}
+
+/** 查看状态：每晚睁眼，只看自己的出局技能今晚还能不能发动。不说原因，也不透露自己有没有中刀。 */
+export class ExitStatus extends PassiveSkill {
+  readonly id: SkillId;
+  /** 看哪个技能 */
+  private readonly watched: SkillId;
+  /** 给界面的名字 */
+  private readonly label: string;
+  constructor(id: SkillId, watched: SkillId, label: string) {
+    super();
+    this.id = id;
+    this.watched = watched;
+    this.label = label;
+  }
+  override info(g: GameView, me: Seat) {
+    return { [this.label]: g.has(me, this.watched) && !g.isSilenced(me) };
   }
 }

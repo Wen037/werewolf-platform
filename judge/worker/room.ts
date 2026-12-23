@@ -4,8 +4,9 @@ import { RoomError } from './errors.ts';
 import { parseMessage } from './parse.ts';
 import { randomBelow, randomSeed, randomToken } from './random.ts';
 import {
-  addMember, applyAction, memberOf, newRoom, once, requireHost, STATE_VERSION, timeUp, voiceBack, type Presence, type RoomState,
+  addMember, applyAction, memberOf, migrate, newRoom, once, requireHost, timeUp, voiceBack, type Presence, type RoomState,
 } from './room-state.ts';
+import { finishedGame, ReviewStore } from './review-store.ts';
 import { deviceView, isTestAction, newTestRoom, testAction, testTimeUp, watch, type Viewer } from './test-room.ts';
 
 /** An open page asks for a sign of life every 10 seconds. One that stopped asking is locked, closed or out of reach. */
@@ -33,14 +34,15 @@ interface Device extends Viewer {
 /** One room. Each room code has its own object, so a room's messages are handled one at a time. */
 export class Room extends DurableObject<Env> {
   private state: RoomState | null = null;
+  private keeping = false;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     ctx.blockConcurrencyWhile(async () => {
       const saved = await ctx.storage.get<RoomState>('room');
-      if (saved && saved.version !== STATE_VERSION) await ctx.storage.deleteAll();
-      else this.state = saved ?? null;
+      this.state = saved ? migrate(saved) : null;
+      if (saved && !this.state) await ctx.storage.deleteAll();
     });
   }
 
@@ -49,22 +51,22 @@ export class Room extends DurableObject<Env> {
   }
 
   /** Returns null when this code is already in use. */
-  async create(code: string, board: unknown, name: unknown, avatar: unknown, test: boolean): Promise<Outcome<Ticket> | null> {
+  async create(code: string, board: unknown, name: unknown, avatar: unknown, test: boolean, account?: number): Promise<Outcome<Ticket> | null> {
     if (this.state) return null;
     return outcome(async () => {
       const token = randomToken();
       const password = String(randomBelow(1000)).padStart(3, '0');
-      await this.save((test ? newTestRoom : newRoom)(code, password, board, token, name, avatar));
+      await this.save((test ? newTestRoom : newRoom)(code, password, board, token, name, avatar, account));
       return { code, token };
     });
   }
 
-  async join(password: unknown, kind: 'player' | 'screen', name: unknown, avatar: unknown, ip: string): Promise<Outcome<Ticket>> {
+  async join(password: unknown, kind: 'player' | 'screen', name: unknown, avatar: unknown, ip: string, account?: number): Promise<Outcome<Ticket>> {
     return outcome(async () => {
       const state = this.current();
       await this.checkPassword(state, password, ip);
       const token = randomToken();
-      await this.save(addMember(state, token, kind, name, avatar));
+      await this.save(addMember(state, token, kind, name, avatar, account));
       return { code: state.code, token };
     });
   }
@@ -110,9 +112,11 @@ export class Room extends DurableObject<Env> {
       const presence = this.presence();
       await this.save(before.test ? testTimeUp(before, this.devices(), this.outside()) : timeUp(before, Date.now(), presence.voice));
       this.sendChanges(before, presence);
+      await this.keepGame();
       return;
     }
     this.dropSilent();
+    await this.keepGame();
     if (this.devices().length) return this.ctx.storage.setAlarm(Date.now() + SWEEP_MS);
     // Everyone's phone may be locked, or a deploy just cut every connection, so an empty room is kept for a while.
     const since = (await this.ctx.storage.get<number>('emptySince')) ?? Date.now();
@@ -166,6 +170,7 @@ export class Room extends DurableObject<Env> {
     if (next !== before) await this.save(next);
     this.dropStrangers();
     this.sendChanges(before, presence);
+    await this.keepGame();
   }
 
   private gone(ws: WebSocket) {
@@ -185,6 +190,26 @@ export class Room extends DurableObject<Env> {
     this.state = next;
     await this.ctx.storage.put('room', next);
     await this.ctx.storage.setAlarm(next.game?.endsAt ?? Date.now() + SWEEP_MS);
+  }
+
+  /** Stores a finished game for its review page. When the database is away, the next alarm tries again. */
+  private async keepGame() {
+    const finished = this.state && finishedGame(this.state);
+    if (!finished || this.keeping) return;
+    this.keeping = true;
+    try {
+      await new ReviewStore(this.env.DB).add(finished);
+    } catch (e) {
+      console.error('Could not store a finished game', e);
+      return;
+    } finally {
+      this.keeping = false;
+    }
+    // The host may have started the next game in the meantime.
+    const before = this.state;
+    if (before?.game?.id !== finished.id) return;
+    await this.save({ ...before, game: { ...before.game, kept: true } });
+    this.sendChanges(before, this.presence());
   }
 
   private async destroy() {
@@ -224,7 +249,7 @@ export class Room extends DurableObject<Env> {
   }
 
   private outside() {
-    return { now: Date.now(), seed: randomSeed, online: this.presence().online };
+    return { now: Date.now(), seed: randomSeed, id: () => crypto.randomUUID(), online: this.presence().online };
   }
 
   private presence(): Presence {

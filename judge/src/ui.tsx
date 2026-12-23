@@ -20,7 +20,7 @@ export function Brand() {
   const { t } = useLang();
   return (
     <strong className="flex items-center gap-2 font-serif text-xl font-black">
-      <img src="/wolf.webp" alt="" className="size-9 animate-[spin_20s_linear_infinite] motion-reduce:animate-none" />
+      <img src="/wolf.webp" alt="" className="size-9 animate-[spin_20s_linear_infinite]" />
       {t.brand}
     </strong>
   );
@@ -30,7 +30,7 @@ export function Loading() {
   const { t } = useLang();
   return (
     <main className="glow grid min-h-dvh place-content-center justify-items-center gap-5">
-      <img src="/wolf.webp" alt="" className="size-24 animate-[spin_4s_linear_infinite] motion-reduce:animate-none" />
+      <img src="/wolf.webp" alt="" className="size-24 animate-[spin_4s_linear_infinite]" />
       <p role="status" className="font-bold">{t.connecting}</p>
     </main>
   );
@@ -88,7 +88,7 @@ export function ErrorText({ error }: { error: Failure | null }) {
   );
 }
 
-export type SeatTone = 'empty' | 'normal' | 'away' | 'night' | 'nightPicked' | 'nightWolf' | 'nightGood' | 'nightGold' | 'nightHit';
+export type SeatTone = 'empty' | 'normal' | 'away' | 'picked' | 'dim' | 'leaving' | 'night' | 'nightPicked' | 'nightWolf' | 'nightGood' | 'nightGold' | 'nightHit';
 export interface SeatLook {
   seat: number;
   tag: string;
@@ -102,6 +102,8 @@ export interface SeatLook {
   spoken?: string;
   /** Set only when faces are shown, never at night. */
   avatar?: string;
+  /** Wears the sheriff's badge. */
+  sheriff?: boolean;
 }
 
 /** `ring` is the border of your own seat. At night everything stays dark, so nobody's face lights up. */
@@ -109,6 +111,9 @@ const tones: Record<SeatTone, { fill: string; edge: string; ring: string }> = {
   empty: { fill: 'bg-night/70 text-panel', edge: 'border-dashed border-soft', ring: 'border-gold' },
   normal: { fill: 'bg-panel text-ink', edge: 'border-panel', ring: 'border-gold' },
   away: { fill: 'bg-[#686475] text-white', edge: 'border-panel', ring: 'border-gold' },
+  picked: { fill: 'bg-gold text-ink', edge: 'border-gold', ring: 'border-panel' },
+  dim: { fill: 'bg-[#2a2150] text-soft', edge: 'border-[#4a3f70]', ring: 'border-gold' },
+  leaving: { fill: 'bg-wolf text-white', edge: 'border-wolf', ring: 'border-gold' },
   night: { fill: 'bg-[#1d1638] text-[#cdc6df]', edge: 'border-[#5b5085]', ring: 'border-[#a89eca]' },
   nightPicked: { fill: 'bg-[#4e4478] text-white', edge: 'border-[#a89eca]', ring: 'border-[#a89eca]' },
   nightWolf: { fill: 'bg-[#42132b] text-[#f0a9bc]', edge: 'border-[#8e3355]', ring: 'border-[#a89eca]' },
@@ -133,7 +138,7 @@ export function SeatColumns({ seats, big = false, onPick, children }: {
         const className = `relative flex flex-none flex-col items-center justify-center rounded-full leading-tight ${big ? 'size-24' : 'size-13'} ${tone.fill} ${
           s.mine || s.tone === 'nightPicked' ? `border-[3px] ${tone.ring}` : `border-[1.5px] ${tone.edge}`
         } ${s.dim ? 'opacity-40' : ''}`;
-        const inside = s.avatar !== undefined ? (
+        const face = s.avatar !== undefined ? (
           <>
             <Avatar seed={s.avatar} className={`size-full ${s.tone === 'away' ? 'opacity-40' : ''}`} />
             <span className={`absolute -bottom-1.5 flex max-w-[calc(100%+12px)] items-baseline gap-1 rounded-full px-1.5 ${tone.fill} ${big ? 'text-base' : 'text-[11px]'}`}>
@@ -148,6 +153,7 @@ export function SeatColumns({ seats, big = false, onPick, children }: {
             {s.tag && <span className={`max-w-[92%] truncate ${big ? 'text-base' : 'text-xs'}`}>{s.tag}</span>}
           </>
         );
+        const inside = <>{face}{s.sheriff && <Badge big={big} />}</>;
         return onPick ? (
           <button key={s.seat} type="button" onClick={() => onPick(s.seat)} aria-label={s.tag ? t.seatLabel(s.seat, s.spoken ?? s.tag) : t.seatNo(s.seat)} className={className}>
             {inside}
@@ -164,6 +170,14 @@ export function SeatColumns({ seats, big = false, onPick, children }: {
       <div className="flex min-w-0 flex-1 flex-col items-center gap-3 text-center">{children}</div>
       {column(seats.slice(half))}
     </div>
+  );
+}
+
+function Badge({ big }: { big: boolean }) {
+  return (
+    <span className={`absolute -top-1 -right-1.5 grid place-content-center rounded-full border-[1.5px] border-night bg-gold ${big ? 'size-8' : 'size-5.5'}`}>
+      <svg viewBox="0 0 24 24" aria-hidden className={`fill-ink ${big ? 'size-5' : 'size-3.5'}`}><path d="M12 2l3 6.6 7.2.8-5.3 4.9 1.5 7.1L12 17.8 5.6 21.4l1.5-7.1L1.8 9.4 9 8.6z" /></svg>
+    </span>
   );
 }
 

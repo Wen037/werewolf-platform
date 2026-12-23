@@ -49,6 +49,8 @@ export class Table {
   get kind() { return this.s.phase.kind; }
   get step(): StepId | null { return this.s.phase.kind === 'night' ? this.s.steps[this.s.phase.step] : null; }
   to(step: StepId) { while (this.step !== step) { assert.equal(this.kind, 'night'); this.next(); } return this; }
+  /** 走到这个人单独睁眼的时段 */
+  toTurn(seat: number) { return this.to(Object.keys(this.s.turns).find((id) => this.s.turns[id].seat === seat)!); }
   info(seat: number) { return nightInfo(this.s, seat); }
   knife(target: number | null) {
     this.to('wolves');

@@ -45,14 +45,12 @@ test('每人一局只能被换一次，可以换自己；自救按号码算', ()
 });
 
 // ── 灯影预言家：1 预言家 4 骑士 5 灯影 ──
-test('灯影：看到自己是预言家，结果相反，同一步睁眼；算平民', () => {
-  const t = new Table('lampSeer').to('seer');
-  assert.deepEqual([engine.selfRole(t.s, 5), engine.selfRole(t.s, 1)], ['seer', 'seer']);
-  assert.deepEqual(Object.keys(t.info(5)!), Object.keys(t.info(1)!));
-  const check = (seat: number, target: number) => t.do({ type: 'check', seat, target }).last('check')!.result;
-  assert.deepEqual([check(5, 9), check(1, 9)], ['good', 'wolf']);
-  nextNight(t).to('seer');
-  assert.deepEqual([check(5, 6), check(1, 5)], ['wolf', 'good']);
+test('灯影：看到自己是预言家，结果相反；算平民', () => {
+  const start = () => new Table('lampSeer');
+  assert.deepEqual([engine.selfRole(start().s, 5), engine.selfRole(start().s, 1)], ['seer', 'seer']);
+  assert.deepEqual(Object.keys(start().toTurn(5).info(5)!), Object.keys(start().toTurn(1).info(1)!));
+  const check = (seat: number, target: number) => start().toTurn(seat).do({ type: 'check', seat, target }).last('check')!.result;
+  assert.deepEqual([check(5, 9), check(1, 9), check(5, 6), check(1, 5)], ['good', 'wolf', 'wolf', 'good']);
   // 屠民需要他出局
   const end = new Table('lampSeer', { dead: [6, 7, 8] });
   assert.equal(end.knife(5).dawn().s.winner, 'wolf');
@@ -60,7 +58,44 @@ test('灯影：看到自己是预言家，结果相反，同一步睁眼；算�
 test('灯影：骑士决斗他，骑士出局；身份已公开的人不能查', () => {
   const t = new Table('lampSeer').toSpeech().do({ type: 'duel', seat: 4, target: 5 });
   assert.deepEqual([t.alive(4), t.alive(5)], [false, true]);
-  t.next().next().next().to('seer').rejects({ type: 'check', seat: 1, target: 5 }, 'alreadyKnown');
+  t.next().next().next().toTurn(1).rejects({ type: 'check', seat: 1, target: 5 }, 'alreadyKnown');
+});
+test('灯影：预言家1、预言家2 先后睁眼，谁先是开局随机的，整局不变；出局后时段照走', () => {
+  const first = new Set<number>();
+  for (let seed = 1; seed <= 20; seed++) {
+    const t = new Table('lampSeer', { seed });
+    assert.deepEqual(t.s.steps.slice(-2), ['seer1', 'seer2']);
+    const [a, b] = ['seer1', 'seer2'].map((id) => t.s.turns[id].seat);
+    assert.deepEqual([a, b].sort(), [1, 5]);
+    first.add(a);
+    assert.deepEqual([engine.myTurn(t.s, a), engine.myTurn(t.s, b), engine.myTurn(t.s, 2)], [{ step: 'seer', number: 1 }, { step: 'seer', number: 2 }, null]);
+    t.to('seer1');
+    assert.deepEqual(engine.nightStep(t.s), { step: 'seer', number: 1 });
+    assert.ok(t.info(a) && t.info(b) === null);
+    t.rejects({ type: 'check', seat: b, target: 9 }, 'notYourTurn').next();
+    assert.ok(t.info(b) && t.info(a) === null);
+    if (seed > 1) continue;
+    t.toSpeech().exile(a).sleep().to('seer1');
+    assert.deepEqual([t.info(a), t.info(b)], [null, null]);
+    assert.equal(t.next().step, 'seer2');
+  }
+  assert.equal(first.size, 2);
+  // 只有一个预言家的板子不变
+  const one = new Table('classic').to('seer');
+  assert.deepEqual([one.s.turns, engine.nightStep(one.s), engine.myTurn(one.s, 11)], [{}, { step: 'seer', number: null }, null]);
+});
+test('本人今晚做了什么：当晚看得到结果，天亮就没有；别人看不到', () => {
+  const t = new Table('mirror').do({ type: 'mimic', seat: 12, target: 3 });
+  assert.deepEqual(engine.myActions(t.s, 12), [{ type: 'mimic', targets: [3], result: 'hunter', choice: undefined }]);
+  t.to('mirror').do({ type: 'check', seat: 1, target: 9 }).knife(5).to('witch').do({ type: 'save', seat: 2, target: 5 });
+  assert.deepEqual(engine.myActions(t.s, 1), [{ type: 'check', targets: [9], result: 'wolf', choice: undefined }]);
+  assert.deepEqual(engine.myActions(t.s, 2).map((x) => [x.type, x.targets]), [['save', [5]]]);
+  assert.deepEqual(engine.myActions(t.s, 5), []);
+  t.dawn();
+  assert.deepEqual(engine.myActions(t.s, 2), []);
+  // 换过号码的，只显示自己选的号码
+  const m = new Table('magician').do({ type: 'swap', seat: 4, targets: [5, 9] }).to('seer').do({ type: 'check', seat: 1, target: 5 });
+  assert.deepEqual([engine.myActions(m.s, 4)[0].targets, engine.myActions(m.s, 1)], [[5, 9], [{ type: 'check', targets: [5], result: 'wolf', choice: undefined }]]);
 });
 test('预言家可以每晚重复查同一人，并看到以前的结果', () => {
   const t = new Table('classic').to('seer').do({ type: 'check', seat: 11, target: 4 });
@@ -251,4 +286,70 @@ test('狩猎和商人送错：普通守卫、解药挡不住；以后的特殊�
 });
 test('板子里没有专门的结算：板子只写数据', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(content.boards)), content.boards);
+});
+
+// ── 猎人看开枪状态：wolfKing 板子 3 猎人 ──
+test('猎人每晚睁眼看开枪状态：在女巫之后；中毒就不能开，中刀不提示', () => {
+  const start = () => new Table('wolfKing');
+  const { steps } = start().s;
+  assert.deepEqual(steps.slice(steps.indexOf('witch')), ['witch', 'hunter', 'seer']);
+  assert.deepEqual(start().to('hunter').info(3), { canShoot: true });
+  assert.equal(start().to('hunter').info(1), null);
+  assert.deepEqual(start().knife(3).to('hunter').info(3), { canShoot: true }, '中刀和平时看到的一样');
+  const poisoned = start().knife(3).to('witch').do({ type: 'poison', seat: 2, target: 3 }).to('hunter');
+  assert.deepEqual(poisoned.info(3), { canShoot: false });
+  poisoned.dawn().next().rejects({ type: 'shoot', seat: 3, target: 9 }, 'noSkill');
+  // 毒别人不影响
+  assert.deepEqual(start().to('witch').do({ type: 'poison', seat: 2, target: 9 }).to('hunter').info(3), { canShoot: true });
+  // 出局后这一步照走，但没有信息
+  assert.equal(start().toSpeech().exile(3).sleep().to('hunter').info(3), null);
+});
+test('猎人的状态和真正能不能开枪一致：换号码、被恐惧、毒被挡住', () => {
+  const m = new Table('magician').do({ type: 'swap', seat: 4, targets: [3, 5] }).to('witch').do({ type: 'poison', seat: 2, target: 5 });
+  assert.deepEqual(m.to('hunter').info(3), { canShoot: false }, '毒 5 号，实际落在猎人身上');
+  assert.deepEqual(new Table('nightmare').do({ type: 'fear', seat: 12, target: 3 }).to('hunter').info(3), { sealed: true });
+  const g = new Match(content, new Table('mirror').s).context;
+  g.attack('poison', 3, 2);
+  assert.equal(g.isSilenced(3), true);
+  g.shield(3, ['knife', 'poison'], 12);
+  assert.equal(g.isSilenced(3), false);
+});
+
+// ── 出局后不能开枪的原因 ──
+test('狼王中毒：公布之前从任何方法都看不出来；公布后只告诉本人原因', () => {
+  // 对照局：没有中毒，其余相同
+  const play = (poison: boolean) => {
+    const t = new Table('wolfKing').to('witch');
+    return poison ? t.do({ type: 'poison', seat: 2, target: 12 }) : t;
+  };
+  const seen = (t: Table) => [engine.nightInfo(t.s, 12), engine.myActions(t.s, 12), engine.exitStatus(t.s, 12), engine.turnedTo(t.s, 12), engine.hand(t.s, 12).lost, t.s.log.filter((e) => e.public)];
+  const [a, b] = [play(true), play(false)];
+  assert.deepEqual(a.s.steps.filter((x) => 'wolves' !== x && x in content.roles.wolfKing.night), []);
+  while (a.kind !== 'speech' && a.kind !== 'skills') {
+    assert.deepEqual(seen(a), seen(b), a.kind);
+    a.next();
+    b.next();
+  }
+  assert.deepEqual([a.kind, engine.exitStatus(a.s, 12), engine.exitStatus(a.s, 2)], ['skills', { skills: [], blocked: ['poison'] }, null]);
+  assert.ok(!JSON.stringify(a.s.log.filter((e) => e.public)).includes('poison'));
+});
+test('猎人出局后：能开枪就给技能；被恐惧、被毒说原因，两样都有就都说', () => {
+  const status = (t: Table) => { t.dawn().next(); return engine.exitStatus(t.s, 3); };
+  assert.deepEqual(status(new Table('nightmare').knife(3)), { skills: ['shoot'], blocked: [] });
+  const feared = () => new Table('nightmare').do({ type: 'fear', seat: 12, target: 3 });
+  assert.deepEqual(status(feared().to('witch').do({ type: 'poison', seat: 2, target: 3 })), { skills: [], blocked: ['sealed', 'poison'] });
+  // 被恐惧时狼队照常能刀
+  assert.deepEqual(status(feared().knife(3)), { skills: [], blocked: ['sealed'] });
+  // 恐惧只管当晚：白天被放逐照样开枪
+  assert.deepEqual(engine.exitStatus(feared().toSpeech().exile(3).s, 3), { skills: ['shoot'], blocked: [] });
+});
+
+test('梦魇在任何板子里都最先睁眼；恐惧到狼队友，狼队每个人得到同样的提示，看不出是谁', () => {
+  assert.equal(content.nightOrder[0], 'nightmare');
+  const roles = ['magician', 'lonelyGirl', 'merchant', 'dancer', 'guard', 'witch', 'seer', 'villager', 'wolf', 'wolf', 'nightmare', 'awakenedGargoyle'];
+  assert.equal(engine.newGame({ board: { roles }, seed: 1 }).steps[0], 'nightmare');
+  const t = fear(9).to('wolves');
+  assert.deepEqual([9, 10, 11, 12].map((x) => t.info(x)!.sealed), [true, true, true, true]);
+  assert.deepEqual([t.info(9), t.info(11)], [t.info(10), t.info(12)]);
+  for (const seat of [9, 10, 11, 12]) t.rejects({ type: 'wolfVote', seat, target: 5 }, 'sealed');
 });

@@ -1,4 +1,5 @@
 import type { ErrorCode, Me, Ticket } from '../shared/protocol.ts';
+import type { Review } from '../shared/review.ts';
 import { HOME_ORIGIN, JUDGE_ORIGIN } from '../shared/site.ts';
 
 export type Failure = ErrorCode | 'offline';
@@ -63,6 +64,15 @@ export async function fetchMe(): Promise<Me | null> {
     return res.ok ? await res.json() : null;
   } catch {
     return null;
+  }
+}
+/** null when there is no such game. */
+export async function fetchReview(id: string): Promise<Review | null | 'offline'> {
+  try {
+    const res = await fetch(`/api/games/${encodeURIComponent(id)}`);
+    return res.ok ? await res.json() : res.status === 404 ? null : 'offline';
+  } catch {
+    return 'offline';
   }
 }
 export const signOut = () => fetch('/api/auth/logout', { method: 'POST' });

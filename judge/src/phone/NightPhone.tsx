@@ -137,7 +137,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
           <div className="grid grid-cols-2 gap-3">
             <button type="button" disabled={!canCancel} onClick={cancel} data-on={cancelled.on || undefined} className="btn btn-night px-1 whitespace-nowrap">{cancelled.on ? <>{t.cancelledShort}<Tick /></> : t.cancel}</button>
             <button type="button" disabled={!canConfirm} onClick={confirm} data-on={(sending && !team) || finished || undefined} className="btn btn-night px-1 whitespace-nowrap">
-              {!turn ? t.wait : turn.lucky !== undefined ? t.eyesClosed : (
+              {!turn ? t.wait : turn.lucky !== undefined || turn.canShoot !== undefined ? t.eyesClosed : (
                 <Label sending={sending && !team} done={finished} doneText={t.confirmed}>{failed ? t.retry : t.confirm}</Label>
               )}
             </button>
@@ -165,6 +165,7 @@ function useHead(turn: TurnView | null, active: SkillView | null, me: number, mi
   const say = (head: string, text: string) => ({ head, text });
   if (!turn) return say(t.closeEyes, acting && step !== 'luckyNotice' ? t.othersTurn(who) : t.listen);
   if (turn.lucky !== undefined) return say(turn.lucky ? t.luckyYes : t.luckyNo, t.luckyText);
+  if (turn.canShoot !== undefined) return say(turn.canShoot ? t.canShoot : t.cannotShoot, t.shootText);
   if (turn.babies) return say(t.babyYes, t.babyText);
   if (turn.sealed) return turn.teammates ? say(t.packBlocked, t.packBlockedText) : say(t.blocked, t.blockedText);
   if (turn.teammates) return say(t.skills.knife!.title, t.packText);
@@ -213,6 +214,7 @@ function Middle({ turn, team, solo, single, active, me, vote, choice, used, onVo
   );
   if (!turn) return big('', t.eyesClosed);
   if (turn.lucky !== undefined) return big(t.luckyGift, turn.lucky ? t.gifts[turn.lucky]! : t.none);
+  if (turn.canShoot !== undefined) return big(t.shootLabel, turn.canShoot ? t.shootYes : t.shootNo);
   if (turn.babies) return big(t.babyOthers, turn.babies.filter((x) => x !== me).map(t.seatNo).join(t.list) || t.none);
   if (turn.sealed) return big('', t.skillOff);
 
@@ -314,7 +316,7 @@ function Chat({ turn, me, unsent, open, send }: { turn: TurnView | null; me: num
                   <strong className="text-[#f0a9bc]">{c.seat === me ? t.you : t.seatNo(c.seat)}</strong> {c.text}
                 </p>
               ))
-            : <p>{turn && turn.lucky === undefined ? t.nightPanelAct : t.nightPanelText}</p>}
+            : <p>{turn && turn.lucky === undefined && turn.canShoot === undefined ? t.nightPanelAct : t.nightPanelText}</p>}
           {unsent.map((text, i) => <p key={`unsent${i}`} className="wrap-anywhere text-[#a89eca]">{t.sending} {text}</p>)}
         </div>
       </div>

@@ -1,9 +1,11 @@
 import type { ErrorCode } from '../shared/protocol.ts';
+import { REVIEW_ID } from '../shared/review.ts';
+import { AccountStore } from './account-store.ts';
 import { accountOf, authRoute, googleKeys } from './auth.ts';
 import { randomBelow } from './random.ts';
+import { ReviewStore } from './review-store.ts';
 import type { Outcome, Room } from './room.ts';
 
-export { Accounts } from './accounts.ts';
 export { Room } from './room.ts';
 
 type Rooms = DurableObjectNamespace<Room>;
@@ -26,7 +28,7 @@ export default {
     const url = new URL(request.url);
     const rooms = ctx.exports.Room;
     const keys = googleKeys(env);
-    const accounts = ctx.exports.Accounts.getByName('all');
+    const accounts = new AccountStore(env.DB);
 
     if (url.pathname === '/api/me' || url.pathname.startsWith('/api/auth/')) return authRoute(request, url, keys, accounts);
 
@@ -35,10 +37,16 @@ export default {
       if (!body) return fail('badRequest');
       const account = keys && (await accountOf(request, accounts));
       if (keys && !account) return fail('signInFirst');
-      const made = await createRoom(rooms, body);
+      const made = await createRoom(rooms, body, account?.id);
       // The room has checked both, so they are safe to keep for next time.
       if (made.ok && account) await accounts.rename(account.id, String(body.name).trim(), String(body.avatar));
       return reply(made);
+    }
+
+    if (url.pathname.startsWith('/api/games/') && request.method === 'GET') {
+      const id = url.pathname.slice('/api/games/'.length);
+      const review = REVIEW_ID.test(id) ? await new ReviewStore(env.DB).find(id) : null;
+      return review ? Response.json(review, { headers: { 'Cache-Control': 'private, max-age=600' } }) : new Response(null, { status: 404 });
     }
 
     const match = /^\/api\/rooms\/(\d{4})(?:\/(join|ws))?$/.exec(url.pathname);
@@ -50,8 +58,9 @@ export default {
     if (match[2] === 'join' && request.method === 'POST') {
       const body = await readBody(request);
       if (!body) return fail('badRequest');
+      const account = keys && (await accountOf(request, accounts));
       const kind = body.screen === true ? 'screen' : 'player';
-      return reply(await room.join(body.password, kind, body.name, body.avatar, request.headers.get('CF-Connecting-IP') ?? 'local'));
+      return reply(await room.join(body.password, kind, body.name, body.avatar, request.headers.get('CF-Connecting-IP') ?? 'local', account?.id));
     }
     if (match[2] === 'ws' && request.headers.get('Upgrade') === 'websocket') {
       if (request.headers.get('Origin') !== url.origin) return new Response(null, { status: 403 });
@@ -61,10 +70,10 @@ export default {
   },
 } satisfies ExportedHandler<Env>;
 
-async function createRoom(rooms: Rooms, body: Record<string, unknown>) {
+async function createRoom(rooms: Rooms, body: Record<string, unknown>, account?: number) {
   for (let i = 0; i < CREATE_ATTEMPTS; i++) {
     const code = String(1000 + randomBelow(9000));
-    const made = await rooms.getByName(code).create(code, body.board, body.name, body.avatar, body.test === true);
+    const made = await rooms.getByName(code).create(code, body.board, body.name, body.avatar, body.test === true, account);
     if (made) return made;
   }
   return { ok: false, error: 'noFreeRoom' } as const;

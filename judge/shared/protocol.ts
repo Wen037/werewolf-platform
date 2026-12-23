@@ -39,7 +39,7 @@ export interface Me {
   account: { name: string; avatar: string } | null;
 }
 
-/** Using a night skill. `skill` is one of the actions in the player's own TurnView. */
+/** Using a skill, at night or by day. `skill` is one of the actions in the player's own TurnView. */
 export interface Move {
   skill: string;
   targets: number[];
@@ -61,6 +61,14 @@ export type RoomAction =
   /** A wolf takes back tonight's vote, as if none had been cast. */
   | { type: 'takeBack' }
   | { type: 'chat'; text: string }
+  | { type: 'signup'; join: boolean }
+  | { type: 'withdraw' }
+  | { type: 'vote'; target: number | null }
+  | { type: 'direction'; clockwise: boolean }
+  /** null tears the badge up. */
+  | { type: 'badge'; target: number | null }
+  /** The host ends a stage that has no countdown, such as the talk. */
+  | { type: 'next' }
   | { type: 'endGame' }
   /** The voice is gone and the night is waiting for it: go on without. Any player may do this. */
   | { type: 'carryOn' }
@@ -110,7 +118,78 @@ export type Stage =
   | { kind: 'cards' }
   | { kind: 'night'; night: number; part: 'fall' }
   | { kind: 'night'; night: number; part: 'act' | 'close'; step: string }
-  | { kind: 'dawn'; night: number };
+  /** Everyone checks whether they were turned into a wolf overnight. */
+  | { kind: 'turnCheck'; day: number }
+  | { kind: 'signup'; day: number; dawn: boolean }
+  /** Round 2 is after a tie. `resumed` goes on with yesterday's election. `withdrawn` counts from the start of this talk. */
+  | { kind: 'campaign'; day: number; dawn: boolean; round: 1 | 2; resumed: boolean; order: number[]; clockwise: boolean; candidates: number[]; withdrawn: number[] }
+  | { kind: 'sheriffVote'; day: number; round: 1 | 2; candidates: number[]; voters: number[] }
+  /** The judge announces what just happened. */
+  | { kind: 'news'; day: number; dawn: boolean; events: PublicEvent[] }
+  /** Time for exit skills and the badge. The same for every exit, so nobody can tell who had a skill. */
+  | { kind: 'exit'; day: number; badge: number | null; /** Everyone holds two cards, so somebody may only have lost one. */ twoCards: boolean }
+  | { kind: 'direction'; day: number; sheriff: number }
+  | { kind: 'speech'; day: number; order: number[]; clockwise: boolean; start: SpeechStart }
+  /** The detective names a player instead of a vote. */
+  | { kind: 'verdict'; day: number; seat: number }
+  | { kind: 'exileVote'; day: number; round: 1 | 2; candidates: number[]; voters: number[] }
+  | { kind: 'exilePk'; day: number; tied: number[] }
+  | { kind: 'lastWords'; day: number; seats: number[] }
+  | { kind: 'over'; day: number; winner: string; winners: number[]; players: Revealed[]; mvp: number[] };
+
+/** Who decided where the talk starts: nobody but chance, the sheriff, chance because the sheriff did not choose or has left, or it goes on after a break. */
+export type SpeechStart = 'random' | 'chosen' | 'silent' | 'absent' | 'again';
+
+export type VoteRow = { target: number; voters: number[]; score: number };
+type Votes = { votes: Record<number, number | null>; rows: VoteRow[]; round: 1 | 2 };
+/** What everyone at the table may know. Never says how somebody died at night. */
+export type PublicEvent =
+  | { type: 'signup' | 'nightDeaths' | 'followed'; seats: number[] }
+  | { type: 'withdraw' | 'sheriffElected' | 'idiotRevealed' | 'lastStand' | 'standIn' | 'disqualified' | 'badgeTaken' | 'exiled' | 'selfDestruct'; seat: number }
+  /** `electionPaused`: a self-destruct stopped the election, and it goes on tomorrow. */
+  | { type: 'badgeLost' | 'noExile' | 'electionPaused' }
+  | ({ type: 'sheriffVote' | 'exileVote' } & Votes)
+  | { type: 'cardLost'; seat: number; left: number; /** May not talk or vote today. */ muted: boolean }
+  | { type: 'revealed'; seat: number; role: string }
+  | { type: 'duel'; by: number; target: number; hit: boolean }
+  | { type: 'shoot' | 'accuse' | 'badgePassed'; by: number; target: number }
+  | { type: 'badgeTorn'; by: number }
+  | { type: 'gameOver'; winner: string };
+
+/** One player after the game, when nothing is secret any more. */
+export interface Revealed {
+  seat: number;
+  roles: string[];
+  score: number;
+  items: { key: string; points: number }[];
+}
+
+export type WayOut = 'exile' | 'night' | 'boom' | 'love' | 'duel' | 'shot' | 'named';
+/** What everybody can see about a seat. */
+export interface SeatStatus {
+  seat: number;
+  out: WayOut | null;
+  /** Left after breaking a rule. The role still counts as alive. */
+  absent: boolean;
+  /** Shown to everyone, for example by the Idiot. */
+  role: string | null;
+  /** Dual identity: has lost one of two cards. */
+  hurt: boolean;
+}
+
+/** What one player may do or know in the current day stage. */
+export interface DayView {
+  signedUp?: boolean;
+  /** Missing until this player has voted. */
+  vote?: number | null;
+  /** Behind the "Skill" button that every phone shows. */
+  skills: SkillView[];
+  /** Why this player's exit skills cannot be used, such as 'poison'. Only for that player, once they are out. */
+  blocked?: string[];
+  /** Whom the badge can go to, when this player has to pass it on. */
+  badge?: number[];
+  turned?: boolean;
+}
 
 export interface CardView {
   role: string;
@@ -146,6 +225,8 @@ export interface TurnView {
   checked?: { seat: number; result: string }[];
   babies?: number[];
   lucky?: string | null;
+  /** Whether the hunter could shoot tonight. Never says why not. */
+  canShoot?: boolean;
   exiled?: { seat: number; camp: string } | null;
   /** The Masked Wolf looked at this player tonight: dancing or not. */
   dancing?: { seat: number; yes: boolean };
@@ -159,7 +240,11 @@ export interface GameView {
   endsAt: number | null;
   /** How many have looked at their cards. */
   ready: number;
-  me: { cards: CardView[]; combos: string[]; mimic: string | null; ready: boolean; turn: TurnView | null } | null;
+  seats: SeatStatus[];
+  sheriff: number | null;
+  /** The id of the review page, once the finished game is stored. */
+  review: string | null;
+  me: { cards: CardView[]; combos: string[]; mimic: string | null; /** First or second Seer to wake, on boards with two. */ order: number | null; ready: boolean; turn: TurnView | null; day: DayView | null } | null;
 }
 
 /** Every role, for the host of a test room only. */
@@ -186,7 +271,7 @@ export interface RoomView {
   password: string;
   board: string;
   seconds: Record<string, number>;
-  /** Night steps of this board, in order. */
+  /** Timed steps of this board, in order: the night first, then the day. */
   steps: string[];
   seats: SeatView[];
   /** At least one device has the judge's voice on. */

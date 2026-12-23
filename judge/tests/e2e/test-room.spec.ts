@@ -68,8 +68,23 @@ test('one person plays a test room from any seat, with the big screen open', asy
   await expect(page.getByRole('heading', { name: `${wolf} 号是狼人` })).toBeVisible();
   await shot(page, 'test-seer');
 
-  await goTo('天亮了');
-  await expect(next).toBeDisabled();
+  // The rest of the game, day by day, until somebody wins.
+  const title = page.getByRole('heading', { level: 1 });
+  await goTo('天亮了，竞选警长');
+  await page.getByRole('button', { name: '上警', exact: true }).click();
+  await expect(page.getByRole('button', { name: '已选好，等其他人' })).toBeVisible();
+  await page.getByRole('button', { name: '技能' }).click();
+  await expect(page.getByRole('heading', { name: '现在没有可以用的技能' })).toBeVisible();
+  await page.getByRole('button', { name: '关闭' }).click();
+  await goTo('法官公布');
+  await expect(page.getByRole('status').getByText(/上警。$/)).toBeVisible();
+  await expect(async () => {
+    if (!(await next.isDisabled())) await next.click();
+    await expect(next).toBeDisabled({ timeout: 100 });
+  }).toPass({ timeout: 60_000, intervals: [50] });
+  await expect(title).toHaveText(/胜利$/);
+  await expect(page.getByText('你的得分')).toBeVisible();
+  await shot(page, 'test-over');
   await page.getByRole('button', { name: '重新发身份' }).click();
   await expect(screen.getByRole('heading', { name: '请看自己的身份' })).toBeVisible();
 });
@@ -119,9 +134,11 @@ test('the Hidden Wolf sees whom it became, at once and on its card later', async
   await expect(page.getByRole('button', { name: `${guard} 号，守卫`, exact: true })).toBeVisible();
   await shot(page, 'mimic-done');
 
-  while (await next.isEnabled()) await next.click({ timeout: 2000 }).catch(() => {});
-  await expect(page.getByRole('heading', { name: '天亮了' })).toBeVisible();
-  await page.getByRole('button', { name: /按住看身份/ }).hover();
+  // Any time of the day will do: the button is there from morning on.
+  const peek = page.getByRole('button', { name: /按住看身份/ });
+  while (!(await peek.isVisible())) await next.click({ timeout: 2000 }).catch(() => {});
+  await expect(peek).toBeVisible();
+  await peek.hover();
   await page.mouse.down();
   await expect(page.getByText('你模仿了守卫')).toBeVisible();
   await shot(page, 'mimic-card');

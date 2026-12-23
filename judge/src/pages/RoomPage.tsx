@@ -4,11 +4,13 @@ import type { Ticket } from '../../shared/protocol.ts';
 import { dropTicket, joinRoom, loadProfile, loadTicket, saveProfile, saveTicket, type Failure } from '../api.ts';
 import { Toast, useDone } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
+import { Lightning } from '../Lightning.tsx';
 import { Fireflies } from '../Fireflies.tsx';
 import { ProfileField } from '../ProfileField.tsx';
 import { CardsPhone } from '../phone/CardsPhone.tsx';
-import { DawnPhone } from '../phone/DawnPhone.tsx';
+import { DayPhone } from '../phone/DayPhone.tsx';
 import { HomeLink, LobbyPhone } from '../phone/LobbyPhone.tsx';
+import { OverPhone } from '../phone/OverPhone.tsx';
 import { NightPhone } from '../phone/NightPhone.tsx';
 import { ClaimSheet, NewPhone } from '../phone/NewPhone.tsx';
 import { TestBar } from '../phone/TestBar.tsx';
@@ -115,20 +117,25 @@ function Stage({ voice, clockGap, ...phone }: PhoneProps & { voice: Voice; clock
   const { t } = useLang();
   const { room } = phone;
   const { game } = room;
+  const flash = game?.stage.kind === 'over' || (game?.stage.kind === 'news' && game.stage.events.some((e) => e.type === 'exiled'));
   const draft = useRef('');
   const page = () => {
     if (!game) return <LobbyPhone {...phone} voice={voice} />;
     if (!game.me && room.me.kind === 'player' && !room.test) return <NewPhone {...phone} />;
     if (!game.me) return <Notice text={t.gameOnTitle}><HomeLink /></Notice>;
     if (game.stage.kind === 'cards') return <CardsPhone key={room.me.seat} {...phone} game={game} me={game.me} />;
-    if (game.stage.kind === 'dawn') return <DawnPhone key={room.me.seat} {...phone} me={game.me} />;
-    if (game.endsAt === null) return <WaitingPhone {...phone} night={game.stage.night} onVoice={voice.turnOn} />;
-    return <NightPhone key={JSON.stringify([game.stage, room.me.seat])} {...phone} game={game} stage={game.stage} turn={game.me.turn} clockGap={clockGap} draft={draft} />;
+    const { stage, me } = game;
+    if (stage.kind === 'night' && game.endsAt === null) return <WaitingPhone {...phone} night={stage.night} onVoice={voice.turnOn} />;
+    if (stage.kind === 'night') return <NightPhone key={JSON.stringify([stage, room.me.seat])} {...phone} game={game} stage={stage} turn={me.turn} clockGap={clockGap} draft={draft} />;
+    if (stage.kind === 'over') return <OverPhone {...phone} stage={stage} review={game.review} />;
+    // Endings by day open a fresh page, so a choice never carries over into the next stage.
+    return <DayPhone key={`${game.at} ${room.me.seat}`} {...phone} game={game} me={me} stage={stage} clockGap={clockGap} />;
   };
   const answered = useDone(phone.done, 'answerClaim');
   return (
     <>
       {page()}
+      {flash && <Lightning once />}
       <Toast text={answered && phone.done?.type === 'answerClaim' ? (phone.done.ok ? t.claimAgreed : t.claimRefused) : null} />
       {voice.lost && <RestoreVoice voice={voice} />}
       {room.claims.map((c) => <ClaimSheet key={c.id} claim={c} {...phone} />)}

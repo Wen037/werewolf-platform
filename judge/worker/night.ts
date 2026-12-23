@@ -34,6 +34,7 @@ export function turnOf(s: GameState, seat: number, chat: { step: string; seat: n
   }
   if ('checked' in info) turn.checked = (info.checked as { seat: number; result: string }[]).map(({ seat, result }) => ({ seat, result }));
   if ('babies' in info) turn.babies = info.babies as number[];
+  if ('canShoot' in info) turn.canShoot = info.canShoot as boolean;
   if ('lucky' in info) turn.lucky = info.lucky as string | null;
   if ('exiled' in info) turn.exiled = info.exiled === null ? null : { seat: info.exiled as number, camp: info.side as string };
   const peek = s.log.findLast((e) => e.type === 'peek' && e.by === seat && e.night === s.round);

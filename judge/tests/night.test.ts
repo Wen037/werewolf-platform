@@ -24,7 +24,7 @@ describe('board data', () => {
 });
 
 describe.each(boards)('night 1 on $id', (b) => {
-  it.each([1, 2, 3])('runs to dawn with seed %i, leaking nothing', (seed) => {
+  it.each([1, 2, 3])('runs to the morning with seed %i, leaking nothing', (seed) => {
     const t = Table.start(b.id, b.players, seed);
     for (const token of t.tokens) for (const c of t.view(token).game!.me!.cards) expect(roles).toHaveProperty(c.role);
     for (const token of t.tokens) t.do(token, { type: 'ready' });
@@ -41,7 +41,7 @@ describe.each(boards)('night 1 on $id', (b) => {
       expect(t.view('screen').game!.me).toBeNull();
       t.wait();
     }
-    expect(t.stage).toEqual({ kind: 'dawn', night: 1 });
+    expect(t.stage).toMatchObject({ kind: b.id === 'awakenedGargoyle' ? 'turnCheck' : 'signup', day: 1 });
     expect(new Set(played).size).toBe(played.length);
     expect(played).toContain('wolves');
   });

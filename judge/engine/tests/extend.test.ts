@@ -47,6 +47,15 @@ test('狼王：被放逐能带人，被带走的猎人还能开枪；被毒、�
   poisoned.rejects({ type: 'shoot', seat: 12, target: 3 }, 'noSkill');
 });
 
+test('以后加摄梦人：只加一个死因，出局后本人就能看到被梦的原因', () => {
+  const more: Content = { ...content, causes: { ...content.causes, dreamed: { noExitSkill: true } } };
+  const e = new Engine(more);
+  let s = new Table('wolfKing').to('hunter').s;
+  new Match(more, s).context.attack('dreamed', 12);
+  while (s.phase.kind !== 'skills') s = e.apply(s, { type: 'next' });
+  assert.deepEqual(e.exitStatus(s, 12), { skills: [], blocked: ['dreamed'] });
+});
+
 // ── 狼美人 ──
 test('狼美人被枪杀也带人殉情；猎人跟着殉情则不能开枪', () => {
   // 1 猎人 2 女巫 3、4 平民 5 猎人 6 狼 7 狼美人

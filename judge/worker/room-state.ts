@@ -1,15 +1,19 @@
 import { engine, type BoardId } from '../engine/src/index.ts';
 import { boards, findBoard, type Board } from '../shared/boards.ts';
 import { AVATAR, HOST_SEAT, NAME_MAX, type ClaimView, type Envelope, type RoomAction, type RoomView } from '../shared/protocol.ts';
-import { SECONDS_MAX, SECONDS_MIN, SECONDS_STEP } from '../shared/steps.ts';
+import { daySteps, SECONDS_MAX, SECONDS_MIN, SECONDS_STEP, type DayStep } from '../shared/steps.ts';
 import { RoomError } from './errors.ts';
 import * as play from './game.ts';
 
-/**
- * Raise this only when saved rooms can no longer be read: rooms in play are then closed by the deploy.
- * A new optional field does not need it.
- */
-export const STATE_VERSION = 3;
+/** Raise this when saved rooms change, and teach `migrate` to read the older ones. A new optional field does not need it. */
+export const STATE_VERSION = 4;
+
+/** Reads a room saved by an earlier version. A game cannot go on under new code, but the people keep their seats. */
+export function migrate(saved: RoomState): RoomState | null {
+  if (saved.version === STATE_VERSION) return saved;
+  if (saved.version !== 3) return null;
+  return { ...saved, version: STATE_VERSION, game: null, ...(saved.test && { test: { taken: [] } }) };
+}
 
 export interface Member {
   kind: 'host' | 'player' | 'screen';
@@ -18,6 +22,8 @@ export interface Member {
   seat: number | null;
   /** A simulated player in a test room. */
   bot?: true;
+  /** Whose games these are. Missing for someone who is not signed in. */
+  account?: number;
   /** Asks for another member's place, from a new phone. */
   claim?: { id: number; seat: number; agreed: string[] };
 }
@@ -52,6 +58,7 @@ export interface Presence {
 export interface Outside {
   now: number;
   seed: () => number;
+  id: () => string;
   online: ReadonlySet<string>;
 }
 
@@ -79,20 +86,26 @@ function boardOf(id: unknown): Board {
   return board;
 }
 
-/** The night order is the same for every deal, so any seed will do. */
-const boardSteps = new Map(boards.map((b) => [b.id, engine.newGame({ board: b.id as BoardId, seed: 1 }).steps]));
+/** The timed stages of each board, the night first. The night order is the same for every deal, so any seed will do. */
+const boardSteps = new Map(boards.map((b) => {
+  const night: string[] = engine.newGame({ board: b.id as BoardId, seed: 1 }).steps;
+  /** Day stages that only some boards have. */
+  const only: Partial<Record<DayStep, string>> = { turnCheck: 'awakenedGargoyle', verdict: 'detective' };
+  const day = (Object.keys(daySteps) as DayStep[]).filter((id) => !only[id] || b.roles[only[id]]);
+  return [b.id, [...night, ...day]];
+}));
 const stepsOf = (board: string) => boardSteps.get(board)!;
 
-export function newRoom(code: string, password: string, board: unknown, token: string, hostName: unknown, avatar: unknown): RoomState {
-  const host: Member = { kind: 'host', name: cleanName(hostName), avatar: cleanAvatar(avatar), seat: null };
+export function newRoom(code: string, password: string, board: unknown, token: string, hostName: unknown, avatar: unknown, account?: number): RoomState {
+  const host: Member = { kind: 'host', name: cleanName(hostName), avatar: cleanAvatar(avatar), seat: null, account };
   return { version: STATE_VERSION, code, password, board: boardOf(board).id, seconds: {}, members: { [token]: host }, game: null };
 }
 
-export function addMember(s: RoomState, token: string, kind: 'player' | 'screen', name?: unknown, avatar?: unknown): RoomState {
+export function addMember(s: RoomState, token: string, kind: 'player' | 'screen', name?: unknown, avatar?: unknown, account?: number): RoomState {
   // The host of a test room sees every role, so nobody may join it as a player.
   if (s.test && kind === 'player') throw new RoomError('testRoom');
   if (Object.keys(s.members).length >= MEMBER_LIMIT) throw new RoomError('roomFull');
-  const member: Member = kind === 'screen' ? { kind, name: '', avatar: '', seat: null } : { kind, name: cleanName(name), avatar: cleanAvatar(avatar), seat: null };
+  const member: Member = kind === 'screen' ? { kind, name: '', avatar: '', seat: null } : { kind, name: cleanName(name), avatar: cleanAvatar(avatar), seat: null, account };
   return { ...s, members: { ...s.members, [token]: member } };
 }
 
@@ -107,7 +120,7 @@ export function once(s: RoomState, { id, at }: Envelope, run: () => RoomState): 
   return id === undefined ? next : { ...next, done: [...(s.done ?? []), id].slice(-DONE_KEEP) };
 }
 
-export function applyAction(s: RoomState, token: string, a: RoomAction, { now, seed, online }: Outside): RoomState {
+export function applyAction(s: RoomState, token: string, a: RoomAction, { now, seed, id, online }: Outside): RoomState {
   const me = memberOf(s, token);
   switch (a.type) {
     case 'sit': {
@@ -148,7 +161,7 @@ export function applyAction(s: RoomState, token: string, a: RoomAction, { now, s
       lobbyOnly(s);
       const seated = Object.values(s.members).filter((m) => m.seat !== null).length;
       if (seated !== boardOf(s.board).players) throw new RoomError('notReady');
-      return { ...s, game: play.newGame(s.board, seed(), now) };
+      return { ...s, game: play.newGame(s.board, seed(), now, id()) };
     }
     case 'endGame':
       requireHost(me);
@@ -163,7 +176,16 @@ export function applyAction(s: RoomState, token: string, a: RoomAction, { now, s
     case 'swapCards':
       return { ...s, game: play.swapCards(gameOf(s), seatOf(me)) };
     case 'move':
-      return { ...s, game: play.move(gameOf(s), seatOf(me), a, now) };
+      return { ...s, game: play.move(gameOf(s), seatOf(me), a, s.seconds, now) };
+    case 'signup':
+    case 'withdraw':
+    case 'vote':
+    case 'direction':
+    case 'badge':
+      return { ...s, game: play.dayAction(gameOf(s), seatOf(me), a, s.seconds, now) };
+    case 'next':
+      requireHost(me);
+      return { ...s, game: play.next(gameOf(s), s.seconds, now) };
     case 'takeBack':
       return { ...s, game: play.takeBack(gameOf(s), seatOf(me), now) };
     case 'chat':

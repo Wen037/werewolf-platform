@@ -82,10 +82,10 @@ test('quick taps on the seconds all count', async ({ page: host }) => {
       await Promise.resolve();
     }
   });
-  await expect(host.getByText('20 秒')).toHaveCount(1);
+  await expect(host.getByText('20 秒')).toHaveCount(3);
   await host.reload();
   await host.getByRole('button', { name: '每个阶段多少秒' }).click();
-  await expect(host.getByText('20 秒')).toHaveCount(1);
+  await expect(host.getByText('20 秒')).toHaveCount(3);
 });
 
 test('the share icon opens the share menu, or copies the link', async ({ page: host, context }) => {

@@ -3,7 +3,7 @@ import { addMember, applyAction, newRoom, timeUp, viewFor, type Presence, type R
 
 export const seen = (...online: string[]): Presence => ({ online: new Set(online), voice: true });
 
-export const act = (s: RoomState, token: string, a: RoomAction, now = 0, seed = 1, online: ReadonlySet<string> = new Set()) => applyAction(s, token, a, { now, seed: () => seed, online });
+export const act = (s: RoomState, token: string, a: RoomAction, now = 0, seed = 1, online: ReadonlySet<string> = new Set()) => applyAction(s, token, a, { now, seed: () => seed, id: () => '00000000-0000-4000-8000-000000000001', online });
 
 /** A full table that plays by itself on a fake clock. Seat n holds the token `t<n>`; seat 1 is the host. */
 export class Table {

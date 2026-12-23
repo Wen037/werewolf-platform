@@ -77,8 +77,8 @@ export interface LostCard {
   causes: CauseId[];
   night?: number;
   day?: number;
-  /** 掉牌时还能发动、等公布后处理的出局技能 */
-  exit: SkillId[];
+  /** 掉牌时的出局技能，等公布后处理 */
+  exit: ExitState;
 }
 
 export interface Player {
@@ -129,10 +129,18 @@ export interface NightRecord {
   groups: string[];
 }
 
-export interface ExitEntry {
-  seat: Seat;
+/** 为什么不能发动出局技能：sealed 是当晚被封（例如被恐惧），其余是死因（例如 poison）。加新死因时标上 noExitSkill，原因自动就有 */
+export type BlockReason = 'sealed' | CauseId;
+/** 出局的一刻，出局技能能不能发动 */
+export interface ExitState {
   /** 还能发动的出局技能 */
   skills: SkillId[];
+  /** 本来有出局技能，却不能发动的原因；没有就是空的 */
+  blocked: BlockReason[];
+}
+
+export interface ExitEntry extends ExitState {
+  seat: Seat;
   hasBadge: boolean;
 }
 
@@ -184,10 +192,20 @@ export interface Deed {
   day?: number;
 }
 
+/** 单独睁眼的时段：number 是第几个，例如预言家1；seat 是谁 */
+export interface Turn {
+  step: StepId;
+  number: number;
+  seat: Seat;
+}
+
 export interface GameState {
   /** 预设板子的名字；自定义板子为 custom */
   board: string;
+  /** 这一局夜里依次走的步骤；分成几个时段的，写成 seer1、seer2 */
   steps: StepId[];
+  /** 分开睁眼的时段。有人看到的不是自己的真身份时，看到同一身份的人不能同时睁眼。只能留在服务器。 */
+  turns: Record<StepId, Turn>;
   wins: string[];
   rules: Rules;
   seed: number;

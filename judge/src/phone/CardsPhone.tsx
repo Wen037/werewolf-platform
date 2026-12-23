@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentProps } from 'react';
 import { roles, skillText } from '../../shared/boards.ts';
 import { artOf } from '../art.ts';
 import type { CardView, GameView } from '../../shared/protocol.ts';
+import { dayTexts } from '../day-text.ts';
 import { isWaiting, Label, useDone } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
 import { Confirm, PhoneFrame } from '../ui.tsx';
@@ -60,23 +61,11 @@ export function EndGame({ busy, onNo, send }: { busy: boolean; onNo: () => void;
 /** Shows the role only while a finger is on it. Covered, every phone looks the same. */
 export function HoldCard({ me, board }: { me: Mine; board: string }) {
   const { t } = useLang();
-  const [held, setHeld] = useState(false);
-  const cover = () => setHeld(false);
-  // Load the pictures before the first look, so holding the card never shows a blank.
-  useEffect(() => {
-    for (const c of me.cards) new Image().src = artOf(c.role) ?? '';
-  }, [me.cards]);
+  const { held, hold } = useHold(me);
   return (
     <button
       type="button"
-      onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setHeld(true); }}
-      onPointerUp={cover}
-      onPointerCancel={cover}
-      onLostPointerCapture={cover}
-      onBlur={cover}
-      onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && setHeld(true)}
-      onKeyUp={cover}
-      onContextMenu={(e) => e.preventDefault()}
+      {...hold}
       className="hold flex min-h-80 flex-1 touch-none flex-col rounded-2xl border-[3px] border-[#cfc6e6] p-4 select-none"
     >
       {held && <Shown me={me} board={board} />}
@@ -86,6 +75,43 @@ export function HoldCard({ me, board }: { me: Mine; board: string }) {
       </span>
     </button>
   );
+}
+
+/** The same card by day, from a button in the corner. It floats over the page while the button is held. */
+export function PeekButton({ me, board }: { me: Mine; board: string }) {
+  const { lang } = useLang();
+  const { held, hold } = useHold(me);
+  return (
+    <>
+      <button type="button" {...hold} className="btn-line min-h-11 touch-none rounded-lg px-3 text-sm font-bold select-none">{dayTexts[lang].peek}</button>
+      {held && (
+        <div className="fixed inset-x-0 top-15 bottom-0 z-20 mx-auto max-w-md bg-night/95 p-5">
+          <Shown me={me} board={board} />
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Shows something only while a finger is on it. */
+export function useHold(me: Mine) {
+  const [held, setHeld] = useState(false);
+  const cover = () => setHeld(false);
+  // Load the pictures before the first look, so holding the card never shows a blank.
+  useEffect(() => {
+    for (const c of me.cards) new Image().src = artOf(c.role) ?? '';
+  }, [me.cards]);
+  const hold: ComponentProps<'button'> = {
+    onPointerDown: (e) => { e.currentTarget.setPointerCapture(e.pointerId); setHeld(true); },
+    onPointerUp: cover,
+    onPointerCancel: cover,
+    onLostPointerCapture: cover,
+    onBlur: cover,
+    onKeyDown: (e) => (e.key === ' ' || e.key === 'Enter') && setHeld(true),
+    onKeyUp: cover,
+    onContextMenu: (e) => e.preventDefault(),
+  };
+  return { held, hold };
 }
 
 /** Small, with the same layout and colours for every role, so a neighbour cannot tell them apart. */
@@ -105,11 +131,8 @@ function Shown({ me, board }: { me: Mine; board: string }) {
             {two && `${roles[c.role]!.name[lang]}${t.colon}`}{skillText(c.role, board)[lang]}
           </span>
         ))}
-        {me.mimic && (
-          <span className="mt-1 block">
-            <strong>{t.mimicked(roles[me.mimic]!.name[lang])}</strong>{t.colon}{t.mimicGives[me.mimic] ?? roles[me.mimic]!.text[lang]}
-          </span>
-        )}
+        {me.order && <span className="mt-1 block">{t.seerOrder(me.order)}</span>}
+        {me.mimic && <span className="mt-1 block">{t.mimicked(roles[me.mimic]!.name[lang])}{t.colon}{t.mimicGives[me.mimic] ?? roles[me.mimic]!.text[lang]}</span>}
       </span>
     </span>
   );

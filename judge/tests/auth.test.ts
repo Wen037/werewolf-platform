@@ -1,24 +1,19 @@
-import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AccountStore, SESSION_DAYS } from '../worker/account-store.ts';
-import { authRoute, type AccountsStub } from '../worker/auth.ts';
+import { authRoute } from '../worker/auth.ts';
+import { database } from './database.ts';
 
 const keys = { id: 'client-id', secret: 'client-secret' };
 const origin = 'https://judge.werewolf.sg';
 
 function setup() {
-  const db = new DatabaseSync(':memory:');
-  const store = new AccountStore((query, ...values) => db.prepare(query).all(...values) as Record<string, unknown>[]);
-  const accounts = {
-    signIn: (g: string, n: string, a: string) => store.signIn(g, n, a, Date.now()),
-    find: (s: string) => store.find(s, Date.now()),
-    signOut: (s: string) => store.signOut(s),
-  } as unknown as AccountsStub;
+  const { sqlite, db } = database();
+  const store = new AccountStore(db);
   const call = (method: string, path: string, cookie = '', on: typeof keys | null = keys) => {
     const url = new URL(path, origin);
-    return authRoute(new Request(url, { method, headers: { Cookie: cookie } }), url, on, accounts);
+    return authRoute(new Request(url, { method, headers: { Cookie: cookie } }), url, on, store);
   };
-  return { db, store, call };
+  return { sqlite, store, call };
 }
 const cookies = (r: Response) => r.headers.getSetCookie().map((c) => c.split(';')[0]!).filter((c) => !c.endsWith('=')).join('; ');
 
@@ -96,12 +91,12 @@ describe('Google sign-in', () => {
 
 describe('accounts', () => {
   it('keeps one account per person, and the name they chose', async () => {
-    const { store, db } = setup();
+    const { store, sqlite } = setup();
     const first = (await store.find(await store.signIn('g1', 'A', 'x', 0), 1))!;
-    store.rename(first.id, '小满', 'y');
+    await store.rename(first.id, '小满', 'y');
     const session = await store.signIn('g1', 'B', 'z', 2);
     expect(await store.find(session, 3)).toEqual({ id: first.id, name: '小满', avatar: 'y' });
-    expect(JSON.stringify(db.prepare('SELECT * FROM sessions').all())).not.toContain(session);
+    expect(JSON.stringify(sqlite.prepare('SELECT * FROM sessions').all())).not.toContain(session);
   });
   it('ends a session after 90 days', async () => {
     const { store } = setup();

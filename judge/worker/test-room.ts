@@ -1,6 +1,6 @@
-import { engine } from '../engine/src/index.ts';
 import { findBoard } from '../shared/boards.ts';
 import type { ClientMessage, RoomAction, RoomView, SkillView, TestAction, TesterView } from '../shared/protocol.ts';
+import type { DayAction } from './day.ts';
 import { RoomError } from './errors.ts';
 import * as play from './game.ts';
 import { turnOf } from './night.ts';
@@ -19,8 +19,8 @@ const MOVES_PER_STEP = 5;
 
 export const isTestAction = (m: ClientMessage): m is TestAction => m.type === 'watch' || m.type === 'skipStage' || m.type === 'redeal';
 
-export function newTestRoom(code: string, password: string, board: unknown, token: string, hostName: unknown, avatar: unknown): RoomState {
-  const s: RoomState = { ...newRoom(code, password, board, token, hostName, avatar), test: { taken: [] } };
+export function newTestRoom(code: string, password: string, board: unknown, token: string, hostName: unknown, avatar: unknown, account?: number): RoomState {
+  const s: RoomState = { ...newRoom(code, password, board, token, hostName, avatar, account), test: { taken: [] } };
   return fillSeats({ ...s, members: { [token]: { ...s.members[token]!, seat: 1 } } });
 }
 
@@ -42,7 +42,7 @@ export function testAction(s: RoomState, viewer: Viewer, a: RoomAction | TestAct
   if (isTestAction(a)) {
     requireTester(s, viewer);
     if (!s.game) throw new RoomError('notNow');
-    if (a.type === 'redeal') return { ...s, test: { taken: [] }, game: play.newGame(s.board, outside.seed(), outside.now) };
+    if (a.type === 'redeal') return { ...s, test: { taken: [] }, game: play.newGame(s.board, outside.seed(), outside.now, outside.id()) };
     if (a.type === 'skipStage') return nextStage(s, viewers, outside);
     throw new RoomError('badRequest');
   }
@@ -64,8 +64,15 @@ export const testTimeUp = nextStage;
 
 function nextStage(s: RoomState, viewers: Viewer[], outside: Outside): RoomState {
   const game = s.game!;
-  if (game.stage.kind === 'dawn') throw new RoomError('notNow');
+  if (game.stage.kind === 'over') throw new RoomError('notNow');
   if (game.stage.kind === 'cards') return { ...s, test: { taken: [] }, game: play.nightfall(game, outside.now) };
+
+  if (game.stage.kind !== 'night') {
+    const played = playDay(game, freeSeats(s, viewers), s.seconds, outside);
+    // The last vote and a shot already open the next stage by themselves.
+    const moved = played.stage.kind !== game.stage.kind;
+    return { ...s, test: { taken: [] }, game: moved ? played : play.timeUp(played, s.seconds, outside.now, true) };
+  }
 
   const played = game.stage.part === 'act' ? playSkills(game, freeSeats(s, viewers), outside.seed) : game;
   const next: RoomState = { ...s, test: { taken: [] }, game: play.timeUp(played, s.seconds, outside.now, true) };
@@ -87,6 +94,35 @@ function playSkills(g: play.Game, seats: number[], seed: () => number): play.Gam
       const next = tryMove(g, seat, k, pickSome(k.seats, k.pick, seed), k.choices.length ? pickOne(k.choices, seed) : undefined, now);
       if (!next) break;
       g = next;
+    }
+  }
+  return g;
+}
+
+/** Simulated players sign up, vote and use their skills when a stage of the day ends. Stops when that opens another stage. */
+function playDay(g: play.Game, seats: number[], seconds: play.Seconds, { now, seed }: Outside): play.Game {
+  const start = g.stage.kind;
+  const at = g.endsAt === null ? now : g.endsAt - 1;
+  const chance = (n: number) => seed() % n === 0;
+  const act = (seat: number, a: DayAction) => {
+    if (g.stage.kind === start) g = attempt(() => play.dayAction(g, seat, a, seconds, at)) ?? g;
+  };
+  const { stage } = g;
+  const favourite = 'candidates' in stage && stage.candidates.length ? pickOne(stage.candidates, seed) : null;
+  for (const seat of seats) {
+    const { day } = play.gameView(g, seat).me!;
+    if (!day) break;
+    if (stage.kind === 'signup' && day.signedUp === undefined) act(seat, { type: 'signup', join: chance(3) });
+    if ((stage.kind === 'sheriffVote' || stage.kind === 'exileVote') && stage.voters.includes(seat) && day.vote === undefined) {
+      const choices = stage.candidates.filter((x) => x !== seat);
+      if (choices.length) act(seat, { type: 'vote', target: favourite === seat || chance(3) ? pickOne(choices, seed) : favourite });
+    }
+    if (stage.kind === 'direction' && stage.sheriff === seat) act(seat, { type: 'direction', clockwise: chance(2) });
+    if (day.badge) act(seat, { type: 'badge', target: day.badge.length ? pickOne(day.badge, seed) : null });
+    for (const k of day.skills) {
+      // Wolves never blow themselves up; the tester can do that.
+      if (k.skill === 'selfDestruct' || (stage.kind === 'exit' ? chance(SKIP_ONE_IN) : stage.kind !== 'verdict' && !chance(SKIP_ONE_IN))) continue;
+      act(seat, { type: 'move', skill: k.skill, targets: k.pick ? [pickOne(k.seats, seed)] : [] });
     }
   }
   return g;
@@ -123,8 +159,12 @@ function everyoneReady(s: RoomState, now: number): RoomState {
 }
 
 function tryMove(g: play.Game, seat: number, k: SkillView, targets: number[], choice: string | undefined, now: number): play.Game | null {
+  return attempt(() => play.move(g, seat, { skill: k.skill, targets, choice }, {}, now));
+}
+
+function attempt(run: () => play.Game): play.Game | null {
   try {
-    return play.move(g, seat, { skill: k.skill, targets, choice }, now);
+    return run();
   } catch (e) {
     if (e instanceof RoomError) return null;
     throw e;
@@ -146,10 +186,19 @@ function testerView(s: RoomState, watching: number | null): TesterView {
     watching,
     seats: game ? game.state.players.map(({ seat }) => ({
       seat,
-      roles: engine.hand(game.state, seat).cards.map((c) => c.role),
-      acting: play.gameView(game, seat).me!.turn !== null,
+      roles: game.hands[seat]!.cards.map((c) => c.role),
+      acting: isActing(game, seat),
     })) : [],
   };
+}
+
+/** Has something to do that others do not. */
+function isActing(g: play.Game, seat: number): boolean {
+  const { turn, day } = play.gameView(g, seat).me!;
+  const { stage } = g;
+  if (!day) return turn !== null;
+  if (stage.kind === 'exit') return !!day.badge || day.skills.length > 0;
+  return (stage.kind === 'direction' && stage.sheriff === seat) || (stage.kind === 'verdict' && stage.seat === seat);
 }
 
 const isTester = (s: RoomState, { token }: Viewer) => !!s.test && memberOf(s, token).kind === 'host';

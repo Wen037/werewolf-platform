@@ -1,4 +1,4 @@
-import { need, type BoardConfig, type Card, type Content, type GameState, type RoleId } from '../contract/index.ts';
+import { need, type BoardConfig, type Card, type Content, type GameState, type RoleId, type Seat, type StepId } from '../contract/index.ts';
 import { nextRandom } from './random.ts';
 
 /** 固定放最后的牌排到最后，其余顺序不变 */
@@ -21,14 +21,30 @@ export function deal(content: Content, s: Pick<GameState, 'seed'>, b: BoardConfi
   return [];
 }
 
+/**
+ * 有人看到的不是自己的真身份（例如灯影预言家）时，同一步的人各用一个时段，免得抬头互相看到。
+ * 先后是随机的，整局不变，从编号看不出真假；有人出局后，他的时段照走。
+ */
+export function splitTurns(content: Content, s: GameState) {
+  const has = (seat: Seat, step: StepId) => s.players[seat - 1].cards.some((c) => step in content.roles[c.role].night);
+  const fooled = s.players.flatMap((p) => p.cards).map((c) => content.roles[c.role]).filter((r) => r.selfRole);
+  for (const step of new Set(fooled.flatMap((r) => Object.keys(r.night)))) {
+    const seats = s.players.map((p) => p.seat).filter((x) => has(x, step));
+    if (seats.length < 2) continue;
+    const turns = shuffle(s, seats).map((seat, i) => ({ step, number: i + 1, seat }));
+    for (const t of turns) s.turns[`${step}${t.number}`] = t;
+    s.steps = s.steps.flatMap((x) => (x === step ? turns.map((t) => `${step}${t.number}`) : [x]));
+  }
+}
+
 function handOf(content: Content, roles: RoleId[]): Card[] {
   const copies = (r: RoleId) => content.roles[r].copiesCard;
   const original = roles.find((r) => !copies(r));
   return lastCardsLast(content, roles.map((r) => (copies(r) && original ? { role: original, copied: true } : { role: r, copied: false })));
 }
 
-function shuffle(s: Pick<GameState, 'seed'>, roles: RoleId[]): RoleId[] {
-  const deck = [...roles];
+function shuffle<T>(s: Pick<GameState, 'seed'>, list: T[]): T[] {
+  const deck = [...list];
   for (let i = deck.length - 1; i > 0; i--) {
     const j = nextRandom(s, i + 1);
     [deck[i], deck[j]] = [deck[j], deck[i]];

@@ -1,6 +1,6 @@
 import {
   isNightUsable, isTeamUsable, type CampId, type CauseId, type GameContext, type GameState, type GrantOptions, type GroupId, type Player, type Right,
-  type Role, type RoleId, type Seat, type Skill, type SkillId, type Target, type Usage,
+  type Role, type RoleId, type Seat, type Skill, type SkillId, type StepId, type Target, type Usage,
 } from '../contract/index.ts';
 import type { Deaths, MatchBase } from './ports.ts';
 import { nextRandom } from './random.ts';
@@ -102,6 +102,12 @@ export class SkillContext implements GameContext {
   isSealed(seat: Seat): boolean {
     return this.at(seat).sealed.includes(this.s.round);
   }
+  isSilenced(seat: Seat): boolean {
+    const { attacks, shields } = this.s.night;
+    const blocked = (cause: CauseId) =>
+      this.roleOf(seat).immune.includes(cause) || this.isProtected(seat, cause) || shields.some((x) => x.target === seat && x.blocks.includes(cause));
+    return this.isSealed(seat) || attacks.some((x) => x.target === seat && this.m.cause(x.cause).noExitSkill && !blocked(x.cause));
+  }
 
   // ── 夜里先记下 ──
   attack(cause: CauseId, target: Target | Seat, by?: Seat) {
@@ -139,9 +145,13 @@ export class SkillContext implements GameContext {
     const isNight = isNightUsable(this.skill(skill));
     const ph = this.s.phase;
     // 没有指定时，夜间技能就在得到它的这一步使用；白天得到的，用本人自己的第一步
-    const own = ph.kind === 'night' ? this.s.steps[ph.step] : Object.keys(this.roleOf(seat).night)[0];
+    const own = ph.kind === 'night' ? this.stepAt(ph.step) : Object.keys(this.roleOf(seat).night)[0];
     const from = isNight && !now ? this.s.round + 1 : this.s.round;
     this.at(seat).granted.push({ skill, step: isNight ? step ?? own ?? null : null, from, to: rounds ? from + rounds - 1 : null });
+  }
+  private stepAt(i: number): StepId {
+    const id = this.s.steps[i];
+    return this.s.turns[id]?.step ?? id;
   }
   seal(seat: Seat, nightsLater = 0) {
     if (!this.roleOf(seat).sealProof) this.at(seat).sealed.push(this.s.round + nightsLater);

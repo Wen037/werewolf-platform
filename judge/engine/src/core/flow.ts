@@ -55,7 +55,7 @@ export class DayFlow implements Flow {
     if (m.skillsOf(seat).filter(isExileListener).some((k) => k.onExile(m.context, seat))) {
       if (s.sheriff !== seat || m.can(seat, 'badge')) return this.startNight();
       // 留在场上但不能再当警长：交出警徽再入夜
-      return m.go({ kind: 'skills', entries: [{ seat, skills: [], hasBadge: true }], then: 'night' });
+      return m.go({ kind: 'skills', entries: [{ seat, skills: [], blocked: [], hasBadge: true }], then: 'night' });
     }
     s.exiledToday = seat;
     const dead = m.deaths.strike(seat, 'exile');

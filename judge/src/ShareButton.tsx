@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Toast } from './feedback.tsx';
 import { useLang } from './i18n.tsx';
 
+export const reviewLink = (id: string) => `${location.origin}/g/${id}`;
+
 /**
  * A share icon. Opens the phone's own share menu; where there is none (WeChat, most computers) it copies the link.
  * `onManual` runs when copying is not allowed either, so the page can show the link itself.

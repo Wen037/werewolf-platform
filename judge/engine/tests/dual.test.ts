@@ -72,6 +72,7 @@ test('第一张是猎人：掉牌时开枪，自己还在场；之后用守卫',
   t.next().next().to('guard').do({ type: 'guard', seat: 3, target: 5 });
   const poisoned = start().to('witch').do({ type: 'poison', seat: 2, target: 3 }).dawn().next();
   poisoned.rejects({ type: 'shoot', seat: 3, target: 7 }, 'noSkill');
+  assert.deepEqual([engine.exitStatus(poisoned.s, 3), engine.exitStatus(poisoned.next().s, 3)], [{ skills: [], blocked: ['poison'] }, null]);
 });
 test('同一晚中刀又中毒：掉两张，彻底出局', () => {
   const t = start().knife(1).to('witch').do({ type: 'poison', seat: 2, target: 1 }).dawn();

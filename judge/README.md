@@ -36,7 +36,7 @@ npm run dev
 | `worker/game.ts` | 一局的流程和计时：看身份、天黑、每个角色行动、天亮 |
 | `worker/night.ts` | 轮到谁行动、他能看到什么；引擎和网页之间只在这里转换 |
 | `worker/test-room.ts` | 测试房间：模拟玩家、切换座位、跳到下一步 |
-| `engine/` | 结算引擎 v0.10，胜负和技能规则都在这里 |
+| `engine/` | 结算引擎 v0.13，胜负和技能规则都在这里 |
 | `shared/` | 前后端共用的消息格式、板子资料、夜里每个阶段的名字和秒数（`steps.ts`） |
 | `cloudflare.config.ts` | Cloudflare 设置和网址 |
 
@@ -69,6 +69,12 @@ npm run dev
 ## 主页和对局是两个网址，一个服务
 
 `werewolf.sg` 是主页（`src/pages/WelcomePage.tsx`，上线前可以在 `/welcome` 看），`judge.werewolf.sg` 是开房和对局。登录一次，两边都有效。
+
+## 数据库
+
+账号、对局记录和留言板都存在 Cloudflare D1 的 `werewolf-judge` 里，表在 `migrations/`。部署时先自动建库、补上新的表，再更新网页；已经上线的文件不要改，要改表就加一个新文件。进行中的房间不进数据库，存在各自的 Durable Object 里。
+
+在自己电脑上试登录，先随便定一个 UUID 当 `D1_ID`，跑 `npx cf d1 migrations apply $D1_ID --local`，再带着 `D1_ID` 和两个 Google 密钥跑 `npm run dev`。
 
 ## Google 登录
 

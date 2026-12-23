@@ -9,6 +9,7 @@ export class Mimic extends NightSkill {
     const { role } = g.at(target.seat);
     g.disguise(me, role);
     for (const k of g.role(role).mimicGives) g.grant(me, k.id);
+    return { result: role };
   }
   override info(g: GameView, me: Seat) {
     return { canMimic: !this.spent(g, me) };
