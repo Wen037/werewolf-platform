@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent, type RefObject } from 'react';
 import { roles } from '../../shared/boards.ts';
 import { CHAT_MAX, type GameView, type SkillView, type Stage, type TurnView } from '../../shared/protocol.ts';
-import { COUNTDOWN, steps } from '../../shared/steps.ts';
+import { steps } from '../../shared/steps.ts';
 import { goneTag } from '../day-seats.ts';
+import { dayTexts } from '../day-text.ts';
 import { Label, Tick, useFlash } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
 import { learnedFrom } from '../past-text.ts';
-import { PhoneFrame, SeatColumns, type SeatLook } from '../ui.tsx';
+import { Clock, PhoneFrame, SeatColumns, seatSize, type SeatLook } from '../ui.tsx';
 import { useSeconds } from '../useSeconds.ts';
 import { RoleMark, SkillMark, marksOf } from './SkillMark.tsx';
 import { StatusLine } from './StatusLine.tsx';
@@ -124,7 +125,6 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   const failed = !!error && !sending && !team && filled;
 
   const who = step ? steps[step]!.name[lang] : '';
-  const counting = acting && left > 0 && left <= COUNTDOWN;
   const unsent = chosen || choice.skip;
   // Whom the Hidden Wolf mimicked, as long as the game lasts.
   const learned = turn && turn.lucky === undefined ? learnedFrom(game.me?.past ?? []) : null;
@@ -133,35 +133,37 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   const looks = room.seats.map(({ seat }) => ({
     ...withRole(seat, learned, lang, withExit(goneTag(game.seats[seat - 1]!, lang), lookOf(seat, me, turn, marks.get(seat), game.me?.mimic ?? null, choice.seats, active?.skill, game.me?.armed ?? null, t, lang))),
     dim: canPick && !!active?.pick && !active.seats.includes(seat),
+    ...(seat === me && game.me?.turned ? { label: dayTexts[lang].turned } : {}),
   }));
 
+  // The pack's words stay in the middle until dawn, also after its step.
+  const lines = turn ? turn.chat ?? [] : (game.me?.past ?? []).flatMap((n) => (n.kind === 'chat' && n.night === stage.night ? n.lines : []));
+  const unsentLines = waiting.flatMap((m) => (m.type === 'chat' ? [m.text] : []));
+  /** Everyone knows which step it is, so the button is there on every phone or on none. */
+  const foot = step && acting ? (
+    <button type="button" disabled={!canConfirm} onClick={confirm} data-on={(sending && !team) || finished || undefined} data-ready={(canConfirm && unsent) || undefined} className="btn-seat btn-night">
+      {!turn || onlyLook(turn) ? t.wait : <Label sending={sending && !team} done={finished} doneText={t.confirmed}>{failed ? t.retry : t.confirm}</Label>}
+    </button>
+  ) : null;
+
   return (
-    <PhoneFrame night rose count={counting ? left : null} title={t.night(stage.night)} sub={step ? t.phase(who) : t.closeEyes}>
-      <main className="flex flex-1 flex-col gap-2 px-5">
-        <h1 className={`flex-none overflow-hidden ${lang === 'en' ? 'h-14 text-[22px] leading-7' : 'h-9 text-[26px] leading-9'}`}>{head}</h1>
-        <div className="sticky top-(--bar-top,0px) z-5 -mx-5 flex flex-col bg-[#0b0a18]/95 px-5 py-1">
-          <div className="grid grid-cols-2 gap-3">
-            <button type="button" disabled={!canCancel} onClick={cancel} data-on={cancelled.on || undefined} className="btn btn-night px-1 whitespace-nowrap">{cancelled.on ? <>{t.cancelledShort}<Tick /></> : t.cancel}</button>
-            <button type="button" disabled={!canConfirm} onClick={confirm} data-on={(sending && !team) || finished || undefined} data-ready={(canConfirm && unsent) || undefined} className="btn btn-night px-1 whitespace-nowrap">
-              {!turn ? t.wait : onlyLook(turn) ? t.eyesClosed : (
-                <Label sending={sending && !team} done={finished} doneText={t.confirmed}>{failed ? t.retry : t.confirm}</Label>
-              )}
-            </button>
-          </div>
-          <StatusLine live={live} waiting={waiting} error={error} note={note()} />
-        </div>
-        <SeatColumns seats={looks} onPick={tap}>
-          <Middle turn={turn} team={team} solo={solo} single={single} active={active} me={me} vote={vote} choice={choice} used={turn?.used ?? []} learned={learned?.role ?? null}
-            onVoteNone={() => canPick && team && send({ type: 'move', skill: team.skill, targets: [] })}
-            onChoice={(c) => { if (!canPick) return; setRefused(null); cancelled.hide(); setChoice(c); }} />
+    <PhoneFrame night rose title={t.night(stage.night)} sub={step ? t.phase(who) : t.closeEyes}>
+      <main className="flex flex-1 flex-col gap-2 px-5 pb-3" style={seatSize(room.seats.length, '11.5rem')}>
+        <StatusLine live={live} waiting={waiting} error={error} note={note()} />
+        <SeatColumns seats={looks} onPick={tap} foot={foot}>
           {/* The same on every phone, whoever is acting. */}
-          <span className="flex h-9 items-center text-sm tabular-nums">{!acting ? ' ' : counting && unsent && !finished ? t.notSentSoon(left) : t.left(left)}</span>
+          <div className={acting ? '' : 'invisible'}><Clock night left={left} most={step ? room.seconds[step]! : 0} /></div>
+          <div>
+            <h1 className="text-[22px]">{head}</h1>
+            {text && <p className="mt-1 text-[13px] leading-snug text-[#a89eca]">{text}</p>}
+          </div>
+          {game.me?.armed && !turn && <strong className="text-[17px] leading-snug text-[#f0708f]">{t.armed}</strong>}
+          {turn && <Middle turn={turn} team={team} solo={solo} single={single} active={active} me={me} vote={vote} choice={choice} used={turn.used} learned={learned?.role ?? null}
+            onVoteNone={() => canPick && team && send({ type: 'move', skill: team.skill, targets: [] })}
+            onChoice={(c) => { if (!canPick) return; setRefused(null); cancelled.hide(); setChoice(c); }} />}
+          <ChatLines lines={lines} unsent={unsentLines} me={me} />
         </SeatColumns>
-        <Chat id={`${here}:${game.at}`} turn={turn} learned={learned} armed={game.me?.armed ?? null} me={me} unsent={waiting.flatMap((m) => (m.type === 'chat' ? [m.text] : []))} open={live && left > 0} send={(line) => send({ type: 'chat', text: line })} />
-        <details key={`${stage.night}${step}`} className="mb-4 flex-none text-sm">
-          <summary className="flex min-h-11 cursor-pointer items-center text-[#a89eca] after:ml-1 after:content-['▾']">{t.hint}</summary>
-          <p className="pb-2">{text}</p>
-        </details>
+        {turn?.chat && <ChatBox key={me} id={`${here}:${game.at}`} label={turn.babies ? t.babyChat : t.packChat} open={live && left > 0} send={(line) => send({ type: 'chat', text: line })} />}
       </main>
     </PhoneFrame>
   );
@@ -315,61 +317,52 @@ function NightButton({ on, disabled, onClick, children }: { on: boolean; disable
   );
 }
 
+/** What the pack or the Golden Babies wrote tonight, newest at the bottom and always in view. */
+function ChatLines({ lines, unsent, me }: { lines: { seat: number; text: string }[]; unsent: string[]; me: number }) {
+  const { t } = useLang();
+  // A line can show up in the chat a moment before the server confirms it, and must not be there twice.
+  const arrived = lines.findLast((c) => c.seat === me)?.text;
+  const pending = unsent[0]?.trim() === arrived ? unsent.slice(1) : unsent;
+  if (!lines.length && !pending.length) return null;
+  return (
+    <div className="flex max-h-32 w-full flex-col-reverse overflow-y-auto rounded-xl bg-[#0b0a18]/75 px-3 py-2 text-left text-[15px] leading-snug">
+      <div>
+        {lines.map((c, i) => (
+          <p key={i} className="wrap-anywhere"><strong className="text-[#f0a9bc]">{c.seat === me ? t.you : t.seatNo(c.seat)}</strong> {c.text}</p>
+        ))}
+        {pending.map((text, i) => <p key={`unsent${i}`} className="wrap-anywhere text-[#a89eca]">{t.sending} {text}</p>)}
+      </div>
+    </div>
+  );
+}
+
 /** What was typed but not sent, so that it is still there after a look at another player's phone in a test room. */
 const typed = new Map<string, string>();
 
-function Chat({ id, turn, learned, armed, me, unsent, open, send }: { id: string; turn: TurnView | null; learned: { seat: number; role: string } | null; armed: number[] | null; me: number; unsent: string[]; open: boolean; send: (text: string) => void }) {
-  const { lang, t } = useLang();
+function ChatBox({ id, label, open, send }: { id: string; label: string; open: boolean; send: (text: string) => void }) {
+  const { t } = useLang();
   const [draft, setText] = useState(typed.get(id) ?? '');
   const setDraft = (text: string) => { typed.set(id, text); setText(text); };
-  const lines = turn?.chat;
-  const can = open && !!lines;
-  // A line can show up in the chat a moment before the server confirms it, and must not be there twice.
-  const arrived = lines?.findLast((c) => c.seat === me)?.text;
-  const pending = unsent[0]?.trim() === arrived ? unsent.slice(1) : unsent;
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!can || !draft.trim()) return;
+    if (!open || !draft.trim()) return;
     send(draft);
     setDraft('');
   };
   return (
-    <section className="flex min-h-40 flex-1 flex-col overflow-hidden rounded-[10px] border-[1.5px] border-[#4a3f70] bg-[#1a1433]/90">
-      <div className="flex justify-between gap-2 px-3 pt-2 text-[13px] text-[#a89eca]">
-        <strong className="text-sm text-[#cdc6df]">{turn?.babies ? t.babyChat : lines ? t.packChat : t.nightPanel}</strong>
-        <span>{turn?.babies ? t.babyChatNote : lines ? t.packChatNote : ''}</span>
-      </div>
-      <div className="flex h-0 min-h-20 flex-1 flex-col-reverse overflow-y-auto px-3 py-1 text-sm">
-        <div>
-          {lines
-            ? lines.map((c, i) => (
-                <p key={i} className="wrap-anywhere">
-                  <strong className="text-[#f0a9bc]">{c.seat === me ? t.you : t.seatNo(c.seat)}</strong> {c.text}
-                </p>
-              ))
-            : turn && (armed || learned) ? (
-              <>
-                {armed && <><p className="font-bold text-[#f0a9bc]">{t.armed}</p><p>{t.armedPack(armed)}</p></>}
-                {learned && <><p className="font-bold">{t.mimicked(learned.seat, roles[learned.role]!.name[lang])}</p><p>{t.mimicGives[learned.role] ?? t.mimicNothing}</p></>}
-              </>
-            ) : <p>{turn && !onlyLook(turn) ? t.nightPanelAct : t.nightPanelText}</p>}
-          {pending.map((text, i) => <p key={`unsent${i}`} className="wrap-anywhere text-[#a89eca]">{t.sending} {text}</p>)}
-        </div>
-      </div>
-      <form onSubmit={submit} className="flex flex-none border-t-[1.5px] border-[#4a3f70]">
-        <input
-          aria-label={t.chatHint}
-          disabled={!can}
-          maxLength={CHAT_MAX}
-          autoComplete="off"
-          placeholder={lines ? t.chatHint : t.chatOff}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          className="h-11 min-w-0 flex-1 bg-transparent px-3 text-base placeholder:text-[#a89eca]"
-        />
-        <button disabled={!can} className={`w-16 border-l-[1.5px] border-[#4a3f70] font-bold ${can && draft.trim() ? 'bg-gold text-ink' : ''}`}>{t.sendChat}</button>
-      </form>
-    </section>
+    <form onSubmit={submit} aria-label={label} className="sticky bottom-3 z-5 mt-1 flex flex-none overflow-hidden rounded-[14px] border-[1.5px] border-[#5b5085] bg-[#1a1433]">
+      <input
+        aria-label={t.chatHint}
+        disabled={!open}
+        maxLength={CHAT_MAX}
+        autoComplete="off"
+        placeholder={`${label}${t.colon}${t.chatHint}`}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        className="h-12 min-w-0 flex-1 bg-transparent px-3 text-base placeholder:text-[#a89eca]"
+      />
+      <button disabled={!open} className={`w-18 font-bold ${open && draft.trim() ? 'bg-[#4e4478] text-white' : 'text-[#a89eca]'}`}>{t.sendChat}</button>
+    </form>
   );
 }
 

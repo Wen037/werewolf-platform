@@ -1,16 +1,16 @@
 import { useState, type ReactNode } from 'react';
-import { findBoard, roles } from '../../shared/boards.ts';
+import { roles } from '../../shared/boards.ts';
 import { stageSeconds } from '../../shared/steps.ts';
 import type { GameView, SkillView } from '../../shared/protocol.ts';
 import { daySeats } from '../day-seats.ts';
 import { dayTexts, type DayStage } from '../day-text.ts';
 import { isWaiting, Label, Tick } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
-import { Confirm, PhoneFrame, SeatColumns, Sheet } from '../ui.tsx';
+import { Clock, Confirm, PhoneFrame, SeatColumns, seatSize, Sheet } from '../ui.tsx';
 import { useMarks } from '../useMarks.ts';
 import { useSeconds } from '../useSeconds.ts';
 import { VoteList } from '../VoteList.tsx';
-import { EndGame, PeekButton, useHold } from './CardsPhone.tsx';
+import { EndGame, PeekButton } from './CardsPhone.tsx';
 import { MarkSheet, markName } from './MarkSheet.tsx';
 import { StatusLine } from './StatusLine.tsx';
 import type { Mine, PhoneProps } from './types.ts';
@@ -33,7 +33,8 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   const day = me.day!;
   const isHost = room.me.kind === 'host';
   const out = game.seats[mySeat - 1]!.out !== null;
-  const left = useSeconds(game.endsAt, clockGap, stage.kind in room.seconds ? stageSeconds(stage, room.seconds) : 0);
+  const most = stage.kind in room.seconds ? stageSeconds(stage, room.seconds) : 0;
+  const left = useSeconds(game.endsAt, clockGap, most);
   /** null is "nobody": abstain, do not shoot, or tear up the badge. */
   const [pick, setPick] = useState<number | null | undefined>(undefined);
   const [sheet, setSheet] = useState<'skill' | 'end' | 'next' | 'withdraw' | 'votes' | null>(null);
@@ -48,6 +49,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
     // A role that was shown to all and the judge's news come before a player's own guess.
     ...(marks[look.seat] && stage.kind !== 'news' && !game.seats[look.seat - 1]!.role ? { tag: markName(marks[look.seat]!, lang), ...(look.tone === 'normal' && roles[marks[look.seat]!]?.camp === 'wolf' ? { tone: 'marked' as const } : {}) } : {}),
     mine: look.seat === mySeat,
+    ...(look.seat === mySeat && me.turned ? { label: t.turned } : {}),
     ...(pick === look.seat && task ? { tone: 'picked' as const, tag: t.picked } : look.seat === mySeat && !look.tag ? { tag: t.you } : {}),
   }));
   const { title, sub } = t.heading(stage);
@@ -96,28 +98,24 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   };
 
   return (
-    <PhoneFrame rose title={t.day(stage.day)} sub={`${common.seatNo(mySeat)} ${room.me.name}`} action={<PeekButton me={me} seat={mySeat} board={room.board} />}>
-      <main className="flex flex-1 flex-col gap-2 px-5">
-        <div className="min-h-20 flex-none [text-shadow:0_0_6px_#13112a,0_0_12px_#13112a]">
-          <h1 className="text-[26px]">{task?.head?.title ?? title}</h1>
+    <PhoneFrame rose title={t.day(stage.day)} sub={`${common.seatNo(mySeat)} ${room.me.name}`} action={
+      <>
+        {!out && SKILL_STAGES.includes(stage.kind) && <button type="button" onClick={() => setSheet('skill')} className="btn-line min-h-11 rounded-lg px-3 text-sm font-bold">{t.skill}</button>}
+        <PeekButton me={me} seat={mySeat} board={room.board} />
+      </>
+    }>
+      <main className="over-rose flex flex-1 flex-col gap-2 px-5 [&_button]:[text-shadow:none]" style={seatSize(room.seats.length, '16.5rem')}>
+        <div className="min-h-18 flex-none">
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <h1 className="min-w-0 text-[26px]">{task?.head?.title ?? title}</h1>
+            {!task && leads && game.next && <button type="button" disabled={!live || busy} onClick={() => setSheet('next')} className="btn-gold min-h-11 flex-none rounded-xl px-4 text-[15px] font-bold whitespace-nowrap">{t.nextStage}</button>}
+          </div>
           <p className="mt-1 text-sm text-soft">{task?.head?.sub ?? sub}</p>
         </div>
-        <div className="sticky top-(--bar-top,0px) z-5 -mx-5 flex flex-none flex-col bg-night/90 px-5 py-1">
-          <div className="flex gap-2">
-            {task ? (
-              <button type="button" disabled={!can || pick === undefined} data-on={busy || undefined} data-ready={(can && pick !== undefined && !busy) || undefined} onClick={() => task.go(pick!)} className="btn btn-gold flex-1"><Label sending={busy}>{task.confirm}</Label></button>
-            ) : leads && game.next ? (
-              <button type="button" disabled={!live || busy} onClick={() => setSheet('next')} className="btn btn-gold flex-1">{t.nextStage}</button>
-            ) : (
-              <button type="button" disabled data-on={sending || answered || undefined} className="btn btn-gold flex-1"><Label sending={sending} done={answered} doneText={rest()}>{rest()}</Label></button>
-            )}
-            {!out && SKILL_STAGES.includes(stage.kind) && (
-              <button type="button" onClick={() => setSheet('skill')} className="btn bg-panel text-ink">{t.skill}</button>
-            )}
-          </div>
-          <StatusLine live={live} waiting={waiting} error={error} note={note()} />
-        </div>
-        <SeatColumns seats={looks} onPick={choose}>
+        <StatusLine live={live} waiting={waiting} error={error} note={note()} />
+        <SeatColumns seats={looks} onPick={choose} foot={foot()}>
+          {most > 0 && <Clock left={left} most={most} />}
+          {me.armed && <strong className="rounded-xl bg-night/85 px-3 py-2 text-[#ff8ba3]">{common.armed}</strong>}
           {task ? (
             <>
               <span className="text-sm">{task.label}</span>
@@ -126,7 +124,6 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
             </>
           ) : middle()}
           {TALKS.includes(stage.kind) && <span className="text-sm">{t.markHint}</span>}
-          {stage.kind in room.seconds && <span className="text-sm tabular-nums">{common.left(left)}</span>}
         </SeatColumns>
         <div className="flex-1" />
         <div className="mb-3 flex justify-center gap-6">
@@ -156,16 +153,27 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
     </PhoneFrame>
   );
 
-  function rest() {
-    if (stage.kind === 'signup' && day.signedUp !== undefined) return t.runDone;
-    if (day.vote !== undefined) return t.voted;
-    return t.wait;
+  /** The button that sends a choice, then what became of it. Nobody else has anything here. */
+  function foot() {
+    if (task) {
+      return (
+        <button type="button" disabled={!can || pick === undefined} data-on={busy || undefined} data-ready={(can && pick !== undefined && !busy) || undefined} onClick={() => task.go(pick!)} className="btn-seat btn-gold"><Label sending={busy}>{task.confirm}</Label></button>
+      );
+    }
+    if (!sending && !answered) return null;
+    const text = stage.kind === 'signup' ? t.runDone : day.vote !== undefined ? t.voted : common.confirmed;
+    return <span className="btn-seat grid place-content-center bg-ink/90 text-[15px] text-gold"><span><Label sending={sending} done={answered} doneText={text}>{null}</Label></span></span>;
   }
 
   function middle() {
     switch (stage.kind) {
       case 'turnCheck':
-        return <TurnCheck me={me} turned={day.turned!} />;
+        return (
+          <div role="status" className="rounded-xl bg-night/85 p-3">
+            <strong className={`block text-xl leading-snug ${me.turned ? 'text-[#ff5c7a]' : ''}`}>{me.turned ? t.turnedYes : t.turnedNo}</strong>
+            <span className="text-sm">{me.turned ? t.turnedYesText : t.turnedNoText}</span>
+          </div>
+        );
       case 'signup':
         if (out) return null;
         return (
@@ -181,8 +189,6 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
           <>
             <strong className="text-3xl">{common.seatNo(stage.order[0]!)}</strong>
             <span className="text-sm">{t.firstThen(stage.clockwise)}</span>
-            {/* A turned player may have to take over the knife. Everyone gets the same line, so nobody can tell who. */}
-            {stage.kind === 'speech' && stage.day > 1 && findBoard(room.board)!.roles.awakenedGargoyle && <span className="text-sm">{t.lookAgain}</span>}
             {stage.kind === 'campaign' && stage.candidates.includes(mySeat) && <Choice on={false} onClick={() => can && setSheet('withdraw')}>{t.withdraw}</Choice>}
           </>
         );
@@ -223,21 +229,6 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
 
 function Choice({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
   return <button type="button" aria-pressed={on} onClick={onClick} className={`btn w-full ${on ? 'bg-gold text-ink' : 'bg-panel text-ink'}`}>{children}{on && <Tick />}</button>;
-}
-
-/** Everyone gets this button, and it says the same until held. */
-function TurnCheck({ me, turned }: { me: Mine; turned: boolean }) {
-  const { lang } = useLang();
-  const t = dayTexts[lang];
-  const { held, hold } = useHold(me);
-  return (
-    <>
-      <button type="button" {...hold} className="btn w-full touch-none bg-panel text-ink select-none">{t.turnCheck}</button>
-      <div className="min-h-24 text-sm">
-        {held && <><strong className="block text-base">{turned ? t.turnedYes : t.turnedNo}</strong>{turned ? t.turnedYesText : t.turnedNoText}</>}
-      </div>
-    </>
-  );
 }
 
 function SkillSheet({ skills, onClose, onUse }: { skills: SkillView[]; onClose: () => void; onUse: (k: SkillView, target: number | null) => void }) {

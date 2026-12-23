@@ -202,7 +202,6 @@ export interface DayView {
   blocked?: string[];
   /** Whom the badge can go to, when this player has to pass it on. */
   badge?: number[];
-  turned?: boolean;
 }
 
 export interface CardView {
@@ -262,7 +261,7 @@ export interface GameView {
   votes: VoteNote[];
   /** The id of the review page, once the finished game is stored. */
   review: string | null;
-  me: { cards: CardView[]; combos: string[]; mimic: string | null; /** First or second Seer to wake, on boards with two. */ order: number | null; /** This wolf now kills alone: the seats of the pack, which is gone. */ armed: number[] | null; ready: boolean; /** What this player did and was told on earlier turns. */ past: PastNote[]; turn: TurnView | null; day: DayView | null } | null;
+  me: { cards: CardView[]; combos: string[]; mimic: string | null; /** First or second Seer to wake, on boards with two. */ order: number | null; /** This wolf now kills alone: the seats of the pack, which is gone. */ armed: number[] | null; /** Was turned into a wolf, and has been told so. */ turned: boolean; ready: boolean; /** What this player did and was told on earlier turns. */ past: PastNote[]; turn: TurnView | null; day: DayView | null } | null;
 }
 
 export interface VoteNote { day: number; type: 'sheriffVote' | 'exileVote'; round: 1 | 2; votes: Record<number, number | null> }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { renderSVG } from 'uqr';
 import { Avatar } from './Avatar.tsx';
 import type { SeatView } from '../shared/protocol.ts';
+import { COUNTDOWN } from '../shared/steps.ts';
 import type { Failure } from './api.ts';
 import { useLang } from './i18n.tsx';
 import { Lightning } from './Lightning.tsx';
@@ -48,12 +49,10 @@ export function Rose({ big = false, dim = false }: { big?: boolean; dim?: boolea
   );
 }
 
-export function PhoneFrame({ title, sub, action, count = null, night = false, stormy = false, rose = false, children }: {
+export function PhoneFrame({ title, sub, action, night = false, stormy = false, rose = false, children }: {
   title: string;
   sub?: string;
   action?: ReactNode;
-  /** The last seconds of a step, in the same corner on every phone. */
-  count?: number | null;
   night?: boolean;
   /** Lightning now and then; only before a game starts. */
   stormy?: boolean;
@@ -71,7 +70,6 @@ export function PhoneFrame({ title, sub, action, count = null, night = false, st
             {sub && <span className={`block truncate text-[13px] ${night ? 'text-[#a89eca]' : 'text-soft'}`}>{sub}</span>}
           </div>
           <div className="flex flex-none items-center gap-2">
-            {count !== null && <strong role="timer" className="w-12 text-center text-[40px] leading-none text-[#f0a9bc] tabular-nums">{count}</strong>}
             {action}
             <LangButton />
           </div>
@@ -105,6 +103,8 @@ export interface SeatLook {
   badge?: ReactNode;
   /** Cannot be picked right now. */
   dim?: boolean;
+  /** A red note under the seat, whatever else it shows. */
+  label?: string;
   /** What a screen reader says, when it is more than the tag. */
   spoken?: string;
   /** Set only when faces are shown, never at night. */
@@ -138,10 +138,12 @@ const isLong = (tag: string) => [...tag].reduce((n, c) => n + (c > '\u2e80' ? 1 
 const BIG_SEAT = 'size-[clamp(2.25rem,(102dvh-10.5rem)/var(--rows)-2dvh,6rem)]';
 
 /** Seats 1 to N/2 on the left, the rest on the right, as people sit around the table. */
-export function SeatColumns({ seats, big = false, onPick, children }: {
+export function SeatColumns({ seats, big = false, onPick, foot, children }: {
   seats: SeatLook[];
   big?: boolean;
   onPick?: (seat: number) => void;
+  /** Goes between the last seat on the left and the last on the right, and stays on screen when they do not. */
+  foot?: ReactNode;
   children: ReactNode;
 }) {
   const { t } = useLang();
@@ -149,10 +151,10 @@ export function SeatColumns({ seats, big = false, onPick, children }: {
   /** More than six on a side leave less room for each. */
   const tight = big && half > 6;
   const column = (list: SeatLook[]) => (
-    <div className={`flex flex-none flex-col ${big ? 'gap-[min(1.25rem,2dvh)]' : 'gap-3'}`} style={{ '--rows': Math.max(6, half) } as CSSProperties}>
+    <div className={`flex flex-none flex-col ${big ? 'gap-[min(1.25rem,2dvh)]' : 'justify-between gap-[clamp(0.375rem,1.4dvh,0.75rem)]'}`} style={{ '--rows': Math.max(6, half) } as CSSProperties}>
       {list.map((s) => {
         const tone = tones[s.tone];
-        const className = `relative flex flex-none flex-col items-center justify-center rounded-full leading-tight ${big ? BIG_SEAT : 'size-13'} ${tone.fill} ${
+        const className = `relative flex flex-none flex-col items-center justify-center rounded-full leading-tight ${big ? BIG_SEAT : 'size-(--seat,3.25rem)'} ${tone.fill} ${
           s.mine || s.tone === 'nightPicked' ? `border-[3px] ${tone.ring}` : `border-[1.5px] ${tone.edge}`
         } ${s.dim ? 'opacity-40' : s.out ? 'opacity-60' : ''}`;
         const face = s.avatar !== undefined ? (
@@ -167,26 +169,53 @@ export function SeatColumns({ seats, big = false, onPick, children }: {
           <>
             {s.mark}{s.badge}
             <strong className={`tabular-nums ${tight ? 'text-xl leading-none' : big ? 'text-3xl' : 'text-lg leading-none'}`}>{s.seat}</strong>
-            {s.tag && <span className={big && !tight ? 'max-w-[92%] truncate text-base' : isLong(s.tag) ? 'max-w-[108%] truncate text-[10px] tracking-tighter' : 'max-w-[92%] truncate text-xs'}>{s.tag}</span>}
+            {s.tag && <span className={big && !tight ? 'max-w-[92%] truncate text-base' : isLong(s.tag) ? 'max-w-[108%] truncate text-[10px] tracking-tighter' : 'max-w-[92%] truncate text-[length:calc(var(--seat,3.25rem)*0.23)]'}>{s.tag}</span>}
           </>
         );
-        const inside = <>{face}{s.sheriff && <Badge big={big} />}</>;
+        const inside = <>{face}{s.sheriff && <Badge big={big} />}{s.label && <span className="absolute -bottom-2 rounded-full bg-[#c81e4a] px-1.5 text-[11px] leading-4 font-bold whitespace-nowrap text-white">{s.label}</span>}</>;
         return onPick ? (
-          <button key={s.seat} type="button" onClick={() => onPick(s.seat)} aria-label={s.tag ? t.seatLabel(s.seat, s.spoken ?? s.tag) : t.seatNo(s.seat)} className={className}>
+          <button key={s.seat} type="button" onClick={() => onPick(s.seat)} aria-label={s.tag || s.label ? t.seatLabel(s.seat, [s.spoken ?? s.tag, s.label].filter(Boolean).join(t.list)) : t.seatNo(s.seat)} className={className}>
             {inside}
           </button>
         ) : (
           <div key={s.seat} className={className}>{inside}</div>
         );
       })}
+      {/* Keeps the rows level when one side has a seat less. */}
+      {!big && list.length < half && <div className="size-(--seat,3.25rem) flex-none" />}
     </div>
   );
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className={`flex justify-between gap-3 ${big ? 'items-center' : 'items-stretch'}`}>
       {column(seats.slice(0, half))}
-      <div className="flex min-w-0 flex-1 flex-col items-center gap-3 text-center">{children}</div>
+      <div className="flex min-w-0 flex-1 flex-col text-center">
+        <div className="flex flex-1 flex-col items-center justify-center gap-3">{children}</div>
+        {foot && <div className="sticky bottom-3 z-5 flex min-h-(--seat,3.25rem) flex-none items-center pt-2">{foot}</div>}
+      </div>
       {column(seats.slice(half))}
     </div>
+  );
+}
+
+/** Seats on a phone during a game get smaller, down to 40 pixels, when all of them would not fit. `around` is the height of everything else. */
+export const seatSize = (seats: number, around: string) => ({
+  '--seat': `clamp(2.5rem, calc((var(--phone-height) - ${around}) / ${Math.ceil(seats / 2)} - 0.75rem), 3.25rem)`,
+}) as CSSProperties;
+
+const RING = 2 * Math.PI * 34;
+/** The countdown. `most` is where it starts from. */
+export function Clock({ left, most, night = false }: { left: number; most: number; night?: boolean }) {
+  const { t } = useLang();
+  const last = left > 0 && left <= COUNTDOWN;
+  return (
+    <span role="timer" aria-label={t.left(left)} className={`relative grid size-18 flex-none place-content-center rounded-full ${night ? 'bg-[#15102b]' : 'bg-night/85'}`}>
+      <svg viewBox="0 0 72 72" aria-hidden="true" className="absolute inset-0 -rotate-90 fill-none stroke-4">
+        <circle cx="36" cy="36" r="34" className={night ? 'stroke-[#342b58]' : 'stroke-[#4a3f70]'} />
+        <circle cx="36" cy="36" r="34" strokeLinecap="round" strokeDasharray={RING} strokeDashoffset={RING * (1 - left / Math.max(1, most))}
+          className={`transition-[stroke-dashoffset] duration-1000 ease-linear ${left ? '' : 'opacity-0'} ${last ? 'stroke-[#f0708f]' : night ? 'stroke-[#8d80bb]' : 'stroke-gold'}`} />
+      </svg>
+      <strong aria-hidden="true" className={`relative text-[32px] leading-none tabular-nums ${last ? 'text-[#f7a3b8]' : ''}`}>{left}</strong>
+    </span>
   );
 }
 

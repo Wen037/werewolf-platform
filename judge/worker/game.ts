@@ -266,12 +266,20 @@ export function gameView(g: Game, seat: number | null): GameView {
       mimic: g.state.players[seat - 1]!.disguise,
       order: engine.myTurn(g.state, seat)?.number ?? null,
       armed: engine.armed(g.state, seat)?.team ?? null,
+      turned: knowsTurned(g, seat),
       ready: g.ready.includes(seat),
       past: pastOf(g.state, g.seen ?? {}, seat),
       turn: stage.kind === 'night' && stage.part === 'act' ? turnOf(g.state, seat, g.chat) : null,
       day: isDayStage(stage) ? dayView(g.state, stage, seat) : null,
     },
   };
+}
+
+/** Turned into a wolf, once that night is over. During the night nobody may see it, not even that player. */
+function knowsTurned({ state, stage }: Game, seat: Seat): boolean {
+  if (engine.turnedTo(state, seat) === null) return false;
+  const when = state.log.find((e) => e.type === 'converted' && e.target === seat)?.night ?? 1;
+  return stage.kind !== 'night' || stage.night > when;
 }
 
 function inTime(g: Game, now: number) {
