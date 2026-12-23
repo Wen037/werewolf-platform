@@ -1,8 +1,8 @@
 import { engine, RuleError, type Action, type GameState, type Seat } from '../engine/src/index.ts';
-import { CHAT_MAX, type CardView, type GameView, type Move, type PublicEvent, type Stage } from '../shared/protocol.ts';
-import { daySteps, defaultSeconds, happens, stageSeconds } from '../shared/steps.ts';
+import { CHAT_MAX, type CardView, type GameView, type Move, type PublicEvent, type Stage, type TurnView } from '../shared/protocol.ts';
+import { daySteps, defaultSeconds, happens, stageSeconds, timerOf } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
-import { afterTalk, dayStage, dayView, isDayStage, lastCall, lastWordsSince, newsSince, statuses, toDayAction, votesOf, type DayAction, type DayStage } from './day.ts';
+import { afterTalk, dayStage, dayView, isDayStage, lastCall, lastWordsSince, leftSince, newsSince, skipExit, statuses, toDayAction, votesOf, type DayAction, type DayStage } from './day.ts';
 import { RoomError } from './errors.ts';
 import { toAction, turnOf, type ChatLine } from './night.ts';
 import { pastOf, remember, type Seen } from './past.ts';
@@ -33,6 +33,8 @@ export interface Game {
   endsAt: number | null;
   ready: number[];
   chat: ChatLine[];
+  /** What was picked in this step of the night. It counts when the step ends. */
+  picks?: Record<Seat, Move[]>;
   /** How much of the engine's log has been announced. */
   told: number;
   /** How much of the engine's log has been looked at for last words. */
@@ -91,14 +93,48 @@ export function move(g: Game, seat: number, m: Move, seconds: Seconds, now: numb
   return { ...g, state: apply(g.state, toAction(seat, m)) };
 }
 
-/** A vote only counts when the step ends, so until then it can be removed. */
-export function takeBack(g: Game, seat: number, now: number): Game {
+/** Picks a skill for the end of the step. The latest pick wins over an earlier one that it rules out, such as the other potion. */
+export function choose(g: Game, seat: number, { skill, targets, choice }: Move, now: number): Game {
   inTime(g, now);
-  const skill = turnOf(g.state, seat, [])?.skills.find((k) => k.team);
-  if (!skill) throw new RoomError('notNow');
+  const k = turnOf(g.state, seat, [])?.skills.find((x) => x.skill === skill);
+  if (!k || k.team || k.confirm) throw new RoomError('notNow');
+  const pick: Move = { skill, targets, ...(choice === undefined ? {} : { choice }) };
+  let state = apply(g.state, toAction(seat, pick));
+  const others = (g.picks?.[seat] ?? []).filter((m) => {
+    const next = m.skill !== skill && use(state, seat, m);
+    if (next) state = next;
+    return !!next;
+  });
+  return { ...g, picks: { ...g.picks, [seat]: [...others, pick] } };
+}
+
+/** Picks and votes only count when the step ends, so until then they can be removed. */
+export function takeBack(g: Game, seat: number, skill: string | undefined, now: number): Game {
+  inTime(g, now);
+  const turn = turnOf(g.state, seat, []);
+  if (!turn) throw new RoomError('notNow');
+  const picks = { ...g.picks, [seat]: (g.picks?.[seat] ?? []).filter((m) => skill !== undefined && m.skill !== skill) };
+  if (!turn.skills.some((k) => k.team && (skill === undefined || k.skill === skill))) return { ...g, picks };
   const state = structuredClone(g.state);
   for (const votes of Object.values(state.night.teamVotes)) delete votes[seat];
+  return { ...g, state, picks };
+}
+
+/** Uses everything that was picked in this step. */
+export function usePicks({ picks = {}, ...g }: Game): Game {
+  let { state } = g;
+  for (const [seat, moves] of Object.entries(picks)) for (const m of moves) state = use(state, Number(seat), m) ?? state;
   return { ...g, state };
+}
+
+/** Null when the rules do not allow it. */
+function use(state: GameState, seat: Seat, m: Move): GameState | null {
+  try {
+    return apply(state, toAction(seat, m));
+  } catch (e) {
+    if (e instanceof RoomError) return null;
+    throw e;
+  }
 }
 
 export function chat(g: Game, seat: number, raw: string, now: number): Game {
@@ -126,7 +162,8 @@ export function timeUp(before: Game, seconds: Seconds, now: number, voice: boole
       if (waiting(g)) return g;
       const endsAt = voice || g.quiet ? now + (stage.part === 'act' ? CLOSE_MS : PAUSE_MS) : null;
       if (stage.part !== 'act') return endsAt === null ? { ...g, endsAt } : openStep(g, seconds, now);
-      return { ...g, seen: remember(g.seen ?? {}, state, g.chat), state: engine.apply(state, { type: 'next' }), stage: { ...stage, part: 'close' }, endsAt };
+      const used = usePicks(g);
+      return { ...used, seen: remember(g.seen ?? {}, used.state, g.chat), state: engine.apply(used.state, { type: 'next' }), stage: { ...stage, part: 'close' }, endsAt };
     }
     case 'news':
     case 'turnCheck':
@@ -173,7 +210,7 @@ export function dayAction(g: Game, seat: Seat, a: DayAction, seconds: Seconds, n
   if (g.endsAt !== null && now >= g.endsAt) throw new RoomError('tooLate');
   const state = apply(g.state, toDayAction(seat, a));
   // Passing the badge must not cut short the time others have for their exit skills. It is announced at the end.
-  const news = newsSince(state, g.told).filter((e) => !(g.stage.kind === 'exit' && (e.type === 'badgePassed' || e.type === 'badgeTorn')));
+  const news = newsSince(state, g.told).filter((e) => !(g.stage.kind === 'exit' && g.stage.asks && (e.type === 'badgePassed' || e.type === 'badgeTorn')));
   if (news.length || state.phase.kind === 'night') return settle(g, state, seconds, now);
   const stage = g.stage.kind === 'lastCall' && state.phase.kind === 'campaign' ? lastCall(state) : dayStage(state);
   if (stage.kind !== g.stage.kind) return settle(g, state, seconds, now);
@@ -183,13 +220,23 @@ export function dayAction(g: Game, seat: Seat, a: DayAction, seconds: Seconds, n
 }
 
 /** After a change by day: first the judge says what happened, then the next stage opens. */
-function settle(g: Game, state: GameState, seconds: Seconds, now: number): Game {
+function settle(g: Game, before: GameState, seconds: Seconds, now: number): Game {
+  const state = skipExit(before);
   const after = withState(g, state);
   const events = newsSince(state, g.told);
+  const dawn = g.stage.kind === 'night';
+  // The result comes at once, together with what ended the game.
+  if (state.phase.kind === 'ended') {
+    const last = events.filter((e) => e.type !== 'gameOver' && !('votes' in e));
+    return open({ ...after, told: state.log.length }, { ...dayStage(state), events: last, dawn } as DayStage, seconds, now);
+  }
+  // Last words come right after the exit skills, so this is when the judge can say that there are none.
+  const settled = state.phase.kind === 'night' || state.phase.kind === 'speech';
+  if (settled && leftSince(state, g.heard) && !lastWordsSince(state, g.heard).length) events.push({ type: 'noLastWords' });
   // Who runs is said together with who speaks first.
   const quiet = !events.length || (state.phase.kind === 'campaign' && events.every((e) => e.type === 'signup'));
   if (quiet) return enter({ ...after, told: state.log.length }, seconds, now);
-  return { ...after, opened: g.opened + 1, told: state.log.length, stage: { kind: 'news', day: dayOf(state), dawn: g.stage.kind === 'night', events }, endsAt: now + NEWS_MS + events.reduce((sum, e) => sum + NEWS_EACH_MS + longer(e), 0) };
+  return { ...after, opened: g.opened + 1, told: state.log.length, stage: { kind: 'news', day: dayOf(state), dawn, events }, endsAt: now + NEWS_MS + events.reduce((sum, e) => sum + NEWS_EACH_MS + longer(e), 0) };
 }
 
 /** What some news takes to say beyond the usual, measured on the recorded voice. */
@@ -240,7 +287,7 @@ function openStep(g: Game, seconds: Seconds, now: number): Game {
   while (state.phase.kind === 'night' && state.round === night) {
     const step = state.steps[state.phase.step]!;
     if (happens(step, night)) {
-      const endsAt = now + Math.max(VOICE_MS + secondsFor(step, seconds) * 1000, SHORTEST_STEP_MS);
+      const endsAt = now + Math.max(VOICE_MS + secondsFor(timerOf(step, night), seconds) * 1000, SHORTEST_STEP_MS);
       return { ...g, state, stage: { kind: 'night', night, part: 'act', step }, endsAt };
     }
     state = engine.apply(state, { type: 'next' });
@@ -269,7 +316,7 @@ export function gameView(g: Game, seat: number | null): GameView {
       turned: knowsTurned(g, seat),
       ready: g.ready.includes(seat),
       past: pastOf(g.state, g.seen ?? {}, seat),
-      turn: stage.kind === 'night' && stage.part === 'act' ? turnOf(g.state, seat, g.chat) : null,
+      turn: turnView(g, seat),
       day: isDayStage(stage) ? dayView(g.state, stage, seat) : null,
     },
   };
@@ -280,6 +327,11 @@ function knowsTurned({ state, stage }: Game, seat: Seat): boolean {
   if (engine.turnedTo(state, seat) === null) return false;
   const when = state.log.find((e) => e.type === 'converted' && e.target === seat)?.night ?? 1;
   return stage.kind !== 'night' || stage.night > when;
+}
+
+function turnView({ stage, state, chat, picks }: Game, seat: Seat): TurnView | null {
+  const turn = stage.kind === 'night' && stage.part === 'act' ? turnOf(state, seat, chat) : null;
+  return turn && { ...turn, picks: picks?.[seat] ?? [] };
 }
 
 function inTime(g: Game, now: number) {

@@ -20,7 +20,7 @@ export class ExitService implements Exits {
     if (!s.announced) this.m.log(true, 'nightDeaths', { seats: dead });
     s.announced = true;
     s.unannounced = [];
-    this.leave([...alsoOut, ...dead], then, dead);
+    this.leave([...alsoOut, ...dead], then, dead.filter((x) => !alsoOut.includes(x)));
   }
 
   /** 让这些人正式出局：先看胜负，没有结束才轮到出局技能和警徽。atNight 是其中夜里出局的人。 */
@@ -76,8 +76,8 @@ export class ExitService implements Exits {
   interrupt(seat: Seat, action: string, cause: CauseId, during: 'election' | 'talk') {
     const { s } = this.m;
     const p = this.m.at(seat);
-    // 夜里已死、死讯未公布的人也能打断，出局改按这次的死因算
-    if (!p.alive) s.unannounced = s.unannounced.filter((x) => x !== seat);
+    // 夜里已死、死讯未公布的人也能打断：死讯照样公布，出局改按这次的死因算
+    const atNight = s.unannounced.includes(seat);
     p.causes = [];
     const followers = p.alive ? this.m.deaths.strike(seat, cause).filter((x) => x !== seat) : [];
     if (!p.alive && !p.causes.length) p.causes.push(cause);
@@ -85,5 +85,8 @@ export class ExitService implements Exits {
     this.m.log(true, action, { seat });
     if (during === 'election') this.m.election.interruptedBy(seat, s.phase.kind === 'signup' ? s.phase.answers : undefined);
     this.announce('night', [seat, ...followers]);
+    // 大家都知道打断的人不能发动技能，不用问。夜里还掉过一张牌的人例外，那张牌也许能发动。
+    if (atNight && p.lost.length) return;
+    for (const e of s.phase.kind === 'skills' ? s.phase.entries : []) if (e.seat === seat) e.known = true;
   }
 }

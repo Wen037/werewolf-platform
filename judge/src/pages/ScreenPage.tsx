@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { findBoard } from '../../shared/boards.ts';
 import type { GameView, RoomView, Ticket } from '../../shared/protocol.ts';
-import { COUNTDOWN, stageSeconds, stepName } from '../../shared/steps.ts';
+import { COUNTDOWN, stageSeconds, stepName, timerOf } from '../../shared/steps.ts';
 import { dropTicket, loadTicket } from '../api.ts';
 import { daySeats, goneTag } from '../day-seats.ts';
 import { dayTexts } from '../day-text.ts';
@@ -118,7 +118,7 @@ function Judge({ room, game, clockGap }: { room: RoomView; game: GameView; clock
   const { lang, t } = useLang();
   const { stage } = game;
   const step = stage.kind === 'night' ? (stage.part === 'act' ? stage.step : null) : stage.kind in room.seconds ? stage.kind : null;
-  const left = useSeconds(step ? game.endsAt : null, clockGap, step ? stageSeconds(stage.kind === 'night' ? { kind: step } : stage, room.seconds) : 0);
+  const left = useSeconds(step ? game.endsAt : null, clockGap, step ? stageSeconds(stage.kind === 'night' ? { kind: timerOf(step, stage.night) } : stage, room.seconds) : 0);
   const day = dayTexts[lang];
   const waiting = stage.kind === 'night' && game.endsAt === null;
   const away = stage.kind === 'cards' ? room.seats.filter((s) => !s.online).map((s) => s.seat) : [];
@@ -126,7 +126,7 @@ function Judge({ room, game, clockGap }: { room: RoomView; game: GameView; clock
     ? { top: t.readyCount(game.ready, room.seats.length), title: t.screenCards, foot: t.screenCardsText }
     : stage.kind === 'night'
       ? { top: t.night(stage.night), title: waiting ? t.voiceGone : step ? stepName(step)[lang] : t.closeEyes, foot: waiting ? '' : t.noPause }
-      : { top: day.day(stage.day), title: day.heading(stage).title, foot: stage.kind === 'over' ? '' : day.heading(stage).sub };
+      : { top: day.day(stage.day), title: day.heading(stage).title, foot: day.heading(stage).sub };
   return (
     <>
       <span className="text-xl">{words.top}</span>

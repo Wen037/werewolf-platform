@@ -2,7 +2,7 @@ import { engine } from '../engine/src/index.ts';
 import { boardProblem, findBoard, type Board } from '../shared/boards.ts';
 import { isAvatar } from '../shared/avatar.ts';
 import { HOST_SEAT, NAME_MAX, type ClaimView, type Envelope, type RoomAction, type RoomView, type TestMove } from '../shared/protocol.ts';
-import { daySteps, SECONDS_MAX, SECONDS_MIN, type DayStep } from '../shared/steps.ts';
+import { daySteps, timersOf, SECONDS_MAX, SECONDS_MIN, type DayStep } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
 import { RoomError } from './errors.ts';
 import * as play from './game.ts';
@@ -101,7 +101,7 @@ function stepsOf(board: string): string[] {
   const known = boardSteps.get(board);
   if (known) return known;
   const { roles } = findBoard(board)!;
-  const night: string[] = engine.newGame({ board: engineBoard(board), seed: 1 }).steps;
+  const night: string[] = engine.newGame({ board: engineBoard(board), seed: 1 }).steps.flatMap(timersOf);
   /** Day stages that only some boards have. */
   const only: Partial<Record<DayStep, string>> = { turnCheck: 'awakenedGargoyle', verdict: 'detective' };
   const day = (Object.keys(daySteps) as DayStep[]).filter((id) => !only[id] || roles[only[id]]);
@@ -191,6 +191,8 @@ export function applyAction(s: RoomState, token: string, a: RoomAction, { now, s
       return { ...s, game: play.swapCards(gameOf(s), seatOf(me)) };
     case 'move':
       return { ...s, game: play.move(gameOf(s), seatOf(me), a, s.seconds, now) };
+    case 'choose':
+      return { ...s, game: play.choose(gameOf(s), seatOf(me), a, now) };
     case 'signup':
     case 'withdraw':
     case 'vote':
@@ -201,7 +203,7 @@ export function applyAction(s: RoomState, token: string, a: RoomAction, { now, s
       requireHost(me);
       return { ...s, game: play.next(gameOf(s), s.seconds, now) };
     case 'takeBack':
-      return { ...s, game: play.takeBack(gameOf(s), seatOf(me), now) };
+      return { ...s, game: play.takeBack(gameOf(s), seatOf(me), a.skill, now) };
     case 'chat':
       return { ...s, game: play.chat(gameOf(s), seatOf(me), a.text, now) };
     case 'carryOn':

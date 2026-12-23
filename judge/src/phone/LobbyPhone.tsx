@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { boardProblem, castText, findBoard, isCustom } from '../../shared/boards.ts';
-import { SECONDS_MAX, SECONDS_MIN, SECONDS_STEP, stepName } from '../../shared/steps.ts';
+import { SECONDS_MAX, SECONDS_MIN, SECONDS_STEP, timerName } from '../../shared/steps.ts';
 import type { ClientMessage, ErrorCode } from '../../shared/protocol.ts';
 import { dropTicket } from '../api.ts';
 import { BoardList } from '../BoardList.tsx';
@@ -131,7 +131,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice }: Ph
           <p className="text-sm text-muted">{t.secondsHint(SECONDS_MIN, SECONDS_MAX)}</p>
           <div>
             {room.steps.map((id) => (
-              <Stepper key={id} name={stepName(id)[lang]} value={room.seconds[id]!} busy={isWaiting(waiting, 'setSeconds')} onChange={(seconds) => send({ type: 'setSeconds', step: id, seconds })} />
+              <Stepper key={id} name={timerName(id)[lang]} value={room.seconds[id]!} busy={isWaiting(waiting, 'setSeconds')} onChange={(seconds) => send({ type: 'setSeconds', step: id, seconds })} />
             ))}
           </div>
           <SavedLine saving={isWaiting(waiting, 'setSeconds')} done={done} error={error} />

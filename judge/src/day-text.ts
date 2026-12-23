@@ -101,14 +101,14 @@ const zh = {
       case 'lastCall': return { title: '退水自爆环节', sub: '警上的人可以退水，狼人可以自爆。' };
       case 'sheriffVote': return { title: s.round === 1 ? '选谁当警长？' : '平票，再选一次警长', sub: s.round === 1 ? '警下的人投票。退水的人第一轮不能投。' : '只能投平票的人，他们自己不能投。' };
       case 'news': return { title: s.dawn ? '天亮了' : '法官公布', sub: '' };
-      case 'exit': return { title: '是否发动技能？', sub: '不管有没有人发动，都会等同样长的时间。' };
+      case 'exit': return s.asks === false ? { title: '警长移交警徽', sub: `${s.badge} 号警长选一人，${s.keeps ? '也可以留给自己' : '或者撕掉'}。` } : { title: '是否发动技能？', sub: '不管有没有人发动，都会等同样长的时间。' };
       case 'direction': return { title: `${s.sheriff} 号警长选发言顺序`, sub: '从警长的左边或右边开始，警长最后发言。不选就随机。' };
       case 'speech': return { title: '白天发言', sub: arrows(s.order) };
       case 'verdict': return { title: `${s.seat} 号侦探指定一人`, sub: '今天不投票，由侦探指定一人出局。' };
       case 'exileVote': return { title: s.round === 1 ? '放逐谁？' : '平票，再投一次', sub: s.round === 1 ? '投完前别人看不到你的票。可以投自己。' : '只能投平票的人，他们自己不能投。' };
       case 'exilePk': return { title: `${seatsZh(s.tied)}平票`, sub: '平票的人再发言，然后其他人再投一次。' };
       case 'lastWords': return { title: `${seatsZh(s.seats)}留遗言`, sub: s.seats.length > 1 ? '一个一个说。' : '在桌上说。' };
-      case 'over': return { title: zh.won[s.winner] ?? zh.wonOther, sub: `第 ${s.day} 天` };
+      case 'over': return { title: zh.won[s.winner] ?? zh.wonOther, sub: `第 ${s.day} 天。${(s.events ?? []).map(zh.news).join('')}` };
     }
   },
   say(s: DayStage): string {
@@ -126,14 +126,14 @@ const zh = {
         : `请除 ${eachZh(s.candidates)}以外的玩家投警徽票。`;
       case 'lastCall': return '退水自爆环节。';
       case 'news': return dawnZh(s) + s.events.map(zh.news).join('');
-      case 'exit': return `是否发动技能？${s.badge === null ? '' : `请 ${s.badge} 号警长移交警徽，${s.keeps ? '也可以留给自己' : '或者撕掉'}。`}`;
+      case 'exit': return `${s.asks === false ? '' : '是否发动技能？'}${s.badge === null ? '' : `请 ${s.badge} 号警长移交警徽，${s.keeps ? '也可以留给自己' : '或者撕掉'}。`}`;
       case 'direction': return `请 ${s.sheriff} 号警长选择，从左边还是右边开始发言。`;
       case 'speech': return s.start === 'again' ? '请继续发言。' : `${startZh[s.start](s.clockwise ? '左' : '右')}请 ${s.order[0]} 号先发言，${turnZh(s.clockwise)}。`;
       case 'verdict': return `发言结束，请 ${s.seat} 号侦探指定一人出局。超时算违规。`;
       case 'exileVote': return s.round === 1 ? '发言结束，请投放逐票。' : `请除 ${eachZh(s.candidates)}以外的玩家投放逐票。`;
       case 'exilePk': return `${eachZh(s.tied)}平票，请上 PK 台，每人发言一次。`;
       case 'lastWords': return `请 ${seatsZh(s.seats)}${s.seats.length > 1 ? '依次' : ''}留遗言。`;
-      case 'over': return `游戏结束，${zh.won[s.winner] ?? zh.wonOther}。请在手机上看身份和得分。`;
+      case 'over': return `${dawnZh({ dawn: !!s.dawn })}${(s.events ?? []).map(zh.news).join('')}游戏结束，${zh.won[s.winner] ?? zh.wonOther}。请在手机上看身份和得分。`;
     }
   },
   news(e: PublicEvent): string {
@@ -152,6 +152,7 @@ const zh = {
       case 'selfDestruct': return `${e.seat} 号自爆，今天的发言和投票结束。`;
       case 'badgeLost': return '警徽流失，这局没有警长。';
       case 'electionPaused': return '竞选明天继续。';
+      case 'noLastWords': return '没有遗言。';
       case 'noExile': return '今天没有人出局。';
       case 'sheriffVote':
       case 'exileVote': return e.rows.length ? `票数：${e.rows.map((r) => `${r.target} 号 ${r.score} 票`).join('，')}。${tiedAgain(e) ? '再次平票。' : ''}` : '所有人弃票。';
@@ -287,14 +288,14 @@ const en: typeof zh = {
       case 'lastCall': return { title: 'Withdraw or self-destruct', sub: 'Candidates may withdraw. Wolves may self-destruct.' };
       case 'sheriffVote': return { title: s.round === 1 ? 'Who becomes sheriff?' : 'Tied. Vote for sheriff again', sub: s.round === 1 ? 'Players who are not running vote. Those who withdrew skip round 1.' : 'Only the tied players can be chosen, and they do not vote.' };
       case 'news': return { title: s.dawn ? 'Daybreak' : 'The judge announces', sub: '' };
-      case 'exit': return { title: 'Use a skill?', sub: 'It always takes the same time, used or not.' };
+      case 'exit': return s.asks === false ? { title: 'Pass on the badge', sub: `Sheriff ${s.badge}, pick a player or ${s.keeps ? 'keep it' : 'tear it up'}.` } : { title: 'Use a skill?', sub: 'It always takes the same time, used or not.' };
       case 'direction': return { title: `Sheriff ${s.sheriff} picks the order`, sub: 'Start on the sheriff’s left or right. The sheriff speaks last. No pick means random.' };
       case 'speech': return { title: 'Open talk', sub: arrows(s.order) };
       case 'verdict': return { title: `Detective ${s.seat} names a player`, sub: 'No vote today. The Detective removes one player.' };
       case 'exileVote': return { title: s.round === 1 ? 'Who gets exiled?' : 'Tied. Vote again', sub: s.round === 1 ? 'Votes stay hidden until all are in. You may vote for yourself.' : 'Only the tied players can be chosen, and they do not vote.' };
       case 'exilePk': return { title: `${seatsEn(s.tied)} tied`, sub: 'They speak again, then the others vote again.' };
       case 'lastWords': return { title: `Last words: ${seatsEn(s.seats).toLowerCase()}`, sub: s.seats.length > 1 ? 'One at a time.' : 'At the table.' };
-      case 'over': return { title: en.won[s.winner] ?? en.wonOther, sub: `Day ${s.day}` };
+      case 'over': return { title: en.won[s.winner] ?? en.wonOther, sub: [`Day ${s.day}.`, ...(s.events ?? []).map(en.news)].join(' ') };
     }
   },
   say(s) {
@@ -312,14 +313,14 @@ const en: typeof zh = {
         : `Everyone except ${seatsEn(s.candidates).toLowerCase()}, vote for the sheriff.`;
       case 'lastCall': return 'Withdraw or self-destruct now.';
       case 'news': return dawnEn(s) + s.events.map(en.news).join(' ');
-      case 'exit': return `Use a skill?${s.badge === null ? '' : ` Sheriff, seat ${s.badge}, pass the badge or ${s.keeps ? 'keep it' : 'tear it up'}.`}`;
+      case 'exit': return [s.asks === false ? '' : 'Use a skill?', s.badge === null ? '' : `Sheriff, seat ${s.badge}, pass the badge or ${s.keeps ? 'keep it' : 'tear it up'}.`].filter(Boolean).join(' ');
       case 'direction': return `Seat ${s.sheriff}, choose which side speaks first.`;
       case 'speech': return s.start === 'again' ? 'Please go on talking.' : `${startEn[s.start](s.clockwise ? 'left' : 'right')}Seat ${s.order[0]} speaks first, ${way(s.clockwise)}.`;
       case 'verdict': return `Talk is over. Detective, seat ${s.seat}, name one player to remove. Running out of time is a foul.`;
       case 'exileVote': return s.round === 1 ? 'Talk is over. Vote for who to exile.' : `Everyone except ${seatsEn(s.candidates).toLowerCase()}, vote for who to exile.`;
       case 'exilePk': return `${seatsEn(s.tied)} tie. Each of you speaks once.`;
       case 'lastWords': return `${seatsEn(s.seats)}, last words please${s.seats.length > 1 ? ', one at a time' : ''}.`;
-      case 'over': return `The game is over. ${en.won[s.winner] ?? en.wonOther}. See the roles and scores on your phone.`;
+      case 'over': return `${dawnEn({ dawn: !!s.dawn })}${(s.events ?? []).map((e) => `${en.news(e)} `).join('')}The game is over. ${en.won[s.winner] ?? en.wonOther}. See the roles and scores on your phone.`;
     }
   },
   news(e) {
@@ -338,6 +339,7 @@ const en: typeof zh = {
       case 'selfDestruct': return `Seat ${e.seat} self-destructs. Talk and voting are over for today.`;
       case 'badgeLost': return 'The badge is lost. There is no sheriff this game.';
       case 'electionPaused': return 'The election continues tomorrow.';
+      case 'noLastWords': return 'There are no last words.';
       case 'noExile': return 'Nobody is out today.';
       case 'sheriffVote':
       case 'exileVote': return e.rows.length ? `Votes: ${e.rows.map((r) => `seat ${r.target}, ${r.score}`).join('; ')}.${tiedAgain(e) ? ' Tied again.' : ''}` : 'Everyone abstained.';
