@@ -147,7 +147,7 @@ function MusicSettings({ music }: { music: Music }) {
       {music.name && music.on && (
         <>
           <VolumeSlider label={t.musicVolume} volume={music.volume} setVolume={music.setVolume} />
-          <button type="button" onClick={() => { music.prepare(); setTrying(true); }} className="btn btn-line">{t.musicTest}</button>
+          <button type="button" onClick={() => { unlockSound(); music.prepare(); setTrying(true); }} className="btn btn-line">{t.musicTest}</button>
         </>
       )}
       {music.name && <button type="button" onClick={() => { music.setOn(!music.on); setTrying(false); }} className="btn btn-line">{music.on ? t.musicTurnOff : t.musicTurnOn}</button>}
