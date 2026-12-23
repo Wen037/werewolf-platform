@@ -108,7 +108,7 @@ export function BoardPage() {
         <main className="min-w-0 flex-[999_1_560px] max-md:basis-full">
           <Gate me={me} unknown={unknown} retry={reload} playing={playing}>
             {writing ? (
-              <PostForm account={me?.account!} about={about} onRenamed={saved} onPosted={posted} onClose={() => setWriting(false)} />
+              <PostForm account={me?.account!} about={about} from={category} onRenamed={saved} onPosted={posted} onClose={() => setWriting(false)} />
             ) : (
               <button type="button" onClick={() => setWriting(true)} className="min-h-15 w-full cursor-text rounded-[10px] border-2 border-[#0e1b2b] bg-white px-5 text-left text-[17px] text-[#42596b]">{t.ask}</button>
             )}

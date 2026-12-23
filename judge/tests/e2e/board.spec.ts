@@ -82,6 +82,18 @@ test('says so when it cannot tell who is signed in', async ({ page }) => {
   await expect(page.getByRole('button', { name: /想说点什么/ })).toBeVisible();
 });
 
+test('a bug report starts from its own category', async ({ page }) => {
+  const sent = await server(page);
+  await page.goto('/board');
+  await page.getByRole('button', { name: 'Bug 反馈' }).click();
+  await page.getByRole('button', { name: /想说点什么/ }).click();
+  await expect(page.getByPlaceholder(/在哪一页/)).toBeVisible();
+  await page.getByLabel('标题').fill('按钮没反应');
+  await page.getByRole('button', { name: '发帖' }).click();
+  await expect(page.getByText('已发出 ✓')).toBeVisible();
+  expect(sent).toEqual([{ category: 'bug', title: '按钮没反应', body: '', game: null }]);
+});
+
 test('takes a like back and says why when the server refuses it', async ({ page }) => {
   await server(page);
   await page.goto('/board');
