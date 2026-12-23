@@ -9,10 +9,12 @@ import { CardsPhone } from '../phone/CardsPhone.tsx';
 import { DawnPhone } from '../phone/DawnPhone.tsx';
 import { HomeLink, LobbyPhone } from '../phone/LobbyPhone.tsx';
 import { NightPhone } from '../phone/NightPhone.tsx';
+import { TestBar } from '../phone/TestBar.tsx';
+import type { PhoneProps } from '../phone/types.ts';
 import { ErrorText, Loading, Notice, PhoneFrame } from '../ui.tsx';
 import { useRoom } from '../useRoom.ts';
 import { useWakeLock } from '../useWakeLock.ts';
-import { useVoice } from '../voice.tsx';
+import { useVoice, type Voice } from '../voice.tsx';
 
 export function RoomPage() {
   const code = useParams().code!;
@@ -95,14 +97,24 @@ function Phone({ ticket, onSignedOut }: { ticket: Ticket; onSignedOut: () => voi
   }
   if (!room) return <Loading />;
 
-  const phone = { room, live, error, send };
+  return (
+    <>
+      {room.test && <TestBar room={room} live={live} send={send} />}
+      <Stage room={room} live={live} error={error} send={send} voice={voice} clockGap={clockGap} />
+    </>
+  );
+}
+
+function Stage({ voice, clockGap, ...phone }: PhoneProps & { voice: Voice; clockGap: number }) {
+  const { t } = useLang();
+  const { room } = phone;
   const { game } = room;
   const page = () => {
     if (!game) return <LobbyPhone {...phone} voice={voice} />;
     if (!game.me) return <Notice text={t.gameOnTitle}><HomeLink /></Notice>;
-    if (game.stage.kind === 'cards') return <CardsPhone {...phone} game={game} me={game.me} />;
-    if (game.stage.kind === 'dawn') return <DawnPhone {...phone} me={game.me} />;
-    return <NightPhone key={JSON.stringify(game.stage)} {...phone} game={game} stage={game.stage} turn={game.me.turn} clockGap={clockGap} />;
+    if (game.stage.kind === 'cards') return <CardsPhone key={room.me.seat} {...phone} game={game} me={game.me} />;
+    if (game.stage.kind === 'dawn') return <DawnPhone key={room.me.seat} {...phone} me={game.me} />;
+    return <NightPhone key={JSON.stringify([game.stage, room.me.seat])} {...phone} game={game} stage={game.stage} turn={game.me.turn} clockGap={clockGap} />;
   };
   return (
     <>

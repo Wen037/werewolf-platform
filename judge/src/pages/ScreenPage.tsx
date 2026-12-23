@@ -48,6 +48,7 @@ function Screen({ ticket }: { ticket: Ticket }) {
         <div className="flex flex-wrap items-center gap-x-6">
           <Brand />
           <span>{findBoard(room.board)!.name[lang]}</span>
+          {room.test && <strong className="text-gold">{t.testMode}</strong>}
           {room.game && <span className="tabular-nums">{t.room} {room.code}</span>}
         </div>
         <LangButton />

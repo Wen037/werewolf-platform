@@ -19,7 +19,7 @@ async function post(path: string, body: object): Promise<Result> {
   }
 }
 
-export const createRoom = (board: string, name: string, avatar: string) => post('/api/rooms', { board, name, avatar });
+export const createRoom = (board: string, name: string, avatar: string, test: boolean) => post('/api/rooms', { board, name, avatar, test });
 export const joinRoom = (code: string, password: string, name: string, avatar: string) =>
   post(`/api/rooms/${code}/join`, { password, name, avatar });
 export const joinAsScreen = (code: string, password: string) =>

@@ -62,6 +62,7 @@ export function HomePage() {
             <button type="button" onClick={openScreen} disabled={!ready || busy} className="min-h-11 text-sm font-bold underline disabled:opacity-55">
               {t.openScreen}
             </button>
+            <Link to="/test" className="flex min-h-11 items-center justify-center text-sm font-bold underline">{t.testLink}</Link>
             <ErrorText error={error} />
           </form>
         </div>

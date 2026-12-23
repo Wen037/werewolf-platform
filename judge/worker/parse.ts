@@ -27,6 +27,9 @@ const fields: Record<ClientMessage['type'], Record<string, Check>> = {
   move: { skill: text, targets: seats, choice: optionalText },
   chat: { text },
   endGame: {},
+  watch: { seat: number },
+  skipStage: {},
+  redeal: {},
 };
 
 /** Anything can arrive from a browser, so check every field before using it. */

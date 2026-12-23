@@ -8,7 +8,7 @@ import { useLang } from '../i18n.tsx';
 import { ProfileField } from '../ProfileField.tsx';
 import { ErrorText, PhoneFrame } from '../ui.tsx';
 
-export function NewRoomPage() {
+export function NewRoomPage({ test = false }: { test?: boolean }) {
   const { t } = useLang();
   const navigate = useNavigate();
   const [me, setMe] = useState<Me | null>(null);
@@ -27,7 +27,7 @@ export function NewRoomPage() {
   const open = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    const result = await createRoom(board, profile.name, profile.avatar);
+    const result = await createRoom(board, profile.name, profile.avatar, test);
     setBusy(false);
     if ('error' in result) return setError(result.error);
     saveProfile(profile);
@@ -40,8 +40,9 @@ export function NewRoomPage() {
   };
 
   return (
-    <PhoneFrame stormy title={t.create} action={<Link to="/" className="flex min-h-11 items-center px-2 font-bold text-gold">{t.back}</Link>}>
+    <PhoneFrame stormy title={test ? t.testMode : t.create} action={<Link to="/" className="flex min-h-11 items-center px-2 font-bold text-gold">{t.back}</Link>}>
       <h1 className="px-5 pt-2 pb-4 text-[32px]">{t.setup}</h1>
+      {test && <p className="px-5 pb-4 text-soft">{t.testIntro}</p>}
       <form onSubmit={open} className="flex flex-1 flex-col rounded-t-2xl bg-panel text-ink">
         <div className="flex-1 px-5 pt-2">
           <BoardList value={board} onPick={setBoard} />
@@ -50,13 +51,13 @@ export function NewRoomPage() {
           {me?.signIn && !me.account ? (
             <>
               <p className="text-sm">{t.signInWhy}</p>
-              <a href={signInUrl('/new')} className="btn btn-gold flex items-center justify-center">{t.signIn}</a>
+              <a href={signInUrl(test ? '/test' : '/new')} className="btn btn-gold flex items-center justify-center">{t.signIn}</a>
             </>
           ) : (
             <>
               <ProfileField value={profile} onChange={setProfile} />
               {error && <ErrorText error={error} />}
-              <button disabled={busy || !profile.name.trim()} className="btn btn-gold">{t.open}</button>
+              <button disabled={busy || !profile.name.trim()} className="btn btn-gold">{test ? t.testOpen : t.open}</button>
               {me?.account && <button type="button" onClick={leave} className="min-h-11 text-sm font-bold underline">{t.signOut}</button>}
             </>
           )}
