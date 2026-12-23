@@ -9,7 +9,7 @@ import { CardsPhone } from '../phone/CardsPhone.tsx';
 import { DawnPhone } from '../phone/DawnPhone.tsx';
 import { HomeLink, LobbyPhone } from '../phone/LobbyPhone.tsx';
 import { NightPhone } from '../phone/NightPhone.tsx';
-import { ErrorText, Notice, PhoneFrame } from '../ui.tsx';
+import { ErrorText, Loading, Notice, PhoneFrame } from '../ui.tsx';
 import { useRoom } from '../useRoom.ts';
 import { useWakeLock } from '../useWakeLock.ts';
 import { useVoice } from '../voice.tsx';
@@ -93,7 +93,7 @@ function Phone({ ticket, onSignedOut }: { ticket: Ticket; onSignedOut: () => voi
       </Notice>
     );
   }
-  if (!room) return <Notice text={t.connecting} />;
+  if (!room) return <Loading />;
 
   const phone = { room, live, error, send };
   const { game } = room;

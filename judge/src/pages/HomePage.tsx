@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { joinAsScreen, loadTicket, saveTicket, type Failure } from '../api.ts';
 import { Castle } from '../Castle.tsx';
 import { useLang } from '../i18n.tsx';
-import { ErrorText, LangButton } from '../ui.tsx';
+import { Brand, ErrorText, LangButton } from '../ui.tsx';
 
 export function HomePage() {
   const { t } = useLang();
@@ -32,7 +32,7 @@ export function HomePage() {
   return (
     <Castle className="min-h-dvh">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3">
-        <strong className="font-serif text-xl font-black">{t.brand}</strong>
+        <Brand />
         <LangButton />
       </header>
       <main className="mx-auto grid max-w-5xl items-center gap-8 px-5 pt-8 pb-12 md:min-h-[75dvh] md:grid-cols-[1fr_380px]">

@@ -7,7 +7,7 @@ import { useSway } from './useSway.ts';
 export function Castle({ className, children }: { className: string; children: ReactNode }) {
   const ref = useSway<HTMLDivElement>();
   return (
-    <div ref={ref} className={`relative isolate overflow-hidden bg-[#081a33] text-white ${className}`}>
+    <div ref={ref} className={`relative isolate overflow-hidden contain-paint bg-[#081a33] text-white ${className}`}>
       <div aria-hidden className="castle sway [--depth:2.5vw]" />
       <Lightning />
       <div aria-hidden className="sway absolute inset-0 -z-10 [--depth:5vw]">
