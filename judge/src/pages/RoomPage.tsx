@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import type { Ticket } from '../../shared/protocol.ts';
 import { dropTicket, joinRoom, loadProfile, loadTicket, saveProfile, saveTicket, type Failure } from '../api.ts';
+import { Toast, useDone } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
 import { Fireflies } from '../Fireflies.tsx';
 import { ProfileField } from '../ProfileField.tsx';
@@ -12,8 +13,8 @@ import { NightPhone } from '../phone/NightPhone.tsx';
 import { ClaimSheet, NewPhone } from '../phone/NewPhone.tsx';
 import { TestBar } from '../phone/TestBar.tsx';
 import type { PhoneProps } from '../phone/types.ts';
-import { WaitingPhone } from '../phone/WaitingPhone.tsx';
 import { ErrorText, Loading, Notice, PhoneFrame } from '../ui.tsx';
+import { WaitingPhone } from '../phone/WaitingPhone.tsx';
 import { useRoom } from '../useRoom.ts';
 import { useWakeLock } from '../useWakeLock.ts';
 import { RestoreVoice, useVoice, type Voice } from '../voice.tsx';
@@ -39,6 +40,7 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (ticket: Ticket)
   const join = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
+    setError(null);
     const result = await joinRoom(code, password, profile.name, profile.avatar);
     setBusy(false);
     if ('error' in result) return setError(result.error);
@@ -56,17 +58,19 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (ticket: Ticket)
           {t.password}
           <input
             className="field mt-1 font-normal tabular-nums"
+            aria-invalid={error === 'wrongPassword'}
             inputMode="numeric"
             autoComplete="off"
             placeholder={t.passwordHint}
             value={password}
-            onChange={(e) => setPassword(e.target.value.replace(/\D/g, '').slice(0, 3))}
+            onChange={(e) => { setPassword(e.target.value.replace(/\D/g, '').slice(0, 3)); setError(null); }}
           />
         </label>
         <button disabled={busy || !profile.name.trim() || password.length !== 3} className="btn btn-gold">
-          {t.join}
+          {busy ? t.joining : t.join}
         </button>
         <ErrorText error={error} />
+        {error === 'noRoom' && <Link to="/" className="btn btn-line flex items-center justify-center">{t.fixCode}</Link>}
       </form>
     </PhoneFrame>
   );
@@ -74,7 +78,7 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (ticket: Ticket)
 
 function Phone({ ticket, onSignedOut }: { ticket: Ticket; onSignedOut: () => void }) {
   const { t } = useLang();
-  const { room, status, error, busy, clockGap, send } = useRoom(ticket);
+  const { room, status, error, waiting, done, clockGap, send } = useRoom(ticket);
   const live = status === 'live';
   const voice = useVoice(ticket.code, room?.game, live, send);
   useWakeLock(!!room?.game);
@@ -102,7 +106,7 @@ function Phone({ ticket, onSignedOut }: { ticket: Ticket; onSignedOut: () => voi
   return (
     <>
       {room.test && <TestBar room={room} live={live} send={send} />}
-      <Stage room={room} live={live} busy={busy} error={error} send={send} voice={voice} clockGap={clockGap} />
+      <Stage room={room} live={live} waiting={waiting} done={done} error={error} send={send} voice={voice} clockGap={clockGap} />
     </>
   );
 }
@@ -111,6 +115,7 @@ function Stage({ voice, clockGap, ...phone }: PhoneProps & { voice: Voice; clock
   const { t } = useLang();
   const { room } = phone;
   const { game } = room;
+  const draft = useRef('');
   const page = () => {
     if (!game) return <LobbyPhone {...phone} voice={voice} />;
     if (!game.me && room.me.kind === 'player' && !room.test) return <NewPhone {...phone} />;
@@ -118,11 +123,13 @@ function Stage({ voice, clockGap, ...phone }: PhoneProps & { voice: Voice; clock
     if (game.stage.kind === 'cards') return <CardsPhone key={room.me.seat} {...phone} game={game} me={game.me} />;
     if (game.stage.kind === 'dawn') return <DawnPhone key={room.me.seat} {...phone} me={game.me} />;
     if (game.endsAt === null) return <WaitingPhone {...phone} night={game.stage.night} onVoice={voice.turnOn} />;
-    return <NightPhone key={JSON.stringify([game.stage, room.me.seat])} {...phone} game={game} stage={game.stage} turn={game.me.turn} clockGap={clockGap} />;
+    return <NightPhone key={JSON.stringify([game.stage, room.me.seat])} {...phone} game={game} stage={game.stage} turn={game.me.turn} clockGap={clockGap} draft={draft} />;
   };
+  const answered = useDone(phone.done, 'answerClaim');
   return (
     <>
       {page()}
+      <Toast text={answered && phone.done?.type === 'answerClaim' ? (phone.done.ok ? t.claimAgreed : t.claimRefused) : null} />
       {voice.lost && <RestoreVoice voice={voice} />}
       {room.claims.map((c) => <ClaimSheet key={c.id} claim={c} {...phone} />)}
       <Fireflies dim={game?.stage.kind === 'night'} />

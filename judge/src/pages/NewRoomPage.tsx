@@ -27,6 +27,7 @@ export function NewRoomPage({ test = false }: { test?: boolean }) {
   const open = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
+    setError(null);
     const result = await createRoom(board, profile.name, profile.avatar, test);
     setBusy(false);
     if ('error' in result) return setError(result.error);
@@ -57,7 +58,7 @@ export function NewRoomPage({ test = false }: { test?: boolean }) {
             <>
               <ProfileField value={profile} onChange={setProfile} />
               {error && <ErrorText error={error} />}
-              <button disabled={busy || !profile.name.trim()} className="btn btn-gold">{test ? t.testOpen : t.open}</button>
+              <button disabled={busy || !profile.name.trim()} className="btn btn-gold">{busy ? t.opening : test ? t.testOpen : t.open}</button>
               {me?.account && <button type="button" onClick={leave} className="min-h-11 text-sm font-bold underline">{t.signOut}</button>}
             </>
           )}

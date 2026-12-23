@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type RefObject } from 'react';
 import { roles } from '../../shared/boards.ts';
 import { CHAT_MAX, type GameView, type SkillView, type Stage, type TurnView } from '../../shared/protocol.ts';
 import { steps } from '../../shared/steps.ts';
+import { Label, Tick, useFlash } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
 import { PhoneFrame, SeatColumns, type SeatLook } from '../ui.tsx';
 import { useSeconds } from '../useSeconds.ts';
@@ -16,17 +17,21 @@ interface Choice {
   option: string | null;
   skip: boolean;
 }
+/** From here on, a choice that is not confirmed yet comes with a reminder. */
+const HURRY_SECONDS = 10;
 const nothing: Choice = { skill: null, seats: [], option: null, skip: false };
 
 /**
  * Every phone keeps this same layout all night, whether or not it is the player's turn,
  * so nobody can tell from across the table who is acting. The host's phone too.
  */
-export function NightPhone({ room, live, busy, error, send, game, stage, turn, clockGap }: PhoneProps & {
+export function NightPhone({ room, live, waiting, error, send, game, stage, turn: known, clockGap, draft }: PhoneProps & {
   game: GameView;
   stage: NightStage;
   turn: TurnView | null;
   clockGap: number;
+  /** Outlives the step: where a choice was made but never confirmed. */
+  draft: RefObject<string>;
 }) {
   const { lang, t } = useLang();
   const me = room.me.seat!;
@@ -35,8 +40,24 @@ export function NightPhone({ room, live, busy, error, send, game, stage, turn, c
   const left = useSeconds(acting ? game.endsAt : null, clockGap, step ? room.seconds[step]! : 0);
   const [choice, setChoice] = useState(nothing);
   const [closed, setClosed] = useState(false);
+  const cancelled = useFlash();
+  /** A seat that was tapped but cannot be picked. */
+  const [refused, setRefused] = useState<number | null>(null);
 
-  const team = turn?.skills.find((k) => k.team);
+  const team = known?.skills.find((k) => k.team);
+  const moving = waiting.flatMap((m) => (m.type === 'move' ? [m] : []));
+  // My own vote shows at once, before the server has it.
+  const newVote = moving.findLast((m) => m.skill === team?.skill);
+  const turn: TurnView | null = known && newVote ? { ...known, votes: { ...known.votes, [me]: newVote.targets[0] ?? null } } : known;
+  const sending = moving.length > 0;
+  // The choice stays on screen until the server has it.
+  const used = turn?.used.length ?? 0;
+  const [usedBefore, setUsedBefore] = useState(used);
+  if (used !== usedBefore) {
+    setUsedBefore(used);
+    setChoice(nothing);
+  }
+
   const solo = turn?.skills.filter((k) => !k.team) ?? [];
   const vote = turn?.votes?.[me];
   // With one skill there is nothing to choose between, so it starts selected.
@@ -44,10 +65,13 @@ export function NightPhone({ room, live, busy, error, send, game, stage, turn, c
   const active = single ?? solo.find((k) => k.skill === choice.skill) ?? null;
   const finished = closed || (!!turn && !team && !solo.length && turn.used.length > 0);
   // Votes can change at any time; anything else waits until the last tap is confirmed.
-  const canPick = live && !(busy && !team) && !!turn && !finished && left > 0;
+  const canPick = live && !(sending && !team) && !!turn && !finished && left > 0;
 
   const tap = (seat: number) => {
     if (!canPick) return;
+    cancelled.hide();
+    const from = team ?? (active?.pick ? active : null);
+    setRefused(from && !from.seats.includes(seat) ? seat : null);
     if (team) {
       if (team.seats.includes(seat)) send({ type: 'move', skill: team.skill, targets: [seat] });
     } else if (active?.pick && active.seats.includes(seat)) {
@@ -58,22 +82,44 @@ export function NightPhone({ room, live, busy, error, send, game, stage, turn, c
   };
   const filled = !!active && choice.seats.length === active.pick && (!active.choices.length || choice.option !== null);
   const canConfirm = canPick && (team ? vote !== undefined : choice.skip || filled);
-  const canCancel = live && !busy && !!turn && left > 0 && (closed || choice.skip || choice.skill !== null || choice.option !== null || choice.seats.length > 0);
-  /** Takes back whatever has not been sent. A skill that was used cannot be taken back. */
+  const canCancel = live && !sending && !!turn && left > 0 && (closed || (!!team && vote !== undefined) || choice.skip || choice.skill !== null || choice.option !== null || choice.seats.length > 0);
+  /** Takes back a vote, or whatever has not been sent. A skill that was used cannot be taken back. */
   const cancel = () => {
+    if (team && vote !== undefined) send({ type: 'takeBack' });
+    setRefused(null);
+    cancelled.show();
     setClosed(false);
     setChoice(nothing);
   };
   const confirm = () => {
+    setRefused(null);
+    cancelled.hide();
     if (team) {
       if (choice.skill) send({ type: 'move', skill: choice.skill, targets: [] });
       setClosed(true);
     } else if (choice.skip) setClosed(true);
     else {
       send({ type: 'move', skill: active!.skill, targets: choice.seats, choice: choice.option ?? undefined });
-      setChoice(nothing);
     }
   };
+
+  const chosen = choice.skill !== null || choice.option !== null || choice.seats.length > 0;
+  const here = `${me}:${stage.night}:${step}`;
+  const [missed] = useState(() => !acting && draft.current === here);
+  useEffect(() => {
+    if (acting) draft.current = chosen && !closed ? here : '';
+  });
+  const note = () => {
+    if (missed) return t.notSentLate;
+    if (cancelled.on) return t.cancelled;
+    if (finished) return t.eyesClosed;
+    if (!canPick || turn.sealed || (!team && !solo.length)) return undefined;
+    if (refused !== null) return t.cannotPick(refused);
+    if (chosen || choice.skip) return left <= HURRY_SECONDS ? t.notSentSoon(left) : t.notSent;
+    if (team ? vote !== undefined : false) return undefined;
+    return team || active?.pick ? t.pickSeatFirst : t.pickFirst;
+  };
+  const failed = !!error && !sending && !team && filled;
 
   const who = step ? steps[step]!.name[lang] : '';
   const { head, text } = useHead(turn, active, me, game.me?.mimic ?? null, closed && choice.skip, step, acting, who);
@@ -88,21 +134,23 @@ export function NightPhone({ room, live, busy, error, send, game, stage, turn, c
       <main className="flex flex-1 flex-col gap-2 px-5">
         <h1 className={`flex-none overflow-hidden ${lang === 'en' ? 'h-14 text-[22px] leading-7' : 'h-9 text-[26px] leading-9'}`}>{head}</h1>
         <div className="sticky top-(--bar-top,0px) z-5 -mx-5 flex flex-col bg-[#0b0a18]/95 px-5 py-1">
-          <div className="grid grid-cols-[1fr_2fr] gap-3">
-            <button type="button" disabled={!canCancel} onClick={cancel} className="btn border-[1.5px] border-[#6c6198] text-[#cdc6df] disabled:text-[#7d749c]">{t.cancel}</button>
-            <button type="button" disabled={!canConfirm} onClick={confirm} className="btn bg-[#2f2656] text-[#cdc6df]">
-              {!turn ? t.wait : turn.lucky !== undefined ? t.eyesClosed : finished ? t.confirmed : t.confirm}
+          <div className="grid grid-cols-2 gap-3">
+            <button type="button" disabled={!canCancel} onClick={cancel} data-on={cancelled.on || undefined} className="btn btn-night px-1 whitespace-nowrap">{cancelled.on ? <>{t.cancelledShort}<Tick /></> : t.cancel}</button>
+            <button type="button" disabled={!canConfirm} onClick={confirm} data-on={(sending && !team) || finished || undefined} className="btn btn-night px-1 whitespace-nowrap">
+              {!turn ? t.wait : turn.lucky !== undefined ? t.eyesClosed : (
+                <Label sending={sending && !team} done={finished} doneText={t.confirmed}>{failed ? t.retry : t.confirm}</Label>
+              )}
             </button>
           </div>
-          <StatusLine live={live} busy={busy} error={error} />
+          <StatusLine live={live} waiting={waiting} error={error} note={note()} />
         </div>
         <SeatColumns seats={looks} onPick={tap}>
           <Middle turn={turn} team={team} solo={solo} single={single} active={active} me={me} vote={vote} choice={choice} used={turn?.used ?? []}
             onVoteNone={() => canPick && team && send({ type: 'move', skill: team.skill, targets: [] })}
-            onChoice={(c) => canPick && setChoice(c)} />
+            onChoice={(c) => { if (!canPick) return; setRefused(null); cancelled.hide(); setChoice(c); }} />
           <span className="text-sm tabular-nums">{acting ? t.left(left) : ' '}</span>
         </SeatColumns>
-        <Chat turn={turn} me={me} open={live && left > 0} send={(line) => send({ type: 'chat', text: line })} />
+        <Chat turn={turn} me={me} unsent={waiting.flatMap((m) => (m.type === 'chat' ? [m.text] : []))} open={live && left > 0} send={(line) => send({ type: 'chat', text: line })} />
         <details key={`${stage.night}${step}`} className="mb-4 flex-none text-sm">
           <summary className="flex min-h-11 cursor-pointer items-center text-[#a89eca] after:ml-1 after:content-['▾']">{t.hint}</summary>
           <p className="pb-2">{text}</p>
@@ -204,12 +252,23 @@ function Middle({ turn, team, solo, single, active, me, vote, choice, used, onVo
     return usedText || (used.length ? t.picked : known);
   };
   const skipLabel = skipLabelOf(turn, t);
+  /** Both bottles always show, so an empty or useless one says why it cannot be used. */
+  const bottle = (skill: 'save' | 'poison') => {
+    const k = solo.find((x) => x.skill === skill);
+    const name = t.skills[skill]!.button;
+    if (k) return <NightButton key={skill} on={active === k} onClick={() => onChoice({ ...nothing, skill })}>{name}</NightButton>;
+    let why = t.cannotUse;
+    if (used.length) why = t.onePerNight;
+    else if (skill === 'save' && !turn.knives?.length) why = t.nobodyHit;
+    else if (skill === 'save' && turn.knives?.includes(me)) why = t.notYourself;
+    return <NightButton key={skill} on={false} disabled>{turn.potions![skill] ? t.notTonight(name, why) : t.usedUp(name)}</NightButton>;
+  };
   return (
     <>
       {turn.potions && <span className="text-sm">{t.potions(turn.potions.save, turn.potions.poison)}</span>}
       {!turn.potions && active && active.pick > 1 && <span className="text-sm">{t.pickN(active.pick)}</span>}
       <strong className="text-2xl leading-tight">{picked()}</strong>
-      {!single && solo.map((k) => (
+      {turn.potions ? (['save', 'poison'] as const).map(bottle) : !single && solo.map((k) => (
         <NightButton key={k.skill} on={active === k} onClick={() => onChoice({ ...nothing, skill: k.skill })}>{t.skills[k.skill]?.button ?? k.skill}</NightButton>
       ))}
       {active?.choices.map((c) => (
@@ -222,15 +281,15 @@ function Middle({ turn, team, solo, single, active, me, vote, choice, used, onVo
   );
 }
 
-function NightButton({ on, onClick, children }: { on: boolean; onClick: () => void; children: string }) {
+function NightButton({ on, disabled, onClick, children }: { on: boolean; disabled?: boolean; onClick?: () => void; children: string }) {
   return (
-    <button type="button" aria-pressed={on} onClick={onClick} className={`min-h-11 w-full rounded-lg border-[1.5px] border-[#6c6198] px-2 py-1 text-[15px] font-bold ${on ? 'bg-[#4e4478] text-white' : 'bg-[#1d1638]'}`}>
-      {children}
+    <button type="button" aria-pressed={on} disabled={disabled} onClick={onClick} data-on={on || undefined} className="btn-night min-h-11 w-full rounded-lg px-2 py-1 text-[15px] font-bold">
+      {children}{on && <Tick />}
     </button>
   );
 }
 
-function Chat({ turn, me, open, send }: { turn: TurnView | null; me: number; open: boolean; send: (text: string) => void }) {
+function Chat({ turn, me, unsent, open, send }: { turn: TurnView | null; me: number; unsent: string[]; open: boolean; send: (text: string) => void }) {
   const { t } = useLang();
   const [draft, setDraft] = useState('');
   const lines = turn?.chat;
@@ -256,6 +315,7 @@ function Chat({ turn, me, open, send }: { turn: TurnView | null; me: number; ope
                 </p>
               ))
             : <p>{turn && turn.lucky === undefined ? t.nightPanelAct : t.nightPanelText}</p>}
+          {unsent.map((text, i) => <p key={`unsent${i}`} className="wrap-anywhere text-[#a89eca]">{t.sending} {text}</p>)}
         </div>
       </div>
       <form onSubmit={submit} className="flex flex-none border-t-[1.5px] border-[#4a3f70]">

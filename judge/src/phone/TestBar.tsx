@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { roles } from '../../shared/boards.ts';
 import type { ClientMessage, RoomView } from '../../shared/protocol.ts';
 import { joinAsScreen, loadTicket, saveTicket } from '../api.ts';
+import { Tick, useFlash } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
 
 /** Only in a test room: switch to anyone's phone, move on, or deal again. */
@@ -15,6 +16,15 @@ export function TestBar({ room, live, send }: { room: RoomView; live: boolean; s
     if (live && wanted !== null) send({ type: 'watch', seat: wanted });
   }, [live, wanted, send]);
 
+  // A new deal has a new `at`, and starts with the cards.
+  const dealt = useFlash();
+  const asked = useRef(false);
+  const at = game?.at;
+  useEffect(() => {
+    if (asked.current && game?.stage.kind === 'cards') dealt.show();
+    asked.current = false;
+  }, [at]);
+
   const openScreen = async () => {
     // Open the tab during the tap, or the browser blocks it.
     const tab = window.open('', '_blank');
@@ -25,7 +35,7 @@ export function TestBar({ room, live, send }: { room: RoomView; live: boolean; s
     }
     if (tab) tab.location.href = `/screen/${room.code}`;
   };
-  const link = 'min-h-10 px-2 text-sm font-bold underline disabled:opacity-55';
+  const link = 'min-h-11 px-2 text-sm font-bold underline disabled:opacity-55';
 
   return (
     <aside aria-label={t.testMode} className="sticky top-0 z-10 border-b-[1.5px] border-gold bg-night">
@@ -36,7 +46,7 @@ export function TestBar({ room, live, send }: { room: RoomView; live: boolean; s
           {game && (
             <>
               <button type="button" className={link} disabled={!live || game.stage.kind === 'dawn'} onClick={() => send({ type: 'skipStage' })}>{t.testNext}</button>
-              <button type="button" className={link} disabled={!live} onClick={() => send({ type: 'redeal' })}>{t.testRedeal}</button>
+              <button type="button" className={link} disabled={!live} onClick={() => { asked.current = true; send({ type: 'redeal' }); }}>{dealt.on ? <>{t.testRedealt}<Tick /></> : t.testRedeal}</button>
             </>
           )}
           <button type="button" className={link} onClick={openScreen}>{t.testScreen}</button>

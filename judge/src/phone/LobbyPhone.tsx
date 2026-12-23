@@ -1,44 +1,52 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { findBoard } from '../../shared/boards.ts';
 import { SECONDS_MAX, SECONDS_MIN, SECONDS_STEP, steps } from '../../shared/steps.ts';
+import type { ClientMessage, ErrorCode } from '../../shared/protocol.ts';
 import { dropTicket } from '../api.ts';
 import { BoardList } from '../BoardList.tsx';
+import { isWaiting, Tick, useDone } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
 import { ShareButton } from '../ShareButton.tsx';
 import { ShareRoom, roomLink } from '../ShareRoom.tsx';
-import { Confirm, PhoneFrame, SeatColumns, Sheet, useNamedSeats } from '../ui.tsx';
+import { Confirm, ErrorText, PhoneFrame, SeatColumns, Sheet, useNamedSeats } from '../ui.tsx';
 import { VoiceSheet, type Voice } from '../voice.tsx';
-import { BottomBar } from './BottomBar.tsx';
 import { NewPhone } from './NewPhone.tsx';
+import { BottomBar } from './BottomBar.tsx';
 import type { PhoneProps } from './types.ts';
 
-type Open = 'share' | 'board' | 'seconds' | 'voice' | 'close' | 'newPhone' | { clear: number; name: string } | null;
+type Open = 'share' | 'board' | 'seconds' | 'voice' | 'close' | 'leave' | 'newPhone' | { clear: number; name: string } | null;
 
-export function LobbyPhone({ room, live, busy, error, send, voice }: PhoneProps & { voice: Voice }) {
+export function LobbyPhone({ room, live, waiting, done, error, send, voice }: PhoneProps & { voice: Voice }) {
   const { lang, t } = useLang();
   const navigate = useNavigate();
   const [open, setOpen] = useState<Open>(null);
-  const shut = () => setOpen(null);
+  const shut = useCallback(() => setOpen(null), []);
+  /** A seat that was tapped but is taken. */
+  const [taken, setTaken] = useState<number | null>(null);
+  const busy = waiting.length > 0;
 
   const { me, seats } = room;
   const isHost = me.kind === 'host';
-  const looks = useNamedSeats(seats, me.seat);
+  const sitting = waiting.findLast((m) => m.type === 'sit')?.seat;
+  const looks = useNamedSeats(seats, me.seat).map((s) => (s.seat === sitting ? { ...s, tag: t.sitting, mine: true } : s));
   const empty = seats.filter((s) => s.name === null).map((s) => s.seat);
 
   const pick = (n: number) => {
     const { name } = seats[n - 1]!;
+    setTaken(null);
     if (!live || n === me.seat) return;
     if (name === null || room.test) send({ type: 'sit', seat: n });
     else if (isHost) setOpen({ clear: n, name });
+    else setTaken(n);
   };
   const leave = () => {
     send({ type: 'leave' });
     dropTicket('phone', room.code);
     navigate('/');
   };
-  if (me.claim !== null || (open === 'newPhone' && me.seat === null)) return <NewPhone room={room} live={live} busy={busy} error={error} send={send} onBack={shut} />;
   const boardName = findBoard(room.board)!.name[lang];
+  if (me.claim !== null || (open === 'newPhone' && me.seat === null)) return <NewPhone room={room} live={live} waiting={waiting} done={done} error={error} send={send} onBack={shut} />;
   const quiet = 'btn w-full bg-panel text-ink';
 
   return (
@@ -51,7 +59,7 @@ export function LobbyPhone({ room, live, busy, error, send, voice }: PhoneProps 
         <>
           {!room.test && <ShareButton label={t.shareLink} text={t.shareText(room.code, room.password, boardName)} url={roomLink(room.code, room.password)} onManual={() => setOpen('share')} />}
           {isHost ? <HomeLink /> : (
-            <button type="button" onClick={leave} disabled={!live} className="min-h-11 px-2 font-bold text-gold">
+            <button type="button" onClick={() => (me.seat === null ? leave() : setOpen('leave'))} disabled={!live} className="min-h-11 px-2 font-bold text-gold">
               {t.leave}
             </button>
           )}
@@ -66,12 +74,12 @@ export function LobbyPhone({ room, live, busy, error, send, voice }: PhoneProps 
         <SeatColumns seats={looks} onPick={pick}>
           <span className="text-sm">{t.seated}</span>
           <strong className="text-3xl tabular-nums">
-            {seats.length - empty.length} / {seats.length}
+            {t.seatedCount(seats.length - empty.length, seats.length)}
           </strong>
           <span className="text-sm">{empty.length ? t.missing(empty) : t.full}</span>
           {!room.test && <button type="button" className={quiet} onClick={() => setOpen('share')}>{t.qr}</button>}
           {isHost && (
-            <button type="button" className={quiet} onClick={() => setOpen('voice')}>{voice.on ? t.voiceOn : t.voiceOff}</button>
+            <button type="button" className={quiet} onClick={() => setOpen('voice')}>{voice.on ? <>{t.voiceOn}<Tick /></> : t.voiceOff}</button>
           )}
           {me.seat !== null && (
             <button type="button" className="min-h-11 px-3 text-sm font-bold underline" onClick={() => send({ type: 'stand' })}>
@@ -95,12 +103,12 @@ export function LobbyPhone({ room, live, busy, error, send, voice }: PhoneProps 
             </button>
           )}
         </div>
-        <BottomBar live={live} busy={busy} error={error}>
+        <BottomBar live={live} waiting={waiting} error={error} note={taken ? t.seatHasSomeone(taken) : undefined}>
           {isHost && !room.voice && !room.test ? (
             <button type="button" className="btn btn-gold" onClick={() => setOpen('voice')}>{t.voiceFirst}</button>
           ) : (
-            <button type="button" disabled={!isHost || empty.length > 0 || !live} className="btn btn-gold" onClick={() => send({ type: 'start' })}>
-              {empty.length ? t.waitSeats : isHost ? t.startGame : t.waitHost}
+            <button type="button" disabled={!isHost || empty.length > 0 || !live || busy} className="btn btn-gold" onClick={() => send({ type: 'start' })}>
+              {isWaiting(waiting, 'start') ? t.sending : empty.length ? t.waitSeats : isHost ? t.startGame : t.waitHost}
             </button>
           )}
         </BottomBar>
@@ -113,37 +121,69 @@ export function LobbyPhone({ room, live, busy, error, send, voice }: PhoneProps 
         </Sheet>
       )}
       {open === 'board' && (
-        <Sheet onClose={shut}>
-          <BoardList value={room.board} onPick={(board) => { send({ type: 'setBoard', board }); shut(); }} />
-        </Sheet>
+        <BoardSheet room={room} waiting={waiting} onClose={shut} onPick={(board) => send({ type: 'setBoard', board })} />
       )}
       {open === 'seconds' && (
         <Sheet onClose={shut}>
           <h2 className="text-xl">{t.settings}</h2>
           <div>
             {room.steps.map((id) => (
-              <Stepper key={id} name={steps[id]!.name[lang]} value={room.seconds[id]!} onChange={(seconds) => send({ type: 'setSeconds', step: id, seconds })} />
+              <Stepper key={id} name={steps[id]!.name[lang]} value={room.seconds[id]!} busy={isWaiting(waiting, 'setSeconds')} onChange={(seconds) => send({ type: 'setSeconds', step: id, seconds })} />
             ))}
           </div>
+          <SavedLine saving={isWaiting(waiting, 'setSeconds')} done={done} error={error} />
           <button type="button" className="btn btn-gold" onClick={shut}>{t.done}</button>
         </Sheet>
       )}
       {open === 'voice' && <VoiceSheet voice={voice} onClose={shut} />}
       {open === 'close' && (
-        <Confirm title={t.closeRoom} text={t.closeRoomAsk} onNo={shut} onYes={() => { send({ type: 'close' }); shut(); }} />
+        <Confirm title={t.closeRoom} text={t.closeRoomAsk} yes={t.closeRoom} onNo={shut} onYes={() => { send({ type: 'close' }); shut(); }} />
       )}
+      {open === 'leave' && <Confirm title={t.leaveAsk} text={t.leaveAskText} yes={t.leave} no={t.stay} onNo={shut} onYes={leave} />}
       {open !== null && typeof open === 'object' && (
-        <Confirm title={t.clearSeatAsk(open.clear, open.name)} onNo={shut} onYes={() => { send({ type: 'clearSeat', seat: open.clear }); shut(); }} />
+        <Confirm title={t.clearSeatAsk(open.clear, open.name)} yes={t.clearSeatYes} busy={busy} onNo={shut} onYes={() => send({ type: 'clearSeat', seat: open.clear })} />
       )}
     </PhoneFrame>
   );
 }
 
-function Stepper({ name, value, onChange }: { name: string; value: number; onChange: (n: number) => void }) {
+/** Picking a role set changes nothing until it is confirmed, because a smaller one makes people stand up. */
+function BoardSheet({ room, waiting, onClose, onPick }: { room: PhoneProps['room']; waiting: ClientMessage[]; onClose: () => void; onPick: (board: string) => void }) {
   const { t } = useLang();
-  // Quick taps must add up, so count from the number just asked for until the server confirms it.
+  const [board, setBoard] = useState(room.board);
+  const [asked, setAsked] = useState(false);
+  const busy = isWaiting(waiting, 'setBoard');
+  useEffect(() => {
+    if (asked && !busy) onClose();
+  }, [asked, busy, onClose]);
+  const players = findBoard(board)!.players;
+  const losing = room.test ? [] : room.seats.filter((s) => s.seat > players && s.name !== null).map((s) => s.seat);
+  return (
+    <Sheet onClose={onClose}>
+      <BoardList value={board} onPick={setBoard} />
+      <div className="sticky -bottom-5 -mx-5 -mb-5 flex flex-col gap-2 border-t-[1.5px] border-ink bg-panel p-5">
+        {losing.length > 0 && <p role="status" className="font-bold text-wolf">{t.losingSeats(losing)}</p>}
+        <div className="grid grid-cols-2 gap-3">
+          <button type="button" className="btn btn-line" onClick={onClose}>{t.cancel}</button>
+          <button type="button" disabled={asked || board === room.board} className="btn btn-gold" onClick={() => { onPick(board); setAsked(true); }}>{asked ? t.sending : t.useBoard}</button>
+        </div>
+      </div>
+    </Sheet>
+  );
+}
+
+function SavedLine({ saving, done, error }: { saving: boolean; done: ClientMessage | null; error: ErrorCode | null }) {
+  const { t } = useLang();
+  const saved = useDone(done, 'setSeconds');
+  if (error) return <ErrorText error={error} />;
+  return <p role="status" className="min-h-6 text-center text-[15px]">{saving ? t.saving : saved && <>{t.saved}<Tick /></>}</p>;
+}
+
+function Stepper({ name, value, busy, onChange }: { name: string; value: number; busy: boolean; onChange: (n: number) => void }) {
+  const { t } = useLang();
+  // Quick taps must add up, so count from the number just asked for until the server has answered.
   const [asked, setAsked] = useState<number | null>(null);
-  if (asked === value) setAsked(null);
+  if (asked !== null && !busy) setAsked(null);
   const shown = asked ?? value;
   const ask = (n: number) => {
     setAsked(n);

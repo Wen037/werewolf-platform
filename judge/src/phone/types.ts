@@ -3,8 +3,10 @@ import type { ClientMessage, ErrorCode, GameView, RoomView } from '../../shared/
 export interface PhoneProps {
   room: RoomView;
   live: boolean;
-  /** An action is not confirmed by the server yet. */
-  busy: boolean;
+  /** Actions the server has not confirmed yet. */
+  waiting: ClientMessage[];
+  /** The action the server confirmed last. */
+  done: ClientMessage | null;
   error: ErrorCode | null;
   send: (m: ClientMessage) => void;
 }

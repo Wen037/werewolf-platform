@@ -33,10 +33,10 @@ test('12 phones and a big screen fill one table', async ({ page: host, browser }
 
   // The host clears a seat, then closes the room.
   await host.getByRole('button', { name: '7 号，玩家7', exact: true }).click();
-  await host.getByRole('button', { name: '确定' }).click();
+  await host.getByRole('button', { name: '让出座位' }).click();
   await expect(screen.getByRole('heading', { name: '还差 7 号' })).toBeVisible();
   await host.getByRole('button', { name: '解散房间' }).click();
-  await host.getByRole('button', { name: '确定' }).click();
+  await host.getByRole('dialog').getByRole('button', { name: '解散房间' }).click();
   await expect(guests[0]!.getByRole('heading', { name: '这个房间已经关闭' })).toBeVisible();
   await expect(screen.getByRole('heading', { name: '这个房间已经关闭' })).toBeVisible();
 });
@@ -65,6 +65,7 @@ test('a player leaves and the language switches', async ({ page: host, browser }
   await a.getByRole('button', { name: '2 号，空位', exact: true }).click();
   await expect(host.getByRole('button', { name: '2 号，甲', exact: true })).toBeVisible();
   await a.getByRole('button', { name: '离开' }).click();
+  await a.getByRole('dialog').getByRole('button', { name: '离开' }).click();
   await expect(host.getByRole('button', { name: '2 号，空位', exact: true })).toBeVisible();
   await expect(a.getByRole('link', { name: /回到房间/ })).toHaveCount(0);
   await a.getByRole('button', { name: 'Switch to English' }).click();

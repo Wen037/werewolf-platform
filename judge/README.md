@@ -28,6 +28,7 @@ npm run dev
 | 位置 | 内容 |
 | --- | --- |
 | `src/` | 网页（React、Vite、Tailwind），文字都在 `i18n.tsx` |
+| `src/feedback.tsx` | 所有画面共用的操作反馈：提交中、已确定、已取消。按钮样式在 `index.css`，要先问一次的事用 `ui.tsx` 的 `Confirm` |
 | `worker/index.ts` | 接口入口（Cloudflare Workers） |
 | `worker/room.ts` | 一个房间一个 Durable Object：连接、密码、保存、12 小时没人用就清掉 |
 | `src/useRoom.ts` | 手机和大屏的连接：自动重连、确认、补发 |

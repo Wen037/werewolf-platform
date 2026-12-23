@@ -1,0 +1,126 @@
+import { expect, test, type Page } from '@playwright/test';
+import { device, openRoom, scan } from './helpers.ts';
+
+/** Every tap must show at once what happened to it. These tests hold back the network to see the moments in between. */
+async function slowNet(page: Page) {
+  const net = { delay: 0 };
+  await page.routeWebSocket(/\/ws$/, (ws) => {
+    const server = ws.connectToServer();
+    ws.onMessage((m) => {
+      if (net.delay) setTimeout(() => server.send(m), net.delay);
+      else server.send(m);
+    });
+    server.onMessage((m) => ws.send(m));
+  });
+  return net;
+}
+
+/** Opens a test room and plays to the given role's step, on that role's phone. */
+async function toStep(page: Page, role: string, title: RegExp) {
+  await page.goto('/test');
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  await page.getByRole('button', { name: '开始游戏' }).click();
+  const seats = page.getByRole('group', { name: '切换到谁的手机' });
+  await seats.getByRole('button', { name: new RegExp(role) }).first().click();
+  const main = page.getByRole('main');
+  await expect(async () => {
+    if (!(await main.getByRole('heading', { name: title }).count())) await page.getByRole('button', { name: '下一步' }).click();
+    await expect(main.getByRole('heading', { name: title })).toBeVisible({ timeout: 700 });
+  }).toPass({ timeout: 20_000 });
+  const targets = (await seats.getByRole('button', { name: /平民/ }).allTextContents()).map((x) => x.match(/^\d+/)![0]);
+  const button = (name: string | RegExp) => main.getByRole('button', { name });
+  return { main, button, target: targets[0]!, seat: (n: string) => button(new RegExp(`^${n} 号(，|$)`)), status: main.getByRole('status') };
+}
+
+const look = (page: Page, name: string) => page.getByRole('main').getByRole('button', { name, exact: true }).evaluate((e) => getComputedStyle(e).borderStyle);
+
+test('a pressed button changes before it is let go', async ({ page }) => {
+  await openRoom(page);
+  const button = page.getByRole('button', { name: '换板子' });
+  const box = (await button.boundingBox())!;
+  await page.mouse.move(box.x + 20, box.y + 20);
+  await page.mouse.down();
+  await expect.poll(() => button.evaluate((e) => getComputedStyle(e).filter)).toContain('brightness');
+  await page.mouse.up();
+});
+
+test('on a slow network the choice stays and the button says it is sending', async ({ page }) => {
+  const net = await slowNet(page);
+  const { button, seat, target, status } = await toStep(page, '预言家', /今晚查谁/);
+  await expect(status).toHaveText('先点一个号码');
+  expect(await look(page, '确定')).toBe('dashed');
+  await seat(target).click();
+  await expect(status).toHaveText('还没确定');
+  expect(await look(page, '确定')).toBe('solid');
+
+  // Cancel says so, and the reason comes back afterwards.
+  await button('取消').click();
+  await expect(button('已取消')).toBeVisible();
+  await expect(status).toHaveText('已取消，请重新选');
+  await expect(status).toHaveText('先点一个号码');
+
+  await seat(target).click();
+  net.delay = 2500;
+  await button('确定').click();
+  await expect(button('提交中…')).toBeDisabled();
+  await expect(seat(target)).toHaveAccessibleName(`${target} 号，已选`);
+  await expect(button('已确定')).toBeVisible();
+  await expect(page.getByRole('heading', { name: `${target} 号是好人` })).toBeVisible();
+});
+
+test('a choice that was never confirmed is reported when time is up', async ({ page }) => {
+  const { seat, target, status } = await toStep(page, '预言家', /今晚查谁/);
+  await seat(target).click();
+  await page.getByRole('button', { name: '下一步' }).click();
+  await expect(status).toHaveText('刚才没点「确定」，这次不算');
+});
+
+test('a wolf takes a vote back', async ({ page }) => {
+  const { main, button, seat, target } = await toStep(page, '狼人', /今晚刀谁/);
+  await seat(target).click();
+  await expect(main.getByText(/^你、.* 号 刀/)).toBeVisible();
+  await button('确定').click();
+  await expect(button('已确定')).toBeVisible();
+  await button('取消').click();
+  await expect(main.getByText('未选择')).toBeVisible();
+  await expect(main.getByText(/^你、/)).toHaveCount(0);
+  await expect(button('确定')).toBeDisabled();
+});
+
+test('sitting down shows at once, and a taken seat says why nothing happened', async ({ page: host, browser }) => {
+  const room = await openRoom(host);
+  await host.getByRole('button', { name: '1 号，空位', exact: true }).click();
+  const guest = await device(browser);
+  const net = await slowNet(guest);
+  await scan(guest, room, '甲');
+  await guest.getByRole('button', { name: '1 号，房主', exact: true }).click();
+  await expect(guest.getByText('1 号有人了，请选空位')).toBeVisible();
+  net.delay = 1500;
+  await guest.getByRole('button', { name: '3 号，空位', exact: true }).click();
+  await expect(guest.getByRole('button', { name: '3 号，入座中', exact: true })).toBeVisible();
+  await expect(guest.getByRole('button', { name: '3 号，你', exact: true })).toBeVisible();
+});
+
+test('a smaller role set asks first and names who loses a seat', async ({ page: host }) => {
+  await openRoom(host);
+  await host.getByRole('button', { name: '12 号，空位', exact: true }).click();
+  await expect(host.getByText('1 / 12')).toBeVisible();
+  await host.getByRole('button', { name: '换板子' }).click();
+  const sheet = host.getByRole('dialog');
+  await expect(sheet.getByRole('button', { name: '换成这副' })).toBeDisabled();
+  await sheet.getByRole('radio', { name: /双身份/ }).check();
+  await expect(sheet.getByText('人数变少，12 号会离开座位')).toBeVisible();
+  await sheet.getByRole('button', { name: '换成这副' }).click();
+  await expect(host.getByText('0 / 9')).toBeVisible();
+  await expect(sheet).toHaveCount(0);
+
+  // Sliding off a button does not close the sheet.
+  await host.getByRole('button', { name: '每个阶段多少秒' }).click();
+  const box = (await host.getByRole('button', { name: '好了' }).boundingBox())!;
+  await host.mouse.move(box.x + 20, box.y + 20);
+  await host.mouse.down();
+  await host.mouse.move(2, 2);
+  await host.mouse.up();
+  await expect(sheet).toBeVisible();
+});
