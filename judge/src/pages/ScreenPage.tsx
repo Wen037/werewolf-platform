@@ -4,8 +4,10 @@ import { findBoard } from '../../shared/boards.ts';
 import type { GameView, RoomView, Ticket } from '../../shared/protocol.ts';
 import { steps } from '../../shared/steps.ts';
 import { dropTicket, loadTicket } from '../api.ts';
+import { Fireflies } from '../Fireflies.tsx';
 import { useLang } from '../i18n.tsx';
-import { JoinQr, LangButton, Notice, SeatColumns, useNamedSeats } from '../ui.tsx';
+import { Lightning } from '../Lightning.tsx';
+import { JoinQr, Rose, LangButton, Notice, SeatColumns, useNamedSeats } from '../ui.tsx';
 import { useRoom } from '../useRoom.ts';
 import { useSeconds } from '../useSeconds.ts';
 import { useWakeLock } from '../useWakeLock.ts';
@@ -34,9 +36,14 @@ function Screen({ ticket }: { ticket: Ticket }) {
   }
   if (!room) return <Notice text={t.connecting} />;
 
-  const night = room.game?.stage.kind === 'night';
+  const stage = room.game?.stage;
+  const night = stage?.kind === 'night';
+  const fall = stage?.kind === 'night' && stage.part === 'fall';
   return (
-    <div className={`flex min-h-dvh flex-col px-7 ${night ? 'bg-[#0b0a18] text-[#cdc6df]' : 'glow'}`}>
+    <div className={`isolate flex min-h-dvh flex-col px-7 ${night ? 'bg-[#0b0a18] text-[#cdc6df]' : 'glow'}`}>
+      {!room.game ? <Lightning /> : fall && <Lightning once />}
+      <Rose big dim={night} />
+      <Fireflies behind dim={night} />
       <header className="flex items-center justify-between gap-4 py-3">
         <div className="flex flex-wrap items-baseline gap-x-6">
           <strong className="font-serif text-xl font-black">{t.brand}</strong>

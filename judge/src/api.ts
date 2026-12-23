@@ -1,4 +1,5 @@
-import type { ErrorCode, Ticket } from '../shared/protocol.ts';
+import type { ErrorCode, Me, Ticket } from '../shared/protocol.ts';
+import { HOME_ORIGIN, JUDGE_ORIGIN } from '../shared/site.ts';
 
 export type Failure = ErrorCode | 'offline';
 export type Result = { ticket: Ticket } | { error: Failure };
@@ -18,9 +19,9 @@ async function post(path: string, body: object): Promise<Result> {
   }
 }
 
-export const createRoom = (board: string, name: string, test: boolean) => post('/api/rooms', { board, name, test });
-export const joinRoom = (code: string, password: string, name: string) =>
-  post(`/api/rooms/${code}/join`, { password, name });
+export const createRoom = (board: string, name: string, avatar: string, test: boolean) => post('/api/rooms', { board, name, avatar, test });
+export const joinRoom = (code: string, password: string, name: string, avatar: string) =>
+  post(`/api/rooms/${code}/join`, { password, name, avatar });
 export const joinAsScreen = (code: string, password: string) =>
   post(`/api/rooms/${code}/join`, { password, screen: true });
 
@@ -42,5 +43,32 @@ export function dropTicket(kind: Seat, code: string) {
   if (loadTicket(kind)?.code === code) localStorage.removeItem(ticketKey(kind));
 }
 
-export const savedName = () => localStorage.getItem('name') ?? '';
-export const saveName = (name: string) => localStorage.setItem('name', name);
+/** The name and avatar last used on this device. */
+export interface Profile {
+  name: string;
+  avatar: string;
+}
+export const randomAvatar = () => Math.random().toString(36).slice(2, 12).padEnd(10, '0');
+export function loadProfile(): Profile {
+  return { name: localStorage.getItem('name') ?? '', avatar: localStorage.getItem('avatar') ?? randomAvatar() };
+}
+export function saveProfile({ name, avatar }: Profile) {
+  localStorage.setItem('name', name);
+  localStorage.setItem('avatar', avatar);
+}
+
+export async function fetchMe(): Promise<Me | null> {
+  try {
+    const res = await fetch('/api/me');
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+export const signOut = () => fetch('/api/auth/logout', { method: 'POST' });
+/** Google only knows the judge address, so signing in always goes through it. */
+export const signInUrl = (to: string) => {
+  const start = `/api/auth/google?to=${encodeURIComponent(location.origin + to)}`;
+  return isFrontPage() ? JUDGE_ORIGIN + start : start;
+};
+export const isFrontPage = () => location.origin === HOME_ORIGIN;

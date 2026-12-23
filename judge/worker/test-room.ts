@@ -19,8 +19,8 @@ const MOVES_PER_STEP = 5;
 
 export const isTestAction = (m: ClientMessage): m is TestAction => m.type === 'watch' || m.type === 'skipStage' || m.type === 'redeal';
 
-export function newTestRoom(code: string, password: string, board: unknown, token: string, hostName: unknown): RoomState {
-  const s: RoomState = { ...newRoom(code, password, board, token, hostName), test: { taken: [] } };
+export function newTestRoom(code: string, password: string, board: unknown, token: string, hostName: unknown, avatar: unknown): RoomState {
+  const s: RoomState = { ...newRoom(code, password, board, token, hostName, avatar), test: { taken: [] } };
   return fillSeats({ ...s, members: { [token]: { ...s.members[token]!, seat: 1 } } });
 }
 
@@ -135,7 +135,7 @@ function fillSeats(s: RoomState): RoomState {
   const members = { ...s.members };
   const taken = new Set(Object.values(members).map((m) => m.seat));
   for (let seat = 1; seat <= findBoard(s.board)!.players; seat++) {
-    if (!taken.has(seat)) members[`bot-${seat}`] = { kind: 'player', name: `Bot ${seat}`, seat, bot: true };
+    if (!taken.has(seat)) members[`bot-${seat}`] = { kind: 'player', name: `Bot ${seat}`, avatar: `bot-${seat}`, seat, bot: true };
   }
   return { ...s, members };
 }

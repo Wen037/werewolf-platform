@@ -1,8 +1,10 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { renderSVG } from 'uqr';
+import { Avatar } from './Avatar.tsx';
 import type { SeatView } from '../shared/protocol.ts';
 import type { Failure } from './api.ts';
 import { useLang } from './i18n.tsx';
+import { Lightning } from './Lightning.tsx';
 
 export function LangButton() {
   const { t, toggle } = useLang();
@@ -13,15 +15,32 @@ export function LangButton() {
   );
 }
 
-export function PhoneFrame({ title, sub, action, night = false, children }: {
+/** The rose under glass, behind every screen of a game. */
+export function Rose({ big = false, dim = false }: { big?: boolean; dim?: boolean }) {
+  return (
+    <img
+      src="/art/bg-rose.webp"
+      alt=""
+      draggable={false}
+      className={`pointer-events-none fixed left-1/2 -z-20 max-w-none -translate-x-1/2 ${big ? '-top-[2vh] h-[107vh]' : 'top-[78px] w-[580px]'} ${dim ? 'opacity-25' : 'opacity-90'}`}
+    />
+  );
+}
+
+export function PhoneFrame({ title, sub, action, night = false, stormy = false, rose = false, children }: {
   title: string;
   sub?: string;
   action?: ReactNode;
   night?: boolean;
+  /** Lightning now and then; only before a game starts. */
+  stormy?: boolean;
+  rose?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className={`min-h-(--phone-height) ${night ? 'bg-[#0b0a18] text-[#cdc6df]' : 'glow'}`}>
+    <div className={`isolate min-h-(--phone-height) ${night ? 'bg-[#0b0a18] text-[#cdc6df]' : 'glow'}`}>
+      {rose && <Rose dim={night} />}
+      {stormy && <Lightning />}
       <div className="mx-auto flex min-h-(--phone-height) max-w-md flex-col">
         <header className="flex min-h-15 items-center justify-between gap-2 py-2 pr-4 pl-5">
           <div className="min-w-0 leading-snug">
@@ -56,6 +75,8 @@ export interface SeatLook {
   mine?: boolean;
   /** What a screen reader says, when it is more than the tag. */
   spoken?: string;
+  /** Set only when faces are shown, never at night. */
+  avatar?: string;
 }
 
 /** `ring` is the border of your own seat. At night everything stays dark, so nobody's face lights up. */
@@ -81,13 +102,21 @@ export function SeatColumns({ seats, big = false, onPick, children }: {
   const { t } = useLang();
   const half = Math.ceil(seats.length / 2);
   const column = (list: SeatLook[]) => (
-    <div className={`flex flex-none flex-col ${big ? 'gap-4' : 'gap-2'}`}>
+    <div className={`flex flex-none flex-col ${big ? 'gap-5' : 'gap-3'}`}>
       {list.map((s) => {
         const tone = tones[s.tone];
-        const className = `flex flex-none flex-col items-center justify-center rounded-full leading-tight ${big ? 'size-24' : 'size-13'} ${tone.fill} ${
+        const className = `relative flex flex-none flex-col items-center justify-center rounded-full leading-tight ${big ? 'size-24' : 'size-13'} ${tone.fill} ${
           s.mine ? `border-[3px] ${tone.ring}` : `border-[1.5px] ${tone.edge}`
         }`;
-        const inside = (
+        const inside = s.avatar !== undefined ? (
+          <>
+            <Avatar seed={s.avatar} className={`size-full ${s.tone === 'away' ? 'opacity-40' : ''}`} />
+            <span className={`absolute -bottom-1.5 flex max-w-[calc(100%+12px)] items-baseline gap-1 rounded-full px-1.5 ${tone.fill} ${big ? 'text-base' : 'text-[11px]'}`}>
+              <strong className={`tabular-nums ${big ? 'text-2xl' : 'text-sm'}`}>{s.seat}</strong>
+              <span className="truncate">{s.tag}</span>
+            </span>
+          </>
+        ) : (
           <>
             <strong className={`tabular-nums ${big ? 'text-3xl' : 'text-lg leading-none'}`}>{s.seat}</strong>
             {s.tag && <span className={`max-w-[92%] truncate ${big ? 'text-base' : 'text-xs'}`}>{s.tag}</span>}
@@ -118,7 +147,15 @@ export function useNamedSeats(seats: SeatView[], mine: number | null, night = fa
   return seats.map((s) => {
     if (s.name === null) return { seat: s.seat, tag: t.emptySeat, tone: 'empty' };
     const tone = night ? 'night' : s.online ? 'normal' : 'away';
-    return { seat: s.seat, tag: s.seat === mine ? t.you : s.online ? s.name : t.offline, tone, mine: s.seat === mine, spoken: s.online || s.seat === mine ? undefined : `${s.name} ${t.offline}` };
+    const isMe = s.seat === mine;
+    return {
+      seat: s.seat,
+      tag: isMe ? t.you : s.online ? s.name : t.offline,
+      spoken: s.online || isMe ? undefined : `${s.name} ${t.offline}`,
+      tone,
+      mine: isMe,
+      avatar: night ? undefined : s.avatar,
+    };
   });
 }
 

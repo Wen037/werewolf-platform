@@ -2,6 +2,8 @@
 
 export const NAME_MAX = 10;
 export const CHAT_MAX = 60;
+/** An avatar is drawn from this short text, so there are no pictures to store. */
+export const AVATAR = /^[\w-]{1,20}$/;
 
 export type ErrorCode =
   | 'badRequest'
@@ -18,12 +20,20 @@ export type ErrorCode =
   | 'notReady'
   | 'notNow'
   | 'refused'
-  | 'testRoom';
+  | 'testRoom'
+  | 'signInFirst';
 
 /** Returned once when creating or joining. The token is this device's key to the room. */
 export interface Ticket {
   code: string;
   token: string;
+}
+
+/** Who is using this browser. */
+export interface Me {
+  /** Google sign-in is set up on this server. */
+  signIn: boolean;
+  account: { name: string; avatar: string } | null;
 }
 
 /** Using a night skill. `skill` is one of the actions in the player's own TurnView. */
@@ -66,6 +76,7 @@ export type ClientMessage =
 export interface SeatView {
   seat: number;
   name: string | null;
+  avatar: string;
   online: boolean;
 }
 
@@ -141,7 +152,7 @@ export interface RoomView {
   seats: SeatView[];
   /** At least one device has the judge's voice on. */
   voice: boolean;
-  me: { kind: 'host' | 'player' | 'screen'; name: string; seat: number | null };
+  me: { kind: 'host' | 'player' | 'screen'; name: string; avatar: string; seat: number | null };
   game: GameView | null;
   /** A test room: simulated players fill the seats and nobody else can join. */
   test: boolean;

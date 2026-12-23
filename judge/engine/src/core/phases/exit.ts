@@ -1,4 +1,4 @@
-import { actionOf, isExitUsable, need, type Seat, type SkillAction } from '../../contract/index.ts';
+import { actionOf, isExitUsable, need, type ExitEntry, type Seat, type SkillAction } from '../../contract/index.ts';
 import type { Match } from '../match.ts';
 import { Phase, type DataOf, type PlayerFlow } from './phase.ts';
 
@@ -7,8 +7,10 @@ export class ExitSkillsPhase extends Phase<'skills'> {
   readonly kind = 'skills';
 
   override onSkill(m: Match, ph: DataOf<'skills'>, a: SkillAction) {
-    const e = ph.entries.find((x) => x.seat === a.seat);
-    const skill = e?.skills.map((id) => m.skill(id)).find((k) => actionOf(k) === a.type);
+    // 一个人掉两张牌时会有两条
+    const of = (e: ExitEntry) => e.skills.map((id) => m.skill(id)).find((k) => actionOf(k) === a.type);
+    const e = ph.entries.find((x) => x.seat === a.seat && of(x));
+    const skill = e && of(e);
     need(e && skill && isExitUsable(skill), 'noSkill');
     const target = a.target ?? null;
     need(target === null || (target !== a.seat && m.at(target) && !m.at(target).out), 'badTarget');
@@ -27,10 +29,10 @@ export class ExitSkillsPhase extends Phase<'skills'> {
     this.passBadge(m, ph, a.seat, a.target);
   }
   private passBadge(m: Match, ph: DataOf<'skills'>, seat: Seat, target: Seat | null) {
-    const e = ph.entries.find((x) => x.seat === seat);
-    need(e?.hasBadge, 'noBadge');
+    const mine = ph.entries.filter((x) => x.seat === seat && x.hasBadge);
+    need(mine.length > 0, 'noBadge');
     need(target === null || (m.at(target) && !m.at(target).out && m.can(target, 'badge')), 'badTarget');
-    e.hasBadge = false;
+    for (const e of mine) e.hasBadge = false;
     m.s.sheriff = target;
     if (target === null) m.s.badgeLost = true;
     m.log(true, target === null ? 'badgeTorn' : 'badgePassed', { by: seat, target });

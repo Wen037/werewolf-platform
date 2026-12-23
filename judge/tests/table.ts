@@ -13,9 +13,9 @@ export class Table {
     this.tokens = Object.keys(s.members).filter((t) => t !== 'screen');
   }
   static start(board: string, players: number, seed: number) {
-    let s = newRoom('4821', '375', board, 't1', '玩家1');
-    for (let n = 2; n <= players; n++) s = addMember(s, `t${n}`, 'player', `玩家${n}`);
-    s = addMember(s, 'screen', 'screen', null);
+    let s = newRoom('4821', '375', board, 't1', '玩家1', 'a1');
+    for (let n = 2; n <= players; n++) s = addMember(s, `t${n}`, 'player', `玩家${n}`, `a${n}`);
+    s = addMember(s, 'screen', 'screen');
     for (let n = 1; n <= players; n++) s = act(s, `t${n}`, { type: 'sit', seat: n });
     return new Table(act(s, 't1', { type: 'start' }, 0, seed));
   }

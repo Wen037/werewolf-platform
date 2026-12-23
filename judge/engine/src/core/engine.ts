@@ -61,7 +61,7 @@ export class Engine<Board extends string = string> {
       log: [],
     };
     s.players = deal(this.content, s, b, roles).map((cards, i) => ({
-      seat: i + 1, role: cards[0].role, cards, lost: [], combos: combosOf(this.content, cards), muted: [],
+      seat: i + 1, role: cards[0].role, cards, lost: [], combos: combosOf(this.content, cards), absent: false, muted: [],
       alive: true, out: false, causes: [], usage: {}, granted: [], protections: [], disguise: null, follows: null,
       revoked: [], turned: null, sealed: [], known: false,
     }));
@@ -79,6 +79,7 @@ export class Engine<Board extends string = string> {
       phase.onTimeout(m, ph);
     } else {
       need(m.at(a.seat), 'badSeat');
+      need(!m.at(a.seat).absent, 'absent');
       if (isFlowAction(a)) phase.onFlow(m, ph, a);
       else phase.onSkill(m, ph, a);
     }
@@ -87,7 +88,7 @@ export class Engine<Board extends string = string> {
 
   /** 夜里轮到自己时，本人能看到的信息；没轮到就是 null。只能发给本人。 */
   nightInfo(s: GameState, seat: Seat): Record<string, unknown> | null {
-    if (s.phase.kind !== 'night') return null;
+    if (s.phase.kind !== 'night' || s.players[seat - 1].absent) return null;
     const m = new Match(this.content, s);
     const step = s.steps[s.phase.step];
     const notice = this.content.notices[step];

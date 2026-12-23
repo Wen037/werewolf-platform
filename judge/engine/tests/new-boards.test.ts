@@ -76,12 +76,42 @@ test('怪盗：没顶盾和顶盾当天不能自爆，之后可以；只剩他�
   const later = new Table('detective').toSpeech().next().next().to('phantomKing').do({ type: 'cloak', seat: 12 });
   assert.equal(later.toSpeech().exile(12).alive(12), true);
 });
-test('侦探超时不指定：判违规出局，处理警徽后入夜，警犬不激活；板子可以改成没人出局', () => {
-  const t = flip(new Table('detective')).next().next();
-  assert.deepEqual([t.alive(1), t.causes(1), t.last('disqualified')!.seat, t.s.sheriff], [false, ['disqualified'], 1, 1]);
-  t.do({ type: 'badge', seat: 1, target: 5 }).sleep().to('dog').rejects({ type: 'bite', seat: 2, target: 9 }, 'notYourTurn');
+test('侦探超时不指定：判违规离场，角色还活着、警徽留着，要被刀或被放逐才出局', () => {
+  const dq = () => flip(new Table('detective')).next().next();
+  const t = dq();
+  assert.deepEqual([t.kind, t.s.round, t.alive(1), t.s.players[0].absent, t.last('disqualified')!.seat, t.s.sheriff], ['night', 2, true, true, 1, 1]);
+  t.to('dog').rejects({ type: 'bite', seat: 2, target: 9 }, 'notYourTurn');
+  t.toSpeech();
+  assert.ok(!t.s.speaking!.order.includes(1));
+  // 随机警左或警右，从警长旁边那位开始
+  assert.equal(t.s.speaking!.chosenBy, null);
+  for (const clockwise of [true, false]) {
+    const side = dq();
+    while (side.kind !== 'speech') side.do({ type: 'next', speaking: { first: 7, clockwise } });
+    assert.equal(side.s.speaking!.order[0], clockwise ? 2 : 12);
+  }
+  t.rejects({ type: 'direction', seat: 1, clockwise: true }, 'absent').next();
+  assert.ok(t.s.phase.kind === 'exileVote' && !t.s.phase.voters.includes(1) && t.s.phase.candidates.includes(1));
+  const out = dq().toSpeech().exile(1);
+  // 出局时不等移交，警徽直接算撕掉
+  assert.deepEqual([out.alive(1), out.s.sheriff, out.s.badgeLost], [false, null, true]);
+  out.rejects({ type: 'badge', seat: 1, target: 2 }, 'absent').sleep();
+  assert.equal(dq().knife(1).dawn().alive(1), false);
   const off = flip(new Table('detective', { rules: { verdictTimeout: 'noExile' } })).next().next();
-  assert.deepEqual([off.alive(1), off.kind, off.s.round, off.last('noExile')!.day], [true, 'night', 2, 1]);
+  assert.deepEqual([off.s.players[0].absent, off.kind, off.s.round, off.last('noExile')!.day], [false, 'night', 2, 1]);
+});
+
+test('违规离场的人：可选的技能不发动，必须用的由系统随机', () => {
+  const t = new Table('dance').toSpeech();
+  for (const x of [3, 4]) t.s.players[x - 1].absent = true;
+  t.next().next().to('dancer').rejects({ type: 'dance', seat: 4, targets: [1, 2, 3] }, 'absent').to('guard');
+  assert.equal(t.s.players[3].usage.dance.last.length, 3);
+  t.next();
+  assert.deepEqual(t.s.night.shields, []);
+  // 离场的猎人死了也不开枪
+  const h = new Table('classic').toSpeech();
+  h.s.players[2].absent = true;
+  h.exile(3).rejects({ type: 'shoot', seat: 3, target: 4 }, 'absent');
 });
 
 // ── 舞者假面：1 预 2 女 3 守 4 舞者 5–8 民 9–11 狼 12 假面 ──

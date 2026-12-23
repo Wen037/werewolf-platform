@@ -4,7 +4,7 @@ import { RoomError } from './errors.ts';
 import { parseMessage } from './parse.ts';
 import { randomBelow, randomSeed, randomToken } from './random.ts';
 import {
-  addMember, applyAction, memberOf, newRoom, requireHost, timeUp, type Presence, type RoomState,
+  addMember, applyAction, memberOf, newRoom, requireHost, STATE_VERSION, timeUp, type Presence, type RoomState,
 } from './room-state.ts';
 import { deviceView, isTestAction, newTestRoom, testAction, testTimeUp, watch, type Viewer } from './test-room.ts';
 
@@ -32,7 +32,9 @@ export class Room extends DurableObject<Env> {
     super(ctx, env);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     ctx.blockConcurrencyWhile(async () => {
-      this.state = (await ctx.storage.get<RoomState>('room')) ?? null;
+      const saved = await ctx.storage.get<RoomState>('room');
+      if (saved && saved.version !== STATE_VERSION) await ctx.storage.deleteAll();
+      else this.state = saved ?? null;
     });
   }
 
@@ -41,22 +43,22 @@ export class Room extends DurableObject<Env> {
   }
 
   /** Returns null when this code is already in use. */
-  async create(code: string, board: unknown, name: unknown, test: boolean): Promise<Outcome<Ticket> | null> {
+  async create(code: string, board: unknown, name: unknown, avatar: unknown, test: boolean): Promise<Outcome<Ticket> | null> {
     if (this.state) return null;
     return outcome(async () => {
       const token = randomToken();
       const password = String(randomBelow(1000)).padStart(3, '0');
-      await this.save((test ? newTestRoom : newRoom)(code, password, board, token, name));
+      await this.save((test ? newTestRoom : newRoom)(code, password, board, token, name, avatar));
       return { code, token };
     });
   }
 
-  async join(password: unknown, kind: 'player' | 'screen', name: unknown, ip: string): Promise<Outcome<Ticket>> {
+  async join(password: unknown, kind: 'player' | 'screen', name: unknown, avatar: unknown, ip: string): Promise<Outcome<Ticket>> {
     return outcome(async () => {
       const state = this.current();
       await this.checkPassword(state, password, ip);
       const token = randomToken();
-      await this.save(addMember(state, token, kind, name));
+      await this.save(addMember(state, token, kind, name, avatar));
       return { code: state.code, token };
     });
   }

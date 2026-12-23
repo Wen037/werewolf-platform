@@ -54,11 +54,26 @@ export class ExitService implements Exits {
     const p = m.at(seat);
     // 先前掉的牌留下的出局技能，加上现在这张牌的
     const earlier = p.lost.flatMap((x) => x.exit.splice(0));
-    if (p.alive) return { seat, skills: earlier, hasBadge: false };
+    const hasBadge = this.mustPassBadge(seat);
+    // 只掉了一张牌的警长也要处理警徽，可以移交给自己
+    if (p.alive) return { seat, skills: earlier, hasBadge };
     // 死因不许发动，或者夜里出局时技能正被封着
     const silenced = p.causes.some((c) => m.cause(c).noExitSkill) || (atNight && m.context.isSealed(seat));
     const skills = silenced ? [] : m.skillsOf(seat).filter(isExitUsable).map((k) => k.id);
-    return { seat, skills: [...earlier, ...skills], hasBadge: m.s.sheriff === seat };
+    return { seat, skills: [...earlier, ...skills], hasBadge };
+  }
+
+  /** 要不要等本人移交警徽。违规离场的人不等：还活着就留着，出局就算撕掉。 */
+  private mustPassBadge(seat: Seat): boolean {
+    const { s } = this.m;
+    const { absent, alive } = this.m.at(seat);
+    if (s.sheriff !== seat || !absent) return s.sheriff === seat;
+    if (!alive) {
+      s.sheriff = null;
+      s.badgeLost = true;
+      this.m.log(true, 'badgeTorn', { by: seat, target: null });
+    }
+    return false;
   }
 
   /** 本人出局并打断白天：先公布昨夜死讯，再入夜，当天不再发言和投票 */

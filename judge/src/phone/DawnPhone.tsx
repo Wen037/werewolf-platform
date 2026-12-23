@@ -7,7 +7,7 @@ import type { Mine, PhoneProps } from './types.ts';
 export function DawnPhone({ room, live, error, send, me }: PhoneProps & { me: Mine }) {
   const { t } = useLang();
   return (
-    <PhoneFrame title={`${t.room} ${room.code}`} sub={t.seatNo(room.me.seat!)}>
+    <PhoneFrame rose title={`${t.room} ${room.code}`} sub={t.seatNo(room.me.seat!)}>
       <main className="flex flex-1 flex-col gap-4 px-5 pb-5">
         <div>
           <h1 className="text-[26px]">{t.dawn}</h1>

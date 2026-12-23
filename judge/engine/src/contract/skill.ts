@@ -51,7 +51,7 @@ export abstract class NightSkill extends Skill implements NightUsable {
   readonly nights: { from?: number; to?: number } = {};
   /** 一次选几个人；0 是不用选人 */
   readonly pick: number = 1;
-  /** 必须使用：时间到还没选就随机；能选的人不够就不能用 */
+  /** 必须使用：时间到还没选就随机；能选的人不够就不能用。违规离场的人：必须的随机，其余都不发动 */
   readonly required: boolean = false;
   /** 要另外选的东西 */
   readonly choices?: readonly string[];

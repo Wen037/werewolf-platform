@@ -1,13 +1,17 @@
 import { engine, type BoardId } from '../engine/src/index.ts';
 import { boards, findBoard, type Board } from '../shared/boards.ts';
-import { NAME_MAX, type RoomAction, type RoomView } from '../shared/protocol.ts';
+import { AVATAR, NAME_MAX, type RoomAction, type RoomView } from '../shared/protocol.ts';
 import { SECONDS_MAX, SECONDS_MIN, SECONDS_STEP } from '../shared/steps.ts';
 import { RoomError } from './errors.ts';
 import * as play from './game.ts';
 
+/** Raise this when saved rooms can no longer be read. Older rooms are then closed. */
+export const STATE_VERSION = 3;
+
 export interface Member {
   kind: 'host' | 'player' | 'screen';
   name: string;
+  avatar: string;
   seat: number | null;
   /** A simulated player in a test room. */
   bot?: true;
@@ -15,6 +19,7 @@ export interface Member {
 
 /** Stays on the server. Browsers only ever get `viewFor`. */
 export interface RoomState {
+  version: number;
   code: string;
   password: string;
   board: string;
@@ -52,6 +57,11 @@ export function cleanName(raw: unknown): string {
   return name;
 }
 
+function cleanAvatar(raw: unknown): string {
+  if (typeof raw !== 'string' || !AVATAR.test(raw)) throw new RoomError('badRequest');
+  return raw;
+}
+
 function boardOf(id: unknown): Board {
   const board = findBoard(id);
   if (!board) throw new RoomError('badRequest');
@@ -62,16 +72,16 @@ function boardOf(id: unknown): Board {
 const boardSteps = new Map(boards.map((b) => [b.id, engine.newGame({ board: b.id as BoardId, seed: 1 }).steps]));
 const stepsOf = (board: string) => boardSteps.get(board)!;
 
-export function newRoom(code: string, password: string, board: unknown, token: string, hostName: unknown): RoomState {
-  const host: Member = { kind: 'host', name: cleanName(hostName), seat: null };
-  return { code, password, board: boardOf(board).id, seconds: {}, members: { [token]: host }, game: null };
+export function newRoom(code: string, password: string, board: unknown, token: string, hostName: unknown, avatar: unknown): RoomState {
+  const host: Member = { kind: 'host', name: cleanName(hostName), avatar: cleanAvatar(avatar), seat: null };
+  return { version: STATE_VERSION, code, password, board: boardOf(board).id, seconds: {}, members: { [token]: host }, game: null };
 }
 
-export function addMember(s: RoomState, token: string, kind: 'player' | 'screen', name: unknown): RoomState {
+export function addMember(s: RoomState, token: string, kind: 'player' | 'screen', name?: unknown, avatar?: unknown): RoomState {
   // The host of a test room sees every role, so nobody may join it as a player.
   if (s.test && kind === 'player') throw new RoomError('testRoom');
   if (Object.keys(s.members).length >= MEMBER_LIMIT) throw new RoomError('roomFull');
-  const member: Member = { kind, name: kind === 'screen' ? '' : cleanName(name), seat: null };
+  const member: Member = kind === 'screen' ? { kind, name: '', avatar: '', seat: null } : { kind, name: cleanName(name), avatar: cleanAvatar(avatar), seat: null };
   return { ...s, members: { ...s.members, [token]: member } };
 }
 
@@ -151,7 +161,7 @@ export function requireHost(m: Member) {
 export function viewFor(s: RoomState, token: string, { online, voice }: Presence): RoomView {
   const me = memberOf(s, token);
   const steps = stepsOf(s.board);
-  const bySeat = new Map(Object.entries(s.members).map(([t, m]) => [m.seat, { name: m.name, online: !!m.bot || online.has(t) }]));
+  const bySeat = new Map(Object.entries(s.members).map(([t, m]) => [m.seat, { name: m.name, avatar: m.avatar, online: !!m.bot || online.has(t) }]));
   return {
     code: s.code,
     password: s.password,
@@ -160,10 +170,10 @@ export function viewFor(s: RoomState, token: string, { online, voice }: Presence
     steps,
     seats: Array.from({ length: boardOf(s.board).players }, (_, i) => {
       const who = bySeat.get(i + 1);
-      return { seat: i + 1, name: who?.name ?? null, online: who?.online ?? false };
+      return { seat: i + 1, name: who?.name ?? null, avatar: who?.avatar ?? '', online: who?.online ?? false };
     }),
     voice,
-    me: { kind: me.kind, name: me.name, seat: me.seat },
+    me: { kind: me.kind, name: me.name, avatar: me.avatar, seat: me.seat },
     game: s.game && play.gameView(s.game, me.seat),
     test: !!s.test,
   };

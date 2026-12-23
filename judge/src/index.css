@@ -76,3 +76,93 @@
   color: var(--color-ink);
   font-size: 17px;
 }
+
+.firefly {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: #ff5a28;
+  box-shadow: 0 0 9px 2px rgb(255 60 20 / 0.6);
+  opacity: 0;
+  animation: firefly var(--time) ease-in-out var(--wait) infinite;
+}
+@keyframes firefly {
+  25% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.4;
+    transform: translate(var(--dx), var(--dy));
+  }
+  75% {
+    opacity: 0.8;
+  }
+}
+.mist {
+  position: absolute;
+  left: -8%;
+  bottom: -3%;
+  width: 116%;
+  max-width: none;
+  height: 34%;
+  min-height: 130px;
+  opacity: 0.32;
+  mask-image: linear-gradient(transparent, #000 70%);
+  animation: mist 30s ease-in-out infinite alternate;
+}
+@keyframes mist {
+  from {
+    transform: translateX(-3%);
+  }
+  to {
+    transform: translateX(3%);
+  }
+}
+.lightning {
+  animation: lightning 0.7s both;
+}
+@keyframes lightning {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  50% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .firefly {
+    animation: none;
+    opacity: 0.6;
+  }
+  .mist {
+    animation: none;
+  }
+  .lightning {
+    display: none;
+  }
+}
+
+@utility castle {
+  position: absolute;
+  z-index: -20;
+  inset: 0 -2vw;
+  background:
+    linear-gradient(rgb(4 16 36 / 0.2), rgb(4 16 36 / 0.22)),
+    url('/art/bg-castle.webp') 50% 0 / cover no-repeat;
+  @media (max-width: 700px) {
+    background-image: linear-gradient(rgb(4 16 36 / 0.2), rgb(4 16 36 / 0.22)), url('/art/bg-castle-small.webp');
+  }
+}
+
+/* The larger --depth is, the nearer the layer looks. */
+@utility sway {
+  transform: translateX(calc(var(--sway, 0) * var(--depth)));
+}

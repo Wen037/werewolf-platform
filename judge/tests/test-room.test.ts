@@ -15,7 +15,7 @@ class Tester {
   private n: number;
   constructor(board = 'classic', seed = 7) {
     this.n = seed;
-    this.s = newTestRoom('4821', '375', board, 'H', '房主');
+    this.s = newTestRoom('4821', '375', board, 'H', '房主', 'a1');
   }
   private outside = () => ({ now: this.now, seed: () => (this.n = (this.n * 1103515245 + 12345) % 2 ** 31) >>> 8 });
   do(a: Exclude<RoomAction | TestAction, { type: 'watch' }>) {
@@ -44,8 +44,8 @@ class Tester {
 
 describe('a real room', () => {
   const real = () => {
-    let s = newRoom('4821', '375', 'classic', 't1', '玩家1');
-    for (let n = 2; n <= 12; n++) s = addMember(s, `t${n}`, 'player', `玩家${n}`);
+    let s = newRoom('4821', '375', 'classic', 't1', '玩家1', 'a1');
+    for (let n = 2; n <= 12; n++) s = addMember(s, `t${n}`, 'player', `玩家${n}`, `a${n}`);
     for (let n = 1; n <= 12; n++) s = act(s, `t${n}`, { type: 'sit', seat: n });
     return act(s, 't1', { type: 'start' });
   };
@@ -79,8 +79,8 @@ describe('a test room', () => {
 
   it('lets screens in but no players, and tells screens no roles', () => {
     const t = new Tester();
-    expect(() => addMember(t.s, 'A', 'player', '小满')).toThrow('testRoom');
-    t.s = addMember(t.s, 'S', 'screen', null);
+    expect(() => addMember(t.s, 'A', 'player', '小满', 'a2')).toThrow('testRoom');
+    t.s = addMember(t.s, 'S', 'screen');
     t.do({ type: 'start' });
     const screen: Viewer = { token: 'S', watching: 3 };
     const view = deviceView(t.s, screen, seen());

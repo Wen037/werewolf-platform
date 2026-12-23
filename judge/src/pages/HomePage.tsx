@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { joinAsScreen, loadTicket, saveTicket, type Failure } from '../api.ts';
+import { Castle } from '../Castle.tsx';
 import { useLang } from '../i18n.tsx';
 import { ErrorText, LangButton } from '../ui.tsx';
 
@@ -11,6 +12,7 @@ export function HomePage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<Failure | null>(null);
   const [busy, setBusy] = useState(false);
+  const [query] = useSearchParams();
   const current = loadTicket('phone');
   const ready = code.length === 4 && password.length === 3;
 
@@ -28,17 +30,18 @@ export function HomePage() {
   };
 
   return (
-    <div className="glow min-h-dvh">
+    <Castle className="min-h-dvh">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3">
         <strong className="font-serif text-xl font-black">{t.brand}</strong>
         <LangButton />
       </header>
       <main className="mx-auto grid max-w-5xl items-center gap-8 px-5 pt-8 pb-12 md:min-h-[75dvh] md:grid-cols-[1fr_380px]">
         <div>
-          <h1 className="text-5xl md:text-7xl">{t.slogan}</h1>
+          <h1 className="text-5xl break-keep md:text-7xl">{t.slogan}</h1>
           <p className="mt-4 max-w-md text-lg text-soft">{t.intro}</p>
         </div>
         <div className="flex flex-col gap-4 rounded-2xl bg-panel p-5 text-ink">
+          {query.get('signIn') === 'failed' && <p role="alert" className="font-bold text-wolf">{t.signInFailed}</p>}
           {current && (
             <Link to={`/r/${current.code}`} className="btn btn-line flex items-center justify-center">
               {t.backTo(current.code)}
@@ -59,12 +62,12 @@ export function HomePage() {
             <button type="button" onClick={openScreen} disabled={!ready || busy} className="min-h-11 text-sm font-bold underline disabled:opacity-55">
               {t.openScreen}
             </button>
+            <Link to="/test" className="flex min-h-11 items-center justify-center text-sm font-bold underline">{t.testLink}</Link>
             <ErrorText error={error} />
           </form>
-          <Link to="/test" className="flex min-h-11 items-center justify-center text-sm font-bold underline">{t.testLink}</Link>
         </div>
       </main>
-    </div>
+    </Castle>
   );
 }
 

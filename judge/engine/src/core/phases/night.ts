@@ -49,7 +49,7 @@ export class NightPhase extends Phase<'night'> {
     return m.living().map((p) => p.seat).filter((x) => m.skillsAt(x, step).some((k) => k.id === skill));
   }
 
-  /** 必须用的技能还没用：在能选的人里随机选；人数不够就用不了 */
+  /** 必须用的技能还没用：在能选的人里随机选；人数不够就用不了。违规离场的人也一样：可选的不发动，必须的随机。 */
   private useRequired(m: Match, ph: DataOf<'night'>, step: StepId) {
     for (const { seat } of m.living()) {
       for (const skill of m.skillsAt(seat, step).filter(isNightUsable)) {

@@ -22,7 +22,7 @@ test('one person plays a test room from any seat, with the big screen open', asy
   // Nobody else can join as a player.
   const code = page.url().match(/\/r\/(\d{4})/)![1]!;
   const password = (await page.getByText(/^密码 \d{3}/).textContent())!.match(/\d{3}/)![0];
-  const join = await request.post(`/api/rooms/${code}/join`, { data: { password, name: '甲' } });
+  const join = await request.post(`/api/rooms/${code}/join`, { data: { password, name: '甲', avatar: 'a1' } });
   expect(join.status()).toBe(403);
 
   const popup = page.waitForEvent('popup');

@@ -34,7 +34,7 @@ npm run dev
 | `worker/game.ts` | 一局的流程和计时：看身份、天黑、每个角色行动、天亮 |
 | `worker/night.ts` | 轮到谁行动、他能看到什么；引擎和网页之间只在这里转换 |
 | `worker/test-room.ts` | 测试房间：模拟玩家、切换座位、跳到下一步 |
-| `engine/` | 结算引擎 v0.9，胜负和技能规则都在这里 |
+| `engine/` | 结算引擎 v0.10，胜负和技能规则都在这里 |
 | `shared/` | 前后端共用的消息格式、板子资料、夜里每个阶段的名字和秒数（`steps.ts`） |
 | `cloudflare.config.ts` | Cloudflare 设置和网址 |
 
@@ -55,10 +55,18 @@ npm run dev
 
 `engine/` 是从结算引擎原样复制过来的，不要在这里改规则。换新版时，用新的 `src` 和 `tests` 整个替换，再跑 `npm run test:engine` 和 `npm test`。如果新版改了板子或加了夜里的阶段，`npm test` 会指出 `shared/` 里哪里要跟着改。
 
+## 主页和对局是两个网址，一个服务
+
+`werewolf.sg` 是主页（`src/pages/WelcomePage.tsx`，上线前可以在 `/welcome` 看），`judge.werewolf.sg` 是开房和对局。登录一次，两边都有效。
+
+## Google 登录
+
+加了 `GOOGLE_CLIENT_ID` 和 `GOOGLE_CLIENT_SECRET` 这两个 GitHub Secrets 后，下一次部署就会打开登录，开房要先登录，加入不用。没有时登录关闭，谁都能开房。Google 后台的回调网址填 `https://judge.werewolf.sg/api/auth/google/callback`。只向 Google 要名字，不要 email。
+
 ## 上线
 
 推到 `main` 后，GitHub Actions 会先测试，再部署到 judge.werewolf.sg。仓库要先有两个 Secrets：`CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID`。没有的话只测试，不部署。
 
 ## 图片
 
-仓库是公开的，用 Apache 2.0。只有确定可以公开分发的图片和字体才放进来。
+`public/art/` 是项目作者自己设计的立绘和背景，只放压缩后的图。角色和图片的对应在 `src/art.ts`，没有图的角色只显示文字。头像由 DiceBear Pixel Art（CC0）在浏览器里画出来。
