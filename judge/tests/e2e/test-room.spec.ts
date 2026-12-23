@@ -423,12 +423,15 @@ test('a player marks what the others might be, and only their own phone shows it
     await expect(gone).toBeVisible({ timeout: 300 });
   }).toPass({ timeout: 30_000 });
   await expect(async () => {
-    // Whoever looks has to be in the game still, or there is no vote to see.
+    // Look as a villager who is still in: a player who is out, or an Idiot who was revealed, has no vote to see.
     if (!(await voting.isVisible())) {
       const labels = await main.getByRole('button', { name: /^\d+ 号/ }).evaluateAll((all) => all.map((e) => e.getAttribute('aria-label')!));
-      const alive = labels.find((x) => !/夜间|放逐|自爆|你/.test(x))!.match(/^\d+/)![0];
-      await seats.getByRole('button', { name: new RegExp(`^${alive} `) }).click();
-      await next.click();
+      const outNow = labels.filter((x) => /夜间|放逐|自爆/.test(x)).map((x) => x.match(/^\d+/)![0]);
+      const villagers = (await seats.getByRole('button', { name: /平民/ }).allTextContents()).map((x) => x.match(/^\d+/)![0]);
+      await seats.getByRole('button', { name: new RegExp(`^${villagers.find((x) => !outNow.includes(x))} `) }).click();
+      await page.waitForTimeout(200);
+      // The stage may already be a vote that the last phone could not see, and going on would skip it.
+      if (!(await voting.isVisible())) await next.click();
     }
     await expect(voting).toBeVisible({ timeout: 300 });
     await expect(gone).toBeVisible({ timeout: 300 });
