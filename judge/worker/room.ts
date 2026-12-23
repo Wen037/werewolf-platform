@@ -4,8 +4,9 @@ import { RoomError } from './errors.ts';
 import { parseMessage } from './parse.ts';
 import { randomBelow, randomSeed, randomToken } from './random.ts';
 import {
-  addMember, applyAction, memberOf, newRoom, requireHost, timeUp, viewFor, type Presence, type RoomState,
+  addMember, applyAction, memberOf, newRoom, requireHost, timeUp, type Presence, type RoomState,
 } from './room-state.ts';
+import { deviceView, isTestAction, newTestRoom, testAction, testTimeUp, watch, type Viewer } from './test-room.ts';
 
 const IDLE_MS = 12 * 60 * 60 * 1000;
 /** People at one table share an IP address, so this has to allow for several typos at once. */
@@ -19,8 +20,7 @@ interface Tries {
   wrong: number;
 }
 /** Kept with the socket, so it survives when Cloudflare puts the room to sleep. */
-interface Device {
-  token: string;
+interface Device extends Viewer {
   sound: boolean;
 }
 
@@ -41,12 +41,12 @@ export class Room extends DurableObject<Env> {
   }
 
   /** Returns null when this code is already in use. */
-  async create(code: string, board: unknown, name: unknown): Promise<Outcome<Ticket> | null> {
+  async create(code: string, board: unknown, name: unknown, test: boolean): Promise<Outcome<Ticket> | null> {
     if (this.state) return null;
     return outcome(async () => {
       const token = randomToken();
       const password = String(randomBelow(1000)).padStart(3, '0');
-      await this.save(newRoom(code, password, board, token, name));
+      await this.save((test ? newTestRoom : newRoom)(code, password, board, token, name));
       return { code, token };
     });
   }
@@ -95,7 +95,7 @@ export class Room extends DurableObject<Env> {
       // Alarms can fire a little early.
       if (Date.now() < endsAt) return this.ctx.storage.setAlarm(endsAt);
       const presence = this.presence();
-      await this.save(timeUp(before, Date.now()));
+      await this.save(before.test ? testTimeUp(before, this.devices(), outside()) : timeUp(before, Date.now()));
       this.sendChanges(before, presence);
     } else if (this.devices().length) await this.ctx.storage.setAlarm(Date.now() + IDLE_MS);
     else await this.destroy();
@@ -106,8 +106,9 @@ export class Room extends DurableObject<Env> {
     const before = this.current();
     const presence = this.presence();
     if (m.type === 'hello') {
-      memberOf(before, m.token);
-      setDevice(ws, { token: m.token, sound: false });
+      // Simulated players have no device, so their names cannot be used to sign in.
+      if (memberOf(before, m.token).bot) throw new RoomError('signedOut');
+      setDevice(ws, { token: m.token, sound: false, watching: null });
       this.sendChanges(before, presence);
       this.sendView(ws);
       return;
@@ -126,7 +127,15 @@ export class Room extends DurableObject<Env> {
       await this.destroy();
       return;
     }
-    await this.save(applyAction(before, device.token, m, { now: Date.now(), seed: randomSeed }));
+    if (m.type === 'watch') {
+      await this.save(watch(before, device, m.seat));
+      setDevice(ws, { ...device, watching: m.seat });
+      this.sendView(ws);
+      return;
+    }
+    if (before.test) await this.save(testAction(before, device, m, this.devices(), outside()));
+    else if (isTestAction(m)) throw new RoomError('badRequest');
+    else await this.save(applyAction(before, device.token, m, outside()));
     if (m.type === 'leave') this.dropSockets(device.token);
     this.sendChanges(before, presence);
   }
@@ -186,15 +195,15 @@ export class Room extends DurableObject<Env> {
   private sendChanges(before: RoomState, was: Presence) {
     const state = this.current();
     const presence = this.presence();
-    for (const { ws, token } of this.devices()) {
-      const room = viewFor(state, token, presence);
-      const same = Object.hasOwn(before.members, token) && JSON.stringify(viewFor(before, token, was)) === JSON.stringify(room);
+    for (const { ws, ...device } of this.devices()) {
+      const room = deviceView(state, device, presence);
+      const same = Object.hasOwn(before.members, device.token) && JSON.stringify(deviceView(before, device, was)) === JSON.stringify(room);
       if (!same) send(ws, { type: 'room', room, now: Date.now() });
     }
   }
 
   private sendView(ws: WebSocket) {
-    send(ws, { type: 'room', room: viewFor(this.current(), deviceOf(ws)!.token, this.presence()), now: Date.now() });
+    send(ws, { type: 'room', room: deviceView(this.current(), deviceOf(ws)!, this.presence()), now: Date.now() });
   }
 
   private async checkPassword(state: RoomState, password: unknown, ip: string) {
@@ -221,6 +230,7 @@ const presenceOf = (devices: Device[]): Presence => ({
   online: new Set(devices.map((d) => d.token)),
   voice: devices.some((d) => d.sound),
 });
+const outside = () => ({ now: Date.now(), seed: randomSeed });
 const deviceOf = (ws: WebSocket) => ws.deserializeAttachment() as Device | null;
 const setDevice = (ws: WebSocket, device: Device | null) => ws.serializeAttachment(device);
 

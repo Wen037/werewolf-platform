@@ -17,7 +17,8 @@ export type ErrorCode =
   | 'gameOn'
   | 'notReady'
   | 'notNow'
-  | 'refused';
+  | 'refused'
+  | 'testRoom';
 
 /** Returned once when creating or joining. The token is this device's key to the room. */
 export interface Ticket {
@@ -47,7 +48,20 @@ export type RoomAction =
   | { type: 'chat'; text: string }
   | { type: 'endGame' };
 
-export type ClientMessage = { type: 'hello'; token: string } | { type: 'sound'; on: boolean } | { type: 'close' } | RoomAction;
+/** Only for the host of a test room. The server refuses these everywhere else. */
+export type TestAction =
+  /** See and play this seat's phone. */
+  | { type: 'watch'; seat: number }
+  /** Go to the next stage now. */
+  | { type: 'skipStage' }
+  | { type: 'redeal' };
+
+export type ClientMessage =
+  | { type: 'hello'; token: string }
+  | { type: 'sound'; on: boolean }
+  | { type: 'close' }
+  | RoomAction
+  | TestAction;
 
 export interface SeatView {
   seat: number;
@@ -109,6 +123,13 @@ export interface GameView {
   me: { cards: CardView[]; combos: string[]; ready: boolean; turn: TurnView | null } | null;
 }
 
+/** Every role, for the host of a test room only. */
+export interface TesterView {
+  /** The seat whose phone is being shown. */
+  watching: number | null;
+  seats: { seat: number; roles: string[]; acting: boolean }[];
+}
+
 /** Everything one device is allowed to see. */
 export interface RoomView {
   code: string;
@@ -122,6 +143,9 @@ export interface RoomView {
   voice: boolean;
   me: { kind: 'host' | 'player' | 'screen'; name: string; seat: number | null };
   game: GameView | null;
+  /** A test room: simulated players fill the seats and nobody else can join. */
+  test: boolean;
+  tester?: TesterView;
 }
 
 export type ServerMessage =

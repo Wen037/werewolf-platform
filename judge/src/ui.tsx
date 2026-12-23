@@ -21,8 +21,8 @@ export function PhoneFrame({ title, sub, action, night = false, children }: {
   children: ReactNode;
 }) {
   return (
-    <div className={`min-h-dvh ${night ? 'bg-[#0b0a18] text-[#cdc6df]' : 'glow'}`}>
-      <div className="mx-auto flex min-h-dvh max-w-md flex-col">
+    <div className={`min-h-(--phone-height) ${night ? 'bg-[#0b0a18] text-[#cdc6df]' : 'glow'}`}>
+      <div className="mx-auto flex min-h-(--phone-height) max-w-md flex-col">
         <header className="flex min-h-15 items-center justify-between gap-2 py-2 pr-4 pl-5">
           <div className="min-w-0 leading-snug">
             <strong className="block truncate text-[17px]">{title}</strong>

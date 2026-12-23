@@ -7,7 +7,7 @@ import { useLang } from '../i18n.tsx';
 import { NameField } from '../NameField.tsx';
 import { ErrorText, PhoneFrame } from '../ui.tsx';
 
-export function NewRoomPage() {
+export function NewRoomPage({ test = false }: { test?: boolean }) {
   const { t } = useLang();
   const navigate = useNavigate();
   const [board, setBoard] = useState(boards[0]!.id);
@@ -18,7 +18,7 @@ export function NewRoomPage() {
   const open = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    const result = await createRoom(board, name);
+    const result = await createRoom(board, name, test);
     setBusy(false);
     if ('error' in result) return setError(result.error);
     saveName(name);
@@ -27,8 +27,9 @@ export function NewRoomPage() {
   };
 
   return (
-    <PhoneFrame title={t.create} action={<Link to="/" className="flex min-h-11 items-center px-2 font-bold text-gold">{t.back}</Link>}>
+    <PhoneFrame title={test ? t.testMode : t.create} action={<Link to="/" className="flex min-h-11 items-center px-2 font-bold text-gold">{t.back}</Link>}>
       <h1 className="px-5 pt-2 pb-4 text-[32px]">{t.setup}</h1>
+      {test && <p className="px-5 pb-4 text-soft">{t.testIntro}</p>}
       <form onSubmit={open} className="flex flex-1 flex-col rounded-t-2xl bg-panel text-ink">
         <div className="flex-1 px-5 pt-2">
           <BoardList value={board} onPick={setBoard} />
@@ -37,7 +38,7 @@ export function NewRoomPage() {
           <NameField value={name} onChange={setName} />
           {error && <ErrorText error={error} />}
           <button disabled={busy || !name.trim()} className="btn btn-gold">
-            {t.open}
+            {test ? t.testOpen : t.open}
           </button>
         </div>
       </form>

@@ -61,6 +61,7 @@ export function HomePage() {
             </button>
             <ErrorText error={error} />
           </form>
+          <Link to="/test" className="flex min-h-11 items-center justify-center text-sm font-bold underline">{t.testLink}</Link>
         </div>
       </main>
     </div>

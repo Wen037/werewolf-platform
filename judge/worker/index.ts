@@ -13,6 +13,7 @@ const STATUS: Partial<Record<ErrorCode, number>> = {
   noRoom: 404,
   wrongPassword: 403,
   tooManyTries: 429,
+  testRoom: 403,
   roomFull: 409,
   noFreeRoom: 503,
 };
@@ -50,7 +51,7 @@ export default {
 async function createRoom(rooms: Rooms, body: Record<string, unknown>) {
   for (let i = 0; i < CREATE_ATTEMPTS; i++) {
     const code = String(1000 + randomBelow(9000));
-    const made = await rooms.getByName(code).create(code, body.board, body.name);
+    const made = await rooms.getByName(code).create(code, body.board, body.name, body.test === true);
     if (made) return made;
   }
   return { ok: false, error: 'noFreeRoom' } as const;

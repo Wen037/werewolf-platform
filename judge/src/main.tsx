@@ -25,6 +25,7 @@ createRoot(document.getElementById('root')!).render(
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/new" element={<NewRoomPage />} />
+          <Route path="/test" element={<NewRoomPage key="test" test />} />
           <Route path="/r/:code" element={<RoomPage />} />
           <Route path="/screen/:code" element={<ScreenPage />} />
           <Route path="*" element={<NotFound />} />

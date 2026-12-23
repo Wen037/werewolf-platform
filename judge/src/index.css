@@ -16,6 +16,7 @@
 
 @layer base {
   html {
+    --phone-height: 100dvh;
     background: var(--color-night);
     color: var(--color-panel);
   }
