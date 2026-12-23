@@ -159,7 +159,7 @@ test('the Hidden Wolf sees whom it became, at once and on its card later', async
   await page.mouse.up();
 
   // On its next turn the seat still shows the guard, and it can guard.
-  await reach(page.getByRole('heading', { name: '放逐谁？' }));
+  await reach(page.getByRole('heading', { name: '放逐投票' }));
   await seat(exiled).click();
   await main.getByRole('button', { name: '确认投票' }).click();
   await reach(page.getByRole('heading', { name: '你学了守卫，今晚要守谁？' }));
@@ -357,7 +357,7 @@ test('by day the tester runs for sheriff, votes and exiles from any seat', async
   await reach(page.getByRole('heading', { name: '选谁当警长？' }).or(page.getByText(`${runner} 号当选警长。`)).first());
   if (await page.getByRole('heading', { name: '选谁当警长？' }).isVisible()) await vote([villager, other], runner);
   await reach(page.getByText(`${runner} 号当选警长。`));
-  await reach(page.getByRole('heading', { name: '放逐谁？' }));
+  await reach(page.getByRole('heading', { name: '放逐投票' }));
   await vote([runner, other, villager], (await seats.getByRole('button', { name: /狼人/ }).first().textContent())!.match(/^\d+/)![0]);
   await shot(page, 'day-vote');
   await reach(page.getByText(/^\d+ 号被放逐。$/));
@@ -506,7 +506,7 @@ test('the host ends the talk from any seat, after being told what comes next', a
   await expect(title).toHaveText('白天发言');
   await page.getByRole('button', { name: '下一阶段' }).click();
   await ask.getByRole('button', { name: '确定' }).click();
-  await expect(title).toHaveText('放逐谁？');
+  await expect(title).toHaveText('放逐投票');
 });
 
 test('the Masked Wolf reads the answer in the middle, then is asked for the mask', async ({ page }) => {
@@ -531,7 +531,7 @@ test('the Masked Wolf reads the answer in the middle, then is asked for the mask
   await button(`${eaten} 号`).click();
   await expect(button(`${eaten} 号，刀`)).toBeVisible();
   await seats.getByRole('button', { name: /假面/ }).click();
-  await reach(page.getByRole('heading', { name: '放逐谁？' }));
+  await reach(page.getByRole('heading', { name: '放逐投票' }));
   await main.getByRole('button', { name: new RegExp(`^${exiled} 号(，|$)`) }).click();
   await button('确认投票').click();
   await reach(button('查舞池'));

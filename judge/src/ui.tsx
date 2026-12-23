@@ -190,7 +190,7 @@ export function SeatColumns({ seats, big = false, onPick, foot, children }: {
       {column(seats.slice(0, half))}
       <div className="flex min-w-0 flex-1 flex-col text-center">
         <div className="flex flex-1 flex-col items-center justify-center gap-3">{children}</div>
-        {foot && <div className="sticky bottom-3 z-5 flex min-h-(--seat,3.25rem) flex-none items-center pt-2">{foot}</div>}
+        {foot && <div className="sticky bottom-3 z-5 flex min-h-(--seat,3.25rem) flex-none items-center justify-center pt-2">{foot}</div>}
       </div>
       {column(seats.slice(half))}
     </div>
