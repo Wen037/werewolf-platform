@@ -1,5 +1,6 @@
 import { roles, type Lang } from '../shared/boards.ts';
 import type { PublicEvent, SpeechStart, Stage, VoteNote, VoteRow, WayOut } from '../shared/protocol.ts';
+import { stepName } from '../shared/steps.ts';
 
 type Night = Extract<Stage, { kind: 'cards' | 'night' }>;
 export type DayStage = Exclude<Stage, Night>;
@@ -42,7 +43,9 @@ const zh = {
   abstain: '弃票',
   confirmVote: '确认投票',
   pickThenConfirm: '先点一个号码，再确认',
-  endTalkAsk: '大家都说完了吗？',
+  nextStage: '下一阶段',
+  nextAsk: '是否进入下一阶段？',
+  nextIs: (kind: Stage['kind']) => `下一阶段：${kind === 'night' ? '天黑' : kind === 'speech' ? '白天发言' : stepName(kind).zh}`,
   withdrawAsk: '要退水吗？',
   withdrawAskText: '退水后这次不能再当警长。',
   voted: '已投票，等其他人',
@@ -65,10 +68,6 @@ const zh = {
   name: '你指定',
   left: '左边先（顺时针）',
   right: '右边先（逆时针）',
-  endCampaign: '发言结束',
-  endSpeech: '发言结束，去投票',
-  endPk: '发言结束，再投一次',
-  endWords: '遗言结束',
   skill: '技能',
   skillNone: '现在没有可以用的技能',
   skillNoneText: '每个人都有这个按钮，点了别人也不知道。',
@@ -231,7 +230,9 @@ const en: typeof zh = {
   abstain: 'Abstain',
   confirmVote: 'Cast my vote',
   pickThenConfirm: 'Pick a seat, then confirm',
-  endTalkAsk: 'Has everyone finished?',
+  nextStage: 'Next stage',
+  nextAsk: 'Go to the next stage?',
+  nextIs: (kind) => `Next: ${kind === 'night' ? 'Night falls' : kind === 'speech' ? 'Open talk' : stepName(kind).en}`,
   withdrawAsk: 'Withdraw?',
   withdrawAskText: 'You cannot become sheriff in this election afterwards.',
   voted: 'Voted. Waiting for others',
@@ -254,10 +255,6 @@ const en: typeof zh = {
   name: 'You name',
   left: 'My left first (clockwise)',
   right: 'My right first (counterclockwise)',
-  endCampaign: 'Talk is over',
-  endSpeech: 'Talk is over, vote',
-  endPk: 'Talk is over, vote again',
-  endWords: 'Last words are over',
   skill: 'Skill',
   skillNone: 'No skill to use now',
   skillNoneText: 'Everyone has this button, so opening it tells nobody anything.',

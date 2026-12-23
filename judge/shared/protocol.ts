@@ -252,6 +252,8 @@ export interface GameView {
   at: string;
   /** Server time in milliseconds when this stage ends; null when it waits for people, or at night for the voice. */
   endsAt: number | null;
+  /** What the talk leads to, for the host who ends it: a kind of stage. Follows from what everyone has heard; null when no talk is on. */
+  next: Stage['kind'] | null;
   /** How many have looked at their cards. */
   ready: number;
   seats: SeatStatus[];
