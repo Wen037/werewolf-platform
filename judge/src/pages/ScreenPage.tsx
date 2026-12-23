@@ -14,7 +14,7 @@ import { Brand, JoinQr, LangButton, Loading, Notice, Rose, SeatColumns, useNamed
 import { useRoom } from '../useRoom.ts';
 import { useSeconds } from '../useSeconds.ts';
 import { useWakeLock } from '../useWakeLock.ts';
-import { lineFor, useVoice, VoiceSheet } from '../voice.tsx';
+import { lineFor, RestoreVoice, useVoice, VoiceSheet } from '../voice.tsx';
 
 export function ScreenPage() {
   const code = useParams().code!;
@@ -26,7 +26,7 @@ function Screen({ ticket }: { ticket: Ticket }) {
   const { lang, t } = useLang();
   const { room, status, clockGap, send } = useRoom(ticket);
   const live = status === 'live';
-  const voice = useVoice(room?.game?.stage, live, send);
+  const voice = useVoice(ticket.code, room?.game, live, send);
   const [open, setOpen] = useState(false);
   useWakeLock(true);
 
@@ -41,6 +41,7 @@ function Screen({ ticket }: { ticket: Ticket }) {
 
   const stage = room.game?.stage;
   const night = stage?.kind === 'night';
+  const silent = !!room.game && !room.voice && !room.test;
   // Lightning only at moments everybody knows about.
   const flash = (stage?.kind === 'night' && stage.part === 'fall') || stage?.kind === 'over' || (stage?.kind === 'news' && stage.events.some((e) => e.type === 'exiled'));
   return (
@@ -61,6 +62,7 @@ function Screen({ ticket }: { ticket: Ticket }) {
         <Table room={room} night={night}>
           {room.game ? <Judge room={room} game={room.game} clockGap={clockGap} /> : <Invite room={room} />}
         </Table>
+        {silent && !voice.lost && <button type="button" onClick={voice.turnOn} className="btn btn-gold mx-auto mt-8 block px-10 text-2xl">{t.voiceRestore}</button>}
       </main>
       <footer className="flex items-center justify-between gap-4 py-3">
         <span role="status">{live ? t.screenPublic : t.reconnecting}</span>
@@ -68,6 +70,7 @@ function Screen({ ticket }: { ticket: Ticket }) {
           {voice.on ? t.voiceOn : t.voiceOff}
         </button>
       </footer>
+      {voice.lost && <RestoreVoice voice={voice} />}
       {open && <VoiceSheet voice={voice} onClose={() => setOpen(false)} />}
     </div>
   );
@@ -112,10 +115,12 @@ function Judge({ room, game, clockGap }: { room: RoomView; game: GameView; clock
   const step = stage.kind === 'night' ? (stage.part === 'act' ? stage.step : null) : stage.kind in room.seconds ? stage.kind : null;
   const left = useSeconds(step ? game.endsAt : null, clockGap, step ? room.seconds[step]! : 0);
   const day = dayTexts[lang];
+  const waiting = stage.kind === 'night' && game.endsAt === null;
+  const away = stage.kind === 'cards' ? room.seats.filter((s) => !s.online).map((s) => s.seat) : [];
   const words = stage.kind === 'cards'
     ? { top: t.readyCount(game.ready, room.seats.length), title: t.screenCards, foot: t.screenCardsText }
     : stage.kind === 'night'
-      ? { top: t.night(stage.night), title: step ? stepName(step)[lang] : t.closeEyes, foot: t.noPause }
+      ? { top: t.night(stage.night), title: waiting ? t.voiceGone : step ? stepName(step)[lang] : t.closeEyes, foot: waiting ? '' : t.noPause }
       : { top: day.day(stage.day), title: day.heading(stage).title, foot: stage.kind === 'over' ? '' : day.heading(stage).sub };
   return (
     <>
@@ -123,8 +128,9 @@ function Judge({ room, game, clockGap }: { room: RoomView; game: GameView; clock
       <h1 className="text-4xl lg:text-6xl">{words.title}</h1>
       {(stage.kind === 'night' || step) && <strong className="h-44 text-[11rem] leading-none text-[#b9aedb] tabular-nums">{step ? left : ''}</strong>}
       {stage.kind === 'over' ? <RoleGrid stage={stage} big /> : (
-        <p className="max-w-2xl rounded-xl border-[1.5px] border-[#4a3f70] bg-[#1a1433] px-6 py-3 text-xl">{lineFor(stage, t, lang)}</p>
+        <p className="max-w-2xl rounded-xl border-[1.5px] border-[#4a3f70] bg-[#1a1433] px-6 py-3 text-xl">{waiting ? t.voiceGoneScreen : lineFor(stage, t, lang)}</p>
       )}
+      {away.length > 0 && <strong className="text-xl">{t.awayNow(away)}</strong>}
       <span className="text-sm">{words.foot}</span>
     </>
   );

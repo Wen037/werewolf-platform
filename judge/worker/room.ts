@@ -1,13 +1,16 @@
 import { DurableObject } from 'cloudflare:workers';
-import type { ErrorCode, ServerMessage, Ticket } from '../shared/protocol.ts';
+import type { ClientMessage, Envelope, ErrorCode, ServerMessage, Ticket } from '../shared/protocol.ts';
 import { RoomError } from './errors.ts';
 import { parseMessage } from './parse.ts';
 import { randomBelow, randomSeed, randomToken } from './random.ts';
 import {
-  addMember, applyAction, memberOf, migrate, newRoom, requireHost, timeUp, type Presence, type RoomState,
+  addMember, applyAction, memberOf, migrate, newRoom, once, requireHost, timeUp, voiceBack, type Presence, type RoomState,
 } from './room-state.ts';
 import { deviceView, isTestAction, newTestRoom, testAction, testTimeUp, watch, type Viewer } from './test-room.ts';
 
+/** An open page asks for a sign of life every 10 seconds. One that stopped asking is locked, closed or out of reach. */
+const SILENT_MS = 25_000;
+const SWEEP_MS = 30_000;
 const IDLE_MS = 12 * 60 * 60 * 1000;
 /** People at one table share an IP address, so this has to allow for several typos at once. */
 const WRONG_PASSWORDS_PER_MINUTE = 10;
@@ -22,6 +25,9 @@ interface Tries {
 /** Kept with the socket, so it survives when Cloudflare puts the room to sleep. */
 interface Device extends Viewer {
   sound: boolean;
+  page?: string;
+  /** When it signed in. */
+  since?: number;
 }
 
 /** One room. Each room code has its own object, so a room's messages are handled one at a time. */
@@ -65,18 +71,22 @@ export class Room extends DurableObject<Env> {
 
   override async fetch(): Promise<Response> {
     if (!this.state) return new Response(null, { status: 404 });
-    if (this.ctx.getWebSockets().length >= SOCKET_LIMIT) return new Response(null, { status: 503 });
+    if (this.ctx.getWebSockets().filter((ws) => ws.readyState === WebSocket.OPEN).length >= SOCKET_LIMIT) return new Response(null, { status: 503 });
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
     return new Response(null, { status: 101, webSocket: client });
   }
 
   override async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
+    let id: string | undefined;
     try {
-      await this.handle(ws, raw);
+      const m = parseMessage(raw);
+      id = m.id;
+      await this.handle(ws, m);
+      if (id !== undefined) send(ws, { type: 'done', id });
     } catch (e) {
       if (!(e instanceof RoomError)) throw e;
-      send(ws, { type: 'error', error: e.code });
+      send(ws, { type: 'error', error: e.code, id });
       if (e.code === 'signedOut') ws.close(1000, 'signed out');
     }
   }
@@ -91,26 +101,37 @@ export class Room extends DurableObject<Env> {
 
   override async alarm() {
     if (!this.state) return;
-    const before = this.state;
-    const endsAt = before.game?.endsAt;
+    const endsAt = this.state.game?.endsAt;
     if (endsAt) {
       // Alarms can fire a little early.
       if (Date.now() < endsAt) return this.ctx.storage.setAlarm(endsAt);
+      this.dropSilent();
+      const before = this.state;
       const presence = this.presence();
-      await this.save(before.test ? testTimeUp(before, this.devices(), outside()) : timeUp(before, Date.now()));
+      await this.save(before.test ? testTimeUp(before, this.devices(), this.outside()) : timeUp(before, Date.now(), presence.voice));
       this.sendChanges(before, presence);
-    } else if (this.devices().length) await this.ctx.storage.setAlarm(Date.now() + IDLE_MS);
-    else await this.destroy();
+      return;
+    }
+    this.dropSilent();
+    if (this.devices().length) return this.ctx.storage.setAlarm(Date.now() + SWEEP_MS);
+    // Everyone's phone may be locked, or a deploy just cut every connection, so an empty room is kept for a while.
+    const since = (await this.ctx.storage.get<number>('emptySince')) ?? Date.now();
+    if (Date.now() - since >= IDLE_MS) return this.destroy();
+    await this.ctx.storage.put('emptySince', since);
+    await this.ctx.storage.setAlarm(since + IDLE_MS);
   }
 
-  private async handle(ws: WebSocket, raw: string | ArrayBuffer) {
-    const m = parseMessage(raw);
+  private async handle(ws: WebSocket, m: ClientMessage & Envelope) {
     const before = this.current();
     const presence = this.presence();
     if (m.type === 'hello') {
       // Simulated players have no device, so their names cannot be used to sign in.
       if (memberOf(before, m.token).bot) throw new RoomError('signedOut');
-      setDevice(ws, { token: m.token, sound: false, watching: null });
+      // The page's previous connection may look alive for a while after the network dropped it.
+      if (m.page !== undefined) for (const old of this.devices()) if (old.page === m.page && old.token === m.token && old.ws !== ws) drop(old.ws, 'reconnected');
+      setDevice(ws, { token: m.token, sound: false, watching: null, page: m.page, since: Date.now() });
+      await this.ctx.storage.delete('emptySince');
+      if (!before.game?.endsAt) await this.ctx.storage.setAlarm(Date.now() + SWEEP_MS);
       this.sendChanges(before, presence);
       this.sendView(ws);
       return;
@@ -120,6 +141,8 @@ export class Room extends DurableObject<Env> {
     if (!device) throw new RoomError('signedOut');
     if (m.type === 'sound') {
       setDevice(ws, { ...device, sound: m.on });
+      const next = m.on ? voiceBack(before, Date.now()) : before;
+      if (next !== before) await this.save(next);
       this.sendChanges(before, presence);
       return;
     }
@@ -135,10 +158,13 @@ export class Room extends DurableObject<Env> {
       this.sendView(ws);
       return;
     }
-    if (before.test) await this.save(testAction(before, device, m, this.devices(), outside()));
-    else if (isTestAction(m)) throw new RoomError('badRequest');
-    else await this.save(applyAction(before, device.token, m, outside()));
-    if (m.type === 'leave') this.dropSockets(device.token);
+    const next = once(before, m, () => {
+      if (before.test) return testAction(before, device, m, this.devices(), this.outside());
+      if (isTestAction(m)) throw new RoomError('badRequest');
+      return applyAction(before, device.token, m, this.outside());
+    });
+    if (next !== before) await this.save(next);
+    this.dropStrangers();
     this.sendChanges(before, presence);
   }
 
@@ -158,7 +184,7 @@ export class Room extends DurableObject<Env> {
   private async save(next: RoomState) {
     this.state = next;
     await this.ctx.storage.put('room', next);
-    await this.ctx.storage.setAlarm(next.game?.endsAt ?? Date.now() + IDLE_MS);
+    await this.ctx.storage.setAlarm(next.game?.endsAt ?? Date.now() + SWEEP_MS);
   }
 
   private async destroy() {
@@ -171,12 +197,23 @@ export class Room extends DurableObject<Env> {
     await this.ctx.storage.deleteAll();
   }
 
-  private dropSockets(token: string) {
-    for (const ws of this.ctx.getWebSockets()) {
-      if (deviceOf(ws)?.token !== token) continue;
-      setDevice(ws, null);
-      ws.close(1000, 'left');
+  /** Someone left, or a new phone took their place. */
+  private dropStrangers() {
+    for (const { ws, token } of this.devices()) {
+      if (Object.hasOwn(this.current().members, token)) continue;
+      send(ws, { type: 'error', error: 'signedOut' });
+      drop(ws, 'left');
     }
+  }
+
+  private dropSilent() {
+    const was = this.presence();
+    const silent = this.devices().filter(({ ws, since = 0 }) => {
+      const heard = Math.max(since, this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? 0);
+      return Date.now() - heard > SILENT_MS;
+    });
+    for (const { ws } of silent) drop(ws, 'silent');
+    if (silent.length) this.sendChanges(this.current(), was);
   }
 
   private devices() {
@@ -184,6 +221,10 @@ export class Room extends DurableObject<Env> {
       const device = deviceOf(ws);
       return device ? [{ ws, ...device }] : [];
     });
+  }
+
+  private outside() {
+    return { now: Date.now(), seed: randomSeed, online: this.presence().online };
   }
 
   private presence(): Presence {
@@ -232,9 +273,12 @@ const presenceOf = (devices: Device[]): Presence => ({
   online: new Set(devices.map((d) => d.token)),
   voice: devices.some((d) => d.sound),
 });
-const outside = () => ({ now: Date.now(), seed: randomSeed });
 const deviceOf = (ws: WebSocket) => ws.deserializeAttachment() as Device | null;
 const setDevice = (ws: WebSocket, device: Device | null) => ws.serializeAttachment(device);
+function drop(ws: WebSocket, why: string) {
+  setDevice(ws, null);
+  ws.close(1000, why);
+}
 
 function send(ws: WebSocket, m: ServerMessage) {
   try {

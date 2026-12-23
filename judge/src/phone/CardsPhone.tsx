@@ -5,21 +5,25 @@ import type { CardView, GameView } from '../../shared/protocol.ts';
 import { dayTexts } from '../day-text.ts';
 import { useLang } from '../i18n.tsx';
 import { Confirm, PhoneFrame } from '../ui.tsx';
+import { canStayAwake } from '../useWakeLock.ts';
 import { StatusLine } from './StatusLine.tsx';
 import type { Mine, PhoneProps } from './types.ts';
 
-export function CardsPhone({ room, live, error, send, game, me }: PhoneProps & { game: GameView; me: Mine }) {
+export function CardsPhone({ room, live, busy, error, send, game, me }: PhoneProps & { game: GameView; me: Mine }) {
   const { t } = useLang();
   const [ending, setEnding] = useState(false);
   const two = me.cards.length > 1;
   const isHost = room.me.kind === 'host';
+  const away = room.seats.filter((s) => !s.online).map((s) => s.seat);
 
   return (
     <PhoneFrame rose title={two ? t.yourCards : t.yourCard} sub={`${t.seatNo(room.me.seat!)} · ${t.readyCount(game.ready, room.seats.length)}`}>
       <main className="flex flex-1 flex-col gap-3 px-5 pb-5">
         <HoldCard me={me} board={room.board} />
         {two && <p className="text-center text-sm text-soft">{t.orderNote}</p>}
-        <StatusLine live={live} error={error} />
+        {!canStayAwake && <p className="text-center text-sm text-soft">{t.stayAwake}</p>}
+        {isHost && away.length > 0 && <p className="text-center text-sm font-bold">{t.awayNow(away)}</p>}
+        <StatusLine live={live} busy={busy} error={error} />
         <div className="flex gap-3">
           {two && (
             <button type="button" disabled={!live || me.ready} className="btn btn-line flex-1 disabled:opacity-55" onClick={() => send({ type: 'swapCards' })}>

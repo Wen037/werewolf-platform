@@ -150,7 +150,7 @@ describe('the classic night', () => {
     expect(t.s.game!.endsAt).toBe(endsAt);
     for (const a of [{ type: 'endGame' }, { type: 'nightfall' }] as const) expect(() => t.do('t1', a)).toThrow('notNow');
     t.now = endsAt!;
-    expect(() => t.do(t.who('seer'), { type: 'chat', text: '晚了' })).toThrow('notNow');
+    expect(() => t.do(t.who('seer'), { type: 'chat', text: '晚了' })).toThrow('tooLate');
   });
 });
 

@@ -30,14 +30,20 @@ export interface Game {
    * announced; otherwise a player's own phone would give it away while they run for sheriff.
    */
   hands: Record<Seat, Hand>;
+  /** Counts the stages of the day, so that an action meant for one vote never counts for the next. */
+  opened: number;
+  /** When these cards were dealt, to tell this game from the next one. */
+  deal?: number;
+  /** The players chose to go on without the voice. */
+  quiet?: boolean;
 }
 
 export type Seconds = Record<string, number>;
 export const secondsFor = (id: string, set: Seconds) => set[id] ?? defaultSeconds(id);
 
-export function newGame(board: string, seed: number): Game {
+export function newGame(board: string, seed: number, now: number): Game {
   const state = engine.newGame({ board: board as BoardId, seed });
-  return withState({ state, stage: { kind: 'cards' }, endsAt: null, ready: [], chat: [], told: 0, hands: {} }, state);
+  return withState({ state, stage: { kind: 'cards' }, endsAt: null, ready: [], chat: [], deal: now, opened: 0, told: 0, hands: {} }, state);
 }
 
 export function ready(g: Game, seat: number, now: number): Game {
@@ -61,28 +67,37 @@ const fall = (g: Game, now: number): Game => ({ ...g, stage: { kind: 'night', ni
 
 export function move(g: Game, seat: number, m: Move, seconds: Seconds, now: number): Game {
   if (g.stage.kind !== 'night') return dayAction(g, seat, { type: 'move', ...m }, seconds, now);
-  if (!acting(g, now)) throw new RoomError('notNow');
+  inTime(g, now);
   return { ...g, state: apply(g.state, toAction(seat, m)) };
 }
 
 export function chat(g: Game, seat: number, raw: string, now: number): Game {
   const text = raw.replace(/[\p{C}\s]+/gu, ' ').trim();
   if (!text || [...text].length > CHAT_MAX) throw new RoomError('badRequest');
-  if (!acting(g, now) || !turnOf(g.state, seat, [])?.chat) throw new RoomError('notNow');
+  inTime(g, now);
+  if (!turnOf(g.state, seat, [])?.chat) throw new RoomError('notNow');
   const step = (g.stage as { step: string }).step;
   return { ...g, chat: [...g.chat, { step, seat, text }].slice(-CHAT_KEEP) };
 }
 
-/** Moves on when the time of the current stage is up. At night every step runs its full time, whoever is alive. */
-export function timeUp(g: Game, seconds: Seconds, now: number): Game {
+/**
+ * Moves on when the time of the current stage is up. At night every step runs its full time, whoever is alive or connected.
+ * Without the voice nobody knows whose turn it is, so the night then waits between two steps.
+ * That depends on the voice alone, so it says nothing about any player.
+ */
+export function timeUp(before: Game, seconds: Seconds, now: number, voice: boolean): Game {
+  const g = voice ? { ...before, quiet: false } : before;
   const { stage, state } = g;
   switch (stage.kind) {
     case 'cards':
     case 'over':
       return g;
-    case 'night':
-      if (stage.part !== 'act') return openStep(g, seconds, now);
-      return { ...g, state: engine.apply(state, { type: 'next' }), stage: { ...stage, part: 'close' }, endsAt: now + PAUSE_MS };
+    case 'night': {
+      if (waiting(g)) return g;
+      const endsAt = voice || g.quiet ? now + PAUSE_MS : null;
+      if (stage.part !== 'act') return endsAt === null ? { ...g, endsAt } : openStep(g, seconds, now);
+      return { ...g, state: engine.apply(state, { type: 'next' }), stage: { ...stage, part: 'close' }, endsAt };
+    }
     case 'news':
     case 'turnCheck':
     case 'lastWords':
@@ -98,12 +113,30 @@ export function timeUp(g: Game, seconds: Seconds, now: number): Game {
 /** The host ends a stage that waits for people to finish talking. */
 export function next(g: Game, seconds: Seconds, now: number): Game {
   if (!isDayStage(g.stage) || g.stage.kind === 'over' || g.endsAt !== null) throw new RoomError('notNow');
-  return timeUp(g, seconds, now);
+  return timeUp(g, seconds, now, true);
+}
+
+/** The night has stopped between two steps until the voice is back. */
+export const waiting = (g: Game) => g.stage.kind === 'night' && g.endsAt === null;
+
+/** Gives the voice time to say the last line again, then goes on. */
+export function carryOn(g: Game, now: number, quiet: boolean): Game {
+  if (!waiting(g)) throw new RoomError('notNow');
+  return { ...g, quiet, endsAt: now + PAUSE_MS };
+}
+
+/** The same for everyone, and different for every stage of every deal. */
+export function momentOf(g: Game | null): string {
+  if (!g) return '';
+  const { stage } = g;
+  if (stage.kind === 'night') return [g.deal ?? 0, stage.kind, stage.night, stage.part, stage.part === 'fall' ? '' : stage.step].join(':');
+  return [g.deal ?? 0, stage.kind, g.opened].join(':');
 }
 
 const NO_ACTIONS: Stage['kind'][] = ['turnCheck', 'news', 'lastWords', 'over'];
 export function dayAction(g: Game, seat: Seat, a: DayAction, seconds: Seconds, now: number): Game {
-  if (!isDayStage(g.stage) || NO_ACTIONS.includes(g.stage.kind) || (g.endsAt !== null && now >= g.endsAt)) throw new RoomError('notNow');
+  if (!isDayStage(g.stage) || NO_ACTIONS.includes(g.stage.kind)) throw new RoomError('notNow');
+  if (g.endsAt !== null && now >= g.endsAt) throw new RoomError('tooLate');
   const state = apply(g.state, toDayAction(seat, a));
   // Passing the badge must not cut short the time others have for their exit skills. It is announced at the end.
   const news = newsSince(state, g.told).filter((e) => !(g.stage.kind === 'exit' && (e.type === 'badgePassed' || e.type === 'badgeTorn')));
@@ -117,14 +150,14 @@ function settle(g: Game, state: GameState, seconds: Seconds, now: number): Game 
   const after = withState(g, state);
   const events = newsSince(state, g.told);
   if (!events.length) return enter(after, seconds, now);
-  return { ...after, told: state.log.length, stage: { kind: 'news', day: dayOf(state), events }, endsAt: now + NEWS_MS + NEWS_EACH_MS * events.length };
+  return { ...after, opened: g.opened + 1, told: state.log.length, stage: { kind: 'news', day: dayOf(state), events }, endsAt: now + NEWS_MS + NEWS_EACH_MS * events.length };
 }
 
 function enter(g: Game, seconds: Seconds, now: number): Game {
   const { state } = g;
   const open = (stage: DayStage): Game => {
     const timed = stage.kind in daySteps;
-    return { ...g, stage, endsAt: timed ? now + VOICE_MS + secondsFor(stage.kind, seconds) * 1000 : null };
+    return { ...g, stage, opened: g.opened + 1, endsAt: timed ? now + VOICE_MS + secondsFor(stage.kind, seconds) * 1000 : null };
   };
   if (state.phase.kind === 'night') {
     const last = g.stage.kind !== 'lastWords' && state.exiledToday;
@@ -165,6 +198,7 @@ export function gameView(g: Game, seat: number | null): GameView {
   const { stage, endsAt } = g;
   return {
     stage,
+    at: momentOf(g),
     endsAt,
     ready: g.ready.length,
     seats: statuses(g.state),
@@ -178,7 +212,10 @@ export function gameView(g: Game, seat: number | null): GameView {
   };
 }
 
-const acting = (g: Game, now: number) => g.stage.kind === 'night' && g.stage.part === 'act' && g.endsAt !== null && now < g.endsAt;
+function inTime(g: Game, now: number) {
+  if (g.stage.kind !== 'night' || g.stage.part !== 'act') throw new RoomError('notNow');
+  if (g.endsAt === null || now >= g.endsAt) throw new RoomError('tooLate');
+}
 
 function apply(state: GameState, a: Action): GameState {
   try {

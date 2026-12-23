@@ -11,12 +11,14 @@ import { DayPhone } from '../phone/DayPhone.tsx';
 import { HomeLink, LobbyPhone } from '../phone/LobbyPhone.tsx';
 import { OverPhone } from '../phone/OverPhone.tsx';
 import { NightPhone } from '../phone/NightPhone.tsx';
+import { ClaimSheet, NewPhone } from '../phone/NewPhone.tsx';
 import { TestBar } from '../phone/TestBar.tsx';
 import type { PhoneProps } from '../phone/types.ts';
+import { WaitingPhone } from '../phone/WaitingPhone.tsx';
 import { ErrorText, Loading, Notice, PhoneFrame } from '../ui.tsx';
 import { useRoom } from '../useRoom.ts';
 import { useWakeLock } from '../useWakeLock.ts';
-import { useVoice, type Voice } from '../voice.tsx';
+import { RestoreVoice, useVoice, type Voice } from '../voice.tsx';
 
 export function RoomPage() {
   const code = useParams().code!;
@@ -74,9 +76,9 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (ticket: Ticket)
 
 function Phone({ ticket, onSignedOut }: { ticket: Ticket; onSignedOut: () => void }) {
   const { t } = useLang();
-  const { room, status, error, clockGap, send } = useRoom(ticket);
+  const { room, status, error, busy, clockGap, send } = useRoom(ticket);
   const live = status === 'live';
-  const voice = useVoice(room?.game?.stage, live, send);
+  const voice = useVoice(ticket.code, room?.game, live, send);
   useWakeLock(!!room?.game);
 
   if (status === 'closed') {
@@ -102,7 +104,7 @@ function Phone({ ticket, onSignedOut }: { ticket: Ticket; onSignedOut: () => voi
   return (
     <>
       {room.test && <TestBar room={room} live={live} send={send} />}
-      <Stage room={room} live={live} error={error} send={send} voice={voice} clockGap={clockGap} />
+      <Stage room={room} live={live} busy={busy} error={error} send={send} voice={voice} clockGap={clockGap} />
     </>
   );
 }
@@ -114,18 +116,22 @@ function Stage({ voice, clockGap, ...phone }: PhoneProps & { voice: Voice; clock
   const flash = game?.stage.kind === 'over' || (game?.stage.kind === 'news' && game.stage.events.some((e) => e.type === 'exiled'));
   const page = () => {
     if (!game) return <LobbyPhone {...phone} voice={voice} />;
+    if (!game.me && room.me.kind === 'player' && !room.test) return <NewPhone {...phone} />;
     if (!game.me) return <Notice text={t.gameOnTitle}><HomeLink /></Notice>;
     if (game.stage.kind === 'cards') return <CardsPhone key={room.me.seat} {...phone} game={game} me={game.me} />;
     const { stage, me } = game;
+    if (stage.kind === 'night' && game.endsAt === null) return <WaitingPhone {...phone} night={stage.night} onVoice={voice.turnOn} />;
     if (stage.kind === 'night') return <NightPhone key={JSON.stringify([stage, room.me.seat])} {...phone} game={game} stage={stage} turn={me.turn} clockGap={clockGap} />;
     if (stage.kind === 'over') return <OverPhone {...phone} stage={stage} />;
     // Endings by day open a fresh page, so a choice never carries over into the next stage.
-    return <DayPhone key={`${stage.kind} ${stage.day} ${game.endsAt} ${room.me.seat}`} {...phone} game={game} me={me} stage={stage} clockGap={clockGap} />;
+    return <DayPhone key={`${game.at} ${room.me.seat}`} {...phone} game={game} me={me} stage={stage} clockGap={clockGap} />;
   };
   return (
     <>
       {page()}
       {flash && <Lightning once />}
+      {voice.lost && <RestoreVoice voice={voice} />}
+      {room.claims.map((c) => <ClaimSheet key={c.id} claim={c} {...phone} />)}
       <Fireflies dim={game?.stage.kind === 'night'} />
     </>
   );

@@ -21,7 +21,10 @@ export type ErrorCode =
   | 'notNow'
   | 'refused'
   | 'testRoom'
-  | 'signInFirst';
+  | 'signInFirst'
+  /** The stage ended before this arrived, so it did not count. */
+  | 'tooLate'
+  | 'stillOnline';
 
 /** Returned once when creating or joining. The token is this device's key to the room. */
 export interface Ticket {
@@ -64,7 +67,24 @@ export type RoomAction =
   | { type: 'badge'; target: number | null }
   /** The host ends a stage that has no countdown, such as the talk. */
   | { type: 'next' }
-  | { type: 'endGame' };
+  | { type: 'endGame' }
+  /** The voice is gone and the night is waiting for it: go on without. Any player may do this. */
+  | { type: 'carryOn' }
+  /** "My old phone is gone, that seat is mine." HOST_SEAT asks for the host's place; null takes it back. */
+  | { type: 'claim'; seat: number | null }
+  | { type: 'answerClaim'; claim: number; ok: boolean };
+
+/** Claims the host's place, for a host who has no seat. */
+export const HOST_SEAT = 0;
+
+/**
+ * Sent along with a room action. `id` lets a phone send the same action again after a dropped connection
+ * without it counting twice. `at` is the moment it was meant for (GameView.at, or '' in the lobby).
+ */
+export interface Envelope {
+  id?: string;
+  at?: string;
+}
 
 /** Only for the host of a test room. The server refuses these everywhere else. */
 export type TestAction =
@@ -75,7 +95,8 @@ export type TestAction =
   | { type: 'redeal' };
 
 export type ClientMessage =
-  | { type: 'hello'; token: string }
+  /** `page` is the same each time one open page reconnects, so the server can drop its old connection. */
+  | { type: 'hello'; token: string; page?: string }
   | { type: 'sound'; on: boolean }
   | { type: 'close' }
   | RoomAction
@@ -85,6 +106,7 @@ export interface SeatView {
   seat: number;
   name: string | null;
   avatar: string;
+  /** Always true at night: a phone that wakes up for its turn would give the role away. */
   online: boolean;
 }
 
@@ -201,7 +223,9 @@ export interface TurnView {
 
 export interface GameView {
   stage: Stage;
-  /** Server time in milliseconds when this stage ends; null when it waits for people. */
+  /** Names this stage of this deal. Sent back with every action. */
+  at: string;
+  /** Server time in milliseconds when this stage ends; null when it waits for people, or at night for the voice. */
   endsAt: number | null;
   /** How many have looked at their cards. */
   ready: number;
@@ -217,6 +241,17 @@ export interface TesterView {
   seats: { seat: number; roles: string[]; acting: boolean }[];
 }
 
+export interface ClaimView {
+  id: number;
+  /** The seat asked for, or HOST_SEAT. */
+  seat: number;
+  /** Whose place it is, and the name typed on the new phone. */
+  owner: string;
+  name: string;
+  /** This player already agreed, and one more has to. */
+  agreed: boolean;
+}
+
 /** Everything one device is allowed to see. */
 export interface RoomView {
   code: string;
@@ -228,7 +263,9 @@ export interface RoomView {
   seats: SeatView[];
   /** At least one device has the judge's voice on. */
   voice: boolean;
-  me: { kind: 'host' | 'player' | 'screen'; name: string; avatar: string; seat: number | null };
+  me: { kind: 'host' | 'player' | 'screen'; name: string; avatar: string; seat: number | null; claim: number | null };
+  /** People on a new phone that this player is asked to recognise. */
+  claims: ClaimView[];
   game: GameView | null;
   /** A test room: simulated players fill the seats and nobody else can join. */
   test: boolean;
@@ -238,5 +275,7 @@ export interface RoomView {
 export type ServerMessage =
   /** `now` is the server's clock, so phones with a wrong clock still count down correctly. */
   | { type: 'room'; room: RoomView; now: number }
-  | { type: 'error'; error: ErrorCode }
+  /** The action with this id counted, now or the first time it arrived. */
+  | { type: 'done'; id: string }
+  | { type: 'error'; error: ErrorCode; id?: string }
   | { type: 'closed' };

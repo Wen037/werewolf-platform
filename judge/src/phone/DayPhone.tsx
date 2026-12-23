@@ -14,7 +14,7 @@ type Props = PhoneProps & { game: GameView; me: Mine; stage: Exclude<DayStage, {
 /** Stages in which some role may step in. Everyone still in the game gets the same button. */
 const SKILL_STAGES = ['signup', 'campaign', 'sheriffVote', 'direction', 'speech', 'exilePk'];
 
-export function DayPhone({ room, live, error, send, game, me, stage, clockGap }: Props) {
+export function DayPhone({ room, live, busy, error, send, game, me, stage, clockGap }: Props) {
   const { lang, t: common } = useLang();
   const t = dayTexts[lang];
   const mySeat = room.me.seat!;
@@ -25,7 +25,7 @@ export function DayPhone({ room, live, error, send, game, me, stage, clockGap }:
   /** null is "nobody": abstain, do not shoot, or tear up the badge. */
   const [pick, setPick] = useState<number | null | undefined>(undefined);
   const [sheet, setSheet] = useState<'skill' | 'end' | null>(null);
-  const can = live && (game.endsAt === null || left > 0);
+  const can = live && !busy && (game.endsAt === null || left > 0);
 
   const task = taskNow();
   const looks = daySeats(game, stage, lang).map((look) => ({
@@ -79,7 +79,7 @@ export function DayPhone({ room, live, error, send, game, me, stage, clockGap }:
           {stage.kind in room.seconds && <span className="text-sm tabular-nums">{common.left(left)}</span>}
         </SeatColumns>
         <div className="mt-auto flex flex-col gap-2">
-          <StatusLine live={live} error={error} />
+          <StatusLine live={live} busy={busy} error={error} />
           <div className="flex gap-2">
             {task ? (
               <button type="button" disabled={!can || pick === undefined} onClick={() => task.go(pick!)} className="btn btn-gold flex-1">{task.confirm}</button>

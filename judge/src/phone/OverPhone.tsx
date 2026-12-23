@@ -9,7 +9,7 @@ import type { PhoneProps } from './types.ts';
 export type OverStage = Extract<DayStage, { kind: 'over' }>;
 export const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
-export function OverPhone({ room, live, error, send, stage }: PhoneProps & { stage: OverStage }) {
+export function OverPhone({ room, live, busy, error, send, stage }: PhoneProps & { stage: OverStage }) {
   const { lang, t: common } = useLang();
   const t = dayTexts[lang];
   const { title, sub } = t.heading(stage);
@@ -34,7 +34,7 @@ export function OverPhone({ room, live, error, send, stage }: PhoneProps & { sta
           <p className="mt-2 border-t-[1.5px] border-rule pt-2 text-sm text-muted">{mine.items.map((x) => `${t.points[x.key]} ${signed(x.points)}`).join(lang === 'zh' ? '，' : ', ')}</p>
         </section>
         <div className="mt-auto flex flex-col gap-2">
-          <StatusLine live={live} error={error} />
+          <StatusLine live={live} busy={busy} error={error} />
           <button type="button" disabled={!live || room.me.kind !== 'host'} onClick={() => send({ type: 'endGame' })} className="btn btn-gold">{room.me.kind === 'host' ? t.again : t.waitAgain}</button>
         </div>
       </main>
