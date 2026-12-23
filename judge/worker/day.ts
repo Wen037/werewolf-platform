@@ -14,8 +14,14 @@ const QUIET = new Set(['speakingOrder', 'withdraw']);
 /** Public events that have not been announced yet. */
 export function newsSince(s: GameState, told: number): PublicEvent[] {
   const m = new Match(content, s);
-  return s.log.slice(told).filter((e) => e.public && !QUIET.has(e.type)).flatMap((raw): PublicEvent[] => {
-    const e = toPublic(raw);
+  const events = s.log.slice(told).filter((e) => e.public && !QUIET.has(e.type)).map(toPublic);
+  // Who turns out to be shielded was not sent away, so "named to leave" would be wrong. One line says it all.
+  const shield = events.findIndex((e, i) => e.type === 'revealed' && e.role === 'phantomKing' && events[i + 1]?.type === 'noExile');
+  if (shield >= 0) {
+    const from = events[shield - 1]?.type === 'accuse' ? shield - 1 : shield;
+    events.splice(from, shield + 2 - from, { ...(events[shield] as Extract<PublicEvent, { type: 'revealed' }>), shielded: true });
+  }
+  return events.flatMap((e): PublicEvent[] => {
     if (e.type === 'cardLost') return [{ ...e, muted: m.muted(e.seat) }];
     if (e.type === 'selfDestruct' && s.election.status === 'suspended') return [e, { type: 'electionPaused' }];
     return [e];
