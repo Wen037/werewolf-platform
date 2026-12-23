@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openRoom } from './helpers.ts';
+import { openRoom, stepper } from './helpers.ts';
 
 const shots = process.env.SHOTS;
 const shot = async (page: Page, name: string) => { if (shots) await page.screenshot({ path: `${shots}/${name}.png` }); };
@@ -108,6 +108,7 @@ test('a real room refuses every test action, even from its host', async ({ page 
 });
 
 test('the Hidden Wolf sees whom it became, at once and on its card later', async ({ page }) => {
+  const step = await stepper(page);
   await page.goto('/test');
   await page.getByRole('radio', { name: /觉醒隐狼/ }).check();
   await page.getByLabel('你的名字').fill('房主');
@@ -137,8 +138,7 @@ test('the Hidden Wolf sees whom it became, at once and on its card later', async
   const seat = (n: string) => main.getByRole('button', { name: new RegExp(`^${n} 号(，|$)`) });
   const reach = async (found: Locator) => {
     for (let i = 0; i < 60 && !(await found.isVisible()); i++) {
-      await next.click();
-      await page.waitForTimeout(200);
+      await step();
     }
     await expect(found).toBeVisible();
   };
@@ -295,13 +295,13 @@ test('a saved player gets a red bottle, only on the witch’s phone and only in 
 });
 
 test('the morning follows from what was tapped: guarded and saved at once, seat dies', async ({ page }) => {
+  const step = await stepper(page);
   await page.goto('/test');
   await page.getByRole('radio', { name: /守卫/ }).first().check();
   await page.getByLabel('你的名字').fill('房主');
   await page.getByRole('button', { name: '开测试房间' }).click();
   await page.getByRole('button', { name: '开始游戏' }).click();
   const seats = page.getByRole('group', { name: '切换到谁的手机' });
-  const next = page.getByRole('button', { name: '下一步' });
   const main = page.getByRole('main');
   const victim = (await seats.getByRole('button', { name: /平民/ }).first().textContent())!.match(/^\d+/)![0];
   const turn = async (role: RegExp, heading: string | RegExp) => {
@@ -309,8 +309,7 @@ test('the morning follows from what was tapped: guarded and saved at once, seat 
     await phone.click();
     await expect(phone).toHaveAttribute('aria-pressed', 'true');
     while (!(await page.getByRole('heading', { name: heading }).isVisible())) {
-      await next.click();
-      await page.waitForTimeout(150);
+      await step();
     }
   };
   const target = main.getByRole('button', { name: new RegExp(`^${victim} 号(，|$)`) });
@@ -339,25 +338,23 @@ test('the morning follows from what was tapped: guarded and saved at once, seat 
 
   const news = page.getByText(`昨夜 ${victim} 号出局。`);
   for (let i = 0; i < 25 && !(await news.first().isVisible()); i++) {
-    await next.click();
-    await page.waitForTimeout(200);
+    await step();
   }
   await expect(news.first()).toBeVisible();
   await shot(page, 'news');
 });
 
 test('by day the tester runs for sheriff, votes and exiles from any seat', async ({ page }) => {
+  const step = await stepper(page);
   await page.goto('/test');
   await page.getByLabel('你的名字').fill('房主');
   await page.getByRole('button', { name: '开测试房间' }).click();
   await page.getByRole('button', { name: '开始游戏' }).click();
   const seats = page.getByRole('group', { name: '切换到谁的手机' });
-  const next = page.getByRole('button', { name: '下一步' });
   const main = page.getByRole('main');
   const reach = async (found: Locator) => {
     for (let i = 0; i < 40 && !(await found.isVisible()); i++) {
-      await next.click();
-      await page.waitForTimeout(200);
+      await step();
     }
     await expect(found).toBeVisible();
   };
