@@ -9,6 +9,7 @@ import { ReviewPage } from './pages/ReviewPage.tsx';
 import { RoomPage } from './pages/RoomPage.tsx';
 import { ScreenPage } from './pages/ScreenPage.tsx';
 import { WelcomePage } from './pages/WelcomePage.tsx';
+import { DOMAIN, HOME_ORIGIN, JUDGE_ORIGIN } from '../shared/site.ts';
 import { isFrontPage } from './api.ts';
 import { Notice } from './ui.tsx';
 
@@ -23,6 +24,13 @@ function NotFound() {
 
 // Without a touch listener, Safari on iPhone does not show the pressed look of a button.
 document.addEventListener('touchstart', () => {}, { passive: true });
+
+// The front page has one address only: https://werewolf.sg
+const { hostname, origin, pathname, search, hash } = location;
+const atWelcome = pathname === '/welcome';
+if (hostname === `www.${DOMAIN}` || (atWelcome && [HOME_ORIGIN, JUDGE_ORIGIN].includes(origin))) {
+  location.replace(HOME_ORIGIN + (atWelcome ? '/' : pathname) + search + hash);
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

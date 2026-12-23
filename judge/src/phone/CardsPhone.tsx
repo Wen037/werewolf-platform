@@ -5,6 +5,7 @@ import type { CardView, GameView } from '../../shared/protocol.ts';
 import { dayTexts } from '../day-text.ts';
 import { isWaiting, Label, useDone } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
+import { pastLines } from '../past-text.ts';
 import { Confirm, PhoneFrame } from '../ui.tsx';
 import { canStayAwake } from '../useWakeLock.ts';
 import { BottomBar } from './BottomBar.tsx';
@@ -22,7 +23,7 @@ export function CardsPhone({ room, live, waiting, done, error, send, game, me }:
   return (
     <PhoneFrame rose title={two ? t.yourCards : t.yourCard} sub={`${t.seatNo(room.me.seat!)} · ${t.readyCount(game.ready, room.seats.length)}`}>
       <main className="flex flex-1 flex-col gap-3 px-5">
-        <HoldCard me={me} board={room.board} />
+        <HoldCard me={me} seat={room.me.seat!} board={room.board} />
         {two && <p className="text-center text-sm text-soft">{t.orderNote}</p>}
         {!canStayAwake && <p className="text-center text-sm text-soft">{t.stayAwake}</p>}
         {isHost && away.length > 0 && <p className="text-center text-sm font-bold">{t.awayNow(away)}</p>}
@@ -59,7 +60,7 @@ export function EndGame({ busy, onNo, send }: { busy: boolean; onNo: () => void;
 }
 
 /** Shows the role only while a finger is on it. Covered, every phone looks the same. */
-export function HoldCard({ me, board }: { me: Mine; board: string }) {
+export function HoldCard({ me, seat, board }: { me: Mine; seat: number; board: string }) {
   const { t } = useLang();
   const { held, hold } = useHold(me);
   return (
@@ -68,7 +69,7 @@ export function HoldCard({ me, board }: { me: Mine; board: string }) {
       {...hold}
       className="hold flex min-h-80 flex-1 touch-none flex-col rounded-2xl border-[3px] border-[#cfc6e6] p-4 select-none"
     >
-      {held && <Shown me={me} board={board} />}
+      {held && <Shown me={me} seat={seat} board={board} />}
       <span className="mt-auto [text-shadow:0_1px_8px_#13112a]">
         <strong className="block font-serif text-2xl font-black">{t.hold}</strong>
         <span className="text-sm">{t.shield}</span>
@@ -78,7 +79,7 @@ export function HoldCard({ me, board }: { me: Mine; board: string }) {
 }
 
 /** The same card by day, from a button in the corner. It floats over the page while the button is held. */
-export function PeekButton({ me, board }: { me: Mine; board: string }) {
+export function PeekButton({ me, seat, board }: { me: Mine; seat: number; board: string }) {
   const { lang } = useLang();
   const { held, hold } = useHold(me);
   return (
@@ -86,7 +87,7 @@ export function PeekButton({ me, board }: { me: Mine; board: string }) {
       <button type="button" {...hold} className="btn-line min-h-11 touch-none rounded-lg px-3 text-sm font-bold select-none">{dayTexts[lang].peek}</button>
       {held && (
         <div className="fixed inset-x-0 top-15 bottom-0 z-20 mx-auto max-w-md bg-night/95 p-5">
-          <Shown me={me} board={board} />
+          <Shown me={me} seat={seat} board={board} />
         </div>
       )}
     </>
@@ -115,7 +116,7 @@ export function useHold(me: Mine) {
 }
 
 /** Small, with the same layout and colours for every role, so a neighbour cannot tell them apart. */
-function Shown({ me, board }: { me: Mine; board: string }) {
+function Shown({ me, seat, board }: { me: Mine; seat: number; board: string }) {
   const { lang, t } = useLang();
   const wolf = me.cards.some((c) => roles[c.role]!.camp === 'wolf');
   const two = me.cards.length > 1;
@@ -134,6 +135,7 @@ function Shown({ me, board }: { me: Mine; board: string }) {
         {me.armed && <span className="mt-1 block">{t.armed}{t.armedPack(me.armed)}</span>}
         {me.order && <span className="mt-1 block">{t.seerOrder(me.order)}</span>}
         {me.mimic && <span className="mt-1 block">{t.mimicked(roles[me.mimic]!.name[lang])}{t.colon}{t.mimicGives[me.mimic] ?? roles[me.mimic]!.text[lang]}</span>}
+        {pastLines(me.past, seat, lang).map((line) => <span key={line} className="mt-1 block">{line}</span>)}
       </span>
     </span>
   );

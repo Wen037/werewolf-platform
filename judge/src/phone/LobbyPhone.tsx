@@ -126,6 +126,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice }: Ph
       {open === 'seconds' && (
         <Sheet onClose={shut}>
           <h2 className="text-xl">{t.settings}</h2>
+          <p className="text-sm text-muted">{t.secondsHint(SECONDS_MIN, SECONDS_MAX)}</p>
           <div>
             {room.steps.map((id) => (
               <Stepper key={id} name={stepName(id)[lang]} value={room.seconds[id]!} busy={isWaiting(waiting, 'setSeconds')} onChange={(seconds) => send({ type: 'setSeconds', step: id, seconds })} />
@@ -185,9 +186,17 @@ function Stepper({ name, value, busy, onChange }: { name: string; value: number;
   const [asked, setAsked] = useState<number | null>(null);
   if (asked !== null && !busy) setAsked(null);
   const shown = asked ?? value;
-  const ask = (n: number) => {
+  const ask = (wanted: number) => {
+    const n = Math.min(SECONDS_MAX, Math.max(SECONDS_MIN, wanted));
     setAsked(n);
-    onChange(n);
+    if (n !== shown) onChange(n);
+  };
+  /** What is being typed. It counts once the field is left. */
+  const [typed, setTyped] = useState<string | null>(null);
+  const settle = () => {
+    const n = Number.parseInt(typed ?? '', 10);
+    if (!Number.isNaN(n)) ask(n);
+    setTyped(null);
   };
   const button = 'size-11 text-2xl disabled:opacity-30';
   return (
@@ -195,7 +204,18 @@ function Stepper({ name, value, busy, onChange }: { name: string; value: number;
       <span>{name}</span>
       <span className="flex items-center">
         <button type="button" aria-label={t.less(name)} disabled={shown <= SECONDS_MIN} onClick={() => ask(shown - SECONDS_STEP)} className={button}>−</button>
-        <strong className="w-15 text-center tabular-nums">{t.secondsOf(shown)}</strong>
+        <input
+          aria-label={name}
+          inputMode="numeric"
+          maxLength={2}
+          value={typed ?? shown}
+          onFocus={(e) => { setTyped(String(shown)); e.target.select(); }}
+          onChange={(e) => setTyped(e.target.value.replace(/\D/g, ''))}
+          onBlur={settle}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+          className="h-10 w-12 rounded-lg border-[1.5px] border-rule text-center text-base font-bold tabular-nums"
+        />
+        <span className="w-6 text-center">{t.secondsUnit}</span>
         <button type="button" aria-label={t.more(name)} disabled={shown >= SECONDS_MAX} onClick={() => ask(shown + SECONDS_STEP)} className={button}>+</button>
       </span>
     </div>

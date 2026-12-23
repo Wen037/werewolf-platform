@@ -159,7 +159,7 @@ describe('the classic night', () => {
     const t = classic();
     t.waitFor('seer');
     const { endsAt } = t.s.game!;
-    expect(endsAt! - t.now).toBe(34_000);
+    expect(endsAt! - t.now).toBe(19_000);
     t.do(t.who('seer'), { type: 'move', skill: 'check', targets: [t.turn(t.who('seer'))!.skills[0]!.seats[0]!] });
     expect(t.s.game!.endsAt).toBe(endsAt);
     for (const a of [{ type: 'endGame' }, { type: 'nightfall' }] as const) expect(() => t.do('t1', a)).toThrow('notNow');

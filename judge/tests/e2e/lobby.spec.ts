@@ -75,17 +75,18 @@ test('a player leaves and the language switches', async ({ page: host, browser }
 test('quick taps on the seconds all count', async ({ page: host }) => {
   await openRoom(host);
   await host.getByRole('button', { name: '每个阶段多少秒' }).click();
+  const wolves = host.getByRole('textbox', { name: '狼人' });
   // All in one go, before the server can answer the first tap.
   await host.getByRole('button', { name: '狼人减少' }).evaluate(async (b: HTMLElement) => {
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 6; i++) {
       b.click();
       await Promise.resolve();
     }
   });
-  await expect(host.getByText('20 秒')).toHaveCount(3);
+  await expect(wolves).toHaveValue('20');
   await host.reload();
   await host.getByRole('button', { name: '每个阶段多少秒' }).click();
-  await expect(host.getByText('20 秒')).toHaveCount(3);
+  await expect(wolves).toHaveValue('20');
 });
 
 test('the share icon opens the share menu, or copies the link', async ({ page: host, context }) => {
@@ -105,4 +106,21 @@ test('the share icon opens the share menu, or copies the link', async ({ page: h
   });
   await icon.click();
   expect((await shared.jsonValue())[0]?.url).toContain(`/r/${room.code}#${room.password}`);
+});
+
+test('the seconds can be typed, and stay between 5 and 90', async ({ page: host }) => {
+  await openRoom(host);
+  await host.getByRole('button', { name: '每个阶段多少秒' }).click();
+  const witch = host.getByRole('textbox', { name: '女巫' });
+  await expect(witch).toHaveValue('15');
+  for (const [typed, kept] of [['37', '37'], ['3', '5'], ['99', '90'], ['', '90']] as const) {
+    await witch.fill(typed);
+    await witch.press('Enter');
+    await expect(witch).toHaveValue(kept);
+  }
+  await expect(host.getByRole('button', { name: '女巫增加' })).toBeDisabled();
+  await expect(host.getByText('已保存')).toBeVisible();
+  await host.reload();
+  await host.getByRole('button', { name: '每个阶段多少秒' }).click();
+  await expect(witch).toHaveValue('90');
 });

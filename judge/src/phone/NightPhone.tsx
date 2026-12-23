@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type RefObject } from 'react';
 import { roles } from '../../shared/boards.ts';
 import { CHAT_MAX, type GameView, type SkillView, type Stage, type TurnView } from '../../shared/protocol.ts';
-import { steps } from '../../shared/steps.ts';
+import { COUNTDOWN, steps } from '../../shared/steps.ts';
 import { Label, Tick, useFlash } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
 import { PhoneFrame, SeatColumns, type SeatLook } from '../ui.tsx';
@@ -17,8 +17,6 @@ interface Choice {
   option: string | null;
   skip: boolean;
 }
-/** From here on, a choice that is not confirmed yet comes with a reminder. */
-const HURRY_SECONDS = 10;
 const nothing: Choice = { skill: null, seats: [], option: null, skip: false };
 
 /**
@@ -115,7 +113,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
     if (finished) return t.eyesClosed;
     if (!canPick || turn.sealed || (!team && !solo.length)) return undefined;
     if (refused !== null) return t.cannotPick(refused);
-    if (chosen || choice.skip) return left <= HURRY_SECONDS ? t.notSentSoon(left) : t.notSent;
+    if (chosen || choice.skip) return left <= COUNTDOWN ? t.notSentSoon(left) : t.notSent;
     if (team ? vote !== undefined : false) return undefined;
     return team || active?.pick ? t.pickSeatFirst : t.pickFirst;
   };
@@ -148,7 +146,8 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
           <Middle turn={turn} team={team} solo={solo} single={single} active={active} me={me} vote={vote} choice={choice} used={turn?.used ?? []}
             onVoteNone={() => canPick && team && send({ type: 'move', skill: team.skill, targets: [] })}
             onChoice={(c) => { if (!canPick) return; setRefused(null); cancelled.hide(); setChoice(c); }} />
-          <span className="text-sm tabular-nums">{acting ? t.left(left) : ' '}</span>
+          {/* The same on every phone, whoever is acting. */}
+          <span className="flex h-9 items-center text-sm tabular-nums">{!acting ? ' ' : left > 0 && left <= COUNTDOWN ? <strong className="text-3xl">{left}</strong> : t.left(left)}</span>
         </SeatColumns>
         <Chat turn={turn} armed={game.me?.armed ?? null} me={me} unsent={waiting.flatMap((m) => (m.type === 'chat' ? [m.text] : []))} open={live && left > 0} send={(line) => send({ type: 'chat', text: line })} />
         <details key={`${stage.night}${step}`} className="mb-4 flex-none text-sm">

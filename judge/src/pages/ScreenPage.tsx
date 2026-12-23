@@ -26,7 +26,7 @@ function Screen({ ticket }: { ticket: Ticket }) {
   const { lang, t } = useLang();
   const { room, status, clockGap, send } = useRoom(ticket);
   const live = status === 'live';
-  const voice = useVoice(ticket.code, room?.game, live, send);
+  const voice = useVoice(ticket.code, room?.game, live, clockGap, send);
   const [open, setOpen] = useState(false);
   useWakeLock(true);
 
