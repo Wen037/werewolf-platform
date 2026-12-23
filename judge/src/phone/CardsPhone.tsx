@@ -100,12 +100,16 @@ function Shown({ me, board }: { me: Mine; board: string }) {
       </span>
       <span className={`block w-full max-w-72 ${two ? 'min-h-36' : 'min-h-27'} rounded-xl bg-[#13112a]/85 px-3 py-2 text-left text-[13px] leading-snug text-soft`}>
         <span className="block">{[wolf ? t.wolfCamp : t.goodCamp, ...me.combos.map((c) => t.combo[c])].join(' · ')}</span>
-        {me.mimic && <span className="mt-1 block font-bold">{t.mimicked(roles[me.mimic]!.name[lang])}{t.mimicGives[me.mimic] ?? ''}</span>}
         {me.cards.map((c, i) => (
           <span key={i} className="mt-1 block">
             {two && `${roles[c.role]!.name[lang]}${t.colon}`}{skillText(c.role, board)[lang]}
           </span>
         ))}
+        {me.mimic && (
+          <span className="mt-1 block">
+            <strong>{t.mimicked(roles[me.mimic]!.name[lang])}</strong>{t.colon}{t.mimicGives[me.mimic] ?? roles[me.mimic]!.text[lang]}
+          </span>
+        )}
       </span>
     </span>
   );
