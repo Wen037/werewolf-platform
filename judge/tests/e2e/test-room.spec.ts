@@ -366,6 +366,7 @@ test('by day the tester runs for sheriff, votes and exiles from any seat', async
 
 test('a player marks what the others might be, and only their own phone shows it', async ({ page }) => {
   test.setTimeout(100_000);
+  const step = await stepper(page);
   await page.goto('/test');
   await page.getByLabel('你的名字').fill('房主');
   await page.getByRole('button', { name: '开测试房间' }).click();
@@ -415,17 +416,16 @@ test('a player marks what the others might be, and only their own phone shows it
     if (!(await gone.isVisible())) await next.click();
     await expect(gone).toBeVisible({ timeout: 300 });
   }).toPass({ timeout: 30_000 });
-  await expect(async () => {
+  // Each step waits for the new stage: a click too early would skip the vote, and the next one is a whole night away.
+  for (let i = 0; i < 80 && !(await voting.isVisible()); i++) {
     // Whoever looks has to be in the game still, or there is no vote to see.
-    if (!(await voting.isVisible())) {
-      const labels = await main.getByRole('button', { name: /^\d+ 号/ }).evaluateAll((all) => all.map((e) => e.getAttribute('aria-label')!));
-      const alive = labels.find((x) => !/夜间|放逐|自爆|你/.test(x))!.match(/^\d+/)![0];
-      await seats.getByRole('button', { name: new RegExp(`^${alive} `) }).click();
-      await next.click();
-    }
-    await expect(voting).toBeVisible({ timeout: 300 });
-    await expect(gone).toBeVisible({ timeout: 300 });
-  }).toPass({ timeout: 40_000 });
+    const labels = await main.getByRole('button', { name: /^\d+ 号/ }).evaluateAll((all) => all.map((e) => e.getAttribute('aria-label')!));
+    const alive = labels.find((x) => !/夜间|放逐|自爆|你/.test(x))!.match(/^\d+/)![0];
+    await seats.getByRole('button', { name: new RegExp(`^${alive} `) }).click();
+    await step();
+  }
+  await expect(voting).toBeVisible();
+  await expect(gone).toBeVisible();
   const out = Number((await gone.getAttribute('aria-label'))!.match(/^\d+/)![0]);
   await seat(out).click();
   await sheet.getByRole('button', { name: '女巫', exact: true }).click();
