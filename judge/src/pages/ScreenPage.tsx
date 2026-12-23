@@ -34,7 +34,7 @@ function Screen({ ticket }: { ticket: Ticket }) {
   if (status === 'closed' || status === 'signedOut') {
     return (
       <Notice text={t.closed}>
-        <Link to="/" onClick={() => dropTicket('screen', ticket.code)} className="btn btn-gold">{t.home}</Link>
+        <Link to="/" onClick={() => dropTicket('screen', ticket.code)} className="btn btn-gold flex items-center">{t.home}</Link>
       </Notice>
     );
   }

@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import type { ClientMessage, Envelope, ErrorCode, ServerMessage, Ticket } from '../shared/protocol.ts';
 import { RoomError } from './errors.ts';
+import { closesAt, stamp } from './lifetime.ts';
 import { parseMessage } from './parse.ts';
 import { randomBelow, randomSeed, randomToken } from './random.ts';
 import {
@@ -13,7 +14,6 @@ import { deviceView, isTestAction, newTestRoom, testAction, testTimeUp, watch, t
 /** An open page asks for a sign of life every 10 seconds. One that stopped asking is locked, closed or out of reach. */
 const SILENT_MS = 25_000;
 const SWEEP_MS = 30_000;
-const IDLE_MS = 12 * 60 * 60 * 1000;
 /** People at one table share an IP address, so this has to allow for several typos at once. */
 const WRONG_PASSWORDS_PER_MINUTE = 10;
 const SOCKET_LIMIT = 80;
@@ -45,7 +45,10 @@ export class Room extends DurableObject<Env> {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     ctx.blockConcurrencyWhile(async () => {
       const saved = await ctx.storage.get<RoomState>('room');
-      this.state = saved ? migrate(saved) : null;
+      const state = saved ? migrate(saved) : null;
+      // A room from before rooms had a time limit gets its three hours from now.
+      this.state = state && state.opened === undefined ? stamp(null, state, Date.now()) : state;
+      if (this.state && this.state !== saved) await ctx.storage.put('room', this.state);
       this.lock = (await ctx.storage.get<Lock>('lock')) ?? null;
       if (saved && !this.state) await ctx.storage.deleteAll();
     });
@@ -108,6 +111,10 @@ export class Room extends DurableObject<Env> {
 
   override async alarm() {
     if (!this.state) return;
+    if (Date.now() >= closesAt(this.state)) {
+      await this.keepGame();
+      return this.destroy();
+    }
     const endsAt = this.state.game?.endsAt;
     if (endsAt) {
       // Alarms can fire a little early.
@@ -123,12 +130,7 @@ export class Room extends DurableObject<Env> {
     this.dropSilent();
     await this.keepGame();
     await this.lockPosts();
-    if (this.devices().length) return this.ctx.storage.setAlarm(Date.now() + SWEEP_MS);
-    // Everyone's phone may be locked, or a deploy just cut every connection, so an empty room is kept for a while.
-    const since = (await this.ctx.storage.get<number>('emptySince')) ?? Date.now();
-    if (Date.now() - since >= IDLE_MS) return this.destroy();
-    await this.ctx.storage.put('emptySince', since);
-    await this.ctx.storage.setAlarm(since + IDLE_MS);
+    await this.wakeLater();
   }
 
   private async handle(ws: WebSocket, m: ClientMessage & Envelope) {
@@ -140,8 +142,7 @@ export class Room extends DurableObject<Env> {
       // The page's previous connection may look alive for a while after the network dropped it.
       if (m.page !== undefined) for (const old of this.devices()) if (old.page === m.page && old.token === m.token && old.ws !== ws) drop(old.ws, 'reconnected');
       setDevice(ws, { token: m.token, sound: false, watching: null, page: m.page, since: Date.now() });
-      await this.ctx.storage.delete('emptySince');
-      if (!before.game?.endsAt) await this.ctx.storage.setAlarm(Date.now() + SWEEP_MS);
+      if (!before.game?.endsAt) await this.wakeLater();
       this.sendChanges(before, presence);
       this.sendView(ws);
       return;
@@ -192,10 +193,18 @@ export class Room extends DurableObject<Env> {
     return this.state;
   }
 
-  private async save(next: RoomState) {
+  /** An empty room sleeps until it is time to close: everyone's phone may be locked, or a deploy just cut every connection. */
+  private async wakeLater() {
+    const end = closesAt(this.current());
+    await this.ctx.storage.setAlarm(this.devices().length ? Math.min(end, Date.now() + SWEEP_MS) : end);
+  }
+
+  private async save(changed: RoomState) {
+    const next = stamp(this.state, changed, Date.now());
     this.state = next;
     await this.ctx.storage.put('room', next);
-    await this.ctx.storage.setAlarm(next.game?.endsAt ?? Date.now() + SWEEP_MS);
+    if (next.game?.endsAt) await this.ctx.storage.setAlarm(next.game.endsAt);
+    else await this.wakeLater();
     // Not awaited, so the table never waits for the message board.
     this.ctx.waitUntil(this.lockPosts());
   }

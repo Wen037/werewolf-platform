@@ -81,7 +81,7 @@ export const signInUrl = (to: string) => {
   const page = `/sign-in?to=${encodeURIComponent(location.origin + to)}`;
   return isFrontPage() ? JUDGE_ORIGIN + page : page;
 };
-export const googleUrl = (to: string) => `/api/auth/google?to=${encodeURIComponent(to)}`;
+export const googleUrl = (to: string) => `${isFrontPage() ? JUDGE_ORIGIN : ''}/api/auth/google?to=${encodeURIComponent(to)}`;
 
 async function emailCall<T>(path: string, body: object): Promise<{ value: T } | { error: EmailError | 'offline' }> {
   try {

@@ -1,0 +1,52 @@
+import { expect, test } from '@playwright/test';
+
+/** The real server needs a database and Google, so this answers in its place. */
+test('changes the picture to a character or an upload', async ({ page }) => {
+  const mine = `pic:${'ab'.repeat(16)}`;
+  const picture = 'public/avatars/dog.webp';
+  let account = { name: '小满', avatar: `pic:${'cd'.repeat(16)}`, google: true, googleAvatar: `pic:${'cd'.repeat(16)}` };
+  let uploaded: Buffer | null = null;
+  await page.route('**/api/me', (r) => {
+    if (r.request().method() !== 'PUT') return r.fulfill({ json: { signIn: true, google: true, email: true, account } });
+    account = { ...account, ...r.request().postDataJSON() };
+    return r.fulfill({ status: 204 });
+  });
+  await page.route('**/api/posts?*', (r) => r.fulfill({ json: { posts: [], more: false, playing: false } }));
+  await page.route('**/api/pictures', (r) => {
+    uploaded = r.request().postDataBuffer();
+    return r.fulfill({ json: { avatar: mine } });
+  });
+  await page.route('**/api/pictures/*', (r) => r.fulfill({ path: picture }));
+
+  await page.goto('/board');
+  const top = page.getByRole('banner').getByRole('button', { name: '小满' });
+  await top.click();
+  await page.getByRole('button', { name: '换头像' }).click();
+  await expect(page.getByRole('button', { name: 'Google 头像' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: '女巫' }).click();
+  await page.getByRole('button', { name: '保存' }).click();
+  await expect(top.locator('img')).toHaveAttribute('src', '/avatars/witch.webp');
+
+  await top.click();
+  await page.getByRole('button', { name: '换头像' }).click();
+  await page.locator('input[type=file]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
+  await expect(page.getByRole('alert')).toContainText('这张图打不开');
+  await page.locator('input[type=file]').setInputFiles(picture);
+  await expect(page.getByRole('dialog').getByRole('img', { name: '你的头像' })).toHaveAttribute('src', `/api/pictures/${'ab'.repeat(16)}`);
+  expect([...uploaded!.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+  await page.getByRole('button', { name: '保存' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(account.avatar).toBe(mine);
+});
+
+test('a guest picks a character for a room, and cannot upload', async ({ page }) => {
+  await page.goto('/new');
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '换头像' }).click();
+  await page.getByRole('button', { name: '骑士' }).click();
+  await expect(page.getByRole('button', { name: '上传图片' })).toHaveCount(0);
+  await page.getByRole('button', { name: '开房' }).click();
+  await expect(page).toHaveURL(/\/r\/\d{4}/);
+  await page.getByRole('button', { name: '3 号，空位', exact: true }).click();
+  await expect(page.locator('img[src="/avatars/knight.webp"]')).toBeVisible();
+});

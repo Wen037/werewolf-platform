@@ -30,7 +30,7 @@ npm run dev
 | `src/` | 网页（React、Vite、Tailwind），文字都在 `i18n.tsx` |
 | `src/feedback.tsx` | 所有画面共用的操作反馈：提交中、已确定、已取消。按钮样式在 `index.css`，要先问一次的事用 `ui.tsx` 的 `Confirm` |
 | `worker/index.ts` | 接口入口（Cloudflare Workers） |
-| `worker/room.ts` | 一个房间一个 Durable Object：连接、密码、保存、12 小时没人用就清掉 |
+| `worker/room.ts` | 一个房间一个 Durable Object：连接、密码、保存、开房 3 小时后解散，正在打的局先打完 |
 | `src/useRoom.ts` | 手机和大屏的连接：自动重连、确认、补发 |
 | `worker/room-state.ts` | 房间规则，以及每台设备能看到什么（`viewFor`） |
 | `worker/game.ts` | 一局的流程和计时：看身份、天黑、每个角色行动、天亮 |
@@ -129,6 +129,8 @@ python scripts/voice/record.py missing.json <模型文件夹>
 邮箱登录不用密码：填邮箱，收 6 位登录码，第一次用就自动注册。登录码 10 分钟内有效，只能在当初填邮箱的浏览器里用，错 5 次作废。每个邮箱和每个网络能发多少次，在 `worker/email-codes.ts` 的 `LIMITS`。
 
 **同一个邮箱两种方式都用，是同一个账号。** 只有 Google 能担保的地址（Gmail 和 Google Workspace）才会合并。用别的邮箱注册的 Google 账号，会和邮箱登录分成两个账号，因为那个地址可能已经换了主人。邮箱不会显示给任何人。
+
+**头像**：用 Google 登录的默认用 Google 头像，邮箱注册的默认给一张角色图，都可以换成角色图、自己上传的图或随机像素脸。头像在代码里是一小段文字（`shared/avatar.ts`），不存网址。上传的图先在浏览器里裁成 256×256，再存进 D1 的 `pictures` 表，每个账号每天最多 10 张。没登录的人可以选角色图，不能上传。
 
 ## 上线
 

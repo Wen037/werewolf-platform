@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Me } from '../../shared/protocol.ts';
 import { fetchMe, signInUrl, type Profile } from '../api.ts';
 import { Avatar } from '../Avatar.tsx';
 import { useLang } from '../i18n.tsx';
-import { ProfileField } from '../ProfileField.tsx';
-import { Brand, Confirm, LangButton, Sheet } from '../ui.tsx';
-import { remove, saveMe, setLike, type BoardFailure, type Kind } from './api.ts';
+import { AccountButton, ProfileSheet } from '../ProfileSheet.tsx';
+import { Brand, Confirm, LangButton } from '../ui.tsx';
+import { remove, setLike, type BoardFailure, type Kind } from './api.ts';
 import { boardTexts } from './text.ts';
 
 export const WIDE = 'mx-auto w-full max-w-6xl px-5';
@@ -85,7 +84,7 @@ export function useNote(me: Me | null) {
   return { say, fail, view };
 }
 
-export function BoardNav({ me }: { me: Me | null }) {
+export function BoardNav({ me, onSaved }: { me: Me | null; onSaved: () => void }) {
   const { common, t } = useBoardText();
   return (
     <header className={`${WIDE} flex flex-wrap items-center justify-between gap-x-6 py-3 text-white`}>
@@ -93,7 +92,7 @@ export function BoardNav({ me }: { me: Me | null }) {
       <nav aria-label={t.nav} className="flex items-center gap-1 text-[15px] whitespace-nowrap max-sm:-ml-2">
         <Link to="/" className="flex min-h-11 items-center px-2">{t.home}</Link>
         <Link to="/board" aria-current="page" className="flex min-h-11 items-center px-2 font-bold text-gold">{t.board}</Link>
-        {me?.account ? <span className="flex items-center gap-2 px-2 font-bold"><Avatar seed={me.account.avatar} className="size-8 flex-none" /><span className="max-w-24 truncate max-sm:sr-only">{me.account.name}</span></span> : me?.signIn && <a href={hereAfterSignIn()} className="flex min-h-11 items-center px-2">{common.account}</a>}
+        {me?.account ? <AccountButton account={me.account} onSaved={onSaved} /> : me?.signIn && <a href={hereAfterSignIn()} className="flex min-h-11 items-center px-2">{common.account}</a>}
         <LangButton />
       </nav>
     </header>
@@ -124,42 +123,16 @@ export function Gate({ me, unknown, retry, playing, children }: { me: Me | null;
   );
 }
 
-/** Google gives a real name, so people see which name goes public and can change it. */
+/** Shows which name and picture go public. */
 export function PostingAs({ account, onSaved }: { account: Profile; onSaved: () => void }) {
-  const { common, t } = useBoardText();
-  const [draft, setDraft] = useState<Profile | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<BoardFailure | null>(null);
-  const save = async (e: FormEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setBusy(true);
-    const done = await saveMe(draft!);
-    setBusy(false);
-    if (!done.ok) return setError(done.error);
-    setDraft(null);
-    onSaved();
-  };
+  const { t } = useBoardText();
+  const [open, setOpen] = useState(false);
   return (
     <div className="flex flex-wrap items-center gap-x-3 text-sm text-[#42596b]">
       <Avatar seed={account.avatar} className="size-7" />
       <span>{t.as(account.name)}</span>
-      <button type="button" onClick={() => { setError(null); setDraft(account); }} className={`${SMALL} text-[#0f5f78] underline`}>{t.rename}</button>
-      {/* Outside the page's own form, because a form cannot hold another one. */}
-      {draft && createPortal(
-        <Sheet onClose={() => setDraft(null)}>
-          <form onSubmit={save} className="flex flex-col gap-4 text-ink">
-            <h2 className="text-xl">{t.renameTitle}</h2>
-            <ProfileField value={draft} onChange={setDraft} />
-            {error && <p role="alert" className="text-[15px] font-bold text-wolf">✕ {common.errors[error as keyof typeof common.errors] ?? t.errors[error]}</p>}
-            <div className="grid grid-cols-2 gap-3">
-              <button type="button" disabled={busy} onClick={() => setDraft(null)} className="btn btn-line">{common.cancel}</button>
-              <button disabled={busy || !draft.name.trim()} data-on={busy || undefined} className="btn btn-gold">{busy ? common.sending : t.save}</button>
-            </div>
-          </form>
-        </Sheet>,
-        document.body,
-      )}
+      <button type="button" onClick={() => setOpen(true)} className={`${SMALL} text-[#0f5f78] underline`}>{t.rename}</button>
+      {open && <ProfileSheet account={account} onClose={() => setOpen(false)} onSaved={onSaved} />}
     </div>
   );
 }

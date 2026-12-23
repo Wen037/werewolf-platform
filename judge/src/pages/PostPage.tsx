@@ -58,6 +58,11 @@ export function PostPage() {
     setReplyTo(null);
     note.say(t.sent);
   };
+  const saved = () => {
+    note.say(t.saved);
+    void reload();
+    void load();
+  };
   const reply = (c: Comment) => {
     setReplyTo(c);
     box.current?.focus();
@@ -69,7 +74,7 @@ export function PostPage() {
     <div className="flex min-h-dvh flex-col bg-[#eff5f6] text-[17px] leading-relaxed text-[#0e1b2b]">
       <title>{`${post?.title ?? t.board} · ${common.brand}`}</title>
       {note.view}
-      <div className="bg-[#081a33]"><BoardNav me={me} /></div>
+      <div className="bg-[#081a33]"><BoardNav me={me} onSaved={saved} /></div>
       <div className={`${WIDE} flex flex-1 flex-wrap items-start gap-x-16 gap-y-12 pt-5 pb-20`}>
         <main className="min-w-0 flex-[3_1_540px] max-md:basis-full">
           <Link to="/board" className={`${SMALL} text-[#0f5f78] underline`}>{t.back}</Link>
@@ -118,7 +123,7 @@ export function PostPage() {
               <div className="mt-7">
                 <Gate me={me} unknown={unknown} retry={reload} playing={page.playing}>
                   <form onSubmit={send} className="flex flex-col gap-3 rounded-[10px] border-2 border-[#0e1b2b] bg-white p-5">
-                    {me?.account && <PostingAs account={me.account} onSaved={() => { note.say(t.saved); void reload(); void load(); }} />}
+                    {me?.account && <PostingAs account={me.account} onSaved={saved} />}
                     <label className="font-bold">
                       {replyTo ? t.replyTo(replyTo.name) : t.write}
                       <textarea ref={box} value={text} rows={3} maxLength={COMMENT_MAX} placeholder={t.writeHint} aria-invalid={refused === 'needBody'} onChange={(e) => { change({ text: e.target.value }); setRefused(null); }} className="field mt-1 py-2 font-normal" />
