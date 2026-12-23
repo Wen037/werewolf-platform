@@ -59,6 +59,12 @@ npm run dev
 
 `werewolf.sg` 是主页（`src/pages/WelcomePage.tsx`，上线前可以在 `/welcome` 看），`judge.werewolf.sg` 是开房和对局。登录一次，两边都有效。
 
+## 数据库
+
+账号、对局记录和留言板都存在 Cloudflare D1 的 `werewolf-judge` 里，表在 `migrations/`。部署时先自动建库、补上新的表，再更新网页；已经上线的文件不要改，要改表就加一个新文件。进行中的房间不进数据库，存在各自的 Durable Object 里。
+
+在自己电脑上试登录，先随便定一个 UUID 当 `D1_ID`，跑 `npx cf d1 migrations apply $D1_ID --local`，再带着 `D1_ID` 和两个 Google 密钥跑 `npm run dev`。
+
 ## Google 登录
 
 加了 `GOOGLE_CLIENT_ID` 和 `GOOGLE_CLIENT_SECRET` 这两个 GitHub Secrets 后，下一次部署就会打开登录，开房要先登录，加入不用。没有时登录关闭，谁都能开房。Google 后台的回调网址填 `https://judge.werewolf.sg/api/auth/google/callback`。只向 Google 要名字，不要 email。

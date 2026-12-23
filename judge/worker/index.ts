@@ -1,9 +1,9 @@
 import type { ErrorCode } from '../shared/protocol.ts';
+import { AccountStore } from './account-store.ts';
 import { accountOf, authRoute, googleKeys } from './auth.ts';
 import { randomBelow } from './random.ts';
 import type { Outcome, Room } from './room.ts';
 
-export { Accounts } from './accounts.ts';
 export { Room } from './room.ts';
 
 type Rooms = DurableObjectNamespace<Room>;
@@ -26,7 +26,7 @@ export default {
     const url = new URL(request.url);
     const rooms = ctx.exports.Room;
     const keys = googleKeys(env);
-    const accounts = ctx.exports.Accounts.getByName('all');
+    const accounts = new AccountStore(env.DB);
 
     if (url.pathname === '/api/me' || url.pathname.startsWith('/api/auth/')) return authRoute(request, url, keys, accounts);
 
