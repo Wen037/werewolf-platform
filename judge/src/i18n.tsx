@@ -732,7 +732,7 @@ const en: typeof zh = {
   },
 };
 
-const texts = { zh, en };
+export const texts = { zh, en };
 const KEY = 'lang';
 
 const LangContext = createContext<{ lang: Lang; t: typeof zh; toggle: () => void } | null>(null);
