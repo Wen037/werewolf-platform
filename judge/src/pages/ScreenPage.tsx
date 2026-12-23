@@ -2,18 +2,19 @@ import { useState, type ReactNode } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { findBoard } from '../../shared/boards.ts';
 import type { GameView, RoomView, Ticket } from '../../shared/protocol.ts';
-import { COUNTDOWN, stepName } from '../../shared/steps.ts';
+import { COUNTDOWN, stageSeconds, stepName } from '../../shared/steps.ts';
 import { dropTicket, loadTicket } from '../api.ts';
-import { daySeats } from '../day-seats.ts';
+import { daySeats, goneTag } from '../day-seats.ts';
 import { dayTexts } from '../day-text.ts';
 import { Fireflies } from '../Fireflies.tsx';
 import { useLang } from '../i18n.tsx';
 import { Lightning } from '../Lightning.tsx';
 import { RoleGrid } from '../phone/OverPhone.tsx';
-import { Brand, JoinQr, LangButton, Loading, Notice, Rose, SeatColumns, useNamedSeats } from '../ui.tsx';
+import { Brand, JoinQr, LangButton, Loading, Notice, Rose, SeatColumns, useNamedSeats, type SeatLook } from '../ui.tsx';
 import { useRoom } from '../useRoom.ts';
 import { useSeconds } from '../useSeconds.ts';
 import { useWakeLock } from '../useWakeLock.ts';
+import { VoteList } from '../VoteList.tsx';
 import { lineFor, RestoreVoice, useVoice, VoiceSheet } from '../voice.tsx';
 
 export function ScreenPage() {
@@ -81,7 +82,11 @@ function Table({ room, night, children }: { room: RoomView; night: boolean; chil
   const named = useNamedSeats(room.seats, null, night);
   const stage = room.game?.stage;
   const day = room.game && stage && stage.kind !== 'cards' && stage.kind !== 'night' ? daySeats(room.game, stage, lang) : null;
-  const seats = day ? day.map((look, i) => ({ ...look, tag: look.tag || named[i]!.tag, avatar: named[i]!.avatar })) : named;
+  const seats = named.map((plain, i): SeatLook => {
+    if (day) return { ...day[i]!, tag: day[i]!.tag || plain.tag, avatar: plain.avatar };
+    const gone = stage?.kind === 'night' ? goneTag(room.game!.seats[i]!, lang) : null;
+    return gone ? { ...plain, tone: 'away', tag: gone } : plain;
+  });
   return <SeatColumns seats={seats} big>{children}</SeatColumns>;
 }
 
@@ -113,7 +118,7 @@ function Judge({ room, game, clockGap }: { room: RoomView; game: GameView; clock
   const { lang, t } = useLang();
   const { stage } = game;
   const step = stage.kind === 'night' ? (stage.part === 'act' ? stage.step : null) : stage.kind in room.seconds ? stage.kind : null;
-  const left = useSeconds(step ? game.endsAt : null, clockGap, step ? room.seconds[step]! : 0);
+  const left = useSeconds(step ? game.endsAt : null, clockGap, step ? stageSeconds(stage.kind === 'night' ? { kind: step } : stage, room.seconds) : 0);
   const day = dayTexts[lang];
   const waiting = stage.kind === 'night' && game.endsAt === null;
   const away = stage.kind === 'cards' ? room.seats.filter((s) => !s.online).map((s) => s.seat) : [];
@@ -130,6 +135,7 @@ function Judge({ room, game, clockGap }: { room: RoomView; game: GameView; clock
       {stage.kind === 'over' ? <RoleGrid players={stage.players} big /> : (
         <p className="max-w-2xl rounded-xl border-[1.5px] border-[#4a3f70] bg-[#1a1433] px-6 py-3 text-xl">{waiting ? t.voiceGoneScreen : lineFor(stage, t, lang)}</p>
       )}
+      {stage.kind === 'news' && stage.events.map((e, i) => 'votes' in e && <p key={i} className="text-xl"><VoteList votes={e.votes} /></p>)}
       {away.length > 0 && <strong className="text-xl">{t.awayNow(away)}</strong>}
       <span className="text-sm">{words.foot}</span>
     </>

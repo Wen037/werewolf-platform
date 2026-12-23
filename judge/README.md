@@ -38,9 +38,27 @@ npm run dev
 | `worker/test-room.ts` | 测试房间：模拟玩家、切换座位、跳到下一步 |
 | `engine/` | 结算引擎 v0.13，胜负和技能规则都在这里 |
 | `shared/` | 前后端共用的消息格式、板子资料、夜里每个阶段的名字和秒数（`steps.ts`） |
+| `scripts/voice/`、`public/voice/` | 法官的录音和录音脚本 |
 | `cloudflare.config.ts` | Cloudflare 设置和网址 |
 
 身份保密由服务器保证：浏览器只会收到 `viewFor` 给它的内容。以后加身份和技能，也要从这里过。夜里所有手机的画面布局一样（座位上方都有「取消」和「确定」，没轮到的人按不动），操作后的图标只出现在本人手机上，到阶段结束就收起，每个阶段都走满时间，只有自己画面变了的手机才会收到消息。
+
+## 法官的录音
+
+法官说的话都提前录好，放在 `public/voice/`，每台设备听到的声音一样。中文是 Kokoro v1.1-zh 的 `zm_033`，英文是 Kokoro v1.0 的 `bm_george`，两个模型都是 Apache 2.0 授权。
+
+- 号码不同的句子会切开录，一段最多一个号码，播放时再接起来（`src/voice-clips.ts`）。文件名由文字算出来，所以改了台词不会放出旧录音。
+- `src/speaker.ts` 负责播放。没有录音、或者 3 秒没下载好，就用设备自带的朗读声音。
+- `scripts/voice/lines.ts` 列出法官会说的每一句。加了新的阶段或公布的事，类型检查会提醒在这里补上。
+
+改了台词以后要补录，否则 `npm test` 不通过：
+
+```bash
+node scripts/voice/list.mjs > missing.json   # 列出缺的，删掉没用的
+python scripts/voice/record.py missing.json <模型文件夹>
+```
+
+要下载的模型和要装的东西写在 `record.py` 开头。录完会列出可能念得不清楚的句子，请听一遍。
 
 ## 断线重连
 
@@ -103,7 +121,7 @@ npm run dev
 
 ## Google 登录
 
-加了 `GOOGLE_CLIENT_ID` 和 `GOOGLE_CLIENT_SECRET` 这两个 GitHub Secrets 后，下一次部署就会打开登录，开房要先登录，加入不用。没有时登录关闭，谁都能开房。Google 后台的回调网址填 `https://judge.werewolf.sg/api/auth/google/callback`。只向 Google 要名字，不要 email。
+加了 `GOOGLE_CLIENT_ID` 和 `GOOGLE_CLIENT_SECRET` 这两个 GitHub Secrets 后，下一次部署就会打开登录，只有留言板发帖、留言和点赞要登录，开房、测试模式、加入和看复盘都不用。没有时登录关闭，留言板只能看。Google 后台的回调网址填 `https://judge.werewolf.sg/api/auth/google/callback`。只向 Google 要名字，不要 email。
 
 ## 上线
 

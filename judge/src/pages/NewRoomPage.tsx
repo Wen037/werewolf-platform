@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { boards } from '../../shared/boards.ts';
 import type { Me } from '../../shared/protocol.ts';
-import { createRoom, fetchMe, loadProfile, saveProfile, saveTicket, signInUrl, signOut, type Failure } from '../api.ts';
+import { createRoom, fetchMe, loadProfile, saveProfile, saveTicket, signOut, type Failure } from '../api.ts';
 import { BoardList } from '../BoardList.tsx';
 import { useLang } from '../i18n.tsx';
 import { ProfileField } from '../ProfileField.tsx';
@@ -49,19 +49,10 @@ export function NewRoomPage({ test = false }: { test?: boolean }) {
           <BoardList value={board} onPick={setBoard} />
         </div>
         <div className="sticky bottom-0 flex flex-col gap-3 border-t-[1.5px] border-ink bg-panel px-5 pt-3 pb-5">
-          {me?.signIn && !me.account ? (
-            <>
-              <p className="text-sm">{t.signInWhy}</p>
-              <a href={signInUrl(test ? '/test' : '/new')} className="btn btn-gold flex items-center justify-center">{t.signIn}</a>
-            </>
-          ) : (
-            <>
-              <ProfileField value={profile} onChange={setProfile} />
-              {error && <ErrorText error={error} />}
-              <button disabled={busy || !profile.name.trim()} className="btn btn-gold">{busy ? t.opening : test ? t.testOpen : t.open}</button>
-              {me?.account && <button type="button" onClick={leave} className="min-h-11 text-sm font-bold underline">{t.signOut}</button>}
-            </>
-          )}
+          <ProfileField value={profile} onChange={setProfile} />
+          {error && <ErrorText error={error} />}
+          <button disabled={busy || !profile.name.trim()} className="btn btn-gold">{busy ? t.opening : test ? t.testOpen : t.open}</button>
+          {me?.account && <button type="button" onClick={leave} className="min-h-11 text-sm font-bold underline">{t.signOut}</button>}
         </div>
       </form>
     </PhoneFrame>

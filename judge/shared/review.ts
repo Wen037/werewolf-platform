@@ -8,7 +8,11 @@ export interface Review {
   players: ReviewPlayer[];
   /** Everything that happened, in order, including what was secret during the game. */
   events: ReviewEvent[];
+  /** Nobody was signed in, so it is only kept for `GUEST_DAYS` and the message board cannot link to it. */
+  guest?: true;
 }
+
+export const GUEST_DAYS = 30;
 
 export interface ReviewPlayer {
   seat: number;

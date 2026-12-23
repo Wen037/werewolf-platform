@@ -1,15 +1,15 @@
 import type { GameState, Seat } from '../engine/src/index.ts';
 import type { PastNote, TurnView } from '../shared/protocol.ts';
-import { turnOf } from './night.ts';
+import { turnOf, type ChatLine } from './night.ts';
 
 /** What the phones showed in a step that has ended. The engine's log does not keep it. */
 export type Seen = Record<Seat, (PastNote & { at: number })[]>;
 
 /** Writes down what each player is being shown now, just before the step ends. */
-export function remember(seen: Seen, s: GameState): Seen {
+export function remember(seen: Seen, s: GameState, chat: ChatLine[]): Seen {
   const next = { ...seen };
   for (const { seat } of s.players) {
-    const turn = turnOf(s, seat, []);
+    const turn = turnOf(s, seat, chat);
     const notes = turn ? notesOf(turn) : [];
     if (notes.length) next[seat] = [...(next[seat] ?? []), ...notes.map((n) => ({ ...n, night: s.round, at: s.log.length }))];
   }
@@ -20,8 +20,9 @@ type NewNote = PastNote extends infer N ? (N extends PastNote ? Omit<N, 'night'>
 
 /** Only from the player's own view, so it can never say more than they were told at the time. */
 function notesOf(turn: TurnView): NewNote[] {
-  if (turn.sealed) return [{ kind: 'sealed', pack: turn.teammates !== undefined }];
-  const notes: NewNote[] = [];
+  const notes: NewNote[] = turn.sealed ? [{ kind: 'sealed', pack: turn.teammates !== undefined }] : [];
+  if (turn.chat?.length) notes.push({ kind: 'chat', pack: !turn.babies, lines: turn.chat });
+  if (turn.sealed) return notes;
   if (turn.babies) notes.push({ kind: 'babies', seats: turn.babies });
   if (turn.teammates) notes.push({ kind: 'pack', mates: turn.teammates, votes: turn.votes ?? {} });
   if (turn.knives) notes.push({ kind: 'hit', seats: turn.knives });
@@ -44,7 +45,7 @@ export function pastOf(s: GameState, seen: Seen, seat: Seat): PastNote[] {
     return [{ kind: 'skill', night: e.night, skill: e.type, targets, ...result, ...(typeof e.choice === 'string' ? { choice: e.choice } : {}), at }];
   });
   // What was shown first, then what the player did about it.
-  const order = (n: PastNote & { at: number }) => [n.night, n.kind === 'skill' || n.kind === 'idle' ? 1 : 0, n.at] as const;
+  const order = (n: PastNote & { at: number }) => [n.night, n.kind === 'chat' ? 2 : n.kind === 'skill' || n.kind === 'idle' ? 1 : 0, n.at] as const;
   return [...skills, ...(seen[seat] ?? [])]
     .sort((a, b) => {
       const [x, y] = [order(a), order(b)];

@@ -7,23 +7,27 @@ const words = {
     you: '你', babies: (s: string) => `金宝宝：${s}`, mates: (s: string) => `狼队：${s}`, unused: '没用技能', noCharm: '空连', noVotes: '空刀',
     hit: (s: string) => `被刀的是 ${s}`, nobodyHit: '没有人被刀', gun: '可以开枪', noGun: '不能开枪',
     lucky: (gift: string) => `收到${gift}`, exiled: (s: string, camp: string) => `昨天放逐的 ${s}是${camp}`,
+    chat: '聊天', says: (who: string, text: string) => `${who}：${text}`,
     sealed: '被恐惧，不能用技能', packSealed: '狼队不能刀',
   },
   en: {
     you: 'you', babies: (s: string) => `Golden Babies: ${s}`, mates: (s: string) => `the pack: ${s}`, unused: 'skill not used', noCharm: 'nobody charmed', noVotes: 'no kill',
     hit: (s: string) => `attacked: ${s}`, nobodyHit: 'nobody was attacked', gun: 'you could shoot', noGun: 'you could not shoot',
     lucky: (gift: string) => `you got ${gift}`, exiled: (s: string, camp: string) => `yesterday’s exile, ${s}, is ${camp}`,
+    chat: 'chat', says: (who: string, text: string) => `${who}: ${text}`,
     sealed: 'blocked, no skill', packSealed: 'the pack could not kill',
   },
 };
 
-/** For each night, what this player did and was told. */
-export function pastLines(notes: PastNote[], me: number, lang: Lang): { night: string; text: string }[] {
+/** For each night, what this player did and was told, then what was written. */
+export function pastLines(all: PastNote[], me: number, lang: Lang): { night: string; text: string }[] {
   const t = reviewTexts[lang];
   const w = words[lang];
+  const chats = all.filter((n) => n.kind === 'chat');
+  const notes = all.filter((n) => n.kind !== 'chat');
   // The pack is the same every night, so it is named once.
   const pack = notes.findIndex((n) => n.kind === 'pack');
-  const line = (n: PastNote): string => {
+  const line = (n: Exclude<PastNote, { kind: 'chat' }>): string => {
     switch (n.kind) {
       case 'skill': return skillLine(n, lang);
       case 'babies': return w.babies(t.seats(n.seats));
@@ -41,8 +45,12 @@ export function pastLines(notes: PastNote[], me: number, lang: Lang): { night: s
       case 'sealed': return n.pack ? w.packSealed : w.sealed;
     }
   };
-  const nights = [...new Set(notes.map((n) => n.night))];
-  return nights.map((night) => ({ night: t.night(night), text: notes.filter((n) => n.night === night).map(line).join(t.list) }));
+  const nights = [...new Set(all.map((n) => n.night))];
+  return nights.flatMap((night) => {
+    const text = notes.filter((n) => n.night === night).map(line).join(t.list);
+    const lines = chats.filter((n) => n.night === night).flatMap((n) => n.lines).map((c) => w.says(c.seat === me ? w.you : t.seats([c.seat]), c.text));
+    return [...(text ? [{ night: t.night(night), text }] : []), ...lines.map((said, i) => ({ night: i ? '' : w.chat, text: said }))];
+  });
 }
 
 /** Whom the Hidden Wolf mimicked, and what it became. */
