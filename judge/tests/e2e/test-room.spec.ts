@@ -423,12 +423,15 @@ test('a player marks what the others might be, and only their own phone shows it
     await expect(gone).toBeVisible({ timeout: 300 });
   }).toPass({ timeout: 30_000 });
   await expect(async () => {
-    // Whoever looks has to be in the game still, or there is no vote to see.
+    // Look as a villager who is still in: a player who is out, or an Idiot who was revealed, has no vote to see.
     if (!(await voting.isVisible())) {
       const labels = await main.getByRole('button', { name: /^\d+ 号/ }).evaluateAll((all) => all.map((e) => e.getAttribute('aria-label')!));
-      const alive = labels.find((x) => !/夜间|放逐|自爆|你/.test(x))!.match(/^\d+/)![0];
-      await seats.getByRole('button', { name: new RegExp(`^${alive} `) }).click();
-      await next.click();
+      const outNow = labels.filter((x) => /夜间|放逐|自爆/.test(x)).map((x) => x.match(/^\d+/)![0]);
+      const villagers = (await seats.getByRole('button', { name: /平民/ }).allTextContents()).map((x) => x.match(/^\d+/)![0]);
+      await seats.getByRole('button', { name: new RegExp(`^${villagers.find((x) => !outNow.includes(x))} `) }).click();
+      await page.waitForTimeout(200);
+      // The stage may already be a vote that the last phone could not see, and going on would skip it.
+      if (!(await voting.isVisible())) await next.click();
     }
     await expect(voting).toBeVisible({ timeout: 300 });
     await expect(gone).toBeVisible({ timeout: 300 });
@@ -531,6 +534,7 @@ test('the Masked Wolf reads the answer in the middle, then is asked for the mask
     for (let i = 0; i < 80 && !(await found.isVisible()); i++) await step();
     await expect(found).toBeVisible();
   };
+  await expect(seats.getByRole('button', { name: /假面/ })).toBeVisible();
   // Steer the kill and the vote away from the Masked Wolf, so that it lives to the second night.
   const [eaten, exiled] = (await seats.getByRole('button', { name: /平民/ }).allTextContents()).map((x) => x.match(/^\d+/)![0]) as [string, string];
   await seats.getByRole('button', { name: /狼人/ }).first().click();
@@ -560,4 +564,30 @@ test('the Masked Wolf reads the answer in the middle, then is asked for the mask
   await expect(main.getByText(COUNTS)).toBeVisible();
   await expect(answer).toBeVisible();
   await shot(page, 'mask-given');
+});
+
+test('the wolves see which wolf each of them is, at night and on their own card by day', async ({ page }) => {
+  test.setTimeout(60_000);
+  const step = await stepper(page);
+  await page.goto('/test');
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByText(/梦魇/).first().click();
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  await page.getByRole('button', { name: '开始游戏' }).click();
+  const seats = page.getByRole('group', { name: '切换到谁的手机' });
+  const main = page.getByRole('main');
+  const big = (await seats.getByRole('button', { name: /梦魇/ }).textContent())!.match(/^\d+/)![0];
+  await seats.getByRole('button', { name: /狼人/ }).first().click();
+  const seat = main.getByRole('button', { name: `${big} 号，梦魇`, exact: true });
+  for (let i = 0; i < 20 && !(await seat.isVisible()); i++) await step();
+  await expect(seat).toBeVisible();
+  await expect(main.getByRole('button', { name: /^\d+ 号，狼人$/ })).toHaveCount(2);
+  await shot(page, 'pack-roles');
+  const card = page.getByRole('button', { name: '按住看身份' });
+  for (let i = 0; i < 40 && !(await card.isVisible()); i++) await step();
+  await card.hover();
+  await page.mouse.down();
+  await expect(page.getByText(new RegExp(`狼队：.*${big} 号梦魇`))).toBeVisible();
+  await shot(page, 'pack-roles-day');
+  await page.mouse.up();
 });
