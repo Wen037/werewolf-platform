@@ -24,3 +24,12 @@ export function campCounts(board: Board): Record<Camp, number> {
   for (const [role, n] of Object.entries(board.roles)) counts[roles[role]!.camp] += n;
   return counts;
 }
+
+/** What a role can do on this board. Only the witch differs: 12-player boards never let her save herself, smaller ones do on the first night. */
+export function skillText(role: string, board: string): Text {
+  const text = roles[role]!.text;
+  if (role !== 'witch') return text;
+  return findBoard(board)!.players >= 12
+    ? { zh: '解药、毒药各一瓶，每晚最多用一瓶。不能自救。', en: 'One antidote, one poison, one potion a night. You cannot save yourself.' }
+    : { zh: '解药、毒药各一瓶，每晚最多用一瓶。只有第一夜可以自救。', en: 'One antidote, one poison, one potion a night. You can save yourself on night 1 only.' };
+}

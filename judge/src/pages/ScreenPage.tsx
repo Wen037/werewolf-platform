@@ -7,7 +7,7 @@ import { dropTicket, loadTicket } from '../api.ts';
 import { Fireflies } from '../Fireflies.tsx';
 import { useLang } from '../i18n.tsx';
 import { Lightning } from '../Lightning.tsx';
-import { JoinQr, Rose, LangButton, Notice, SeatColumns, useNamedSeats } from '../ui.tsx';
+import { Brand, JoinQr, LangButton, Loading, Notice, Rose, SeatColumns, useNamedSeats } from '../ui.tsx';
 import { useRoom } from '../useRoom.ts';
 import { useSeconds } from '../useSeconds.ts';
 import { useWakeLock } from '../useWakeLock.ts';
@@ -34,7 +34,7 @@ function Screen({ ticket }: { ticket: Ticket }) {
       </Notice>
     );
   }
-  if (!room) return <Notice text={t.connecting} />;
+  if (!room) return <Loading />;
 
   const stage = room.game?.stage;
   const night = stage?.kind === 'night';
@@ -45,8 +45,8 @@ function Screen({ ticket }: { ticket: Ticket }) {
       <Rose big dim={night} />
       <Fireflies behind dim={night} />
       <header className="flex items-center justify-between gap-4 py-3">
-        <div className="flex flex-wrap items-baseline gap-x-6">
-          <strong className="font-serif text-xl font-black">{t.brand}</strong>
+        <div className="flex flex-wrap items-center gap-x-6">
+          <Brand />
           <span>{findBoard(room.board)!.name[lang]}</span>
           {room.test && <strong className="text-gold">{t.testMode}</strong>}
           {room.game && <span className="tabular-nums">{t.room} {room.code}</span>}
