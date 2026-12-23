@@ -148,13 +148,13 @@ describe('a test room', () => {
     expect(checks(true)).toBe(0);
   });
 
-  it.each(boards)('$id plays itself to dawn', (b) => {
+  it.each(boards)('$id plays itself to the end', (b) => {
     for (const seed of [1, 2, 3]) {
       const t = new Tester(b.id, seed);
       t.do({ type: 'start' });
       for (const x of t.view.tester!.seats) for (const id of x.roles) expect(roles).toHaveProperty(id);
-      for (let i = 0; t.stage.kind !== 'dawn'; i++) {
-        expect(i).toBeLessThan(100);
+      for (let i = 0; t.stage.kind !== 'over'; i++) {
+        expect(i).toBeLessThan(1500);
         t.do({ type: 'skipStage' });
       }
       expect(() => t.do({ type: 'skipStage' })).toThrow('notNow');

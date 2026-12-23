@@ -9,6 +9,25 @@ export interface Step {
   nights?: { from?: number; to?: number };
 }
 
+/** Stages of the day that have a countdown. The talk has none. */
+export const daySteps = {
+  turnCheck: day('看有没有被转化', 'Check if turned', 20),
+  signup: day('上警报名', 'Sheriff sign-up', 20),
+  sheriffVote: day('警长投票', 'Sheriff vote', 30),
+  exit: day('出局技能', 'Exit skills', 30),
+  direction: day('选发言顺序', 'Speaking order', 20),
+  verdict: day('侦探指定', 'Detective names', 30),
+  exileVote: day('放逐投票', 'Exile vote', 30),
+} satisfies Record<string, Pick<Step, 'name' | 'seconds'>>;
+export type DayStep = keyof typeof daySteps;
+
+export const stepName = (id: string): Text => (id in daySteps ? daySteps[id as DayStep] : steps[id]!).name;
+export const defaultSeconds = (id: string): number => (id in daySteps ? daySteps[id as DayStep] : steps[id]!).seconds;
+
+function day(zh: string, en: string, seconds: number) {
+  return { name: { zh, en }, seconds };
+}
+
 export const SECONDS_MIN = 10;
 export const SECONDS_MAX = 300;
 export const SECONDS_STEP = 10;

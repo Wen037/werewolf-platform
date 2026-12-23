@@ -8,6 +8,7 @@ const text: Check = (v) => typeof v === 'string';
 const number: Check = (v) => typeof v === 'number';
 const flag: Check = (v) => typeof v === 'boolean';
 const optionalText: Check = (v) => v === undefined || text(v);
+const target: Check = (v) => v === null || Number.isInteger(v);
 const seats: Check = (v) => Array.isArray(v) && v.length <= 18 && v.every(Number.isInteger);
 
 const fields: Record<ClientMessage['type'], Record<string, Check>> = {
@@ -26,6 +27,12 @@ const fields: Record<ClientMessage['type'], Record<string, Check>> = {
   nightfall: {},
   move: { skill: text, targets: seats, choice: optionalText },
   chat: { text },
+  signup: { join: flag },
+  withdraw: {},
+  vote: { target },
+  direction: { clockwise: flag },
+  badge: { target },
+  next: {},
   endGame: {},
   watch: { seat: number },
   skipStage: {},

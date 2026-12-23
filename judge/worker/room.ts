@@ -4,7 +4,7 @@ import { RoomError } from './errors.ts';
 import { parseMessage } from './parse.ts';
 import { randomBelow, randomSeed, randomToken } from './random.ts';
 import {
-  addMember, applyAction, memberOf, newRoom, requireHost, STATE_VERSION, timeUp, type Presence, type RoomState,
+  addMember, applyAction, memberOf, migrate, newRoom, requireHost, timeUp, type Presence, type RoomState,
 } from './room-state.ts';
 import { deviceView, isTestAction, newTestRoom, testAction, testTimeUp, watch, type Viewer } from './test-room.ts';
 
@@ -33,8 +33,8 @@ export class Room extends DurableObject<Env> {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     ctx.blockConcurrencyWhile(async () => {
       const saved = await ctx.storage.get<RoomState>('room');
-      if (saved && saved.version !== STATE_VERSION) await ctx.storage.deleteAll();
-      else this.state = saved ?? null;
+      this.state = saved ? migrate(saved) : null;
+      if (saved && !this.state) await ctx.storage.deleteAll();
     });
   }
 
