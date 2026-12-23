@@ -3,11 +3,12 @@ import { addMember, applyAction, newRoom, timeUp, viewFor, type Presence, type R
 
 export const seen = (...online: string[]): Presence => ({ online: new Set(online), voice: true });
 
-export const act = (s: RoomState, token: string, a: RoomAction, now = 0, seed = 1) => applyAction(s, token, a, { now, seed: () => seed });
+export const act = (s: RoomState, token: string, a: RoomAction, now = 0, seed = 1, online: ReadonlySet<string> = new Set()) => applyAction(s, token, a, { now, seed: () => seed, online });
 
 /** A full table that plays by itself on a fake clock. Seat n holds the token `t<n>`; seat 1 is the host. */
 export class Table {
   now = 1_000;
+  voice = true;
   readonly tokens: string[];
   constructor(public s: RoomState) {
     this.tokens = Object.keys(s.members).filter((t) => t !== 'screen');
@@ -30,7 +31,7 @@ export class Table {
   /** Jumps to the end of the current stage. */
   wait() {
     this.now = this.s.game!.endsAt!;
-    this.s = timeUp(this.s, this.now);
+    this.s = timeUp(this.s, this.now, this.voice);
   }
   waitFor(step: string) {
     while (!(this.stage.kind === 'night' && this.stage.part === 'act' && this.stage.step === step)) this.wait();

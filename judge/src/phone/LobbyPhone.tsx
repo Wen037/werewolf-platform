@@ -8,12 +8,13 @@ import { useLang } from '../i18n.tsx';
 import { ShareRoom } from '../ShareRoom.tsx';
 import { Confirm, PhoneFrame, SeatColumns, Sheet, useNamedSeats } from '../ui.tsx';
 import { VoiceSheet, type Voice } from '../voice.tsx';
+import { NewPhone } from './NewPhone.tsx';
 import { StatusLine } from './StatusLine.tsx';
 import type { PhoneProps } from './types.ts';
 
-type Open = 'share' | 'board' | 'seconds' | 'voice' | 'close' | { clear: number; name: string } | null;
+type Open = 'share' | 'board' | 'seconds' | 'voice' | 'close' | 'newPhone' | { clear: number; name: string } | null;
 
-export function LobbyPhone({ room, live, error, send, voice }: PhoneProps & { voice: Voice }) {
+export function LobbyPhone({ room, live, busy, error, send, voice }: PhoneProps & { voice: Voice }) {
   const { lang, t } = useLang();
   const navigate = useNavigate();
   const [open, setOpen] = useState<Open>(null);
@@ -35,6 +36,7 @@ export function LobbyPhone({ room, live, error, send, voice }: PhoneProps & { vo
     dropTicket('phone', room.code);
     navigate('/');
   };
+  if (me.claim !== null || (open === 'newPhone' && me.seat === null)) return <NewPhone room={room} live={live} busy={busy} error={error} send={send} onBack={shut} />;
   const quiet = 'btn w-full bg-panel text-ink';
 
   return (
@@ -79,7 +81,10 @@ export function LobbyPhone({ room, live, error, send, voice }: PhoneProps & { vo
               <button type="button" className="btn btn-line text-[15px]" onClick={() => setOpen('seconds')}>{t.settings}</button>
             </div>
           )}
-          <StatusLine live={live} error={error} />
+          {!isHost && me.seat === null && !room.test && (
+            <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setOpen('newPhone')}>{t.newPhone}</button>
+          )}
+          <StatusLine live={live} busy={busy} error={error} />
           {isHost && !room.voice && !room.test ? (
             <button type="button" className="btn btn-gold" onClick={() => setOpen('voice')}>{t.voiceFirst}</button>
           ) : (

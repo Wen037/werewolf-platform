@@ -4,7 +4,7 @@ import { HoldCard } from './CardsPhone.tsx';
 import { StatusLine } from './StatusLine.tsx';
 import type { Mine, PhoneProps } from './types.ts';
 
-export function DawnPhone({ room, live, error, send, me }: PhoneProps & { me: Mine }) {
+export function DawnPhone({ room, live, busy, error, send, me }: PhoneProps & { me: Mine }) {
   const { t } = useLang();
   return (
     <PhoneFrame rose title={`${t.room} ${room.code}`} sub={t.seatNo(room.me.seat!)}>
@@ -14,7 +14,7 @@ export function DawnPhone({ room, live, error, send, me }: PhoneProps & { me: Mi
           <p className="mt-1 text-sm text-soft">{t.dawnText}</p>
         </div>
         <HoldCard me={me} seat={room.me.seat!} />
-        <StatusLine live={live} error={error} />
+        <StatusLine live={live} busy={busy} error={error} />
         {room.me.kind === 'host' && (
           <button type="button" disabled={!live} className="btn btn-gold" onClick={() => send({ type: 'endGame' })}>{t.endGame}</button>
         )}

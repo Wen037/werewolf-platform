@@ -17,7 +17,7 @@ class Tester {
     this.n = seed;
     this.s = newTestRoom('4821', '375', board, 'H', '房主', 'a1');
   }
-  private outside = () => ({ now: this.now, seed: () => (this.n = (this.n * 1103515245 + 12345) % 2 ** 31) >>> 8 });
+  private outside = () => ({ now: this.now, seed: () => (this.n = (this.n * 1103515245 + 12345) % 2 ** 31) >>> 8, online: new Set<string>() });
   do(a: Exclude<RoomAction | TestAction, { type: 'watch' }>) {
     this.s = testAction(this.s, this.me, a, [this.me], this.outside());
   }
@@ -87,7 +87,7 @@ describe('a test room', () => {
     expect(view.tester).toBeUndefined();
     expect(view.game!.me).toBeNull();
     expect(() => watch(t.s, screen, 3)).toThrow('notHost');
-    expect(() => testAction(t.s, screen, { type: 'skipStage' }, [], { now: 0, seed: () => 1 })).toThrow('notHost');
+    expect(() => testAction(t.s, screen, { type: 'skipStage' }, [], { now: 0, seed: () => 1, online: new Set() })).toThrow('notHost');
   });
 
   it('shows exactly the phone of the seat switched to, and deals different roles again', () => {
