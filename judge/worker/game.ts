@@ -1,5 +1,5 @@
 import { engine, RuleError, type Action, type BoardId, type GameState, type Seat } from '../engine/src/index.ts';
-import { CHAT_MAX, type CardView, type GameView, type Move, type Stage } from '../shared/protocol.ts';
+import { CHAT_MAX, type CardView, type GameView, type Move, type PublicEvent, type Stage } from '../shared/protocol.ts';
 import { daySteps, defaultSeconds, happens, stageSeconds } from '../shared/steps.ts';
 import { dayStage, dayView, isDayStage, lastCall, lastWordsSince, newsSince, statuses, toDayAction, votesOf, type DayAction, type DayStage } from './day.ts';
 import { RoomError } from './errors.ts';
@@ -188,11 +188,18 @@ function settle(g: Game, state: GameState, seconds: Seconds, now: number): Game 
   // Who runs is said together with who speaks first.
   const quiet = !events.length || (state.phase.kind === 'campaign' && events.every((e) => e.type === 'signup'));
   if (quiet) return enter({ ...after, told: state.log.length }, seconds, now);
-  return { ...after, opened: g.opened + 1, told: state.log.length, stage: { kind: 'news', day: dayOf(state), dawn: g.stage.kind === 'night', events }, endsAt: now + NEWS_MS + NEWS_EACH_MS * events.length + (events.some((e) => 'votes' in e) ? NEWS_VOTE_MS : 0) };
+  return { ...after, opened: g.opened + 1, told: state.log.length, stage: { kind: 'news', day: dayOf(state), dawn: g.stage.kind === 'night', events }, endsAt: now + NEWS_MS + events.reduce((sum, e) => sum + NEWS_EACH_MS + longer(e), 0) };
+}
+
+/** What some news takes to say beyond the usual, measured on the recorded voice. */
+function longer(e: PublicEvent): number {
+  if ('votes' in e) return Math.max(NEWS_VOTE_MS, 2_500 * e.rows.length - 3_500);
+  return e.type === 'duel' || e.type === 'badgeTaken' ? 2_000 : 0;
 }
 
 function open(g: Game, stage: DayStage, seconds: Seconds, now: number): Game {
-  const voice = stage.kind === 'sheriffVote' ? VOICE_VOTE_MS : VOICE_MS;
+  // The first call to vote reads out every candidate.
+  const voice = stage.kind === 'sheriffVote' ? Math.max(VOICE_VOTE_MS, 5_500 + 1_100 * stage.candidates.length) : VOICE_MS;
   return { ...g, stage, opened: g.opened + 1, endsAt: stage.kind in daySteps ? now + voice + stageSeconds(stage, seconds) * 1000 : null };
 }
 
