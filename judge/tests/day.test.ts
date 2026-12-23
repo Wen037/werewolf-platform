@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { roles } from '../shared/boards.ts';
 import type { Stage } from '../shared/protocol.ts';
+import { dayTexts, type DayStage } from '../src/day-text.ts';
 import { migrate, type RoomState } from '../worker/room-state.ts';
 import { Table } from './table.ts';
 
@@ -15,7 +16,7 @@ function morning({ kill = 'villager', poison, signup = [] as string[], seed = 7 
   t.waitFor('witch');
   if (poison) t.do(t.who('witch'), { type: 'move', skill: 'poison', targets: [t.seat(t.who(poison))] });
   while (t.stage.kind === 'night') t.wait();
-  expect(t.stage).toEqual({ kind: 'signup', day: 1 });
+  expect(t.stage).toEqual({ kind: 'signup', day: 1, dawn: true });
   for (const x of signup) t.do(x, { type: 'signup', join: true });
   const wolves = t.tokens.filter((x) => roles[cast[x]!]!.camp === 'wolf');
   return { t, victim, cast, wolves, rest: t.tokens.filter((x) => x !== victim && !wolves.includes(x)) };
@@ -75,6 +76,133 @@ describe('the election', () => {
   });
 });
 
+/** Everyone who may vote votes for this seat. */
+const allVote = (t: Table, target: (voter: number) => number | null) => {
+  const { voters } = t.stage as { voters: number[] };
+  for (const seat of voters) t.do(`t${seat}`, { type: 'vote', target: target(seat) });
+};
+const words = (t: Table, lang: 'zh' | 'en' = 'zh') => dayTexts[lang].say(t.stage as DayStage);
+
+describe('what the judge announces', () => {
+  it('comes from what was really done at night: knifed, guarded and saved is out, only saved is not', () => {
+    for (const guarded of [true, false]) {
+      const t = Table.start('wolfKing', 12, 7);
+      for (const token of t.tokens) t.do(token, { type: 'ready' });
+      const victim = t.seat(t.who('villager'));
+      while (t.stage.kind === 'night') {
+        for (const x of t.tokens) {
+          const can = t.stage.kind === 'night' && t.stage.part === 'act' ? t.turn(x)?.skills.map((k) => k.skill) ?? [] : [];
+          for (const skill of ['wolfVote', 'save', ...(guarded ? ['guard'] : [])]) if (can.includes(skill)) t.do(x, { type: 'move', skill, targets: [victim] });
+        }
+        t.wait();
+      }
+      until(t, 'news');
+      while (!news(t).some((e) => e.type === 'nightDeaths')) t.wait();
+      expect(news(t).at(-1)).toEqual({ type: 'nightDeaths', seats: guarded ? [victim] : [] });
+      expect(words(t)).toContain(guarded ? `昨夜 ${victim} 号出局。` : '昨夜是平安夜。');
+    }
+  });
+
+  it('says that day broke once, and gives those who left in the first night last words before the talk', () => {
+    const { t, victim } = morning();
+    expect(words(t)).toMatch(/^天亮了/);
+    t.wait();
+    expect(words(t)).not.toContain('天亮了');
+    until(t, 'lastWords');
+    expect(t.stage).toEqual({ kind: 'lastWords', day: 1, seats: [t.seat(victim)] });
+    t.do('t1', { type: 'next' });
+    expect(t.stage).toMatchObject({ kind: 'speech', day: 1, start: 'random' });
+  });
+
+  it('gives no last words for the second night', () => {
+    const { t } = morning();
+    until(t, 'exileVote');
+    until(t, 'night');
+    t.waitFor('wolves');
+    const target = t.seat(t.tokens.find((x) => !t.view('screen').game!.seats[t.seat(x) - 1]!.out && !t.turn(x))!);
+    for (const x of t.tokens) if (t.turn(x)) t.do(x, { type: 'move', skill: 'wolfVote', targets: [target] });
+    until(t, 'news');
+    expect(words(t)).toBe(`天亮了，请睁眼。昨夜 ${target} 号出局。`);
+    t.wait();
+    expect(t.stage.kind).toBe('exit');
+    t.wait();
+    expect(t.stage.kind).toBe('speech');
+  });
+});
+
+describe('the election in detail', () => {
+  it('reads out who withdraws', () => {
+    const { t } = morning({ signup: ['t1', 't2', 't3'] });
+    until(t, 'campaign');
+    expect(words(t)).toMatch(/先发言，(顺|逆)时针。想退水的玩家/);
+    t.do('t2', { type: 'withdraw' });
+    expect(t.stage).toMatchObject({ kind: 'campaign', candidates: [1, 3], withdrawn: [2] });
+    expect(words(t)).toBe('2 号退水。请继续发言。');
+    until(t, 'sheriffVote');
+    expect((t.stage as { voters: number[] }).voters).not.toContain(2);
+  });
+
+  it('votes once more after a tie, and a second tie leaves no sheriff', () => {
+    const { t } = morning({ signup: ['t1', 't2', 't3'] });
+    until(t, 'sheriffVote');
+    allVote(t, (seat) => (seat === 12 ? null : seat % 2 ? 1 : 2));
+    expect(news(t).map((e) => e.type)).toEqual(['sheriffVote']);
+    t.wait();
+    expect(t.stage).toMatchObject({ kind: 'campaign', round: 2, candidates: [1, 2] });
+    expect(words(t)).toContain('1、2 号平票，请再次发言。');
+    until(t, 'sheriffVote');
+    expect(t.stage).toMatchObject({ round: 2, voters: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12] });
+    expect(words(t)).toBe('请再投一次，只能投 1 号或 2 号。平票的人不能投。');
+    allVote(t, (seat) => (seat % 2 ? 1 : 2));
+    expect(news(t).map((e) => e.type)).toEqual(['sheriffVote', 'badgeLost', 'nightDeaths']);
+    expect(words(t)).toContain('再次平票。');
+    expect(t.view('screen').game!.sheriff).toBeNull();
+  });
+
+  it('goes on the next day when a wolf blows up while people sign up', () => {
+    const { t, wolves, rest } = morning();
+    const runners = rest.slice(0, 2);
+    for (const x of runners) t.do(x, { type: 'signup', join: true });
+    t.do(wolves[0]!, { type: 'move', skill: 'selfDestruct', targets: [] });
+    expect(news(t).map((e) => e.type)).toEqual(['selfDestruct', 'electionPaused', 'signup', 'nightDeaths']);
+    while (t.stage.kind !== 'night') {
+      expect(t.stage.kind).not.toBe('lastWords');
+      t.wait();
+    }
+    while (t.stage.kind === 'night') t.wait();
+    expect(t.stage).toMatchObject({ kind: 'campaign', day: 2, dawn: true, resumed: true });
+    expect(words(t)).toMatch(/^天亮了，请睁眼。继续昨天的竞选。候选人是/);
+  });
+
+  it('lets the sheriff choose a side, and says so when the choice was left to chance', () => {
+    for (const choose of [true, false]) {
+      const { t, rest } = morning();
+      t.do(rest[0]!, { type: 'signup', join: true });
+      until(t, 'direction');
+      const sheriff = t.seat(rest[0]!);
+      expect(words(t)).toBe(`请 ${sheriff} 号警长选择，从左边还是右边开始发言。`);
+      if (choose) t.do(rest[0]!, { type: 'direction', clockwise: true });
+      else t.wait();
+      expect(t.stage).toMatchObject({ kind: 'speech', start: choose ? 'chosen' : 'silent' });
+      expect((t.stage as { order: number[] }).order.at(-1)).toBe(sheriff);
+      expect(words(t)).toContain(choose ? '警长选了左边。' : '警长没有选，系统抽到');
+    }
+  });
+
+  it('asks the sheriff who left for the badge', () => {
+    const { t, victim } = morning();
+    t.do(victim, { type: 'signup', join: true });
+    until(t, 'exit');
+    const seat = t.seat(victim);
+    expect(words(t)).toContain(`请 ${seat} 号警长决定警徽交给谁`);
+    const heir = day(t, victim).badge![0]!;
+    t.do(victim, { type: 'badge', target: heir });
+    t.wait();
+    expect(news(t)).toEqual([{ type: 'badgePassed', by: seat, target: heir }]);
+    expect(t.view('screen').game!.sheriff).toBe(heir);
+  });
+});
+
 describe('exit skills', () => {
   it('a hunter who was killed may shoot, and nobody else sees the button', () => {
     const { t, victim, wolves } = morning({ kill: 'hunter' });
@@ -110,7 +238,7 @@ describe('the talk and the exile', () => {
     t.wait();
     expect(t.stage.kind).toBe('exit');
     t.wait();
-    expect(t.stage).toEqual({ kind: 'lastWords', day: 1, seat: target });
+    expect(t.stage).toEqual({ kind: 'lastWords', day: 1, seats: [target] });
     t.do('t1', { type: 'next' });
     expect(t.stage).toEqual({ kind: 'night', night: 2, part: 'fall' });
     expect(() => t.do('t1', { type: 'next' })).toThrow('notNow');

@@ -1,7 +1,7 @@
 import { engine, RuleError, type Action, type BoardId, type GameState, type Seat } from '../engine/src/index.ts';
 import { CHAT_MAX, type CardView, type GameView, type Move, type Stage } from '../shared/protocol.ts';
 import { daySteps, defaultSeconds, happens } from '../shared/steps.ts';
-import { dayStage, dayView, isDayStage, newsSince, statuses, toDayAction, type DayAction, type DayStage } from './day.ts';
+import { dayStage, dayView, isDayStage, lastWordsSince, newsSince, statuses, toDayAction, type DayAction, type DayStage } from './day.ts';
 import { RoomError } from './errors.ts';
 import { toAction, turnOf } from './night.ts';
 
@@ -25,6 +25,10 @@ export interface Game {
   chat: { step: string; seat: number; text: string }[];
   /** How much of the engine's log has been announced. */
   told: number;
+  /** How much of the engine's log has been looked at for last words. */
+  heard: number;
+  /** The last day on which the open talk has begun. */
+  talked: number;
   /**
    * What each player sees as their own cards. A loss during the night is not copied here until it has been
    * announced; otherwise a player's own phone would give it away while they run for sheriff.
@@ -47,7 +51,7 @@ export const secondsFor = (id: string, set: Seconds) => set[id] ?? defaultSecond
 
 export function newGame(board: string, seed: number, now: number, id: string): Game {
   const state = engine.newGame({ board: board as BoardId, seed });
-  return withState({ id, state, stage: { kind: 'cards' }, endsAt: null, ready: [], chat: [], deal: now, opened: 0, told: 0, hands: {} }, state);
+  return withState({ id, state, stage: { kind: 'cards' }, endsAt: null, ready: [], chat: [], deal: now, opened: 0, told: 0, heard: 0, talked: 0, hands: {} }, state);
 }
 
 export function ready(g: Game, seat: number, now: number): Game {
@@ -116,9 +120,11 @@ export function timeUp(before: Game, seconds: Seconds, now: number, voice: boole
     case 'turnCheck':
     case 'lastWords':
       return enter(g, seconds, now);
-    case 'direction':
+    case 'direction': {
       // The sheriff did not choose, so the order drawn at random stands.
-      return settle(g, engine.apply(state, { type: 'direction', seat: stage.sheriff, clockwise: state.speaking!.clockwise }), seconds, now);
+      const drawn = settle(g, engine.apply(state, { type: 'direction', seat: stage.sheriff, clockwise: state.speaking!.clockwise }), seconds, now);
+      return drawn.stage.kind === 'speech' ? { ...drawn, stage: { ...drawn.stage, start: 'silent' } } : drawn;
+    }
     default:
       return settle(g, engine.apply(state, { type: 'next' }), seconds, now);
   }
@@ -156,7 +162,10 @@ export function dayAction(g: Game, seat: Seat, a: DayAction, seconds: Seconds, n
   const news = newsSince(state, g.told).filter((e) => !(g.stage.kind === 'exit' && (e.type === 'badgePassed' || e.type === 'badgeTorn')));
   if (news.length || state.phase.kind === 'night') return settle(g, state, seconds, now);
   const stage = dayStage(state);
-  return stage.kind === g.stage.kind ? { ...withState(g, state), stage } : settle(g, state, seconds, now);
+  if (stage.kind !== g.stage.kind) return settle(g, state, seconds, now);
+  // The stage goes on, so it keeps how it began.
+  const kept = 'dawn' in g.stage ? { dawn: g.stage.dawn } : 'start' in g.stage ? { start: g.stage.start } : {};
+  return { ...withState(g, state), stage: { ...stage, ...kept } as DayStage };
 }
 
 /** After a change by day: first the judge says what happened, then the next stage opens. */
@@ -164,7 +173,7 @@ function settle(g: Game, state: GameState, seconds: Seconds, now: number): Game 
   const after = withState(g, state);
   const events = newsSince(state, g.told);
   if (!events.length) return enter(after, seconds, now);
-  return { ...after, opened: g.opened + 1, told: state.log.length, stage: { kind: 'news', day: dayOf(state), events }, endsAt: now + NEWS_MS + NEWS_EACH_MS * events.length };
+  return { ...after, opened: g.opened + 1, told: state.log.length, stage: { kind: 'news', day: dayOf(state), dawn: g.stage.kind === 'night', events }, endsAt: now + NEWS_MS + NEWS_EACH_MS * events.length };
 }
 
 function enter(g: Game, seconds: Seconds, now: number): Game {
@@ -173,12 +182,19 @@ function enter(g: Game, seconds: Seconds, now: number): Game {
     const timed = stage.kind in daySteps;
     return { ...g, stage, opened: g.opened + 1, endsAt: timed ? now + VOICE_MS + secondsFor(stage.kind, seconds) * 1000 : null };
   };
-  if (state.phase.kind === 'night') {
-    const last = g.stage.kind !== 'lastWords' && state.exiledToday;
-    return last ? open({ kind: 'lastWords', day: dayOf(state), seat: last }) : fall(g, now);
+  if (state.phase.kind === 'night' || state.phase.kind === 'speech') {
+    const seats = lastWordsSince(state, g.heard);
+    g = { ...g, heard: state.log.length };
+    if (seats.length) return open({ kind: 'lastWords', day: dayOf(state), seats });
   }
+  if (state.phase.kind === 'night') return fall(g, now);
   if (state.phase.kind === 'signup' && g.stage.kind !== 'turnCheck' && state.steps.includes('awakened')) return open({ kind: 'turnCheck', day: state.round });
-  return open(dayStage(state));
+  const stage = dayStage(state);
+  if (stage.kind === 'signup' || stage.kind === 'campaign') return open({ ...stage, dawn: g.stage.kind === 'night' });
+  if (stage.kind !== 'speech') return open(stage);
+  const again = g.talked === state.round;
+  g = { ...g, talked: state.round };
+  return open(again ? { ...stage, start: 'again' } : stage);
 }
 
 /** The engine counts the coming night as soon as the day is over. */

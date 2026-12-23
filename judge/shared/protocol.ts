@@ -120,21 +120,25 @@ export type Stage =
   | { kind: 'night'; night: number; part: 'act' | 'close'; step: string }
   /** Everyone checks whether they were turned into a wolf overnight. */
   | { kind: 'turnCheck'; day: number }
-  | { kind: 'signup'; day: number }
-  | { kind: 'campaign'; day: number; order: number[]; clockwise: boolean; candidates: number[] }
-  | { kind: 'sheriffVote'; day: number; candidates: number[]; voters: number[] }
+  | { kind: 'signup'; day: number; dawn: boolean }
+  /** Round 2 is after a tie. `resumed` goes on with yesterday's election. `withdrawn` counts from the start of this talk. */
+  | { kind: 'campaign'; day: number; dawn: boolean; round: 1 | 2; resumed: boolean; order: number[]; clockwise: boolean; candidates: number[]; withdrawn: number[] }
+  | { kind: 'sheriffVote'; day: number; round: 1 | 2; candidates: number[]; voters: number[] }
   /** The judge announces what just happened. */
-  | { kind: 'news'; day: number; events: PublicEvent[] }
+  | { kind: 'news'; day: number; dawn: boolean; events: PublicEvent[] }
   /** Time for exit skills and the badge. The same for every exit, so nobody can tell who had a skill. */
-  | { kind: 'exit'; day: number; badge: number | null }
+  | { kind: 'exit'; day: number; badge: number | null; /** Everyone holds two cards, so somebody may only have lost one. */ twoCards: boolean }
   | { kind: 'direction'; day: number; sheriff: number }
-  | { kind: 'speech'; day: number; order: number[]; clockwise: boolean }
+  | { kind: 'speech'; day: number; order: number[]; clockwise: boolean; start: SpeechStart }
   /** The detective names a player instead of a vote. */
   | { kind: 'verdict'; day: number; seat: number }
   | { kind: 'exileVote'; day: number; round: 1 | 2; candidates: number[]; voters: number[] }
   | { kind: 'exilePk'; day: number; tied: number[] }
-  | { kind: 'lastWords'; day: number; seat: number }
+  | { kind: 'lastWords'; day: number; seats: number[] }
   | { kind: 'over'; day: number; winner: string; winners: number[]; players: Revealed[]; mvp: number[] };
+
+/** Who decided where the talk starts: nobody but chance, the sheriff, chance because the sheriff did not choose or has left, or it goes on after a break. */
+export type SpeechStart = 'random' | 'chosen' | 'silent' | 'absent' | 'again';
 
 export type VoteRow = { target: number; voters: number[]; score: number };
 type Votes = { votes: Record<number, number | null>; rows: VoteRow[]; round: 1 | 2 };
@@ -142,9 +146,10 @@ type Votes = { votes: Record<number, number | null>; rows: VoteRow[]; round: 1 |
 export type PublicEvent =
   | { type: 'signup' | 'nightDeaths' | 'followed'; seats: number[] }
   | { type: 'withdraw' | 'sheriffElected' | 'idiotRevealed' | 'lastStand' | 'standIn' | 'disqualified' | 'badgeTaken' | 'exiled' | 'selfDestruct'; seat: number }
-  | { type: 'badgeLost' | 'noExile' }
+  /** `electionPaused`: a self-destruct stopped the election, and it goes on tomorrow. */
+  | { type: 'badgeLost' | 'noExile' | 'electionPaused' }
   | ({ type: 'sheriffVote' | 'exileVote' } & Votes)
-  | { type: 'cardLost'; seat: number; left: number }
+  | { type: 'cardLost'; seat: number; left: number; /** May not talk or vote today. */ muted: boolean }
   | { type: 'revealed'; seat: number; role: string }
   | { type: 'duel'; by: number; target: number; hit: boolean }
   | { type: 'shoot' | 'accuse' | 'badgePassed'; by: number; target: number }

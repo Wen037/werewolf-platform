@@ -12,8 +12,35 @@ export const isDayStage = (s: Stage): s is DayStage => s.kind !== 'cards' && s.k
 const QUIET = new Set(['speakingOrder', 'withdraw']);
 
 /** Public events that have not been announced yet. */
-export const newsSince = (s: GameState, told: number): PublicEvent[] =>
-  s.log.slice(told).filter((e) => e.public && !QUIET.has(e.type)).map(toPublic);
+export function newsSince(s: GameState, told: number): PublicEvent[] {
+  const m = new Match(content, s);
+  return s.log.slice(told).filter((e) => e.public && !QUIET.has(e.type)).flatMap((raw): PublicEvent[] => {
+    const e = toPublic(raw);
+    if (e.type === 'cardLost') return [{ ...e, muted: m.muted(e.seat) }];
+    if (e.type === 'selfDestruct' && s.election.status === 'suspended') return [e, { type: 'electionPaused' }];
+    return [e];
+  });
+}
+
+/**
+ * Who has last words for what happened since `from`: everyone who left in the first night, and by day whoever
+ * was exiled, shot, or lost a duel against a good player. Nobody does when a wolf broke off the day.
+ */
+export function lastWordsSince(s: GameState, from: number): Seat[] {
+  const events = s.log.slice(from).filter((e) => e.public);
+  if (events.some((e) => toPublic(e).type === 'selfDestruct')) return [];
+  const seats = events.flatMap((raw) => {
+    const e = toPublic(raw);
+    switch (e.type) {
+      case 'nightDeaths': return raw.day === 1 ? e.seats : [];
+      case 'exiled': return [e.seat];
+      case 'shoot': return [e.target];
+      case 'duel': return e.hit ? [] : [e.by];
+      default: return [];
+    }
+  });
+  return [...new Set(seats)].filter((x) => s.players[x - 1]!.out && !s.players[x - 1]!.absent);
+}
 
 function toPublic({ public: _p, night: _n, day: _d, ...event }: LogEvent): PublicEvent {
   // The Blood Moon's self-destruct is the same for everyone at the table; its role is a separate event.
@@ -27,17 +54,20 @@ export function dayStage(s: GameState): DayStage {
   const order = () => speaking!.order.filter((x) => !s.players[x - 1]!.out);
   switch (phase.kind) {
     case 'signup':
-      return { kind: 'signup', day };
+      return { kind: 'signup', day, dawn: false };
     case 'campaign':
-      return { kind: 'campaign', day, order: order(), clockwise: speaking!.clockwise, candidates: s.election.candidates };
+      return {
+        kind: 'campaign', day, dawn: false, round: s.election.round, resumed: s.election.selfDestructs > 0,
+        order: order(), clockwise: speaking!.clockwise, candidates: s.election.candidates, withdrawn: withdrawnNow(s),
+      };
     case 'sheriffVote':
-      return { kind: 'sheriffVote', day, candidates: s.election.candidates, voters: engine.sheriffVoters(s) };
+      return { kind: 'sheriffVote', day, round: s.election.round, candidates: s.election.candidates, voters: engine.sheriffVoters(s) };
     case 'skills':
-      return { kind: 'exit', day, badge: phase.entries.find((e) => e.hasBadge)?.seat ?? null };
+      return { kind: 'exit', day, badge: phase.entries.find((e) => e.hasBadge)?.seat ?? null, twoCards: s.players.some((p) => p.cards.length + p.lost.length > 1) };
     case 'speech':
       return speaking!.chosenBy !== null
         ? { kind: 'direction', day, sheriff: speaking!.chosenBy }
-        : { kind: 'speech', day, order: order(), clockwise: speaking!.clockwise };
+        : { kind: 'speech', day, order: order(), clockwise: speaking!.clockwise, start: s.sheriff === null ? 'random' : s.players[s.sheriff - 1]!.absent ? 'absent' : 'chosen' };
     case 'verdict':
       return { kind: 'verdict', day, seat: phase.seat };
     case 'exileVote':
@@ -49,6 +79,12 @@ export function dayStage(s: GameState): DayStage {
     default:
       throw new Error(`Not a day phase: ${phase.kind}`);
   }
+}
+
+/** Who withdrew since the candidates began to talk. */
+function withdrawnNow(s: GameState): Seat[] {
+  const start = s.log.findLastIndex((e) => e.type === 'speakingOrder');
+  return s.log.slice(start + 1).filter((e) => e.type === 'withdraw').map((e) => e['seat'] as Seat);
 }
 
 function over(s: GameState): DayStage {

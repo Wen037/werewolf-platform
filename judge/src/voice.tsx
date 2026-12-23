@@ -53,7 +53,7 @@ export function useVoice(code: string, game: GameView | null | undefined, live: 
   const stage = game?.stage;
   // While the night waits for the voice there is nothing to say; the line is said again once it goes on.
   const waiting = stage?.kind === 'night' && game?.endsAt === null;
-  const key = stage && !waiting ? JSON.stringify([game?.at, game?.endsAt]) : '';
+  const key = stage && !waiting ? JSON.stringify([game?.at, game?.endsAt, stage.kind === 'campaign' && stage.withdrawn.length]) : '';
   const spoken = useRef('');
 
   // A locked phone or a page in the background may not speak, so it does not count as the voice.

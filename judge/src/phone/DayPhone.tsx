@@ -166,8 +166,8 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         if (stage.sheriff !== mySeat) return <span>{t.wait}</span>;
         return (
           <>
-            <Choice on={false} onClick={() => can && send({ type: 'direction', clockwise: true })}>{t.up}</Choice>
-            <Choice on={false} onClick={() => can && send({ type: 'direction', clockwise: false })}>{t.down}</Choice>
+            <Choice on={false} onClick={() => can && send({ type: 'direction', clockwise: true })}>{t.left}</Choice>
+            <Choice on={false} onClick={() => can && send({ type: 'direction', clockwise: false })}>{t.right}</Choice>
           </>
         );
       case 'exit':

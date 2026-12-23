@@ -41,7 +41,7 @@ describe.each(boards)('night 1 on $id', (b) => {
       expect(t.view('screen').game!.me).toBeNull();
       t.wait();
     }
-    expect(t.stage).toEqual({ kind: b.id === 'awakenedGargoyle' ? 'turnCheck' : 'signup', day: 1 });
+    expect(t.stage).toMatchObject({ kind: b.id === 'awakenedGargoyle' ? 'turnCheck' : 'signup', day: 1 });
     expect(new Set(played).size).toBe(played.length);
     expect(played).toContain('wolves');
   });

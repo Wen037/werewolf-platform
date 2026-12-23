@@ -20,7 +20,7 @@ export function daySeats(game: GameView, stage: DayStage, lang: Lang): SeatLook[
     const role = s.role ? roles[s.role]!.name[lang] : s.hurt ? t.hurt : '';
     switch (stage.kind) {
       case 'campaign':
-        return stage.candidates.includes(seat) ? look('normal', stage.order[0] === seat ? t.first : t.running) : look('dim', role);
+        return stage.candidates.includes(seat) ? look('normal', stage.order[0] === seat ? t.first : t.running) : look('dim', stage.withdrawn.includes(seat) ? t.withdraw : role);
       case 'sheriffVote':
         return stage.candidates.includes(seat) ? look('normal', t.running) : look('dim', role);
       case 'speech':
@@ -32,7 +32,7 @@ export function daySeats(game: GameView, stage: DayStage, lang: Lang): SeatLook[
       default:
         return look('normal', role);
     }
-  }).map((look) => (stage.kind === 'lastWords' && stage.seat === look.seat ? { ...look, tag: t.words } : look));
+  }).map((look) => (stage.kind === 'lastWords' && stage.seats.includes(look.seat) ? { ...look, tag: t.words } : look));
 }
 
 function gone(e: PublicEvent): number[] {

@@ -124,7 +124,7 @@ describe('without the voice', () => {
     t.do('t5', { type: 'carryOn' });
     expect(() => t.do('t5', { type: 'carryOn' })).toThrow('notNow');
     while (t.stage.kind === 'night') t.wait();
-    expect(t.stage).toEqual({ kind: 'signup', day: 1 });
+    expect(t.stage).toMatchObject({ kind: 'signup', day: 1 });
   });
 
   it('waits again if the voice came back and went away once more', () => {
