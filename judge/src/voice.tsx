@@ -5,6 +5,7 @@ import { COUNTDOWN, steps } from '../shared/steps.ts';
 import { dayTexts } from './day-text.ts';
 import { Tick } from './feedback.tsx';
 import { useLang } from './i18n.tsx';
+import { tracks, useMusic, type Music } from './music.ts';
 import { hush, prepare, speak, unlockSound } from './speaker.ts';
 import { Sheet } from './ui.tsx';
 
@@ -39,6 +40,7 @@ export interface Voice {
   turnOff: () => void;
   /** The voice was on here before the page was opened again. Phones need a new tap to allow sound. */
   lost: boolean;
+  music: Music;
 }
 
 /** Reads each stage aloud once. Phones only allow sound after a tap, so it always starts off. */
@@ -49,6 +51,7 @@ export function useVoice(code: string, game: GameView | null | undefined, live: 
   const [hidden, setHidden] = useState(document.hidden);
   const [lost, setLost] = useState(() => localStorage.getItem(KEY) === code);
   const stage = game?.stage;
+  const music = useMusic(on && stage?.kind === 'night');
   // While the night waits for the voice there is nothing to say; the line is said again once it goes on.
   const waiting = stage?.kind === 'night' && game?.endsAt === null;
   const key = stage && !waiting ? JSON.stringify([game?.at, game?.endsAt, stage.kind === 'campaign' && stage.withdrawn.length]) : '';
@@ -89,6 +92,7 @@ export function useVoice(code: string, game: GameView | null | undefined, live: 
   const turnOn = () => {
     unlockSound();
     setOn(true);
+    music.prepare();
     setLost(false);
     localStorage.setItem(KEY, code);
     speak(stage ? lineFor(stage, t, lang) : t.voiceSample, lang, volume);
@@ -99,7 +103,7 @@ export function useVoice(code: string, game: GameView | null | undefined, live: 
     setLost(false);
     localStorage.removeItem(KEY);
   };
-  return { on, volume, setVolume, turnOn, turnOff, lost, toggle: on ? turnOff : turnOn };
+  return { on, volume, setVolume, turnOn, turnOff, lost, music, toggle: on ? turnOff : turnOn };
 }
 
 export function RestoreVoice({ voice }: { voice: Voice }) {
@@ -120,21 +124,42 @@ export function VoiceSheet({ voice, onClose }: { voice: Voice; onClose: () => vo
       <p className="text-sm text-muted">{t.voiceSub}</p>
       <p role="status" className="font-bold">{voice.on ? <>{t.voiceOn}<Tick /></> : t.voiceIsOff}</p>
       <button type="button" onClick={voice.toggle} className={`btn ${voice.on ? 'btn-line' : 'btn-gold'}`}>{voice.on ? t.voiceTurnOff : t.voiceOff}</button>
-      <VolumeSlider voice={voice} />
+      <VolumeSlider label={t.volume} volume={voice.volume} setVolume={voice.setVolume} />
       {voice.on && <button type="button" onClick={voice.turnOn} className="btn btn-line">{t.voiceTest}</button>}
+      <MusicPicker music={voice.music} />
       <p className="text-sm text-muted">{t.voiceMute}</p>
       <button type="button" onClick={onClose} className="btn bg-rule text-ink">{t.close}</button>
     </Sheet>
   );
 }
 
-export function VolumeSlider({ voice }: { voice: Voice }) {
+/** Picking a track plays it until the sheet closes, so "Test the voice" is heard over it. */
+function MusicPicker({ music }: { music: Music }) {
   const { t } = useLang();
+  const { setTrying } = music;
+  useEffect(() => () => setTrying(false), [setTrying]);
+  return (
+    <fieldset className="flex flex-col gap-3">
+      <legend className="mb-1 text-lg font-bold">{t.music}</legend>
+      <p className="text-sm text-muted">{t.musicSub}</p>
+      <div className="grid grid-cols-2 gap-2">
+        {[...tracks, null].map((track) => (
+          <button key={track ?? 'none'} type="button" aria-pressed={music.track === track} onClick={() => { music.setTrack(track); setTrying(true); }} className={`btn text-[15px] ${track ? '' : 'col-span-2'} ${music.track === track ? 'btn-gold' : 'btn-line'}`}>
+            {track ? t.musicTracks[track] : t.musicNone}
+          </button>
+        ))}
+      </div>
+      {music.track && <VolumeSlider label={t.musicVolume} volume={music.volume} setVolume={music.setVolume} />}
+    </fieldset>
+  );
+}
+
+function VolumeSlider({ label, volume, setVolume }: { label: string; volume: number; setVolume: (v: number) => void }) {
   return (
     <label className="flex min-h-11 items-center gap-3 font-bold">
-      {t.volume}
-      <input type="range" min={10} max={100} step={10} value={voice.volume} onChange={(e) => voice.setVolume(Number(e.target.value))} className="min-w-0 flex-1 accent-wolf" />
-      <span className="w-12 text-right tabular-nums">{voice.volume}%</span>
+      {label}
+      <input type="range" min={10} max={100} step={10} value={volume} onChange={(e) => setVolume(Number(e.target.value))} className="min-w-0 flex-1 accent-wolf" />
+      <span className="w-12 text-right tabular-nums">{volume}%</span>
     </label>
   );
 }

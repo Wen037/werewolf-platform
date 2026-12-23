@@ -79,6 +79,12 @@ npm run dev
 1. 主页：删掉 `cloudflare.config.ts` 里的 `triggers` 再部署，并在 Cloudflare 后台确认 Worker `werewolf-judge` 的两条路由 `werewolf.sg/*`、`www.werewolf.sg/*` 已经没有了。这两个域名仍然绑在 Cloudflare Pages 项目 `werewolf-platform` 上，路由一去掉就回到旧主页。DNS 没有改过。
 2. 后端：在 GitHub Actions 运行「Old site」，选 `start`，它会重新部署 Fly.io 的 `werewolf-sg-api`（新加坡，1 台，512 MB）。密钥还留在 Fly.io 上。
 
+## 夜里的背景音乐
+
+天黑时在放法官声音的那台设备上自动响起，天亮淡出，全程不停，免得安静下来听出谁在动。法官说话时音乐降到一半。选哪首、多大声存在那台设备里，在「法官声音」里改。
+
+播放在 `src/music.ts`，曲子在 `public/music/`，由 `scripts/music.py` 生成，没有用别人的素材，不需要署名。加一首：放进 mp3（首尾各多留一秒能接上的内容），在 `music.ts` 的 `rounds` 写上一圈多少秒，在 `i18n.tsx` 加名字。
+
 ## 数据库
 
 账号、对局记录和留言板都存在 Cloudflare D1 的 `werewolf-judge` 里，表在 `migrations/`。部署时先自动建库、补上新的表，再更新网页；已经上线的文件不要改，要改表就加一个新文件。进行中的房间不进数据库，存在各自的 Durable Object 里。
