@@ -84,7 +84,7 @@ export function PeekButton({ me, seat, board }: { me: Mine; seat: number; board:
   const { held, hold, record } = useHold(me);
   return (
     <>
-      <button type="button" {...hold} className="btn-line min-h-11 touch-none rounded-lg px-3 text-sm font-bold select-none">{dayTexts[lang].peek}</button>
+      <button type="button" {...hold} className="btn-line min-h-11 touch-none rounded-lg px-2.5 text-sm font-bold select-none">{dayTexts[lang].peek}</button>
       {held && (
         <div className="fixed inset-x-0 top-[calc(var(--bar-top,0px)+3.75rem)] bottom-0 z-20 mx-auto max-w-md bg-night/95 p-5">
           <Shown me={me} seat={seat} board={board} record={record} />
@@ -136,13 +136,14 @@ function Shown({ me, seat, board, record }: { me: Mine; seat: number; board: str
         {learned && <SmallCard card={{ role: learned.role, copied: false }} order={t.mimicFrom(learned.seat)} />}
       </span>
       <span ref={record} className={`block w-full max-w-72 overflow-y-auto ${two ? 'min-h-36' : 'min-h-27'} rounded-xl bg-[#13112a]/85 px-3 py-2 text-left text-[13px] leading-snug text-soft`}>
-        <span className="block">{[wolf ? t.wolfCamp : t.goodCamp, ...me.combos.map((c) => t.combo[c])].join(' · ')}</span>
+        {me.turned && <strong className="block text-[15px] text-[#ff7d97]">{dayTexts[lang].turnedYes}</strong>}
+        <span className="block">{[...(me.turned ? [] : [wolf ? t.wolfCamp : t.goodCamp]), ...me.combos.map((c) => t.combo[c])].join(' · ')}</span>
         {me.cards.map((c, i) => (
           <span key={i} className="mt-1 block">
             {two && `${roles[c.role]!.name[lang]}${t.colon}`}{skillText(c.role, board)[lang]}
           </span>
         ))}
-        {me.armed && <span className="mt-1 block">{t.armed}{t.armedPack(me.armed)}</span>}
+        {me.armed && <span className="mt-1 block">{t.armed}{lang === 'zh' ? '。' : '. '}{t.armedPack(me.armed)}</span>}
         {me.order && <span className="mt-1 block">{t.seerOrder(me.order)}</span>}
         {learned && <span className="mt-1 block">{t.mimicked(learned.seat, roles[learned.role]!.name[lang])}{t.colon}{t.mimicGives[learned.role] ?? t.mimicNothing}</span>}
         {past.length > 0 && (

@@ -33,8 +33,6 @@ async function toStep(page: Page, role: string, title: RegExp) {
   return { main, button, target: targets[0]!, seat: (n: string) => button(new RegExp(`^${n} 号(，|$)`)), status: main.getByRole('status') };
 }
 
-const look = (page: Page, name: string) => page.getByRole('main').getByRole('button', { name, exact: true }).evaluate((e) => getComputedStyle(e).borderStyle);
-
 test('a pressed button changes before it is let go', async ({ page }) => {
   await openRoom(page);
   const button = page.getByRole('button', { name: '换板子' });
@@ -49,15 +47,13 @@ test('on a slow network the choice stays and the button says it is sending', asy
   const net = await slowNet(page);
   const { button, seat, target, status } = await toStep(page, '预言家', /今晚查谁/);
   await expect(status).toHaveText('先点一个号码');
-  expect(await look(page, '确定')).toBe('dashed');
+  await expect(button('确定')).toBeDisabled();
   await seat(target).click();
   await expect(status).toHaveText('还没确定');
-  expect(await look(page, '确定')).toBe('solid');
+  await expect(button('确定')).toBeEnabled();
 
-  // Cancel says so, and the reason comes back afterwards.
-  await button('取消').click();
-  await expect(button('已取消')).toBeVisible();
-  await expect(status).toHaveText('已取消，请重新选');
+  // A second tap takes the choice back.
+  await seat(target).click();
   await expect(status).toHaveText('先点一个号码');
 
   await seat(target).click();
@@ -131,7 +127,7 @@ test('the confirm button turns green while only that tap is missing', async ({ p
   await seat(target).click();
   await expect(main.getByRole('status')).toHaveText('还没确定');
   expect(await fill('确定')).toBe('rgb(27, 94, 61)');
-  await button('取消').click();
+  await seat(target).click();
   expect(await fill('确定')).toBe(plain);
   await seat(target).click();
   await button('确定').click();

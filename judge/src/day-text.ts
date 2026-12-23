@@ -26,12 +26,11 @@ const zh = {
   markGood: '好人',
   markClear: '清除标记',
 
-  turnCheck: '按住看结果',
-  turnedYes: '你被转化了',
-  turnedYesText: '你现在是狼人阵营，跟着狼人一起赢。',
+  turned: '转化',
+  turnedYes: '你是转化者，已加入狼人阵营',
+  turnedYesText: '跟着狼人一起赢。',
   turnedNo: '你没有被转化',
   turnedNoText: '你的阵营没有变。',
-  lookAgain: '按住看身份，看有没有新提示',
   run: '上警',
   notRun: '不上警',
   runAsk: '你要上警吗？',
@@ -114,7 +113,7 @@ const zh = {
   },
   say(s: DayStage): string {
     switch (s.kind) {
-      case 'turnCheck': return '天亮了，请按住自己的手机，看有没有被转化。';
+      case 'turnCheck': return '天亮了，请看自己的手机，有没有被转化。';
       case 'signup': return `${s.dawn ? '天亮了，' : ''}请上警玩家点击上警。`;
       case 'campaign': {
         if (s.withdrawn.length) return `${s.withdrawn.at(-1)} 号退水。`;
@@ -214,12 +213,11 @@ const en: typeof zh = {
   markGood: 'Good',
   markClear: 'Clear the mark',
 
-  turnCheck: 'Hold to see the result',
-  turnedYes: 'You were turned',
-  turnedYesText: 'You are on the wolf side now and win with the wolves.',
+  turned: 'Turned',
+  turnedYes: 'You were turned. You are on the wolf side now',
+  turnedYesText: 'You win with the wolves.',
   turnedNo: 'You were not turned',
   turnedNoText: 'Your side has not changed.',
-  lookAgain: 'Hold for role: there may be news',
   run: 'Run',
   notRun: 'Do not run',
   runAsk: 'Run for sheriff?',
@@ -302,7 +300,7 @@ const en: typeof zh = {
   },
   say(s) {
     switch (s.kind) {
-      case 'turnCheck': return 'Daybreak. Hold the button on your own phone to see whether you were turned.';
+      case 'turnCheck': return 'Daybreak. Look at your own phone to see whether you were turned.';
       case 'signup': return `${s.dawn ? 'Daybreak. ' : ''}To run for sheriff, tap Run.`;
       case 'campaign': {
         if (s.withdrawn.length) return `Seat ${s.withdrawn.at(-1)} withdraws.`;
