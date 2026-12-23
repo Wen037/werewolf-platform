@@ -13,7 +13,7 @@ test('a tap lost with the network is sent again, but not after the step is over'
   const net = await cable(page);
   await page.goto(`/r/${table.code}`);
   table.nightfall();
-  await expect(page.getByText('狼队频道')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('form', { name: '狼队频道' })).toBeVisible({ timeout: 15_000 });
   const vote = () => other.room.game?.me?.turn?.votes?.[me];
 
   net.cut = true;

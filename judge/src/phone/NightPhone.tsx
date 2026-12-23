@@ -173,10 +173,12 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   // The pack's words stay in the middle until dawn, also after its step.
   const lines = turn ? turn.chat ?? [] : (game.me?.past ?? []).flatMap((n) => (n.kind === 'chat' && n.night === stage.night ? n.lines : []));
   const unsentLines = waiting.flatMap((m) => (m.type === 'chat' ? [m.text] : []));
+  /** Chosen, and nothing to confirm. */
+  const settled = !!turn && !active?.confirm && (choice.skip || turn.picks.length > 0);
   /** Everyone knows which step it is, so the button is there on every phone or on none. */
   const foot = step && acting && steps[step]!.confirm ? (
-    <button type="button" disabled={!canConfirm} onClick={confirm} data-on={sending || finished || undefined} data-ready={canConfirm || undefined} className="btn-seat btn-night">
-      {!turn || onlyLook(turn) ? t.wait : <Label sending={sending} done={finished} doneText={t.confirmed}>{failed ? t.retry : t.confirm}</Label>}
+    <button type="button" disabled={!canConfirm} onClick={confirm} data-on={sending || finished || settled || undefined} data-ready={canConfirm || undefined} className="btn-seat btn-night">
+      {!turn || onlyLook(turn) ? t.wait : <Label sending={sending} done={finished || settled} doneText={finished ? t.confirmed : t.picked}>{failed ? t.retry : t.confirm}</Label>}
     </button>
   ) : null;
 

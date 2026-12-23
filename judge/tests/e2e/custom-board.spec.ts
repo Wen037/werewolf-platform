@@ -83,7 +83,8 @@ test('6 players fit a small phone, through the first night', async ({ page }) =>
       await expect.poll(now).not.toBe(before);
     }
     await page.getByRole('button', { name: /正在行动/ }).first().click();
-    await expect(page.getByRole('main').getByRole('button', { name: /^确定$/ })).toBeInViewport({ ratio: 1 });
+    // Only a check has to be confirmed. The others need their last button on screen.
+    await expect(page.getByRole('main').getByRole('button', { name: step === '预言家' ? /^确定$/ : step === '女巫' ? /^毒药$/ : /^空刀$/ })).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }
 });

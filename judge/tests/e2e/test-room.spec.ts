@@ -55,7 +55,7 @@ test('one person plays a test room from any seat, with the big screen open', asy
   };
   await goTo('狼人');
   await seats.getByRole('button', { name: /狼人/ }).first().click();
-  await expect(page.getByText('狼队频道')).toBeVisible();
+  await expect(page.getByRole('form', { name: '狼队频道' })).toBeVisible();
   await shot(page, 'test-wolf');
   await shot(screen, 'test-screen');
 
@@ -530,7 +530,7 @@ test('the Masked Wolf reads the answer in the middle, then is asked for the mask
   const main = page.getByRole('main');
   const button = (name: string | RegExp) => main.getByRole('button', { name, exact: true });
   for (let i = 0; i < 80 && !(await button('查舞池').count()); i++) await step();
-  await expect(main.getByText('还剩 20 秒')).toBeVisible();
+  await expect(main.getByRole('timer', { name: '还剩 20 秒' })).toBeVisible();
   await button('查舞池').click();
   // Seats without a note can be chosen.
   const free = button(/^\d+ 号$/);
