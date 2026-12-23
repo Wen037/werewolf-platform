@@ -7,8 +7,10 @@ type Seats = (seats: number[]) => string;
 interface Words {
   title: string;
   open: string;
+  saving: string;
   share: string;
   shareText: (board: string, result: string) => string;
+  guest: (days: number) => string;
   gone: string;
   goneText: string;
   day: (n: number) => string;
@@ -40,11 +42,13 @@ interface Words {
 
 const zh: Words = {
   title: '复盘',
-  open: '看复盘',
+  open: '查看复盘',
+  saving: '正在保存复盘…',
   share: '分享复盘',
   shareText: (board, result) => `狼人杀复盘，${board}：${result}。`,
+  guest: (days) => `这份复盘保留 ${days} 天。`,
   gone: '找不到这一局',
-  goneText: '请看看链接有没有复制完整。',
+  goneText: '链接可能没复制完整，或者已经过了保留时间。',
   day: (n) => `第 ${n} 天`,
   night: (n) => `第 ${n} 夜`,
   quiet: '没有人用技能',
@@ -93,10 +97,12 @@ const zh: Words = {
 const en: Words = {
   title: 'Review',
   open: 'See the review',
+  saving: 'Saving the review…',
   share: 'Share the review',
   shareText: (board, result) => `Werewolf review, ${board}: ${result}.`,
+  guest: (days) => `This review is kept for ${days} days.`,
   gone: 'This game cannot be found',
-  goneText: 'Please check that the whole link was copied.',
+  goneText: 'The link may be incomplete, or the review is no longer kept.',
   day: (n) => `Day ${n}`,
   night: (n) => `Night ${n}`,
   quiet: 'Nobody used a skill',

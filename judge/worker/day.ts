@@ -1,7 +1,7 @@
 import { engine, isDayUsable, isExitUsable, isVerdictUsable, actionOf, content, mvp, type Action, type GameState, type LogEvent, type Seat, type Skill } from '../engine/src/index.ts';
 import { Match } from '../engine/src/core/match.ts';
 import { phaseOf } from '../engine/src/core/phases/index.ts';
-import type { DayView, PublicEvent, RoomAction, SeatStatus, SkillView, Stage, WayOut } from '../shared/protocol.ts';
+import type { DayView, PublicEvent, RoomAction, SeatStatus, SkillView, Stage, VoteNote, WayOut } from '../shared/protocol.ts';
 
 export type DayStage = Exclude<Stage, { kind: 'cards' | 'night' }>;
 export type DayAction = Extract<RoomAction, { type: 'move' | 'signup' | 'withdraw' | 'vote' | 'direction' | 'badge' }>;
@@ -63,7 +63,7 @@ export function dayStage(s: GameState): DayStage {
     case 'sheriffVote':
       return { kind: 'sheriffVote', day, round: s.election.round, candidates: s.election.candidates, voters: engine.sheriffVoters(s) };
     case 'skills':
-      return { kind: 'exit', day, badge: phase.entries.find((e) => e.hasBadge)?.seat ?? null, twoCards: s.players.some((p) => p.cards.length + p.lost.length > 1) };
+      return { kind: 'exit', day, badge: phase.entries.find((e) => e.hasBadge)?.seat ?? null, keeps: phase.entries.some((e) => e.hasBadge && !s.players[e.seat - 1]!.out) };
     case 'speech':
       return speaking!.chosenBy !== null
         ? { kind: 'direction', day, sheriff: speaking!.chosenBy }
@@ -80,6 +80,9 @@ export function dayStage(s: GameState): DayStage {
       throw new Error(`Not a day phase: ${phase.kind}`);
   }
 }
+
+/** The engine is still in the campaign: this only gives the judge a moment to ask once more. */
+export const lastCall = (s: GameState): DayStage => ({ kind: 'lastCall', day: s.round, candidates: s.election.candidates, withdrawn: withdrawnNow(s) });
 
 /** Who withdrew since the candidates began to talk. */
 function withdrawnNow(s: GameState): Seat[] {
@@ -102,6 +105,12 @@ function over(s: GameState): DayStage {
     })),
     mvp: mvp(s.winners, Object.fromEntries(scores.map((x) => [x.seat, x.total]))),
   };
+}
+
+/** Who voted for whom, from public events only. */
+export function votesOf(s: GameState): VoteNote[] {
+  return s.log.filter((e) => e.public && (e.type === 'sheriffVote' || e.type === 'exileVote'))
+    .map((e) => ({ day: e.day!, type: e.type as VoteNote['type'], round: e.round as 1 | 2, votes: e.votes as VoteNote['votes'] }));
 }
 
 /** How each seat left, from public events only. Whoever left with somebody else has no event of their own. */

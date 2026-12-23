@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentProps } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type RefObject } from 'react';
 import { roles, skillText } from '../../shared/boards.ts';
 import { artOf } from '../art.ts';
 import type { CardView, GameView } from '../../shared/protocol.ts';
@@ -62,14 +62,14 @@ export function EndGame({ busy, onNo, send }: { busy: boolean; onNo: () => void;
 /** Shows the role only while a finger is on it. Covered, every phone looks the same. */
 export function HoldCard({ me, seat, board }: { me: Mine; seat: number; board: string }) {
   const { t } = useLang();
-  const { held, hold } = useHold(me);
+  const { held, hold, record } = useHold(me);
   return (
     <button
       type="button"
       {...hold}
       className="hold flex min-h-80 flex-1 touch-none flex-col rounded-2xl border-[3px] border-[#cfc6e6] p-4 select-none"
     >
-      {held && <Shown me={me} seat={seat} board={board} />}
+      {held && <Shown me={me} seat={seat} board={board} record={record} />}
       <span className="mt-auto [text-shadow:0_1px_8px_#13112a]">
         <strong className="block font-serif text-2xl font-black">{t.hold}</strong>
         <span className="text-sm">{t.shield}</span>
@@ -81,13 +81,13 @@ export function HoldCard({ me, seat, board }: { me: Mine; seat: number; board: s
 /** The same card by day, from a button in the corner. It floats over the page while the button is held. */
 export function PeekButton({ me, seat, board }: { me: Mine; seat: number; board: string }) {
   const { lang } = useLang();
-  const { held, hold } = useHold(me);
+  const { held, hold, record } = useHold(me);
   return (
     <>
       <button type="button" {...hold} className="btn-line min-h-11 touch-none rounded-lg px-3 text-sm font-bold select-none">{dayTexts[lang].peek}</button>
       {held && (
-        <div className="fixed inset-x-0 top-15 bottom-0 z-20 mx-auto max-w-md bg-night/95 p-5">
-          <Shown me={me} seat={seat} board={board} />
+        <div className="fixed inset-x-0 top-[calc(var(--bar-top,0px)+3.75rem)] bottom-0 z-20 mx-auto max-w-md bg-night/95 p-5">
+          <Shown me={me} seat={seat} board={board} record={record} />
         </div>
       )}
     </>
@@ -97,13 +97,20 @@ export function PeekButton({ me, seat, board }: { me: Mine; seat: number; board:
 /** Shows something only while a finger is on it. */
 export function useHold(me: Mine) {
   const [held, setHeld] = useState(false);
+  /** A long record scrolls when the finger that holds the button moves. */
+  const record = useRef<HTMLSpanElement>(null);
+  const lastY = useRef(0);
   const cover = () => setHeld(false);
   // Load the pictures before the first look, so holding the card never shows a blank.
   useEffect(() => {
     for (const c of me.cards) new Image().src = artOf(c.role) ?? '';
   }, [me.cards]);
   const hold: ComponentProps<'button'> = {
-    onPointerDown: (e) => { e.currentTarget.setPointerCapture(e.pointerId); setHeld(true); },
+    onPointerDown: (e) => { e.currentTarget.setPointerCapture(e.pointerId); lastY.current = e.clientY; setHeld(true); },
+    onPointerMove: (e) => {
+      if (record.current && e.buttons) record.current.scrollTop += (lastY.current - e.clientY) * 2;
+      lastY.current = e.clientY;
+    },
     onPointerUp: cover,
     onPointerCancel: cover,
     onLostPointerCapture: cover,
@@ -112,11 +119,11 @@ export function useHold(me: Mine) {
     onKeyUp: cover,
     onContextMenu: (e) => e.preventDefault(),
   };
-  return { held, hold };
+  return { held, hold, record };
 }
 
 /** Small, with the same layout and colours for every role, so a neighbour cannot tell them apart. */
-function Shown({ me, seat, board }: { me: Mine; seat: number; board: string }) {
+function Shown({ me, seat, board, record }: { me: Mine; seat: number; board: string; record: RefObject<HTMLSpanElement | null> }) {
   const { lang, t } = useLang();
   const wolf = me.cards.some((c) => roles[c.role]!.camp === 'wolf');
   const two = me.cards.length > 1;
@@ -128,7 +135,7 @@ function Shown({ me, seat, board }: { me: Mine; seat: number; board: string }) {
         {me.cards.map((c, i) => <SmallCard key={i} card={c} order={two ? (i ? t.secondCard : t.firstCard) : null} />)}
         {learned && <SmallCard card={{ role: learned.role, copied: false }} order={t.mimicFrom(learned.seat)} />}
       </span>
-      <span className={`block w-full max-w-72 ${two ? 'min-h-36' : 'min-h-27'} rounded-xl bg-[#13112a]/85 px-3 py-2 text-left text-[13px] leading-snug text-soft`}>
+      <span ref={record} className={`block w-full max-w-72 overflow-y-auto ${two ? 'min-h-36' : 'min-h-27'} rounded-xl bg-[#13112a]/85 px-3 py-2 text-left text-[13px] leading-snug text-soft`}>
         <span className="block">{[wolf ? t.wolfCamp : t.goodCamp, ...me.combos.map((c) => t.combo[c])].join(' · ')}</span>
         {me.cards.map((c, i) => (
           <span key={i} className="mt-1 block">
@@ -141,7 +148,7 @@ function Shown({ me, seat, board }: { me: Mine; seat: number; board: string }) {
         {past.length > 0 && (
           <span className="mt-2 block border-t border-[#4a3f70] pt-1">
             <strong className="block">{t.pastTitle}</strong>
-            {past.map(({ night, text }) => <span key={night} className="mt-0.5 flex gap-2"><span className="flex-none">{night}</span><span className="text-panel">{text}</span></span>)}
+            {past.map(({ night, text }, i) => <span key={i} className="mt-0.5 flex gap-2"><span className="w-12 flex-none">{night}</span><span className="wrap-anywhere text-panel">{text}</span></span>)}
           </span>
         )}
       </span>

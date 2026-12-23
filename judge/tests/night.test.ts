@@ -3,6 +3,7 @@ import { content } from '../engine/src/index.ts';
 import { boards, roles } from '../shared/boards.ts';
 import { steps } from '../shared/steps.ts';
 import { parseMessage } from '../worker/parse.ts';
+import { pastLines } from '../src/past-text.ts';
 import { Table } from './table.ts';
 
 const classic = (seed = 7) => {
@@ -134,6 +135,32 @@ describe('the classic night', () => {
       expect(() => t.do(x, { type: 'chat', text: '你好' })).toThrow('notNow');
       expect(() => t.do(x, { type: 'move', skill: 'wolfVote', targets: [3] })).toThrow('refused');
     }
+  });
+
+  it('the pack can read its chat again by day, night by night, and nobody else can', () => {
+    const t = classic();
+    t.waitFor('wolves');
+    const wolves = t.tokens.filter((x) => roles[t.roleOf(x)]!.camp === 'wolf');
+    t.do(wolves[0]!, { type: 'chat', text: '刀三号' });
+    while (t.stage.kind === 'night') t.wait();
+    for (const x of t.tokens) {
+      const past = t.view(x).game!.me!.past.filter((n) => n.kind === 'chat');
+      expect(past).toEqual(wolves.includes(x) ? [{ kind: 'chat', night: 1, pack: true, lines: [{ seat: t.seat(wolves[0]!), text: '刀三号' }] }] : []);
+    }
+    const mate = wolves[1]!;
+    expect(pastLines(t.view(mate).game!.me!.past, t.seat(mate), 'zh')).toContainEqual({ night: '聊天', text: `${t.seat(wolves[0]!)} 号：刀三号` });
+    expect(JSON.stringify(t.view('screen'))).not.toContain('刀三号');
+  });
+
+  it('the witch cannot save anyone who was not attacked', () => {
+    const t = classic();
+    t.waitFor('wolves');
+    const target = t.seat(t.who('villager'));
+    for (const x of t.tokens) if (t.turn(x)) t.do(x, { type: 'move', skill: 'wolfVote', targets: [target] });
+    t.waitFor('witch');
+    const witch = t.who('witch');
+    expect(t.turn(witch)!.skills.find((k) => k.skill === 'save')!.seats).toEqual([target]);
+    for (let seat = 1; seat <= 12; seat++) if (seat !== target) expect(() => t.do(witch, { type: 'move', skill: 'save', targets: [seat] })).toThrow('refused');
   });
 
   it('the witch sees the attack, and the seer gets a result only they can see', () => {

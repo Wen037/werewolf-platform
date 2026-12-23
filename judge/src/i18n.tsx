@@ -225,7 +225,7 @@ const zh = {
   nothingTonight: '今晚不用操作',
   whoClose: (who: string) => `${who}请闭眼`,
   allClose: '所有人请闭眼',
-  pastTitle: '夜里的记录，只有你看得到',
+  pastTitle: '夜里的记录，只有你看得到。按住上下滑，可以看更多',
   outOfRange: (min: number, max: number) => `请输入 ${min} 到 ${max}`,
   mimicGives: {
     villager: '平民没有技能。',
@@ -296,9 +296,9 @@ const zh = {
   say: {
     cards: '身份已经发好了。请在自己的手机上按住看，看完点记住了。',
     fall: '天黑请闭眼。',
-    open: (who: string, ask: string) => `${who}请睁眼，${ask}。`,
+    open: (who: string) => `${who}请睁眼。`,
     close: (who: string) => `${who}请闭眼。`,
-    notice: '所有人请睁眼，看一眼自己的手机，看完请闭眼。',
+    notice: '所有人请睁眼，看自己的手机。',
     noticeClose: '所有人请闭眼。',
     count: ['五', '四', '三', '二', '一'],
   },
@@ -587,7 +587,7 @@ const en: typeof zh = {
   nothingTonight: 'Nothing to do tonight',
   whoClose: (who) => `${who}, close your eyes`,
   allClose: 'Everyone, close your eyes',
-  pastTitle: 'Your nights. Only you see this',
+  pastTitle: 'Your nights. Only you see this. Slide up for more',
   outOfRange: (min, max) => `Enter ${min} to ${max}`,
   mimicGives: {
     villager: 'A Villager has no skill.',
@@ -656,9 +656,9 @@ const en: typeof zh = {
   say: {
     cards: 'The roles are dealt. Hold the card on your own phone, then tap Got it.',
     fall: 'Night falls. Close your eyes.',
-    open: (who, ask) => `${who}, open your eyes and ${ask}.`,
+    open: (who) => `${who}, open your eyes.`,
     close: (who) => `${who}, close your eyes.`,
-    notice: 'Everyone, open your eyes, look at your own phone, then close your eyes.',
+    notice: 'Everyone, open your eyes and look at your own phone.',
     noticeClose: 'Everyone, close your eyes.',
     count: ['Five', 'Four', 'Three', 'Two', 'One'],
   },

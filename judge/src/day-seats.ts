@@ -1,5 +1,5 @@
 import { roles, type Lang } from '../shared/boards.ts';
-import type { GameView, PublicEvent } from '../shared/protocol.ts';
+import type { GameView, PublicEvent, SeatStatus } from '../shared/protocol.ts';
 import { dayTexts, type DayStage } from './day-text.ts';
 import type { SeatLook } from './ui.tsx';
 
@@ -21,6 +21,8 @@ export function daySeats(game: GameView, stage: DayStage, lang: Lang): SeatLook[
     switch (stage.kind) {
       case 'campaign':
         return stage.candidates.includes(seat) ? look('normal', stage.order[0] === seat ? t.first : t.running) : look('dim', stage.withdrawn.includes(seat) ? t.withdraw : role);
+      case 'lastCall':
+        return stage.candidates.includes(seat) ? look('normal', t.running) : look('dim', stage.withdrawn.includes(seat) ? t.withdraw : role);
       case 'sheriffVote':
         return stage.candidates.includes(seat) ? look('normal', t.running) : look('dim', role);
       case 'speech':
@@ -34,6 +36,9 @@ export function daySeats(game: GameView, stage: DayStage, lang: Lang): SeatLook[
     }
   }).map((look) => (stage.kind === 'lastWords' && stage.seats.includes(look.seat) ? { ...look, tag: t.words } : look));
 }
+
+/** How a seat left, for a player that everyone knows is out. */
+export const goneTag = (s: SeatStatus, lang: Lang) => (s.out ? dayTexts[lang].way[s.out] : s.absent ? dayTexts[lang].absent : null);
 
 function gone(e: PublicEvent): number[] {
   switch (e.type) {

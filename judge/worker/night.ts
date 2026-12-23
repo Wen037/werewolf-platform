@@ -4,11 +4,13 @@ import { Match } from '../engine/src/core/match.ts';
 import { engine } from '../engine/src/index.ts';
 import type { Move, SkillView, TurnView } from '../shared/protocol.ts';
 
+export interface ChatLine { step: string; night: number; seat: number; text: string }
+
 /**
  * Turns the engine's state into what one player may see on their turn.
  * Returns null for everyone whose turn it is not. Add a field here only if that player may know it.
  */
-export function turnOf(s: GameState, seat: number, chat: { step: string; seat: number; text: string }[]): TurnView | null {
+export function turnOf(s: GameState, seat: number, chat: ChatLine[]): TurnView | null {
   const info = engine.nightInfo(s, seat);
   if (!info || s.phase.kind !== 'night') return null;
   const step = s.steps[s.phase.step]!;
@@ -24,7 +26,7 @@ export function turnOf(s: GameState, seat: number, chat: { step: string; seat: n
       return [{ skill: actionOf(k), targets: u.last, ...(typeof choice === 'string' && { choice }) }];
     }),
     sealed: info.sealed === true,
-    chat: 'teammates' in info || 'babies' in info ? chat.filter((c) => c.step === step).map(({ seat, text }) => ({ seat, text })) : null,
+    chat: 'teammates' in info || 'babies' in info ? chat.filter((c) => c.step === step && c.night === s.round).map(({ seat, text }) => ({ seat, text })) : null,
   };
   if ('teammates' in info) {
     turn.teammates = info.teammates as number[];
