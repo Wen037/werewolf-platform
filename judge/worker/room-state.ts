@@ -39,6 +39,9 @@ export interface RoomState {
   /** Keyed by the member's secret token. */
   members: Record<string, Member>;
   game: play.Game | null;
+  /** When the room was made, and when its game last reached a new stage. Rooms saved before these were added have none. */
+  opened?: number;
+  moved?: number;
   /** Ids of the latest actions, so one that is sent again does not count twice. */
   done?: string[];
   /** Only in a test room. Set when the room is made and never added later, so a real room cannot become one. */
