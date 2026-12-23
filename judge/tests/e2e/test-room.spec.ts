@@ -134,10 +134,11 @@ test('the Hidden Wolf sees whom it became, at once and on its card later', async
   await expect(page.getByRole('button', { name: `${guard} 号，守卫`, exact: true })).toBeVisible();
   await shot(page, 'mimic-done');
 
-  const morning = page.getByRole('heading', { name: '天亮了，竞选警长' });
-  while (!(await morning.isVisible())) await next.click({ timeout: 2000 }).catch(() => {});
-  await expect(morning).toBeVisible();
-  await page.getByRole('button', { name: /按住看身份/ }).hover();
+  // Any time of the day will do: the button is there from morning on.
+  const peek = page.getByRole('button', { name: /按住看身份/ });
+  while (!(await peek.isVisible())) await next.click({ timeout: 2000 }).catch(() => {});
+  await expect(peek).toBeVisible();
+  await peek.hover();
   await page.mouse.down();
   await expect(page.getByText('你模仿了守卫')).toBeVisible();
   await shot(page, 'mimic-card');
