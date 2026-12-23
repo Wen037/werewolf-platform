@@ -11,10 +11,10 @@ async function peek(page: Page): Promise<string> {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await expect(page.getByText(/(狼人|好人)阵营/)).toBeVisible();
-  const role = await page.locator('button strong.font-serif').textContent();
+  const role = await page.locator('button strong.font-serif').first().textContent();
   if (['预言家', '狼人'].includes(role!)) await shot(page, `card-${role}`);
   await page.mouse.up();
-  await expect(card).toBeVisible();
+  await expect(page.getByText(/(狼人|好人)阵营/)).toHaveCount(0);
   return role!;
 }
 
