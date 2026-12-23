@@ -63,6 +63,10 @@
 @utility btn-gold {
   background: var(--color-gold);
   color: var(--color-ink);
+  /* A choice is made and only this tap is missing. */
+  &[data-ready] {
+    background: #4fd08f;
+  }
   &:disabled:not([data-on]) {
     @apply btn-off;
   }
@@ -104,6 +108,12 @@
   &[data-on] {
     border: 3px solid #a89eca;
     background: #4e4478;
+    color: #fff;
+  }
+  /* A choice is made and only this tap is missing. As bright as a chosen button, so it gives nothing away across the table. */
+  &[data-ready] {
+    border: 3px solid #45b27e;
+    background: #1b5e3d;
     color: #fff;
   }
 }
