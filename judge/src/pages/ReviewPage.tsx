@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { findBoard } from '../../shared/boards.ts';
-import type { Review } from '../../shared/review.ts';
+import { GUEST_DAYS, type Review } from '../../shared/review.ts';
 import { fetchReview } from '../api.ts';
 import { Avatar } from '../Avatar.tsx';
 import { dayTexts } from '../day-text.ts';
@@ -71,7 +71,9 @@ function Game({ id, review }: { id: string; review: Review }) {
             </li>
           ))}
         </ul>
-        <Link to={`/board?game=${id}`} className="btn btn-line flex items-center justify-center bg-night/80">{t.discuss}</Link>
+        {review.guest
+          ? <p className="text-sm text-soft">{t.guest(GUEST_DAYS)}</p>
+          : <Link to={`/board?game=${id}`} className="btn btn-line flex items-center justify-center bg-night/80">{t.discuss}</Link>}
         <Link to="/" className="btn btn-gold flex items-center justify-center">{t.play}</Link>
       </main>
     </PhoneFrame>

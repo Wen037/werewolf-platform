@@ -39,6 +39,7 @@ export function OverPhone({ room, live, waiting, error, send, stage, review }: P
           </div>
           <p className="mt-2 border-t-[1.5px] border-rule pt-2 text-sm text-muted">{mine.items.map((x) => `${t.points[x.key]} ${signed(x.points)}`).join(lang === 'zh' ? '，' : ', ')}</p>
         </section>
+        {!review && <button type="button" disabled className="btn btn-line">{reviewTexts[lang].saving}</button>}
         {review && (
           <>
             <div className="flex items-center gap-3">

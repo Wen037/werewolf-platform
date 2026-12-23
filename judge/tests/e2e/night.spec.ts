@@ -100,7 +100,6 @@ test('12 phones play the first night', async ({ page: host, browser }) => {
 
   await expect(witch.getByRole('heading', { name: `今晚 ${victim} 号倒下了` })).toBeVisible({ timeout: 40_000 });
   await witch.getByRole('button', { name: '解药', exact: true }).click();
-  await witch.getByRole('button', { name: `${victim} 号，被刀`, exact: true }).click();
   await shot(witch, 'witch');
   await witch.getByRole('button', { name: '确定' }).click();
   await expect(witch.getByRole('button', { name: '已确定' })).toBeVisible();
