@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Toast } from './feedback.tsx';
 import { useLang } from './i18n.tsx';
 
 /**
@@ -40,9 +41,7 @@ export function ShareButton({ label, text, url, onManual }: { label: string; tex
           <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
         </svg>
       </button>
-      <span role="status" className={copied ? 'fixed inset-x-0 top-17 z-20 mx-auto w-fit rounded-lg bg-panel px-4 py-2 font-bold text-ink' : 'sr-only'}>
-        {copied && t.linkCopied}
-      </span>
+      <Toast text={copied ? t.linkCopied : null} />
     </>
   );
 }

@@ -164,6 +164,8 @@ export function applyAction(s: RoomState, token: string, a: RoomAction, { now, s
       return { ...s, game: play.swapCards(gameOf(s), seatOf(me)) };
     case 'move':
       return { ...s, game: play.move(gameOf(s), seatOf(me), a, now) };
+    case 'takeBack':
+      return { ...s, game: play.takeBack(gameOf(s), seatOf(me), now) };
     case 'chat':
       return { ...s, game: play.chat(gameOf(s), seatOf(me), a.text, now) };
     case 'carryOn':

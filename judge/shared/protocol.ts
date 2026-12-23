@@ -58,6 +58,8 @@ export type RoomAction =
   | { type: 'ready' }
   | { type: 'nightfall' }
   | ({ type: 'move' } & Move)
+  /** A wolf takes back tonight's vote, as if none had been cast. */
+  | { type: 'takeBack' }
   | { type: 'chat'; text: string }
   | { type: 'endGame' }
   /** The voice is gone and the night is waiting for it: go on without. Any player may do this. */

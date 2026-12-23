@@ -97,6 +97,7 @@ test('a new phone gets its seat back once the host agrees', async ({ browser, re
   await fresh.getByLabel('你的名字').fill('换手机');
   await fresh.getByRole('button', { name: '加入房间' }).click();
   await fresh.getByRole('button', { name: /^5 号/ }).click();
+  await fresh.getByRole('button', { name: '申请拿回 5 号' }).click();
   await expect(fresh.getByRole('heading', { name: '已申请拿回 5 号' })).toBeVisible();
 
   await expect(host.getByRole('heading', { name: '5 号（玩家5）换手机了？' })).toBeVisible();

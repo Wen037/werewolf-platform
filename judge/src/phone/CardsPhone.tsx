@@ -2,15 +2,18 @@ import { useEffect, useState } from 'react';
 import { roles, skillText } from '../../shared/boards.ts';
 import { artOf } from '../art.ts';
 import type { CardView, GameView } from '../../shared/protocol.ts';
+import { isWaiting, Label, useDone } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
 import { Confirm, PhoneFrame } from '../ui.tsx';
 import { canStayAwake } from '../useWakeLock.ts';
 import { BottomBar } from './BottomBar.tsx';
 import type { Mine, PhoneProps } from './types.ts';
 
-export function CardsPhone({ room, live, busy, error, send, game, me }: PhoneProps & { game: GameView; me: Mine }) {
+export function CardsPhone({ room, live, waiting, done, error, send, game, me }: PhoneProps & { game: GameView; me: Mine }) {
   const { t } = useLang();
-  const [ending, setEnding] = useState(false);
+  const [ask, setAsk] = useState<'end' | 'night' | null>(null);
+  const swapped = useDone(done, 'swapCards');
+  const missing = room.seats.length - game.ready;
   const two = me.cards.length > 1;
   const isHost = room.me.kind === 'host';
   const away = room.seats.filter((s) => !s.online).map((s) => s.seat);
@@ -24,26 +27,34 @@ export function CardsPhone({ room, live, busy, error, send, game, me }: PhonePro
         {isHost && away.length > 0 && <p className="text-center text-sm font-bold">{t.awayNow(away)}</p>}
         {isHost && (
           <div className="flex justify-between text-sm font-bold">
-            <button type="button" className="min-h-11 underline" onClick={() => setEnding(true)}>{t.endGame}</button>
-            <button type="button" className="min-h-11 underline" onClick={() => send({ type: 'nightfall' })}>{t.nightNow}</button>
+            <button type="button" className="min-h-11 underline" onClick={() => setAsk('end')}>{t.endGame}</button>
+            <button type="button" className="min-h-11 underline" onClick={() => setAsk('night')}>{t.nightNow}</button>
           </div>
         )}
-        <BottomBar live={live} busy={busy} error={error}>
+        <BottomBar live={live} waiting={waiting} error={error} note={swapped ? t.swappedNote : undefined}>
           <div className="flex gap-3">
             {two && (
-              <button type="button" disabled={!live || me.ready} className="btn btn-line flex-1 disabled:opacity-55" onClick={() => send({ type: 'swapCards' })}>
-                {t.swapCards}
+              <button type="button" disabled={!live || me.ready || waiting.length > 0} data-on={swapped || undefined} className="btn btn-line flex-1" onClick={() => send({ type: 'swapCards' })}>
+                <Label sending={isWaiting(waiting, 'swapCards')} done={swapped} doneText={t.swapped}>{t.swapCards}</Label>
               </button>
             )}
-            <button type="button" disabled={!live || me.ready} className="btn btn-gold flex-1" onClick={() => send({ type: 'ready' })}>
-              {me.ready ? t.waitOthers : t.gotIt}
+            <button type="button" disabled={!live || me.ready || waiting.length > 0} data-on={me.ready || undefined} className="btn btn-gold flex-1" onClick={() => send({ type: 'ready' })}>
+              <Label sending={isWaiting(waiting, 'ready')} done={me.ready} doneText={t.waitOthers}>{t.gotIt}</Label>
             </button>
           </div>
         </BottomBar>
       </main>
-      {ending && <Confirm title={t.endGame} text={t.endGameAsk} onNo={() => setEnding(false)} onYes={() => send({ type: 'endGame' })} />}
+      {ask === 'end' && <EndGame busy={waiting.length > 0} onNo={() => setAsk(null)} send={send} />}
+      {ask === 'night' && (
+        <Confirm title={t.nightNow} text={t.nightNowAsk(missing)} yes={t.nightNowYes} no={t.nightNowNo} busy={waiting.length > 0} onNo={() => setAsk(null)} onYes={() => send({ type: 'nightfall' })} />
+      )}
     </PhoneFrame>
   );
+}
+
+export function EndGame({ busy, onNo, send }: { busy: boolean; onNo: () => void; send: PhoneProps['send'] }) {
+  const { t } = useLang();
+  return <Confirm title={t.endGame} text={t.endGameAsk} yes={t.endGameYes} no={t.endGameNo} busy={busy} onNo={onNo} onYes={() => send({ type: 'endGame' })} />;
 }
 
 /** Shows the role only while a finger is on it. Covered, every phone looks the same. */
@@ -66,7 +77,7 @@ export function HoldCard({ me, board }: { me: Mine; board: string }) {
       onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && setHeld(true)}
       onKeyUp={cover}
       onContextMenu={(e) => e.preventDefault()}
-      className="flex min-h-80 flex-1 touch-none flex-col rounded-2xl border-[3px] border-[#cfc6e6] p-4 select-none"
+      className="hold flex min-h-80 flex-1 touch-none flex-col rounded-2xl border-[3px] border-[#cfc6e6] p-4 select-none"
     >
       {held && <Shown me={me} board={board} />}
       <span className="mt-auto [text-shadow:0_1px_8px_#13112a]">
