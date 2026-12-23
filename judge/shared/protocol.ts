@@ -128,11 +128,13 @@ export type Stage =
   | { kind: 'signup'; day: number; dawn: boolean }
   /** Round 2 is after a tie. `resumed` goes on with yesterday's election. `withdrawn` counts from the start of this talk. */
   | { kind: 'campaign'; day: number; dawn: boolean; round: 1 | 2; resumed: boolean; order: number[]; clockwise: boolean; candidates: number[]; withdrawn: number[] }
+  /** The talk is over: the last chance to withdraw or to break off the day. */
+  | { kind: 'lastCall'; day: number; candidates: number[]; withdrawn: number[] }
   | { kind: 'sheriffVote'; day: number; round: 1 | 2; candidates: number[]; voters: number[] }
   /** The judge announces what just happened. */
   | { kind: 'news'; day: number; dawn: boolean; events: PublicEvent[] }
   /** Time for exit skills and the badge. The same for every exit, so nobody can tell who had a skill. */
-  | { kind: 'exit'; day: number; badge: number | null; /** Everyone holds two cards, so somebody may only have lost one. */ twoCards: boolean }
+  | { kind: 'exit'; day: number; badge: number | null; /** The sheriff only lost a card, so may keep the badge. */ keeps: boolean }
   | { kind: 'direction'; day: number; sheriff: number }
   | { kind: 'speech'; day: number; order: number[]; clockwise: boolean; start: SpeechStart }
   /** The detective names a player instead of a vote. */
@@ -247,14 +249,20 @@ export interface GameView {
   ready: number;
   seats: SeatStatus[];
   sheriff: number | null;
+  /** Every vote that has been counted, in order. Public. */
+  votes: VoteNote[];
   /** The id of the review page, once the finished game is stored. */
   review: string | null;
   me: { cards: CardView[]; combos: string[]; mimic: string | null; /** First or second Seer to wake, on boards with two. */ order: number | null; /** This wolf now kills alone: the seats of the pack, which is gone. */ armed: number[] | null; ready: boolean; /** What this player did and was told on earlier turns. */ past: PastNote[]; turn: TurnView | null; day: DayView | null } | null;
 }
 
+export interface VoteNote { day: number; type: 'sheriffVote' | 'exileVote'; round: 1 | 2; votes: Record<number, number | null> }
+
 export type PastNote = { night: number } & (
   | { kind: 'skill'; skill: string; targets: number[]; result?: string | boolean; choice?: string }
   | { kind: 'babies' | 'hit'; seats: number[] }
+  /** What the pack or the Golden Babies wrote to each other. */
+  | { kind: 'chat'; pack: boolean; lines: { seat: number; text: string }[] }
   | { kind: 'pack'; mates: number[]; votes: Record<number, number | null> }
   | { kind: 'gun'; works: boolean }
   | { kind: 'lucky'; gift: string }
