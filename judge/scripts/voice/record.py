@@ -43,6 +43,8 @@ def number(text, lang):
 
 
 def spoken(words, lang):
+    # The model skips a word next to a bracket.
+    words = re.sub(r"\s*[（(](.+?)[）)]", ("" if lang == "zh" else ", ") + r"\1", words)
     if lang == "zh":
         words = re.sub(r"(\d)、$", r"\1 号，", words)
         words = re.sub(r"(?<![\d.])2 票", "两票", words)
