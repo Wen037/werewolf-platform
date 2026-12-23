@@ -142,7 +142,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
         <div className="sticky top-(--bar-top,0px) z-5 -mx-5 flex flex-col bg-[#0b0a18]/95 px-5 py-1">
           <div className="grid grid-cols-2 gap-3">
             <button type="button" disabled={!canCancel} onClick={cancel} data-on={cancelled.on || undefined} className="btn btn-night px-1 whitespace-nowrap">{cancelled.on ? <>{t.cancelledShort}<Tick /></> : t.cancel}</button>
-            <button type="button" disabled={!canConfirm} onClick={confirm} data-on={(sending && !team) || finished || undefined} className="btn btn-night px-1 whitespace-nowrap">
+            <button type="button" disabled={!canConfirm} onClick={confirm} data-on={(sending && !team) || finished || undefined} data-ready={(canConfirm && unsent) || undefined} className="btn btn-night px-1 whitespace-nowrap">
               {!turn ? t.wait : onlyLook(turn) ? t.eyesClosed : (
                 <Label sending={sending && !team} done={finished} doneText={t.confirmed}>{failed ? t.retry : t.confirm}</Label>
               )}
