@@ -45,14 +45,12 @@ test('每人一局只能被换一次，可以换自己；自救按号码算', ()
 });
 
 // ── 灯影预言家：1 预言家 4 骑士 5 灯影 ──
-test('灯影：看到自己是预言家，结果相反，同一步睁眼；算平民', () => {
-  const t = new Table('lampSeer').to('seer');
-  assert.deepEqual([engine.selfRole(t.s, 5), engine.selfRole(t.s, 1)], ['seer', 'seer']);
-  assert.deepEqual(Object.keys(t.info(5)!), Object.keys(t.info(1)!));
-  const check = (seat: number, target: number) => t.do({ type: 'check', seat, target }).last('check')!.result;
-  assert.deepEqual([check(5, 9), check(1, 9)], ['good', 'wolf']);
-  nextNight(t).to('seer');
-  assert.deepEqual([check(5, 6), check(1, 5)], ['wolf', 'good']);
+test('灯影：看到自己是预言家，结果相反；算平民', () => {
+  const start = () => new Table('lampSeer');
+  assert.deepEqual([engine.selfRole(start().s, 5), engine.selfRole(start().s, 1)], ['seer', 'seer']);
+  assert.deepEqual(Object.keys(start().toTurn(5).info(5)!), Object.keys(start().toTurn(1).info(1)!));
+  const check = (seat: number, target: number) => start().toTurn(seat).do({ type: 'check', seat, target }).last('check')!.result;
+  assert.deepEqual([check(5, 9), check(1, 9), check(5, 6), check(1, 5)], ['good', 'wolf', 'wolf', 'good']);
   // 屠民需要他出局
   const end = new Table('lampSeer', { dead: [6, 7, 8] });
   assert.equal(end.knife(5).dawn().s.winner, 'wolf');
@@ -60,7 +58,44 @@ test('灯影：看到自己是预言家，结果相反，同一步睁眼；算�
 test('灯影：骑士决斗他，骑士出局；身份已公开的人不能查', () => {
   const t = new Table('lampSeer').toSpeech().do({ type: 'duel', seat: 4, target: 5 });
   assert.deepEqual([t.alive(4), t.alive(5)], [false, true]);
-  t.next().next().next().to('seer').rejects({ type: 'check', seat: 1, target: 5 }, 'alreadyKnown');
+  t.next().next().next().toTurn(1).rejects({ type: 'check', seat: 1, target: 5 }, 'alreadyKnown');
+});
+test('灯影：预言家1、预言家2 先后睁眼，谁先是开局随机的，整局不变；出局后时段照走', () => {
+  const first = new Set<number>();
+  for (let seed = 1; seed <= 20; seed++) {
+    const t = new Table('lampSeer', { seed });
+    assert.deepEqual(t.s.steps.slice(-2), ['seer1', 'seer2']);
+    const [a, b] = ['seer1', 'seer2'].map((id) => t.s.turns[id].seat);
+    assert.deepEqual([a, b].sort(), [1, 5]);
+    first.add(a);
+    assert.deepEqual([engine.myTurn(t.s, a), engine.myTurn(t.s, b), engine.myTurn(t.s, 2)], [{ step: 'seer', number: 1 }, { step: 'seer', number: 2 }, null]);
+    t.to('seer1');
+    assert.deepEqual(engine.nightStep(t.s), { step: 'seer', number: 1 });
+    assert.ok(t.info(a) && t.info(b) === null);
+    t.rejects({ type: 'check', seat: b, target: 9 }, 'notYourTurn').next();
+    assert.ok(t.info(b) && t.info(a) === null);
+    if (seed > 1) continue;
+    t.toSpeech().exile(a).sleep().to('seer1');
+    assert.deepEqual([t.info(a), t.info(b)], [null, null]);
+    assert.equal(t.next().step, 'seer2');
+  }
+  assert.equal(first.size, 2);
+  // 只有一个预言家的板子不变
+  const one = new Table('classic').to('seer');
+  assert.deepEqual([one.s.turns, engine.nightStep(one.s), engine.myTurn(one.s, 11)], [{}, { step: 'seer', number: null }, null]);
+});
+test('本人今晚做了什么：当晚看得到结果，天亮就没有；别人看不到', () => {
+  const t = new Table('mirror').do({ type: 'mimic', seat: 12, target: 3 });
+  assert.deepEqual(engine.myActions(t.s, 12), [{ type: 'mimic', targets: [3], result: 'hunter', choice: undefined }]);
+  t.to('mirror').do({ type: 'check', seat: 1, target: 9 }).knife(5).to('witch').do({ type: 'save', seat: 2, target: 5 });
+  assert.deepEqual(engine.myActions(t.s, 1), [{ type: 'check', targets: [9], result: 'wolf', choice: undefined }]);
+  assert.deepEqual(engine.myActions(t.s, 2).map((x) => [x.type, x.targets]), [['save', [5]]]);
+  assert.deepEqual(engine.myActions(t.s, 5), []);
+  t.dawn();
+  assert.deepEqual(engine.myActions(t.s, 2), []);
+  // 换过号码的，只显示自己选的号码
+  const m = new Table('magician').do({ type: 'swap', seat: 4, targets: [5, 9] }).to('seer').do({ type: 'check', seat: 1, target: 5 });
+  assert.deepEqual([engine.myActions(m.s, 4)[0].targets, engine.myActions(m.s, 1)], [[5, 9], [{ type: 'check', targets: [5], result: 'wolf', choice: undefined }]]);
 });
 test('预言家可以每晚重复查同一人，并看到以前的结果', () => {
   const t = new Table('classic').to('seer').do({ type: 'check', seat: 11, target: 4 });

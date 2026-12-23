@@ -57,6 +57,9 @@ export const steps: Record<string, Step> = {
   hunter: step('猎人', 'Hunter', '请看今晚能不能开枪', 'see whether you can shoot tonight'),
   dog: { ...step('警犬', 'Police Dog', '请选一名玩家', 'choose a player'), nights: { from: 2 } },
   seer: step('预言家', 'Seer', '请选一名玩家查验', 'choose a player to check'),
+  // Two players believe to be the Seer on some boards, so they wake one after the other.
+  seer1: step('第一位预言家', 'First Seer', '请选一名玩家查验', 'choose a player to check'),
+  seer2: step('第二位预言家', 'Second Seer', '请选一名玩家查验', 'choose a player to check'),
   lucky: step('幸运儿', 'Lucky One', '请决定今晚用不用技能', 'decide whether to use your skill'),
 };
 

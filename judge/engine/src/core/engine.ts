@@ -1,11 +1,11 @@
 import {
-  isFlowAction, isTeamUsable, need, type Action, type BoardConfig, type CampId, type Card, type ComboId, type Content, type GameState, type RoleId, type RuleValue, type Seat,
+  isFlowAction, isTeamUsable, need, type Action, type BoardConfig, type CampId, type Card, type ComboId, type Content, type GameState, type RoleId, type RuleValue, type Seat, type StepId,
 } from '../contract/index.ts';
 import { boardProblems, checkContent, completeBoard } from './board.ts';
 import { Match } from './match.ts';
 import { emptyNight } from './night-resolver.ts';
 import { phaseOf } from './phases/index.ts';
-import { combosOf, deal } from './deal.ts';
+import { combosOf, deal, splitTurns } from './deal.ts';
 import { ScoreKeeper, type SeatScore } from './score-keeper.ts';
 
 export interface NewGame<Board extends string = string> {
@@ -40,6 +40,7 @@ export class Engine<Board extends string = string> {
     const s: GameState = {
       board: typeof board === 'string' ? board : 'custom',
       ...full,
+      turns: {},
       deeds: [],
       seed,
       speakingSeed: seed ^ 0x5bd1e995,
@@ -65,6 +66,7 @@ export class Engine<Board extends string = string> {
       alive: true, out: false, causes: [], usage: {}, granted: [], protections: [], disguise: null, follows: null,
       revoked: [], turned: null, sealed: [], known: false,
     }));
+    splitTurns(this.content, s);
     return s;
   }
 
@@ -112,6 +114,26 @@ export class Engine<Board extends string = string> {
     const { cards, lost, combos, alive } = s.players[seat - 1];
     const shown = (role: RoleId) => this.content.roles[role].selfRole ?? role;
     return { cards: alive ? cards.map((c) => ({ ...c, role: shown(c.role) })) : [], lost: lost.map((x) => shown(x.role)), combos };
+  }
+
+  /** 现在走到夜里哪一步。number 是第几个时段，例如预言家1；不分时段就是 null。可以公开播报。 */
+  nightStep(s: GameState): { step: StepId; number: number | null } | null {
+    if (s.phase.kind !== 'night') return null;
+    const id = s.steps[s.phase.step];
+    return { step: s.turns[id]?.step ?? id, number: s.turns[id]?.number ?? null };
+  }
+
+  /** 本人在哪一步的第几个时段睁眼，例如预言家2；不分时段就是 null。只能发给本人，不代表真假。 */
+  myTurn(s: GameState, seat: Seat): { step: StepId; number: number } | null {
+    const t = Object.values(s.turns).find((x) => x.seat === seat);
+    return t ? { step: t.step, number: t.number } : null;
+  }
+
+  /** 本人今晚用过的技能和结果，给界面在目标头像上显示；天亮就没有了。只能发给本人。 */
+  myActions(s: GameState, seat: Seat): Record<string, unknown>[] {
+    if (s.phase.kind !== 'night') return [];
+    return s.log.filter((e) => !e.public && e.night === s.round && e.by === seat)
+      .map(({ type, target, targets, result, choice }) => ({ type, targets: targets ?? (target === undefined ? [] : [target]), result, choice }));
   }
 
   /** 本人被改到了哪个阵营，没有就是 null。天亮后、上警之前告诉本人，不要说是谁改的。 */

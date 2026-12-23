@@ -184,10 +184,20 @@ export interface Deed {
   day?: number;
 }
 
+/** 单独睁眼的时段：number 是第几个，例如预言家1；seat 是谁 */
+export interface Turn {
+  step: StepId;
+  number: number;
+  seat: Seat;
+}
+
 export interface GameState {
   /** 预设板子的名字；自定义板子为 custom */
   board: string;
+  /** 这一局夜里依次走的步骤；分成几个时段的，写成 seer1、seer2 */
   steps: StepId[];
+  /** 分开睁眼的时段。有人看到的不是自己的真身份时，看到同一身份的人不能同时睁眼。只能留在服务器。 */
+  turns: Record<StepId, Turn>;
   wins: string[];
   rules: Rules;
   seed: number;

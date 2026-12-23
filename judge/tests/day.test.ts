@@ -168,3 +168,20 @@ describe('rooms saved by an older version', () => {
     expect(migrate({ ...t.s, version: 2 } as RoomState)).toBeNull();
   });
 });
+
+describe('two Seers', () => {
+  it('wake one after the other, and only each of them knows their turn', () => {
+    const t = Table.start('lampSeer', 12, 5);
+    const seers = t.tokens.filter((x) => t.roleOf(x) === 'seer');
+    expect(seers).toHaveLength(2);
+    const order = (x: string) => t.view(x).game!.me!.order;
+    expect(seers.map(order).sort()).toEqual([1, 2]);
+    for (const x of t.tokens) if (!seers.includes(x)) expect(order(x)).toBeNull();
+    t.do('t1', { type: 'nightfall' });
+    for (const n of [1, 2]) {
+      t.waitFor(`seer${n}`);
+      expect(t.tokens.filter((x) => t.turn(x)).map(order)).toEqual([n]);
+    }
+    for (const x of [...t.tokens, 'screen']) expect(JSON.stringify(t.view(x).game)).not.toContain('lampSeer');
+  });
+});

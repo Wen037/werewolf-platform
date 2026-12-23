@@ -97,7 +97,10 @@ export class Match implements MatchBase {
     return this.active(seat, this.owned(seat));
   }
   /** 本人在夜里这一步能用的技能 */
-  skillsAt(seat: Seat, step: StepId): Skill[] {
+  skillsAt(seat: Seat, id: StepId): Skill[] {
+    const turn = this.s.turns[id];
+    if (turn && turn.seat !== seat) return [];
+    const step = turn?.step ?? id;
     const gained = this.grants(seat).filter((x) => x.step === step).map((x) => this.skill(x.skill));
     return this.active(seat, [...new Set([...this.nights(seat).flatMap((x) => x[step] ?? []), ...gained])]);
   }

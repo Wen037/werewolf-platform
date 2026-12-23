@@ -233,7 +233,7 @@ export interface GameView {
   ready: number;
   seats: SeatStatus[];
   sheriff: number | null;
-  me: { cards: CardView[]; combos: string[]; mimic: string | null; ready: boolean; turn: TurnView | null; day: DayView | null } | null;
+  me: { cards: CardView[]; combos: string[]; mimic: string | null; /** First or second Seer to wake, on boards with two. */ order: number | null; ready: boolean; turn: TurnView | null; day: DayView | null } | null;
 }
 
 /** Every role, for the host of a test room only. */
