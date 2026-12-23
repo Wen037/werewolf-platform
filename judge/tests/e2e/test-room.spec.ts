@@ -165,14 +165,10 @@ test('the Hidden Wolf sees whom it became, at once and on its card later', async
   await reach(page.getByRole('heading', { name: '你学了守卫，今晚要守谁？' }));
   await expect(page.locator('[data-learned=guard]')).toBeVisible();
   await seat(guard).click();
-  await expect(main.getByText(COUNTS)).toBeVisible();
   await expect(page.locator('[data-mark=guard]')).toBeVisible();
   await expect(page.locator('[data-learned=guard]')).toBeVisible();
   await shot(page, 'mimic-guards');
 });
-
-/** Said once a choice is made: no confirming. */
-const COUNTS = '时间到就按这个算，可以改';
 
 /** Opens a test room on the first board and plays to the wolves, switched to the first wolf. */
 async function toWolves(page: Page) {
@@ -214,7 +210,6 @@ test('the witch changes her mind without confirming, and the last choice counts'
   // The antidote is only for the victim, so there is nobody to pick, and tapping someone else changes nothing.
   await save.click();
   await expect(main.getByText(`救 ${victim} 号`)).toBeVisible();
-  await expect(main.getByText(COUNTS)).toBeVisible();
   await tap(other);
   await expect(main.getByText(`救 ${victim} 号`)).toBeVisible();
   await expect(main.getByRole('button', { name: `${victim} 号，已选`, exact: true })).toBeVisible();
@@ -260,7 +255,6 @@ test('a saved player gets a red bottle, only on the witch’s phone and only in 
   await toWitch();
   await main.getByRole('button', { name: '解药', exact: true }).click();
   await expect(main.getByRole('button', { name: `${victim} 号，已选`, exact: true }).locator('[data-mark=save]')).toBeVisible();
-  await expect(main.getByText(COUNTS)).toBeVisible();
   await shot(page, 'witch-saved');
   const seats = page.getByRole('group', { name: '切换到谁的手机' });
   await seats.getByRole('button', { name: /平民/ }).last().click();
@@ -294,7 +288,6 @@ test('the morning follows from what was tapped: guarded and saved at once, seat 
   await turn(/守卫/, '今晚守谁？');
   await target.click();
   await expect(target.locator('[data-mark=guard]')).toBeVisible();
-  await expect(main.getByText(COUNTS)).toBeVisible();
   await shot(page, 'guard-done');
   await turn(/狼人/, '今晚刀谁？');
   await target.click();
@@ -557,7 +550,6 @@ test('the Masked Wolf reads the answer in the middle, then is asked for the mask
   const second = (await free.last().getAttribute('aria-label'))!;
   await free.last().click();
   await expect(main.getByText(`面具给 ${second}`)).toBeVisible();
-  await expect(main.getByText(COUNTS)).toBeVisible();
   await expect(answer).toBeVisible();
   await shot(page, 'mask-given');
 });

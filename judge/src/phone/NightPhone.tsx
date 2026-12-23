@@ -151,8 +151,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
     if (!canPick || turn.sealed || (!team && !solo.length)) return undefined;
     if (refused !== null) return t.cannotPick(refused);
     if (unsent) return left <= COUNTDOWN ? t.notSentSoon(left) : t.notSent;
-    if (choice.skip) return undefined;
-    if (vote !== undefined || turn.picks.length) return t.counts;
+    if (choice.skip || vote !== undefined || turn.picks.length) return undefined;
     if (active && choice.seats.length && choice.seats.length < active.pick) return t.pickMore(active.pick - choice.seats.length);
     if (team || active?.pick) return t.pickSeatFirst;
     return step && steps[step]!.confirm ? t.pickFirst : undefined;
