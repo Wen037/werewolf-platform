@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { device, scan } from './helpers.ts';
+import { device, scan, stepper } from './helpers.ts';
 
 const custom = async (page: Page, path: string) => {
   await page.goto(path);
@@ -63,6 +63,7 @@ test('18 players fit a small phone and a laptop screen', async ({ page }) => {
 });
 
 test('6 players fit a small phone, through the first night', async ({ page }) => {
+  const next = await stepper(page);
   await page.setViewportSize({ width: 320, height: 568 });
   await custom(page, '/test');
   await page.getByRole('button', { name: '猎人' }).click();
@@ -74,14 +75,8 @@ test('6 players fit a small phone, through the first night', async ({ page }) =>
   await expect(page.getByText('6 人：狼人×2、预言家、女巫、平民×2')).toBeVisible();
   await page.getByRole('button', { name: '开始游戏' }).click();
   const title = page.getByRole('main').locator('..').locator('header');
-  // A step's closing words keep its title, but not the help text.
-  const now = async () => `${await title.textContent()} ${(await page.getByRole('main').locator('p').allTextContents()).join(' ')}`;
   for (const step of ['狼人', '女巫', '预言家']) {
-    while (!(await now()).includes(`当前阶段：${step}`)) {
-      const before = await now();
-      await page.getByRole('button', { name: '下一步' }).click();
-      await expect.poll(now).not.toBe(before);
-    }
+    while (!(await title.textContent())!.includes(`当前阶段：${step}`)) await next();
     await page.getByRole('button', { name: /正在行动/ }).first().click();
     // Only a check has to be confirmed. The others need their last button on screen.
     await expect(page.getByRole('main').getByRole('button', { name: step === '预言家' ? /^确定$/ : step === '女巫' ? /^毒药$/ : /^空刀$/ })).toBeInViewport({ ratio: 1 });
