@@ -28,6 +28,9 @@ function notesOf(turn: TurnView): NewNote[] {
   if (turn.canShoot !== undefined) notes.push({ kind: 'gun', works: turn.canShoot });
   if (turn.lucky) notes.push({ kind: 'lucky', gift: turn.lucky });
   if (turn.exiled) notes.push({ kind: 'exiled', ...turn.exiled });
+  // What the server picks for a player is written down as theirs.
+  const own = turn.skills.find((k) => !k.team && !k.required && k.skill !== 'slaughter');
+  if (own && !turn.used.length) notes.push({ kind: 'idle', skill: own.skill });
   return notes;
 }
 
@@ -41,7 +44,7 @@ export function pastOf(s: GameState, seen: Seen, seat: Seat): PastNote[] {
     return [{ kind: 'skill', night: e.night, skill: e.type, targets, ...result, ...(typeof e.choice === 'string' ? { choice: e.choice } : {}), at }];
   });
   // What was shown first, then what the player did about it.
-  const order = (n: PastNote & { at: number }) => [n.night, n.kind === 'skill' ? 1 : 0, n.at] as const;
+  const order = (n: PastNote & { at: number }) => [n.night, n.kind === 'skill' || n.kind === 'idle' ? 1 : 0, n.at] as const;
   return [...skills, ...(seen[seat] ?? [])]
     .sort((a, b) => {
       const [x, y] = [order(a), order(b)];

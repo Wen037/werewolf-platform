@@ -4,7 +4,7 @@ import { pastLines } from '../src/past-text.ts';
 import { Table } from './table.ts';
 
 const past = (t: Table, token: string) => t.view(token).game!.me!.past;
-const lines = (t: Table, token: string, lang: 'zh' | 'en' = 'zh') => pastLines(past(t, token), t.seat(token), lang);
+const lines = (t: Table, token: string, lang: 'zh' | 'en' = 'zh') => pastLines(past(t, token), t.seat(token), lang).map((x) => `${x.night} ${x.text}`);
 const dawn = (t: Table) => { while (t.stage.kind === 'night') t.wait(); };
 
 describe('what a player can look up on their own card', () => {
@@ -21,13 +21,21 @@ describe('what a player can look up on their own card', () => {
     t.waitFor('seer');
     t.do(seer, { type: 'move', skill: 'check', targets: [wolf] });
     dawn(t);
-    expect(lines(t, seer)).toEqual([`第 1 夜：查 ${wolf} 号，是狼人。`]);
-    expect(lines(t, seer, 'en')).toEqual([`Night 1: checked seat ${wolf}: a wolf.`]);
-    expect(lines(t, witch)).toEqual([`第 1 夜：被刀的是 ${victim} 号，用解药救 ${victim} 号。`]);
-    expect(lines(t, hunter)).toEqual(['第 1 夜：可以开枪。']);
-    expect(lines(t, wolves[0]!)[0]).toMatch(new RegExp(`^第 1 夜：狼队：.*，.*你.*刀 ${victim} 号。$`));
+    expect(lines(t, seer)).toEqual([`第 1 夜 查验 ${wolf} 号，狼人`]);
+    expect(lines(t, seer, 'en')).toEqual([`Night 1 checked seat ${wolf}: a wolf`]);
+    expect(lines(t, witch)).toEqual([`第 1 夜 被刀的是 ${victim} 号，用解药救 ${victim} 号`]);
+    expect(lines(t, hunter)).toEqual(['第 1 夜 可以开枪']);
+    expect(lines(t, wolves[0]!)[0]).toMatch(new RegExp(`^第 1 夜 狼队：.*，刀 ${victim} 号$`));
     expect(lines(t, villager)).toEqual([]);
     expect(t.view('screen').game!.me).toBeNull();
+  });
+
+  it('says when a skill was not used', () => {
+    const t = Table.start('classic', 12, 7);
+    t.do('t1', { type: 'nightfall' });
+    dawn(t);
+    expect(lines(t, t.who('seer'))).toEqual(['第 1 夜 没用技能']);
+    expect(lines(t, t.who('witch'))).toEqual(['第 1 夜 没有人被刀，没用技能']);
   });
 
   it('says whom the Hidden Wolf became', () => {
@@ -38,7 +46,7 @@ describe('what a player can look up on their own card', () => {
     t.waitFor('hiddenWolf');
     t.do(wolf, { type: 'move', skill: 'mimic', targets: [target] });
     dawn(t);
-    expect(lines(t, wolf)[0]).toContain(`模仿 ${target} 号，变成女巫`);
+    expect(lines(t, wolf)[0]).toContain(`模仿 ${target} 号，女巫`);
   });
 
   it('repeats to both Seers what they were told, and never which one is false', () => {

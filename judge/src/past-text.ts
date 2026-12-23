@@ -4,21 +4,21 @@ import { grouped, reviewTexts, skillLine } from './review-text.ts';
 
 const words = {
   zh: {
-    you: '你', babies: (s: string) => `金宝宝：${s}`, mates: (s: string) => `狼队：${s}`, noVotes: '没有人选刀谁',
+    you: '你', babies: (s: string) => `金宝宝：${s}`, mates: (s: string) => `狼队：${s}`, unused: '没用技能', noCharm: '空连', noVotes: '空刀',
     hit: (s: string) => `被刀的是 ${s}`, nobodyHit: '没有人被刀', gun: '可以开枪', noGun: '不能开枪',
     lucky: (gift: string) => `收到${gift}`, exiled: (s: string, camp: string) => `昨天放逐的 ${s}是${camp}`,
-    sealed: '不能用技能', packSealed: '狼队不能刀', stop: '。', colon: '：',
+    sealed: '被恐惧，不能用技能', packSealed: '狼队不能刀',
   },
   en: {
-    you: 'you', babies: (s: string) => `Golden Babies: ${s}`, mates: (s: string) => `the pack: ${s}`, noVotes: 'nobody chose a target',
+    you: 'you', babies: (s: string) => `Golden Babies: ${s}`, mates: (s: string) => `the pack: ${s}`, unused: 'skill not used', noCharm: 'nobody charmed', noVotes: 'no kill',
     hit: (s: string) => `attacked: ${s}`, nobodyHit: 'nobody was attacked', gun: 'you could shoot', noGun: 'you could not shoot',
     lucky: (gift: string) => `you got ${gift}`, exiled: (s: string, camp: string) => `yesterday’s exile, ${s}, is ${camp}`,
-    sealed: 'you could not use your skill', packSealed: 'the pack could not kill', stop: '.', colon: ': ',
+    sealed: 'blocked, no skill', packSealed: 'the pack could not kill',
   },
 };
 
-/** One line for each night: what this player did and was told. */
-export function pastLines(notes: PastNote[], me: number, lang: Lang): string[] {
+/** For each night, what this player did and was told. */
+export function pastLines(notes: PastNote[], me: number, lang: Lang): { night: string; text: string }[] {
   const t = reviewTexts[lang];
   const w = words[lang];
   // The pack is the same every night, so it is named once.
@@ -28,16 +28,25 @@ export function pastLines(notes: PastNote[], me: number, lang: Lang): string[] {
       case 'skill': return skillLine(n, lang);
       case 'babies': return w.babies(t.seats(n.seats));
       case 'pack': {
-        const kills = grouped(n.votes).map(([target, by]) => t.pack(by.map((x) => (x === me ? w.you : t.seats([x]))).join(lang === 'zh' ? '、' : ', '), target === null ? null : t.seats([target])));
+        const groups = grouped(n.votes);
+        const agreed = groups.length === 1 && groups[0]![1].length === n.mates.length ? groups[0]![0] : undefined;
+        const kills = agreed !== undefined ? [agreed === null ? w.noVotes : t.pack('', t.seats([agreed]))] : groups.map(([target, by]) => t.pack(by.map((x) => (x === me ? w.you : t.seats([x]))).join(lang === 'zh' ? '、' : ', '), target === null ? null : t.seats([target])));
         return [...(notes[pack] === n ? [w.mates(t.seats(n.mates))] : []), ...(kills.length ? kills : [w.noVotes])].join(t.list);
       }
       case 'hit': return n.seats.length ? w.hit(t.seats(n.seats)) : w.nobodyHit;
       case 'gun': return n.works ? w.gun : w.noGun;
       case 'lucky': return w.lucky(t.gifts[n.gift] ?? n.gift);
       case 'exiled': return w.exiled(t.seats([n.seat]), n.camp === 'wolf' ? t.wolf : t.good);
+      case 'idle': return n.skill === 'charm' ? w.noCharm : w.unused;
       case 'sealed': return n.pack ? w.packSealed : w.sealed;
     }
   };
   const nights = [...new Set(notes.map((n) => n.night))];
-  return nights.map((night) => `${t.night(night)}${w.colon}${notes.filter((n) => n.night === night).map(line).join(t.list)}${w.stop}`);
+  return nights.map((night) => ({ night: t.night(night), text: notes.filter((n) => n.night === night).map(line).join(t.list) }));
+}
+
+/** Whom the Hidden Wolf mimicked, and what it became. */
+export function learnedFrom(notes: PastNote[]): { seat: number; role: string } | null {
+  for (const n of notes) if (n.kind === 'skill' && n.skill === 'mimic' && typeof n.result === 'string') return { seat: n.targets[0]!, role: n.result };
+  return null;
 }

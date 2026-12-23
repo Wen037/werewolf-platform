@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { findBoard } from '../../shared/boards.ts';
 import type { GameView, RoomView, Ticket } from '../../shared/protocol.ts';
-import { stepName } from '../../shared/steps.ts';
+import { COUNTDOWN, stepName } from '../../shared/steps.ts';
 import { dropTicket, loadTicket } from '../api.ts';
 import { daySeats } from '../day-seats.ts';
 import { dayTexts } from '../day-text.ts';
@@ -126,7 +126,7 @@ function Judge({ room, game, clockGap }: { room: RoomView; game: GameView; clock
     <>
       <span className="text-xl">{words.top}</span>
       <h1 className="text-4xl lg:text-6xl">{words.title}</h1>
-      {(stage.kind === 'night' || step) && <strong className="h-44 text-[11rem] leading-none text-[#b9aedb] tabular-nums">{step ? left : ''}</strong>}
+      {(stage.kind === 'night' || step) && <strong className={`h-44 text-[11rem] leading-none tabular-nums ${stage.kind === 'night' && left > 0 && left <= COUNTDOWN ? 'text-[#f0a9bc]' : 'text-[#b9aedb]'}`}>{step ? left : ''}</strong>}
       {stage.kind === 'over' ? <RoleGrid players={stage.players} big /> : (
         <p className="max-w-2xl rounded-xl border-[1.5px] border-[#4a3f70] bg-[#1a1433] px-6 py-3 text-xl">{waiting ? t.voiceGoneScreen : lineFor(stage, t, lang)}</p>
       )}

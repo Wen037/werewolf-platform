@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { artOf } from '../art.ts';
 import type { TurnView } from '../../shared/protocol.ts';
 
 const bottle = (liquid: string) => (
@@ -42,6 +43,13 @@ export function SkillMark({ skill }: { skill: string }) {
     <svg viewBox="0 0 24 24" data-mark={skill} aria-hidden="true" className="absolute -top-2 -right-2 size-7 rounded-full border border-[#a89eca] bg-[#0b0a18] p-0.5">
       {picture}
     </svg>
+  );
+}
+
+/** The role the Hidden Wolf took from this seat. */
+export function RoleMark({ role }: { role: string }) {
+  return (
+    <span data-learned={role} aria-hidden="true" className="absolute -top-3 -left-3.5 size-8 rounded-full border border-[#a89eca] bg-[#0b0a18] brightness-75 bg-size-[170%] bg-top bg-no-repeat" style={{ backgroundImage: `url(${artOf(role)})` }} />
   );
 }
 

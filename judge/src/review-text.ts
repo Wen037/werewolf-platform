@@ -62,9 +62,9 @@ const zh: Words = {
   round2: '平票再投',
   good: '好人',
   wolf: '狼人',
-  checked: (seat, result) => `查 ${seat}，是${result}`,
+  checked: (seat, result) => `查验 ${seat}，${result}`,
   peeked: (seat, dancing) => `看 ${seat}，${dancing ? '在舞池' : '不在舞池'}`,
-  mimicked: (seat, role) => `模仿 ${seat}，变成${role}`,
+  mimicked: (seat, role) => `模仿 ${seat}，${role}`,
   gifts: { poison: '毒药', check: '查验', guard: '守护' },
   did: {
     save: (s) => `用解药救 ${s}`,

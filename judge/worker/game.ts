@@ -8,6 +8,8 @@ import { pastOf, remember, type Seen } from './past.ts';
 
 /** Time for the judge to say "Night falls, close your eyes" or "Wolves, close your eyes". */
 const PAUSE_MS = 6_000;
+/** The judge says who closes their eyes, then two quiet seconds. */
+const CLOSE_MS = 4_000;
 /** Time for the judge to finish asking before the countdown reaches the set number of seconds. */
 const VOICE_MS = 4_000;
 /** Even the shortest step lets the judge finish asking before counting down the last five seconds. */
@@ -117,7 +119,7 @@ export function timeUp(before: Game, seconds: Seconds, now: number, voice: boole
       return g;
     case 'night': {
       if (waiting(g)) return g;
-      const endsAt = voice || g.quiet ? now + PAUSE_MS : null;
+      const endsAt = voice || g.quiet ? now + (stage.part === 'act' ? CLOSE_MS : PAUSE_MS) : null;
       if (stage.part !== 'act') return endsAt === null ? { ...g, endsAt } : openStep(g, seconds, now);
       return { ...g, seen: remember(g.seen ?? {}, state), state: engine.apply(state, { type: 'next' }), stage: { ...stage, part: 'close' }, endsAt };
     }

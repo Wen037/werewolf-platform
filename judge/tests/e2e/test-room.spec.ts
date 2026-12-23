@@ -125,24 +125,51 @@ test('the Hidden Wolf sees whom it became, at once and on its card later', async
   await page.getByRole('main').getByRole('button', { name: `${guard} 号`, exact: true }).click();
   await expect(page.locator('[data-mark=mimic]')).toBeVisible();
   await page.getByRole('button', { name: '确定' }).click();
-  await expect(page.getByRole('heading', { name: `已模仿 ${guard} 号` })).toBeVisible();
-  // What the skill does is there for whoever opens it.
-  const help = page.getByText('下一晚起每晚守一人，狼刀和毒药都能挡。');
-  await expect(help).toBeHidden();
-  await page.getByText('说明', { exact: true }).click();
-  await expect(help).toBeVisible();
+  await expect(page.getByRole('heading', { name: `${guard} 号是守卫，你学会了` })).toBeVisible();
+  await expect(page.getByRole('paragraph').filter({ hasText: '下一晚起每晚守一人，狼刀和毒药都能挡。' })).toBeVisible();
+  await expect(page.locator('[data-learned=guard]')).toBeVisible();
   await expect(page.getByRole('button', { name: `${guard} 号，守卫`, exact: true })).toBeVisible();
   await shot(page, 'mimic-done');
 
+  // Steer the pack and the vote away from the Hidden Wolf, so that it lives to its next turn.
+  const main = page.getByRole('main');
+  const [eaten, exiled] = (await seats.getByRole('button', { name: /平民/ }).allTextContents()).map((x) => x.match(/^\d+/)![0]) as [string, string];
+  const seat = (n: string) => main.getByRole('button', { name: new RegExp(`^${n} 号(，|$)`) });
+  const reach = async (found: Locator) => {
+    for (let i = 0; i < 60 && !(await found.isVisible()); i++) {
+      await next.click();
+      await page.waitForTimeout(200);
+    }
+    await expect(found).toBeVisible();
+  };
+  await seats.getByRole('button', { name: /狼人/ }).first().click();
+  await reach(page.getByRole('heading', { name: '今晚刀谁？' }));
+  await seat(eaten).click();
+  await expect(seat(eaten).locator('[data-mark=knife]')).toBeVisible();
+  await hidden.click();
+
   // Any time of the day will do: the button is there from morning on.
   const peek = page.getByRole('button', { name: /按住看身份/ });
-  while (!(await peek.isVisible())) await next.click({ timeout: 2000 }).catch(() => {});
-  await expect(peek).toBeVisible();
+  await reach(peek);
   await peek.hover();
   await page.mouse.down();
-  await expect(page.getByText('你模仿了守卫')).toBeVisible();
+  await expect(page.getByText(`你模仿了 ${guard} 号，守卫`)).toBeVisible();
+  await expect(page.getByText(`模仿 ${guard} 号，守卫`, { exact: true })).toBeVisible();
   await shot(page, 'mimic-card');
   await page.mouse.up();
+
+  // On its next turn the seat still shows the guard, and it can guard.
+  await reach(page.getByRole('heading', { name: '放逐谁？' }));
+  await seat(exiled).click();
+  await main.getByRole('button', { name: '确认投票' }).click();
+  await reach(page.getByRole('heading', { name: '你学了守卫，今晚要守谁？' }));
+  await expect(page.locator('[data-learned=guard]')).toBeVisible();
+  await seat(guard).click();
+  await page.getByRole('button', { name: '确定' }).click();
+  await expect(page.getByRole('heading', { name: `已守护 ${guard} 号` })).toBeVisible();
+  await expect(page.locator('[data-mark=guard]')).toBeVisible();
+  await expect(page.locator('[data-learned=guard]')).toBeVisible();
+  await shot(page, 'mimic-guards');
 });
 
 /** Opens a test room on the first board and plays to the wolves, switched to the first wolf. */

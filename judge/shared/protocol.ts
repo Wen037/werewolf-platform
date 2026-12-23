@@ -255,6 +255,8 @@ export type PastNote = { night: number } & (
   | { kind: 'lucky'; gift: string }
   | { kind: 'exiled'; seat: number; camp: string }
   | { kind: 'sealed'; pack: boolean }
+  /** Could use this skill and did not. */
+  | { kind: 'idle'; skill: string }
 );
 
 /** Every role, for the host of a test room only. */

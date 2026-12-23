@@ -5,7 +5,7 @@ import type { CardView, GameView } from '../../shared/protocol.ts';
 import { dayTexts } from '../day-text.ts';
 import { isWaiting, Label, useDone } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
-import { pastLines } from '../past-text.ts';
+import { learnedFrom, pastLines } from '../past-text.ts';
 import { Confirm, PhoneFrame } from '../ui.tsx';
 import { canStayAwake } from '../useWakeLock.ts';
 import { BottomBar } from './BottomBar.tsx';
@@ -120,10 +120,13 @@ function Shown({ me, seat, board }: { me: Mine; seat: number; board: string }) {
   const { lang, t } = useLang();
   const wolf = me.cards.some((c) => roles[c.role]!.camp === 'wolf');
   const two = me.cards.length > 1;
+  const past = pastLines(me.past, seat, lang);
+  const learned = learnedFrom(me.past);
   return (
     <span className="flex min-h-0 flex-1 flex-col items-center gap-3 pb-3">
       <span className="flex h-[min(224px,40dvh-110px)] flex-none justify-center gap-3">
         {me.cards.map((c, i) => <SmallCard key={i} card={c} order={two ? (i ? t.secondCard : t.firstCard) : null} />)}
+        {learned && <SmallCard card={{ role: learned.role, copied: false }} order={t.mimicFrom(learned.seat)} />}
       </span>
       <span className={`block w-full max-w-72 ${two ? 'min-h-36' : 'min-h-27'} rounded-xl bg-[#13112a]/85 px-3 py-2 text-left text-[13px] leading-snug text-soft`}>
         <span className="block">{[wolf ? t.wolfCamp : t.goodCamp, ...me.combos.map((c) => t.combo[c])].join(' · ')}</span>
@@ -134,8 +137,13 @@ function Shown({ me, seat, board }: { me: Mine; seat: number; board: string }) {
         ))}
         {me.armed && <span className="mt-1 block">{t.armed}{t.armedPack(me.armed)}</span>}
         {me.order && <span className="mt-1 block">{t.seerOrder(me.order)}</span>}
-        {me.mimic && <span className="mt-1 block">{t.mimicked(roles[me.mimic]!.name[lang])}{t.colon}{t.mimicGives[me.mimic] ?? roles[me.mimic]!.text[lang]}</span>}
-        {pastLines(me.past, seat, lang).map((line) => <span key={line} className="mt-1 block">{line}</span>)}
+        {learned && <span className="mt-1 block">{t.mimicked(learned.seat, roles[learned.role]!.name[lang])}{t.colon}{t.mimicGives[learned.role] ?? roles[learned.role]!.text[lang]}</span>}
+        {past.length > 0 && (
+          <span className="mt-2 block border-t border-[#4a3f70] pt-1">
+            <strong className="block">{t.pastTitle}</strong>
+            {past.map(({ night, text }) => <span key={night} className="mt-0.5 flex gap-2"><span className="flex-none">{night}</span><span className="text-panel">{text}</span></span>)}
+          </span>
+        )}
       </span>
     </span>
   );
