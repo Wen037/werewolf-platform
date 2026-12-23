@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import type { Ticket } from '../../shared/protocol.ts';
-import { dropTicket, joinRoom, loadTicket, savedName, saveName, saveTicket, type Failure } from '../api.ts';
+import { dropTicket, joinRoom, loadProfile, loadTicket, saveProfile, saveTicket, type Failure } from '../api.ts';
 import { useLang } from '../i18n.tsx';
-import { NameField } from '../NameField.tsx';
+import { Fireflies } from '../Fireflies.tsx';
+import { ProfileField } from '../ProfileField.tsx';
 import { CardsPhone } from '../phone/CardsPhone.tsx';
 import { DawnPhone } from '../phone/DawnPhone.tsx';
 import { HomeLink, LobbyPhone } from '../phone/LobbyPhone.tsx';
@@ -27,17 +28,17 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (ticket: Ticket)
   const { t } = useLang();
   const { hash } = useLocation();
   const [password, setPassword] = useState(/^#\d{3}$/.test(hash) ? hash.slice(1) : '');
-  const [name, setName] = useState(savedName);
+  const [profile, setProfile] = useState(loadProfile);
   const [error, setError] = useState<Failure | null>(null);
   const [busy, setBusy] = useState(false);
 
   const join = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    const result = await joinRoom(code, password, name);
+    const result = await joinRoom(code, password, profile.name, profile.avatar);
     setBusy(false);
     if ('error' in result) return setError(result.error);
-    saveName(name);
+    saveProfile(profile);
     saveTicket('phone', result.ticket);
     onJoined(result.ticket);
   };
@@ -46,7 +47,7 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (ticket: Ticket)
     <PhoneFrame title={`${t.room} ${code}`} action={<HomeLink />}>
       <form onSubmit={join} className="m-5 flex flex-col gap-4 rounded-2xl bg-panel p-5 text-ink">
         <h1 className="text-2xl">{t.join}</h1>
-        <NameField value={name} onChange={setName} />
+        <ProfileField value={profile} onChange={setProfile} />
         <label className="block text-sm font-bold">
           {t.password}
           <input
@@ -58,7 +59,7 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (ticket: Ticket)
             onChange={(e) => setPassword(e.target.value.replace(/\D/g, '').slice(0, 3))}
           />
         </label>
-        <button disabled={busy || !name.trim() || password.length !== 3} className="btn btn-gold">
+        <button disabled={busy || !profile.name.trim() || password.length !== 3} className="btn btn-gold">
           {t.join}
         </button>
         <ErrorText error={error} />
@@ -96,9 +97,17 @@ function Phone({ ticket, onSignedOut }: { ticket: Ticket; onSignedOut: () => voi
 
   const phone = { room, live, error, send };
   const { game } = room;
-  if (!game) return <LobbyPhone {...phone} voice={voice} />;
-  if (!game.me) return <Notice text={t.gameOnTitle}><HomeLink /></Notice>;
-  if (game.stage.kind === 'cards') return <CardsPhone {...phone} game={game} me={game.me} />;
-  if (game.stage.kind === 'dawn') return <DawnPhone {...phone} me={game.me} />;
-  return <NightPhone key={JSON.stringify(game.stage)} {...phone} game={game} stage={game.stage} turn={game.me.turn} clockGap={clockGap} />;
+  const page = () => {
+    if (!game) return <LobbyPhone {...phone} voice={voice} />;
+    if (!game.me) return <Notice text={t.gameOnTitle}><HomeLink /></Notice>;
+    if (game.stage.kind === 'cards') return <CardsPhone {...phone} game={game} me={game.me} />;
+    if (game.stage.kind === 'dawn') return <DawnPhone {...phone} me={game.me} />;
+    return <NightPhone key={JSON.stringify(game.stage)} {...phone} game={game} stage={game.stage} turn={game.me.turn} clockGap={clockGap} />;
+  };
+  return (
+    <>
+      {page()}
+      <Fireflies dim={game?.stage.kind === 'night'} />
+    </>
+  );
 }

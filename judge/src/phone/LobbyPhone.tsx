@@ -5,12 +5,13 @@ import { SECONDS_MAX, SECONDS_MIN, SECONDS_STEP, steps } from '../../shared/step
 import { dropTicket } from '../api.ts';
 import { BoardList } from '../BoardList.tsx';
 import { useLang } from '../i18n.tsx';
-import { Confirm, JoinQr, PhoneFrame, SeatColumns, Sheet, useNamedSeats } from '../ui.tsx';
+import { ShareRoom } from '../ShareRoom.tsx';
+import { Confirm, PhoneFrame, SeatColumns, Sheet, useNamedSeats } from '../ui.tsx';
 import { VoiceSheet, type Voice } from '../voice.tsx';
 import { StatusLine } from './StatusLine.tsx';
 import type { PhoneProps } from './types.ts';
 
-type Open = 'qr' | 'board' | 'seconds' | 'voice' | 'close' | { clear: number; name: string } | null;
+type Open = 'share' | 'board' | 'seconds' | 'voice' | 'close' | { clear: number; name: string } | null;
 
 export function LobbyPhone({ room, live, error, send, voice }: PhoneProps & { voice: Voice }) {
   const { lang, t } = useLang();
@@ -38,6 +39,8 @@ export function LobbyPhone({ room, live, error, send, voice }: PhoneProps & { vo
 
   return (
     <PhoneFrame
+      stormy
+      rose
       title={`${t.room} ${room.code}`}
       sub={`${t.password} ${room.password} · ${findBoard(room.board)!.name[lang]}`}
       action={
@@ -59,11 +62,9 @@ export function LobbyPhone({ room, live, error, send, voice }: PhoneProps & { vo
             {seats.length - empty.length} / {seats.length}
           </strong>
           <span className="text-sm">{empty.length ? t.missing(empty) : t.full}</span>
+          <button type="button" className={quiet} onClick={() => setOpen('share')}>{t.qr}</button>
           {isHost && (
-            <>
-              <button type="button" className={quiet} onClick={() => setOpen('qr')}>{t.qr}</button>
-              <button type="button" className={quiet} onClick={() => setOpen('voice')}>{voice.on ? t.voiceOn : t.voiceOff}</button>
-            </>
+            <button type="button" className={quiet} onClick={() => setOpen('voice')}>{voice.on ? t.voiceOn : t.voiceOff}</button>
           )}
           {me.seat !== null && (
             <button type="button" className="min-h-11 px-3 text-sm font-bold underline" onClick={() => send({ type: 'stand' })}>
@@ -94,12 +95,9 @@ export function LobbyPhone({ room, live, error, send, voice }: PhoneProps & { vo
         </div>
       </main>
 
-      {open === 'qr' && (
+      {open === 'share' && (
         <Sheet onClose={shut}>
-          <JoinQr code={room.code} password={room.password} />
-          <p className="text-center text-xl font-bold tabular-nums">
-            {t.room} {room.code} · {t.password} {room.password}
-          </p>
+          <ShareRoom code={room.code} password={room.password} board={findBoard(room.board)!.name[lang]} />
           <button type="button" className="btn btn-gold" onClick={shut}>{t.close}</button>
         </Sheet>
       )}

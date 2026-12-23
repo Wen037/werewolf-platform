@@ -72,7 +72,7 @@ export function NightPhone({ room, live, error, send, game, stage, turn, clockGa
   const looks = room.seats.map(({ seat }) => lookOf(seat, me, turn, choice.seats, t, lang));
 
   return (
-    <PhoneFrame night title={t.night(stage.night)} sub={step ? t.phase(who) : t.closeEyes}>
+    <PhoneFrame night rose title={t.night(stage.night)} sub={step ? t.phase(who) : t.closeEyes}>
       <main className="flex flex-1 flex-col gap-2 px-5 pb-4">
         <div aria-live="off" className="h-24 flex-none overflow-hidden">
           <h1 className="text-[26px]">{head}</h1>
@@ -217,7 +217,7 @@ function Chat({ turn, me, open, send }: { turn: TurnView | null; me: number; ope
     setDraft('');
   };
   return (
-    <section className="flex min-h-40 flex-1 flex-col overflow-hidden rounded-[10px] border-[1.5px] border-[#4a3f70] bg-[#1a1433]">
+    <section className="flex min-h-40 flex-1 flex-col overflow-hidden rounded-[10px] border-[1.5px] border-[#4a3f70] bg-[#1a1433]/90">
       <div className="flex justify-between gap-2 px-3 pt-2 text-[13px] text-[#a89eca]">
         <strong className="text-sm text-[#cdc6df]">{turn?.babies ? t.babyChat : lines ? t.packChat : t.nightPanel}</strong>
         <span>{turn?.babies ? t.babyChatNote : lines ? t.packChatNote : ''}</span>

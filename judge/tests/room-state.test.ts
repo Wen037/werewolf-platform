@@ -3,7 +3,7 @@ import { boards, roles } from '../shared/boards.ts';
 import { act, seen } from './table.ts';
 import { addMember, newRoom, viewFor, type RoomState } from '../worker/room-state.ts';
 
-const room = () => addMember(addMember(newRoom('4821', '375', 'classic', 'H', '房主'), 'A', 'player', '小满'), 'S', 'screen', null);
+const room = () => addMember(addMember(newRoom('4821', '375', 'classic', 'H', '房主', 'a1'), 'A', 'player', '小满', 'a2'), 'S', 'screen');
 const sit = (s: RoomState, token: string, seat: number) => act(s, token, { type: 'sit', seat });
 
 describe('boards', () => {
@@ -18,7 +18,7 @@ describe('seats', () => {
     const s = sit(sit(room(), 'A', 3), 'A', 5);
     const { seats } = viewFor(s, 'A', seen('A'));
     expect(seats[2]!.name).toBeNull();
-    expect(seats[4]).toEqual({ seat: 5, name: '小满', online: true });
+    expect(seats[4]).toEqual({ seat: 5, name: '小满', avatar: 'a2', online: true });
   });
   it('refuses a taken seat', () => {
     expect(() => sit(sit(room(), 'A', 3), 'H', 3)).toThrow('seatTaken');
@@ -53,13 +53,16 @@ describe('host', () => {
 
 describe('names and tokens', () => {
   it.each(['', '   ', '一二三四五六七八九十一', 5, null])('refuses name %j', (name) => {
-    expect(() => addMember(room(), 'B', 'player', name)).toThrow('badName');
+    expect(() => addMember(room(), 'B', 'player', name, 'a2')).toThrow('badName');
+  });
+  it.each(['', 'a b', '<svg>', 'x'.repeat(21), 5, undefined])('refuses avatar %j', (avatar) => {
+    expect(() => addMember(room(), 'B', 'player', '小满', avatar)).toThrow('badRequest');
   });
   it('strips control characters', () => {
-    expect(addMember(room(), 'B', 'player', ' 小\u202E\n满 ').members.B!.name).toBe('小 满');
+    expect(addMember(room(), 'B', 'player', ' 小\u202E\n满 ', 'a2').members.B!.name).toBe('小 满');
   });
   it('never sends anyone a token', () => {
-    const s = addMember(newRoom('4821', '375', 'classic', 'secret-host', '房主'), 'secret-a', 'player', '小满');
+    const s = addMember(newRoom('4821', '375', 'classic', 'secret-host', '房主', 'a1'), 'secret-a', 'player', '小满', 'a2');
     for (const t of Object.keys(s.members)) expect(JSON.stringify(viewFor(s, t, seen()))).not.toContain('secret');
   });
   it.each(['toString', '__proto__', 'nope'])('refuses token %s', (token) => {

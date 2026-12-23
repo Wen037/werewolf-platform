@@ -1,7 +1,9 @@
 import type { ErrorCode } from '../shared/protocol.ts';
+import { accountOf, authRoute, googleKeys } from './auth.ts';
 import { randomBelow } from './random.ts';
 import type { Outcome, Room } from './room.ts';
 
+export { Accounts } from './accounts.ts';
 export { Room } from './room.ts';
 
 type Rooms = DurableObjectNamespace<Room>;
@@ -15,16 +17,27 @@ const STATUS: Partial<Record<ErrorCode, number>> = {
   tooManyTries: 429,
   roomFull: 409,
   noFreeRoom: 503,
+  signInFirst: 401,
 };
 
 export default {
-  async fetch(request, _env, ctx): Promise<Response> {
+  async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url);
     const rooms = ctx.exports.Room;
+    const keys = googleKeys(env);
+    const accounts = ctx.exports.Accounts.getByName('all');
+
+    if (url.pathname === '/api/me' || url.pathname.startsWith('/api/auth/')) return authRoute(request, url, keys, accounts);
 
     if (url.pathname === '/api/rooms' && request.method === 'POST') {
       const body = await readBody(request);
-      return body ? reply(await createRoom(rooms, body)) : fail('badRequest');
+      if (!body) return fail('badRequest');
+      const account = keys && (await accountOf(request, accounts));
+      if (keys && !account) return fail('signInFirst');
+      const made = await createRoom(rooms, body);
+      // The room has checked both, so they are safe to keep for next time.
+      if (made.ok && account) await accounts.rename(account.id, String(body.name).trim(), String(body.avatar));
+      return reply(made);
     }
 
     const match = /^\/api\/rooms\/(\d{4})(?:\/(join|ws))?$/.exec(url.pathname);
@@ -37,7 +50,7 @@ export default {
       const body = await readBody(request);
       if (!body) return fail('badRequest');
       const kind = body.screen === true ? 'screen' : 'player';
-      return reply(await room.join(body.password, kind, body.name, request.headers.get('CF-Connecting-IP') ?? 'local'));
+      return reply(await room.join(body.password, kind, body.name, body.avatar, request.headers.get('CF-Connecting-IP') ?? 'local'));
     }
     if (match[2] === 'ws' && request.headers.get('Upgrade') === 'websocket') {
       if (request.headers.get('Origin') !== url.origin) return new Response(null, { status: 403 });
@@ -50,7 +63,7 @@ export default {
 async function createRoom(rooms: Rooms, body: Record<string, unknown>) {
   for (let i = 0; i < CREATE_ATTEMPTS; i++) {
     const code = String(1000 + randomBelow(9000));
-    const made = await rooms.getByName(code).create(code, body.board, body.name);
+    const made = await rooms.getByName(code).create(code, body.board, body.name, body.avatar);
     if (made) return made;
   }
   return { ok: false, error: 'noFreeRoom' } as const;

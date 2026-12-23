@@ -26,7 +26,7 @@ export interface Rules {
   sheriffVotes: number;
   /** 又守又救算不算奶死 */
   guardSaveClash: boolean;
-  /** 代替放逐投票的人超时没有指定：disqualify 判违规出局，noExile 没人出局 */
+  /** 代替放逐投票的人超时没有指定：disqualify 判违规离场，noExile 不处罚 */
   verdictTimeout: 'disqualify' | 'noExile';
   /** 竞选中第几次自爆吞掉警徽：双曝 2，单曝 1 */
   badgeLostAtSelfDestruct: number;
@@ -90,6 +90,8 @@ export interface Player {
   /** 掉了的牌 */
   lost: LostCard[];
   combos: ComboId[];
+  /** 违规离场：人走了，角色还活着，要被刀或被放逐才出局。可选的技能、投票都不发动，必须用的技能（NightSkill.required）由系统随机；警徽留在他那里。 */
+  absent: boolean;
   /** 在这些天不能发言和投票 */
   muted: number[];
   /** 结算上是否存活，也就是还有没有牌。夜里死亡的人在这里已经是 false。 */

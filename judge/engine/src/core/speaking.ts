@@ -2,7 +2,7 @@ import { need, type GameState, type Seat, type SpeakingPick } from '../contract/
 import { nextRandom } from './random.ts';
 import type { MatchBase, Speaking } from './ports.ts';
 
-type Needs = Pick<MatchBase, 's' | 'present' | 'muted' | 'log'>;
+type Needs = Pick<MatchBase, 's' | 'at' | 'present' | 'muted' | 'log'>;
 
 /** 发言顺序：上警发言，以及没有警长的白天，随机从一人开始，方向也随机；有警长时由警长选方向 */
 export class SpeakingService implements Speaking {
@@ -22,8 +22,8 @@ export class SpeakingService implements Speaking {
     const { s } = this.m;
     if (s.speaking?.for === 'speech' && s.speaking.day === s.round) return;
     if (s.sheriff === null) this.roll('speech', this.m.present().filter((x) => !this.m.muted(x)));
-    // 先随机定一边，警长没选就按这个
-    else this.fromSheriff(s.sheriff, this.pick?.clockwise ?? this.dice(2) === 0, s.sheriff);
+    // 先随机定一边，警长没选就按这个；警长违规离场就不能再选
+    else this.fromSheriff(s.sheriff, this.pick?.clockwise ?? this.dice(2) === 0, this.m.at(s.sheriff).absent ? null : s.sheriff);
   }
 
   /** 警长选从哪一边开始，一天一次 */

@@ -2,7 +2,7 @@ import type { Seat } from '../contract/index.ts';
 import type { Elections, Exits, MatchBase, Speaking } from './ports.ts';
 import { VoteCounter } from './votes.ts';
 
-type Needs = Pick<MatchBase, 's' | 'present' | 'log' | 'go'> & { exits: Pick<Exits, 'announce'>; speaking: Pick<Speaking, 'campaign'> };
+type Needs = Pick<MatchBase, 's' | 'at' | 'present' | 'log' | 'go'> & { exits: Pick<Exits, 'announce'>; speaking: Pick<Speaking, 'campaign'> };
 
 /** 警长竞选：上警、退水、投票、吞警徽 */
 export class ElectionService implements Elections {
@@ -55,7 +55,7 @@ export class ElectionService implements Elections {
 
   /** 首轮只有没上警的人能投；平票再投时，除了平票的候选人都能投 */
   voters(): Seat[] {
-    return this.m.present().filter((x) => !(this.e.round === 2 ? this.e.candidates : this.e.signedUp).includes(x));
+    return this.m.present().filter((x) => !this.m.at(x).absent && !(this.e.round === 2 ? this.e.candidates : this.e.signedUp).includes(x));
   }
   count(votes: Record<Seat, Seat | null>) {
     const { rows, top } = VoteCounter.tally(this.e.candidates, votes);

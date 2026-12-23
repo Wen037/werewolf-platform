@@ -77,11 +77,19 @@ test('同一晚中刀又中毒：掉两张，彻底出局', () => {
   const t = start().knife(1).to('witch').do({ type: 'poison', seat: 2, target: 1 }).dawn();
   assert.deepEqual([t.alive(1), t.s.unannounced, t.last('nightSettled')!.dead], [false, [1], [{ seat: 1, causes: ['knife', 'poison'] }]]);
 });
-test('放逐掉一张牌；警长掉第一张，警徽留着', () => {
-  const t = start().dawn().signup(1).toSpeech().exile(1);
-  assert.deepEqual([left(t, 1), t.s.sheriff], [1, 1]);
-  assert.equal(t.sleep().toSpeech().exile(1).alive(1), false);
-  t.do({ type: 'badge', seat: 1, target: 2 });
+test('警长掉第一张牌：移交警徽，可以给自己；超时算撕掉', () => {
+  const lost = () => start().dawn().signup(1).toSpeech().exile(1);
+  const t = lost();
+  assert.deepEqual([t.kind, left(t, 1)], ['skills', 1]);
+  assert.equal(lost().do({ type: 'badge', seat: 1, target: 1 }).rejects({ type: 'badge', seat: 1, target: 2 }, 'noBadge').s.sheriff, 1);
+  assert.equal(lost().do({ type: 'badge', seat: 1, target: 2 }).sleep().s.sheriff, 2);
+  assert.equal(lost().do({ type: 'badge', seat: 1, target: null }).s.badgeLost, true);
+  assert.equal(lost().sleep().s.badgeLost, true);
+  t.do({ type: 'badge', seat: 1, target: 1 }).sleep();
+  // 第二张也掉了：不能再给自己
+  assert.equal(t.toSpeech().exile(1).alive(1), false);
+  t.rejects({ type: 'badge', seat: 1, target: 1 }, 'badTarget').sleep();
+  assert.equal(t.s.badgeLost, true);
 });
 test('完杀：掉光两张，守护和解药都无效，女巫看不到刀口；一局一次，掉过牌就不能用', () => {
   const t = start().to('wolves').do({ type: 'slaughter', seat: 7 }).rejects({ type: 'slaughter', seat: 7 }, 'alreadyDone');

@@ -22,8 +22,6 @@ export const causes = {
   accused: { noExitSkill: true },
   duel: { noExitSkill: true },
   selfDestruct: { noExitSkill: true },
-  /** 违规判出局，例如侦探翻牌后超时没有指定 */
-  disqualified: { noExitSkill: true },
   /** 血月使徒多活一夜之后出局 */
   bloodMoon: { noExitSkill: true },
 } satisfies Record<string, Cause>;

@@ -87,7 +87,7 @@ test('功能狼被神职克制 -0.5：狼王被毒、狼美人被决斗、怪盗
   const taken = beauty().to('witch').do({ type: 'poison', seat: 2, target: 12 }).dawn();
   assert.deepEqual([extras(taken, 12), extras(taken, 2)], [[['charmGood', 0.5, 5]], [['skillGood', 0.5, 12]]]);
   const wolfTaken = new Table('beauty').to('wolfBeauty').do({ type: 'charm', seat: 12, target: 9 }).toSpeech().exile(12);
-  assert.deepEqual(extras(wolfTaken, 12), [['charmBad', -0.5, 9]]);
+  assert.deepEqual(extras(wolfTaken, 12), []);
   const phantom = new Table('detective').to('witch').do({ type: 'poison', seat: 3, target: 12 }).dawn();
   assert.deepEqual(extras(phantom, 12), [['wolfCountered', -0.5, 3]]);
   // 普通狼人，以及被投票放逐的功能狼，不扣

@@ -58,7 +58,7 @@ export class Match implements MatchBase {
   }
 
   muted(seat: Seat): boolean {
-    return this.at(seat).muted.includes(this.s.round);
+    return this.at(seat).absent || this.at(seat).muted.includes(this.s.round);
   }
   loseCard(seat: Seat) {
     const p = this.at(seat);

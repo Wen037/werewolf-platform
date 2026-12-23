@@ -14,9 +14,8 @@ export const points = {
   skillBad: -0.5,
   /** 狼人第一天当选警长 */
   wolfSheriff: 0.5,
-  /** 狼美人殉情带走了好人、狼人 */
+  /** 狼美人殉情带走了好人；带走狼可能是战术，不加不扣 */
   charmGood: 0.5,
-  charmBad: -0.5,
   /** 预言家：第一天当选警长；第一天被放逐；第一天以后每多活一天 */
   seerSheriff: 0.5,
   seerExiled: -0.5,
@@ -75,11 +74,11 @@ export class SkillScore implements ScoreRule {
   }
 }
 
-/** 带走别人的狼（狼美人）：带走好人是正收益，带走狼是负收益 */
+/** 带走别人的狼（狼美人）：带走好人加分，带走狼不加不扣 */
 export class CharmScore implements ScoreRule {
   items(g: GameView): Item[] {
-    return g.s.deeds.filter((d) => d.cause === 'lovesick' && isWolf(g, d.by))
-      .map((d) => ({ seat: d.by, key: isGood(g, d.target) ? 'charmGood' : 'charmBad', target: d.target, ...when(d) }));
+    return g.s.deeds.filter((d) => d.cause === 'lovesick' && isWolf(g, d.by) && isGood(g, d.target))
+      .map((d) => ({ seat: d.by, key: 'charmGood', target: d.target, ...when(d) }));
   }
 }
 

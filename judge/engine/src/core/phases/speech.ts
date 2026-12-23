@@ -35,16 +35,14 @@ export class VerdictPhase extends Phase<'verdict'> {
     m.flow.followed(dead);
     m.exits.leave(dead, 'night');
   }
-  /** 没有指定：按板子的规则，判违规出局或当天没人出局，然后入夜 */
+  /** 没有指定：没人出局，直接入夜。按板子的规则，这个人可以判违规离场。 */
   onTimeout(m: Match, ph: DataOf<'verdict'>) {
-    if (m.s.rules.verdictTimeout === 'noExile') {
-      m.log(true, 'noExile');
-      return m.flow.startNight();
+    if (m.s.rules.verdictTimeout === 'disqualify') {
+      m.at(ph.seat).absent = true;
+      m.log(true, 'disqualified', { seat: ph.seat });
     }
-    m.log(true, 'disqualified', { seat: ph.seat });
-    const dead = m.deaths.strike(ph.seat, 'disqualified');
-    m.flow.followed(dead);
-    m.exits.leave(dead, 'night');
+    m.log(true, 'noExile');
+    m.flow.startNight();
   }
 }
 

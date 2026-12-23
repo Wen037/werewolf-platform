@@ -10,7 +10,7 @@ export const options = {
   badgeLostAtSelfDestruct: { values: [1, 2], byDefault: (players) => (players >= 12 ? 2 : 1) },
   /** 奶死：同一人又被守护又被解药救，还是会死。关掉就是不死。 */
   guardSaveClash: { values: [true, false], byDefault: () => true },
-  /** 代替放逐投票的人（侦探）超时没有指定：判违规出局，或者当天没人出局 */
+  /** 代替放逐投票的人（侦探）超时没有指定：判违规离场，或者不处罚；当天都没有人被放逐 */
   verdictTimeout: { values: ['disqualify', 'noExile'], byDefault: () => 'disqualify' },
   /** 女巫自救：全程不能、仅首夜可以、一直可以。12 人板默认不能，人数更少的板子默认首夜可以。 */
   witchSelfSave: { values: ['never', 'firstNight', 'always'], byDefault: (players) => (players >= 12 ? 'never' : 'firstNight') },
