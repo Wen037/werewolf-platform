@@ -150,7 +150,7 @@ test('the shield counts as soon as it is chosen, and another tap lowers it', asy
     await expect(shield).toBeVisible({ timeout: 700 });
   }).toPass({ timeout: 20_000 });
   await shield.click();
-  await expect(main.getByRole('status')).toHaveText('时间到就按这个算，可以改');
+  await expect(main.getByRole('status')).toHaveText('');
   // The server has it: it is still there after a look at another phone.
   await seats.getByRole('button', { name: /女巫/ }).click();
   await expect(shield).toHaveCount(0);

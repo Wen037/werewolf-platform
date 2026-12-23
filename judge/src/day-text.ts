@@ -41,7 +41,6 @@ const zh = {
   youVote: '你投给',
   abstain: '弃票',
   confirmVote: '确认投票',
-  pickThenConfirm: '先点一个号码，再确认',
   nextStage: '下一阶段',
   nextAsk: '是否进入下一阶段？',
   nextIs: (kind: Stage['kind']) => `下一阶段：${kind === 'night' ? '天黑' : kind === 'speech' ? '白天发言' : stepName(kind).zh}`,
@@ -53,7 +52,6 @@ const zh = {
   wait: '请等待',
   you: '你',
   badgeAsk: '警徽交给谁？',
-  badgeAskText: '选一名还在场上的人，也可以撕掉。超时算撕掉。',
   badgeTo: '你交给',
   tear: '撕掉警徽',
   noShoot: '不开枪',
@@ -105,7 +103,7 @@ const zh = {
       case 'direction': return { title: `${s.sheriff} 号警长选发言顺序`, sub: '从警长的左边或右边开始，警长最后发言。不选就随机。' };
       case 'speech': return { title: '白天发言', sub: arrows(s.order) };
       case 'verdict': return { title: `${s.seat} 号侦探指定一人`, sub: '今天不投票，由侦探指定一人出局。' };
-      case 'exileVote': return { title: s.round === 1 ? '放逐谁？' : '平票，再投一次', sub: s.round === 1 ? '投完前别人看不到你的票。可以投自己。' : '只能投平票的人，他们自己不能投。' };
+      case 'exileVote': return { title: s.round === 1 ? '放逐投票' : '平票，再投一次', sub: s.round === 1 ? '投完前别人看不到你的票。可以投自己。' : '只能投平票的人，他们自己不能投。' };
       case 'exilePk': return { title: `${seatsZh(s.tied)}平票`, sub: '平票的人再发言，然后其他人再投一次。' };
       case 'lastWords': return { title: `${seatsZh(s.seats)}留遗言`, sub: s.seats.length > 1 ? '一个一个说。' : '在桌上说。' };
       case 'over': return { title: zh.won[s.winner] ?? zh.wonOther, sub: `第 ${s.day} 天。${(s.events ?? []).map(zh.news).join('')}` };
@@ -228,7 +226,6 @@ const en: typeof zh = {
   youVote: 'You vote for',
   abstain: 'Abstain',
   confirmVote: 'Cast my vote',
-  pickThenConfirm: 'Pick a seat, then confirm',
   nextStage: 'Next stage',
   nextAsk: 'Go to the next stage?',
   nextIs: (kind) => `Next: ${kind === 'night' ? 'Night falls' : kind === 'speech' ? 'Open talk' : stepName(kind).en}`,
@@ -240,7 +237,6 @@ const en: typeof zh = {
   wait: 'Please wait',
   you: 'You',
   badgeAsk: 'Who gets the badge?',
-  badgeAskText: 'Pick a player who is still in, or tear it up. No answer tears it up.',
   badgeTo: 'The badge goes to',
   tear: 'Tear up the badge',
   noShoot: 'Do not shoot',
@@ -292,7 +288,7 @@ const en: typeof zh = {
       case 'direction': return { title: `Sheriff ${s.sheriff} picks the order`, sub: 'Start on the sheriff’s left or right. The sheriff speaks last. No pick means random.' };
       case 'speech': return { title: 'Open talk', sub: arrows(s.order) };
       case 'verdict': return { title: `Detective ${s.seat} names a player`, sub: 'No vote today. The Detective removes one player.' };
-      case 'exileVote': return { title: s.round === 1 ? 'Who gets exiled?' : 'Tied. Vote again', sub: s.round === 1 ? 'Votes stay hidden until all are in. You may vote for yourself.' : 'Only the tied players can be chosen, and they do not vote.' };
+      case 'exileVote': return { title: s.round === 1 ? 'Exile vote' : 'Tied. Vote again', sub: s.round === 1 ? 'Votes stay hidden until all are in. You may vote for yourself.' : 'Only the tied players can be chosen, and they do not vote.' };
       case 'exilePk': return { title: `${seatsEn(s.tied)} tied`, sub: 'They speak again, then the others vote again.' };
       case 'lastWords': return { title: `Last words: ${seatsEn(s.seats).toLowerCase()}`, sub: s.seats.length > 1 ? 'One at a time.' : 'At the table.' };
       case 'over': return { title: en.won[s.winner] ?? en.wonOther, sub: [`Day ${s.day}.`, ...(s.events ?? []).map(en.news)].join(' ') };

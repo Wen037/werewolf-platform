@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { stepper } from './helpers.ts';
 
 /** Small phones, phones with the browser's bars showing, and a short desktop window. */
 const sizes = [[320, 568], [375, 553], [390, 664], [412, 732], [1280, 620]] as const;
@@ -14,6 +15,7 @@ async function expectMainButton(page: Page, name: RegExp) {
 
 for (const board of ['觉醒隐狼', '双身份']) {
   test(`the main button stays on screen: ${board}`, async ({ page }) => {
+    const next = await stepper(page);
     await page.goto('/test');
     await page.getByRole('radio', { name: new RegExp(board) }).first().check();
     await page.getByLabel('你的名字').fill('房主');
@@ -26,16 +28,11 @@ for (const board of ['觉醒隐狼', '双身份']) {
     await expect(seats).toBeVisible();
     await expectMainButton(page, /^记住了$/);
 
-    const next = page.getByRole('button', { name: '下一步' });
     const title = page.getByRole('main').locator('..').locator('header');
     const acting = seats.getByRole('button', { name: /正在行动/ });
-    // A step's closing words keep its title, but not the help text.
-    const now = async () => `${await title.textContent()} ${(await page.getByRole('main').locator('p').allTextContents()).join(' ')}`;
     const steps = new Set<string>();
     while (!/第 \d+ 天/.test((await title.textContent())!)) {
-      const before = await now();
-      await next.click();
-      await expect.poll(now).not.toBe(before);
+      await next();
       if (!(await acting.count())) continue;
       await acting.first().click();
       await expect(page.getByRole('main')).not.toContainText('正在行动，请等待');

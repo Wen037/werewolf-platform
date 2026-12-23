@@ -52,7 +52,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
     ...(look.seat === mySeat && me.turned ? { label: t.turned } : {}),
     ...(pick === look.seat && task ? { tone: 'picked' as const, tag: t.picked } : look.seat === mySeat && !look.tag ? { tag: t.you } : {}),
   }));
-  const { title, sub } = t.heading(stage);
+  const { title } = t.heading(stage);
   /** An answer that was sent, or has arrived. */
   const sending = isWaiting(waiting, 'signup') || isWaiting(waiting, 'vote') || isWaiting(waiting, 'move') || isWaiting(waiting, 'badge') || isWaiting(waiting, 'direction');
   const answered = (stage.kind === 'signup' && day.signedUp !== undefined) || day.vote !== undefined;
@@ -60,15 +60,14 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   const leads = isHost || !!room.tester;
 
   /** Choosing one player, when this player has to. */
-  function taskNow(): { head?: { title: string; sub: string }; label: string; none: string | null; seats: number[]; confirm: string; go: (target: number | null) => void } | null {
+  function taskNow(): { title?: string; label: string; none: string | null; seats: number[]; confirm: string; go: (target: number | null) => void } | null {
     if ((stage.kind === 'sheriffVote' || stage.kind === 'exileVote') && stage.voters.includes(mySeat) && day.vote === undefined) {
       return { label: t.youVote, none: t.abstain, seats: stage.candidates, confirm: t.confirmVote, go: (target) => send({ type: 'vote', target }) };
     }
     const [skill] = day.skills;
     if ((stage.kind === 'exit' || stage.kind === 'verdict') && skill) {
-      const words = t.skills[skill.skill]!;
       return {
-        head: { title: words.button, sub: words.text },
+        title: t.skills[skill.skill]!.button,
         label: stage.kind === 'exit' ? t.take : t.name,
         none: stage.kind === 'exit' ? t.noShoot : null,
         seats: skill.seats,
@@ -77,7 +76,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
       };
     }
     if (stage.kind === 'exit' && day.badge) {
-      return { head: { title: t.badgeAsk, sub: t.badgeAskText }, label: t.badgeTo, none: t.tear, seats: day.badge, confirm: t.confirm, go: (target) => { send({ type: 'badge', target }); setPick(undefined); } };
+      return { title: t.badgeAsk, label: t.badgeTo, none: t.tear, seats: day.badge, confirm: t.confirm, go: (target) => { send({ type: 'badge', target }); setPick(undefined); } };
     }
     return null;
   }
@@ -94,8 +93,8 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   const note = () => {
     if (!task) return undefined;
     if (refused !== null) return common.cannotPick(refused);
-    if (pick === undefined) return stage.kind in room.seconds && left > 0 && left <= HURRY_SECONDS ? common.notSentSoon(left) : t.pickThenConfirm;
-    return stage.kind in room.seconds && left <= HURRY_SECONDS ? common.notSentSoon(left) : common.notSent;
+    if (stage.kind in room.seconds && left <= HURRY_SECONDS && (left > 0 || pick !== undefined)) return common.notSentSoon(left);
+    return undefined;
   };
 
   return (
@@ -105,13 +104,10 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         <PeekButton me={me} seat={mySeat} board={room.board} />
       </>
     }>
-      <main className="over-rose flex flex-1 flex-col gap-2 px-5 [&_button]:[text-shadow:none]" style={seatSize(room.seats.length, '16.5rem')}>
-        <div className="min-h-18 flex-none">
-          <div className="flex min-h-11 items-center justify-between gap-3">
-            <h1 className="min-w-0 text-[26px]">{task?.head?.title ?? title}</h1>
-            {!task && leads && game.next && <button type="button" disabled={!live || busy} onClick={() => setSheet('next')} className="btn-gold min-h-11 flex-none rounded-xl px-4 text-[15px] font-bold whitespace-nowrap">{t.nextStage}</button>}
-          </div>
-          <p className="mt-1 text-sm text-soft">{task?.head?.sub ?? sub}</p>
+      <main className="over-rose flex flex-1 flex-col gap-2 px-5 [&_button]:[text-shadow:none]" style={seatSize(room.seats.length, '14.75rem')}>
+        <div className="flex min-h-11 flex-none items-center justify-between gap-3">
+          <h1 className="min-w-0 text-[26px]">{task?.title ?? title}</h1>
+          {!task && leads && game.next && <button type="button" disabled={!live || busy} onClick={() => setSheet('next')} className="btn-gold min-h-11 flex-none rounded-xl px-4 text-[15px] font-bold whitespace-nowrap">{t.nextStage}</button>}
         </div>
         <StatusLine live={live} waiting={waiting} error={error} note={note()} />
         <SeatColumns seats={looks} onPick={choose} foot={foot()}>
@@ -121,7 +117,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
             <>
               <span className="text-sm">{task.label}</span>
               <strong className="text-2xl leading-tight">{pick === undefined ? common.notPicked : pick === null ? task.none : common.seatNo(pick)}</strong>
-              {task.none && <Choice on={pick === null} onClick={() => choose(null)}>{task.none}</Choice>}
+              {task.none && <Choice small on={pick === null} onClick={() => choose(null)}>{task.none}</Choice>}
             </>
           ) : middle()}
           {TALKS.includes(stage.kind) && <span className="text-sm">{t.markHint}</span>}
@@ -158,12 +154,12 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   function foot() {
     if (task) {
       return (
-        <button type="button" disabled={!can || pick === undefined} data-on={busy || undefined} data-ready={(can && pick !== undefined && !busy) || undefined} onClick={() => task.go(pick!)} className="btn-seat btn-gold"><Label sending={busy}>{task.confirm}</Label></button>
+        <button type="button" disabled={!can || pick === undefined} data-on={busy || undefined} data-ready={(can && pick !== undefined && !busy) || undefined} onClick={() => task.go(pick!)} className="btn-seat btn-small btn-gold"><Label sending={busy}>{task.confirm}</Label></button>
       );
     }
     if (!sending && !answered) return null;
     const text = stage.kind === 'signup' ? t.runDone : day.vote !== undefined ? t.voted : common.confirmed;
-    return <button type="button" disabled data-on className="btn-seat btn-gold"><Label sending={sending} done={answered} doneText={text}>{null}</Label></button>;
+    return <button type="button" disabled data-on className="btn-seat btn-small btn-gold"><Label sending={sending} done={answered} doneText={text}>{null}</Label></button>;
   }
 
   function middle() {
@@ -228,8 +224,8 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   }
 }
 
-function Choice({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
-  return <button type="button" aria-pressed={on} onClick={onClick} className={`btn w-full ${on ? 'bg-gold text-ink' : 'bg-panel text-ink'}`}>{children}{on && <Tick />}</button>;
+function Choice({ on, small = false, onClick, children }: { on: boolean; small?: boolean; onClick: () => void; children: ReactNode }) {
+  return <button type="button" aria-pressed={on} onClick={onClick} className={`btn ${small ? 'btn-small' : 'w-full'} ${on ? 'bg-gold text-ink' : 'bg-panel text-ink'}`}>{children}{on && <Tick />}</button>;
 }
 
 function SkillSheet({ skills, onClose, onUse }: { skills: SkillView[]; onClose: () => void; onUse: (k: SkillView, target: number | null) => void }) {
