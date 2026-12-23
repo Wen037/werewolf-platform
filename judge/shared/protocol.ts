@@ -219,6 +219,8 @@ export interface TurnView {
   /** Whether the hunter could shoot tonight. Never says why not. */
   canShoot?: boolean;
   exiled?: { seat: number; camp: string } | null;
+  /** The Masked Wolf looked at this player tonight: dancing or not. */
+  dancing?: { seat: number; yes: boolean };
 }
 
 export interface GameView {
@@ -231,7 +233,7 @@ export interface GameView {
   ready: number;
   seats: SeatStatus[];
   sheriff: number | null;
-  me: { cards: CardView[]; combos: string[]; ready: boolean; turn: TurnView | null; day: DayView | null } | null;
+  me: { cards: CardView[]; combos: string[]; mimic: string | null; ready: boolean; turn: TurnView | null; day: DayView | null } | null;
 }
 
 /** Every role, for the host of a test room only. */

@@ -3,7 +3,7 @@ import { artOf } from '../art.ts';
 import { dayTexts, type DayStage } from '../day-text.ts';
 import { useLang } from '../i18n.tsx';
 import { PhoneFrame } from '../ui.tsx';
-import { StatusLine } from './StatusLine.tsx';
+import { BottomBar } from './BottomBar.tsx';
 import type { PhoneProps } from './types.ts';
 
 export type OverStage = Extract<DayStage, { kind: 'over' }>;
@@ -17,7 +17,7 @@ export function OverPhone({ room, live, busy, error, send, stage }: PhoneProps &
   const name = (seat: number) => `${common.seatNo(seat)} ${room.seats[seat - 1]!.name}`;
   return (
     <PhoneFrame rose title={`${common.room} ${room.code}`} sub={t.ended}>
-      <main className="flex flex-1 flex-col gap-3 px-5 pb-5">
+      <main className="flex flex-1 flex-col gap-3 px-5">
         <div>
           <h1 className="text-4xl">{title}</h1>
           <p className="mt-1 text-sm text-soft">{sub}</p>
@@ -33,10 +33,10 @@ export function OverPhone({ room, live, busy, error, send, stage }: PhoneProps &
           </div>
           <p className="mt-2 border-t-[1.5px] border-rule pt-2 text-sm text-muted">{mine.items.map((x) => `${t.points[x.key]} ${signed(x.points)}`).join(lang === 'zh' ? '，' : ', ')}</p>
         </section>
-        <div className="mt-auto flex flex-col gap-2">
-          <StatusLine live={live} busy={busy} error={error} />
+        <div className="flex-1" />
+        <BottomBar live={live} busy={busy} error={error}>
           <button type="button" disabled={!live || room.me.kind !== 'host'} onClick={() => send({ type: 'endGame' })} className="btn btn-gold">{room.me.kind === 'host' ? t.again : t.waitAgain}</button>
-        </div>
+        </BottomBar>
       </main>
     </PhoneFrame>
   );

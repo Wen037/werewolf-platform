@@ -205,6 +205,8 @@ export function gameView(g: Game, seat: number | null): GameView {
     sheriff: g.state.sheriff,
     me: seat === null ? null : {
       ...g.hands[seat]!,
+      // Only a mimic changes how a player looks to others.
+      mimic: g.state.players[seat - 1]!.disguise,
       ready: g.ready.includes(seat),
       turn: stage.kind === 'night' && stage.part === 'act' ? turnOf(g.state, seat, g.chat) : null,
       day: isDayStage(stage) ? dayView(g.state, stage, seat) : null,

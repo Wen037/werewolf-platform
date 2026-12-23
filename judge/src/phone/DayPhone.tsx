@@ -5,8 +5,8 @@ import { dayTexts, type DayStage } from '../day-text.ts';
 import { useLang } from '../i18n.tsx';
 import { Confirm, PhoneFrame, SeatColumns, Sheet } from '../ui.tsx';
 import { useSeconds } from '../useSeconds.ts';
+import { BottomBar } from './BottomBar.tsx';
 import { PeekButton, useHold } from './CardsPhone.tsx';
-import { StatusLine } from './StatusLine.tsx';
 import type { Mine, PhoneProps } from './types.ts';
 
 type Props = PhoneProps & { game: GameView; me: Mine; stage: Exclude<DayStage, { kind: 'over' }>; clockGap: number };
@@ -63,7 +63,7 @@ export function DayPhone({ room, live, busy, error, send, game, me, stage, clock
 
   return (
     <PhoneFrame rose title={t.day(stage.day)} sub={`${common.seatNo(mySeat)} ${room.me.name}`} action={<PeekButton me={me} board={room.board} />}>
-      <main className="flex flex-1 flex-col gap-2 px-5 pb-4">
+      <main className="flex flex-1 flex-col gap-2 px-5">
         <div className="min-h-20 flex-none [text-shadow:0_0_6px_#13112a,0_0_12px_#13112a]">
           <h1 className="text-[26px]">{task?.head?.title ?? title}</h1>
           <p className="mt-1 text-sm text-soft">{task?.head?.sub ?? sub}</p>
@@ -78,8 +78,9 @@ export function DayPhone({ room, live, busy, error, send, game, me, stage, clock
           ) : middle()}
           {stage.kind in room.seconds && <span className="text-sm tabular-nums">{common.left(left)}</span>}
         </SeatColumns>
-        <div className="mt-auto flex flex-col gap-2">
-          <StatusLine live={live} busy={busy} error={error} />
+        <div className="flex-1" />
+        {isHost && <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setSheet('end')}>{common.endGame}</button>}
+        <BottomBar live={live} busy={busy} error={error}>
           <div className="flex gap-2">
             {task ? (
               <button type="button" disabled={!can || pick === undefined} onClick={() => task.go(pick!)} className="btn btn-gold flex-1">{task.confirm}</button>
@@ -92,8 +93,7 @@ export function DayPhone({ room, live, busy, error, send, game, me, stage, clock
               <button type="button" onClick={() => setSheet('skill')} className="btn bg-panel text-ink">{t.skill}</button>
             )}
           </div>
-          {isHost && <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setSheet('end')}>{common.endGame}</button>}
-        </div>
+        </BottomBar>
       </main>
       {sheet === 'skill' && (
         <SkillSheet skills={day.skills} onClose={() => setSheet(null)} onUse={(k, target) => { send({ type: 'move', skill: k.skill, targets: target === null ? [] : [target] }); setSheet(null); }} />

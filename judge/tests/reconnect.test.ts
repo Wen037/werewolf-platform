@@ -214,6 +214,6 @@ describe('a new phone', () => {
     expect(momentOf(t.s.game)).toBe('0:cards:0');
     for (const token of t.tokens) t.do(token, { type: 'ready' });
     while (t.stage.kind === 'night') t.wait();
-    expect(t.stage.kind).toBe('dawn');
+    expect(t.stage.kind).toBe('signup');
   });
 });
