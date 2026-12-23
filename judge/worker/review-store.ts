@@ -3,7 +3,7 @@ import { boardConfig } from './board.ts';
 import type { RoomState } from './room-state.ts';
 
 /** The engine's version, see README.md. Stored with each game, because later rules may read its log differently. */
-const ENGINE_VERSION = '0.14';
+const ENGINE_VERSION = '0.15';
 
 interface Card { seat: number; no: number; role: string; copied: number }
 interface Item { seat: number; no: number; key: string; points: number; target?: number; night?: number; day?: number }

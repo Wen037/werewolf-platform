@@ -43,7 +43,8 @@ export class NightResolver {
     // 又守又救是奶死，板子可以关掉；只守或只救就不死
     const overlap = s.rules.guardSaveClash && guards.length > 0 && healers.length > 0;
     if (!overlap && guards.length + healers.length > 0) {
-      deaths.deed('saved', target, cause, [...guards, ...healers]);
+      deaths.deed('saved', target, cause, guards);
+      deaths.deed('healed', target, cause, healers);
       return [];
     }
     const wasAlive = this.m.at(target).alive;

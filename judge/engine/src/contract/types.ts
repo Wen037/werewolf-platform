@@ -142,6 +142,8 @@ export interface ExitState {
 export interface ExitEntry extends ExitState {
   seat: Seat;
   hasBadge: boolean;
+  /** 大家都知道他不能发动技能，例如自爆，所以不用为他问 */
+  known?: true;
 }
 
 type Votes = Record<Seat, Seat | null>;
@@ -185,7 +187,8 @@ export interface LogEvent {
 /** 功过：谁让谁出局，或谁让谁免于出局 */
 export interface Deed {
   by: Seat;
-  kind: 'out' | 'saved';
+  /** out 让人出局；saved 守住了人；healed 用药救活了人 */
+  kind: 'out' | 'saved' | 'healed';
   target: Seat;
   cause: CauseId;
   night?: number;

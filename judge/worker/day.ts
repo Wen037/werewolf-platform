@@ -28,6 +28,16 @@ export function newsSince(s: GameState, told: number): PublicEvent[] {
   });
 }
 
+/** Somebody left the game since `from`, for all to see. */
+export const leftSince = (s: GameState, from: number): boolean =>
+  s.log.slice(from).some((raw) => {
+    if (!raw.public) return false;
+    const e = toPublic(raw);
+    const seats = 'seats' in e ? e.seats : 'target' in e ? [e.target] : 'seat' in e ? [e.seat] : [];
+    return GONE.has(e.type) && seats.some((x) => s.players[x - 1]!.out);
+  });
+const GONE = new Set<PublicEvent['type']>(['nightDeaths', 'followed', 'exiled', 'selfDestruct', 'shoot', 'accuse', 'duel']);
+
 /**
  * Who has last words for what happened since `from`: everyone who left in the first night, and by day whoever
  * was exiled, shot, or lost a duel against a good player. Nobody does when a wolf broke off the day.
@@ -53,6 +63,12 @@ function toPublic({ public: _p, night: _n, day: _d, ...event }: LogEvent): Publi
   return (event.type === 'bloodMoon' ? { ...event, type: 'selfDestruct' } : event) as unknown as PublicEvent;
 }
 
+/** Passes over the exit skills when the board has none, or when everyone knows that they cannot be used. The badge still has to be passed on. */
+export function skipExit(s: GameState): GameState {
+  if (s.phase.kind !== 'skills' || engine.exitAsked(s) || s.phase.entries.some((e) => e.hasBadge)) return s;
+  return engine.apply(s, { type: 'next' });
+}
+
 /** The stage that shows the engine's current phase of the day. */
 export function dayStage(s: GameState): DayStage {
   const day = s.round;
@@ -69,7 +85,7 @@ export function dayStage(s: GameState): DayStage {
     case 'sheriffVote':
       return { kind: 'sheriffVote', day, round: s.election.round, candidates: s.election.candidates, voters: engine.sheriffVoters(s) };
     case 'skills':
-      return { kind: 'exit', day, badge: phase.entries.find((e) => e.hasBadge)?.seat ?? null, keeps: phase.entries.some((e) => e.hasBadge && !s.players[e.seat - 1]!.out) };
+      return { kind: 'exit', day, badge: phase.entries.find((e) => e.hasBadge)?.seat ?? null, keeps: phase.entries.some((e) => e.hasBadge && !s.players[e.seat - 1]!.out), asks: engine.exitAsked(s) };
     case 'speech':
       return speaking!.chosenBy !== null
         ? { kind: 'direction', day, sheriff: speaking!.chosenBy }
@@ -180,7 +196,7 @@ function daySkills(s: GameState, seat: Seat): SkillView[] {
   const { phase } = s;
   if (m.at(seat).absent) return [];
   const others = m.present().filter((x) => x !== seat);
-  const show = (k: Skill, target: boolean): SkillView => ({ skill: actionOf(k), pick: target ? 1 : 0, seats: target ? others : [], choices: [], team: false, required: false });
+  const show = (k: Skill, target: boolean): SkillView => ({ skill: actionOf(k), pick: target ? 1 : 0, seats: target ? others : [], choices: [], team: false, required: false, confirm: true });
   if (phase.kind === 'skills') {
     return phase.entries.filter((e) => e.seat === seat).flatMap((e) => e.skills.map((id) => m.skill(id))).filter(isExitUsable).map((k) => show(k, true));
   }

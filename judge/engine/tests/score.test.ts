@@ -34,7 +34,7 @@ test('平票再投：只看决定放逐的那一轮', () => {
   const t = new Table('classic').toSpeech().next().votes({ 4: [2], 5: [3] }).next().next().votes({ 4: [3] }).next();
   assert.deepEqual([extras(t, 2), extras(t, 3)], [[], [['voteEnemy', 0.5, 4]]]);
 });
-test('女巫、守卫：挡住狼刀 +0.5；奶死好人两人各 -0.5，奶死狼两人各 +0.5；救了狼不加不扣；毒到好人 -0.5', () => {
+test('守卫挡住狼刀 +0.5，女巫救人不加不扣；奶死好人两人各 -0.5，奶死狼两人各 +0.5；救了狼不加不扣；毒到好人 -0.5', () => {
   const run = (guard: number | null, save: boolean, target = 5) => {
     const t = new Table('beauty');
     if (guard) t.do({ type: 'guard', seat: 3, target: guard });
@@ -44,15 +44,16 @@ test('女巫、守卫：挡住狼刀 +0.5；奶死好人两人各 -0.5，奶死�
   };
   assert.deepEqual(extras(run(5, false), 3), [['skillGood', 0.5, 5]]);
   assert.deepEqual(extras(run(6, false), 3), []);
-  assert.deepEqual(extras(run(null, true), 2), [['skillGood', 0.5, 5]]);
+  const saved = run(null, true);
+  assert.deepEqual([saved.alive(5), extras(saved, 2)], [true, []]);
   const both = run(5, true);
   assert.deepEqual([extras(both, 2), extras(both, 3)], [[['skillBad', -0.5, 5]], [['skillBad', -0.5, 5]]]);
   const wolf = run(9, true, 9);
   assert.deepEqual([extras(wolf, 2), extras(wolf, 3)], [[['skillGood', 0.5, 9]], [['skillGood', 0.5, 9]]]);
-  // 板子关掉奶死：又守又救就不死，两人都算救了人
+  // 板子关掉奶死：又守又救就不死，只有守卫加分
   const off = new Table('beauty', { rules: { guardSaveClash: false } }).do({ type: 'guard', seat: 3, target: 5 }).knife(5).to('witch');
   off.do({ type: 'save', seat: 2, target: 5 }).dawn();
-  assert.deepEqual([off.alive(5), extras(off, 2), extras(off, 3)], [true, [['skillGood', 0.5, 5]], [['skillGood', 0.5, 5]]]);
+  assert.deepEqual([off.alive(5), extras(off, 2), extras(off, 3)], [true, [], [['skillGood', 0.5, 5]]]);
   assert.deepEqual([extras(run(null, true, 9), 2), extras(run(9, false, 9), 3)], [[], []]);
   const poison = new Table('beauty').to('witch').do({ type: 'poison', seat: 2, target: 5 }).dawn();
   assert.deepEqual(extras(poison, 2), [['skillBad', -0.5, 5]]);

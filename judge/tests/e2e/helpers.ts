@@ -9,7 +9,7 @@ export async function device(browser: Browser, screen = false): Promise<Page> {
 
 export async function openRoom(page: Page) {
   await page.goto('/');
-  await page.getByRole('link', { name: '创建房间，请法官' }).click();
+  await page.getByRole('link', { name: '创建房间' }).click();
   await page.getByLabel('你的名字').fill('房主');
   await page.getByRole('button', { name: '开房' }).click();
   const sub = await page.getByText(/^密码 \d{3}/).textContent();

@@ -62,13 +62,13 @@ export class VoteScore implements ScoreRule {
 }
 
 /**
- * 神技能：让狼出局、让好人免于出局是正收益；让好人出局是负收益。救了狼是出于善意，不加不扣。
+ * 神技能：让狼出局、守住好人是正收益；让好人出局是负收益。守住狼是出于善意，不加不扣；女巫用解药救活人，救谁都不加不扣。
  * 奶死算守卫和女巫两个人让他出局：奶死狼各加分，奶死好人各扣分。
  */
 export class SkillScore implements ScoreRule {
   items(g: GameView): Item[] {
-    const kindSave = (d: Deed) => d.kind === 'saved' && !isGood(g, d.target);
-    return g.s.deeds.filter((d) => isGood(g, d.by) && !kindSave(d)).map((d) => ({
+    const neutral = (d: Deed) => d.kind === 'healed' || (d.kind === 'saved' && !isGood(g, d.target));
+    return g.s.deeds.filter((d) => isGood(g, d.by) && !neutral(d)).map((d) => ({
       seat: d.by, key: isGood(g, d.target) === (d.kind === 'saved') ? 'skillGood' : 'skillBad', target: d.target, ...when(d),
     }));
   }

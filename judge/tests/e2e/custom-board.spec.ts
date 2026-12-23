@@ -83,7 +83,8 @@ test('6 players fit a small phone, through the first night', async ({ page }) =>
       await expect.poll(now).not.toBe(before);
     }
     await page.getByRole('button', { name: /正在行动/ }).first().click();
-    await expect(page.getByRole('main').getByRole('button', { name: /^确定$/ })).toBeInViewport({ ratio: 1 });
+    // Only the Seer has something to confirm.
+    if (step === '预言家') await expect(page.getByRole('main').getByRole('button', { name: /^确定$/ })).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }
 });

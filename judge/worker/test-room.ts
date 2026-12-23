@@ -64,7 +64,9 @@ export function testAction(s: RoomState, viewer: Viewer, a: RoomAction | TestAct
   if (a.type === 'ready' && memberOf(s, actor).kind === 'host') return everyoneReady(next, outside.now);
   const seat = memberOf(s, actor).seat!;
   if (a.type === 'move') return packFollows(note(next, s.game, { seat, skill: a.skill, targets: a.targets, choice: a.choice, you: true }), seat, a.skill, a.targets, outside.now);
-  if (a.type === 'takeBack') return packTakesBack(next, seat, outside.now);
+  // Taking back a wolf's own skill leaves the votes alone.
+  const voted = (r: RoomState) => Object.values(r.game!.state.night.teamVotes).some((votes) => seat in votes);
+  if (a.type === 'takeBack') return voted(s) && !voted(next) ? packTakesBack(next, seat, outside.now) : next;
   if (a.type === 'vote') return { ...next, test: { ...next.test!, lead: a.target === null ? undefined : { at: play.momentOf(s.game), target: a.target } } };
   return next;
 }
@@ -83,8 +85,18 @@ function nextStage(s: RoomState, viewers: Viewer[], outside: Outside): RoomState
     return { ...s, test: { ...s.test, taken: [] }, game: moved ? played : play.timeUp(played, s.seconds, outside.now, true) };
   }
 
-  const played = game.stage.part === 'act' ? playSkills(packVotes(s, outside), freeSeats(s, viewers), outside) : s;
+  const played = game.stage.part === 'act' ? playSkills(packVotes(ownPicks(s), outside), freeSeats(s, viewers), outside) : s;
   return { ...played, test: { ...played.test, taken: [] }, game: play.timeUp(played.game!, s.seconds, outside.now, true) };
+}
+
+/** What the tester picked in this step. It can still change, so it is only written down when the step ends. */
+const picked = (game: play.Game): TestMove[] =>
+  Object.entries(game.picks ?? {}).flatMap(([seat, moves]) => moves.map((m) => ({ ...m, seat: Number(seat), you: true, at: play.momentOf(game), round: game.state.round, night: true })));
+
+/** What the tester picked comes first, so that nobody plays over it. */
+function ownPicks(s: RoomState): RoomState {
+  const game = s.game!;
+  return { ...s, game: play.usePicks(game), test: { ...s.test!, log: [...(s.test!.log ?? []), ...picked(game)] } };
 }
 
 /**
@@ -170,7 +182,7 @@ function packTakesBack(s: RoomState, seat: number, now: number): RoomState {
   const log = (s.test!.log ?? []).filter((m) => m.at !== at || m.seat !== seat);
   if (log.some((m) => m.at === at && m.you)) return { ...s, test: { ...s.test!, log } };
   let game = s.game!;
-  for (const m of log) if (m.at === at) game = attempt(() => play.takeBack(game, m.seat, now)) ?? game;
+  for (const m of log) if (m.at === at) game = attempt(() => play.takeBack(game, m.seat, undefined, now)) ?? game;
   return { ...s, game, test: { ...s.test!, log: log.filter((m) => m.at !== at) } };
 }
 
@@ -216,7 +228,7 @@ function testerView(s: RoomState, watching: number | null): TesterView {
   const { game } = s;
   return {
     watching,
-    log: (game && s.test!.log) || [],
+    log: game ? [...(s.test!.log ?? []), ...picked(game)] : [],
     seats: game ? game.state.players.map(({ seat }) => ({
       seat,
       roles: game.hands[seat]!.cards.map((c) => c.role),

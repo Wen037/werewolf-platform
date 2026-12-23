@@ -82,7 +82,8 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
 
   const [refused, setRefused] = useState<number | null>(null);
   const choose = (target: number | null) => {
-    if (!task && target !== null && target !== mySeat) setMarking(target);
+    // Nobody can choose a player who is out, so that tap is for a mark.
+    if (target !== null && target !== mySeat && (!task || game.seats[target - 1]!.out)) return setMarking(target);
     if (!can || !task) return;
     const ok = target === null || task.seats.includes(target);
     setRefused(ok ? null : target);
@@ -134,7 +135,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
           {isHost && <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setSheet('end')}>{common.endGame}</button>}
         </div>
       </main>
-      {marking !== null && !task && <MarkSheet seat={marking} board={room.board} mark={marks[marking]} onMark={(role) => mark(marking, role)} onClose={() => setMarking(null)} />}
+      {marking !== null && <MarkSheet seat={marking} board={room.board} mark={marks[marking]} onMark={(role) => mark(marking, role)} onClose={() => setMarking(null)} />}
       {sheet === 'skill' && (
         <SkillSheet skills={day.skills} onClose={() => setSheet(null)} onUse={(k, target) => { send({ type: 'move', skill: k.skill, targets: target === null ? [] : [target] }); setSheet(null); }} />
       )}

@@ -4,6 +4,9 @@ import { Match } from '../engine/src/core/match.ts';
 import { engine } from '../engine/src/index.ts';
 import type { Move, SkillView, TurnView } from '../shared/protocol.ts';
 
+/** These tell the player something at once, so they are used when confirmed and cannot be changed. */
+const TELLS = new Set(['check', 'peek', 'mimic']);
+
 export interface ChatLine { step: string; night: number; seat: number; text: string }
 
 /**
@@ -18,6 +21,7 @@ export function turnOf(s: GameState, seat: number, chat: ChatLine[]): TurnView |
   const mine = m.skillsAt(seat, step);
 
   const turn: TurnView = {
+    picks: [],
     skills: mine.flatMap((k) => skillView(m, seat, k) ?? []),
     used: mine.filter((k) => !isTeamUsable(k)).flatMap((k) => {
       const u = m.context.usage(seat, k.id);
@@ -53,13 +57,13 @@ function skillView(m: Match, seat: number, k: Skill): SkillView | null {
     const team = living.filter((x) => m.skillsAt(x, step).includes(k));
     if (k.teamRefusal(m.context, team)) return null;
     const seats = living.filter((x) => !m.context.roleOf(x).untargetable[k.id]);
-    return { skill: actionOf(k), pick: 1, seats, choices: [], team: true, required: false };
+    return { skill: actionOf(k), pick: 1, seats, choices: [], team: true, required: false, confirm: false };
   }
   if (!isNightUsable(k) || !(k instanceof NightSkill)) return null;
   if (m.context.usage(seat, k.id).lastRound === m.s.round || k.refusal(m.context, seat)) return null;
   const seats = k.pick ? living.filter((x) => !k.refusesTarget(m.context, seat, x)) : [];
   if (seats.length < k.pick) return null;
-  return { skill: actionOf(k), pick: k.pick, seats, choices: [...(k.choices ?? [])], team: false, required: k.required };
+  return { skill: actionOf(k), pick: k.pick, seats, choices: [...(k.choices ?? [])], team: false, required: k.required, confirm: TELLS.has(actionOf(k)) };
 }
 
 export function toAction(seat: number, { skill, targets, choice }: Move): SkillAction {

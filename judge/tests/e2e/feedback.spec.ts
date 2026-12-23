@@ -77,15 +77,12 @@ test('a choice that was never confirmed is reported when time is up', async ({ p
 });
 
 test('a wolf takes a vote back', async ({ page }) => {
-  const { main, button, seat, target } = await toStep(page, '狼人', /今晚刀谁/);
+  const { main, seat, target } = await toStep(page, '狼人', /今晚刀谁/);
   await seat(target).click();
   await expect(main.getByText(/^你、.* 号 刀/)).toBeVisible();
-  await button('确定').click();
-  await expect(button('已确定')).toBeVisible();
-  await button('取消').click();
+  await seat(target).click();
   await expect(main.getByText('未选择')).toBeVisible();
   await expect(main.getByText(/^你、/)).toHaveCount(0);
-  await expect(button('确定')).toBeDisabled();
 });
 
 test('sitting down shows at once, and a taken seat says why nothing happened', async ({ page: host, browser }) => {
@@ -127,27 +124,42 @@ test('a smaller role set asks first and names who loses a seat', async ({ page: 
 });
 
 test('the confirm button turns green while only that tap is missing', async ({ page }) => {
-  await page.goto('/test');
-  await page.getByLabel('你的名字').fill('房主');
-  await page.getByRole('radio', { name: /侦探/ }).or(page.getByRole('button', { name: /侦探/ })).first().click();
-  await page.getByRole('button', { name: '开测试房间' }).click();
-  await page.getByRole('button', { name: '开始游戏' }).click();
-  await page.getByRole('group', { name: '切换到谁的手机' }).getByRole('button', { name: /怪盗/ }).click();
-  const main = page.getByRole('main');
+  const { main, seat, target } = await toStep(page, '预言家', /今晚查谁/);
   const button = (name: string) => main.getByRole('button', { name, exact: true });
-  await expect(async () => {
-    if (!(await button('顶盾').count())) await page.getByRole('button', { name: '下一步', exact: true }).click();
-    await expect(button('顶盾')).toBeVisible({ timeout: 700 });
-  }).toPass({ timeout: 20_000 });
   const fill = (name: string) => button(name).evaluate((e) => getComputedStyle(e).backgroundColor);
   const plain = await fill('确定');
-  await button('顶盾').click();
+  await seat(target).click();
   await expect(main.getByRole('status')).toHaveText('还没确定');
   expect(await fill('确定')).toBe('rgb(27, 94, 61)');
   await button('取消').click();
   expect(await fill('确定')).toBe(plain);
-  await button('顶盾').click();
+  await seat(target).click();
   await button('确定').click();
   await expect(button('已确定')).toBeVisible();
   expect(await fill('已确定')).not.toBe('rgb(27, 94, 61)');
+});
+
+test('the shield counts as soon as it is chosen, and another tap lowers it', async ({ page }) => {
+  await page.goto('/test');
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('radio', { name: /侦探/ }).first().check();
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  await page.getByRole('button', { name: '开始游戏' }).click();
+  const seats = page.getByRole('group', { name: '切换到谁的手机' });
+  await seats.getByRole('button', { name: /怪盗/ }).click();
+  const main = page.getByRole('main');
+  const shield = main.getByRole('button', { name: '顶盾', exact: true });
+  await expect(async () => {
+    if (!(await shield.count())) await page.getByRole('button', { name: '下一步', exact: true }).click();
+    await expect(shield).toBeVisible({ timeout: 700 });
+  }).toPass({ timeout: 20_000 });
+  await shield.click();
+  await expect(main.getByRole('status')).toHaveText('时间到就按这个算，可以改');
+  // The server has it: it is still there after a look at another phone.
+  await seats.getByRole('button', { name: /女巫/ }).click();
+  await expect(shield).toHaveCount(0);
+  await seats.getByRole('button', { name: /怪盗/ }).click();
+  await expect(shield).toHaveAttribute('aria-pressed', 'true');
+  await shield.click();
+  await expect(shield).toHaveAttribute('aria-pressed', 'false');
 });
