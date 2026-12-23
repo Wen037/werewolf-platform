@@ -5,6 +5,7 @@ import type { Review } from '../shared/review.ts';
 import { finishedGame, ReviewStore } from '../worker/review-store.ts';
 import { newTestRoom, testAction } from '../worker/test-room.ts';
 import { viewFor, type RoomState } from '../worker/room-state.ts';
+import { customBoards } from './custom-boards.ts';
 import { database } from './database.ts';
 import { seen } from './table.ts';
 
@@ -32,7 +33,7 @@ function store() {
 }
 
 describe('storing a finished game', () => {
-  it.each(boards)('$id: the review is complete, and every line has words in both languages', async (b) => {
+  it.each([...boards, ...customBoards(26)])('$id: the review is complete, and every line has words in both languages', async (b) => {
     const { reviews } = store();
     for (let seed = 1; seed <= 5; seed++) {
       const s = played(b.id, seed);

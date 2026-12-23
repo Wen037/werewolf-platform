@@ -181,7 +181,7 @@ function useHead(turn: TurnView | null, active: SkillView | null, me: number, le
   const checked = turn.used.find((u) => u.skill === 'check')?.targets[0];
   const result = turn.checked?.findLast((c) => c.seat === checked);
   if (result) return say(t.isRole(result.seat, resultName(result.result, t, lang)), t.onlyYou);
-  if (learned && turn.used.some((u) => u.skill === 'mimic')) return say(t.learnedRole(learned.seat, roles[learned.role]!.name[lang], learned.role !== 'villager'), t.mimicGives[learned.role] ?? roles[learned.role]!.text[lang]);
+  if (learned && turn.used.some((u) => u.skill === 'mimic')) return say(t.learnedRole(learned.seat, roles[learned.role]!.name[lang], learned.role in t.mimicGives), t.mimicGives[learned.role] ?? t.mimicNothing);
   if (turn.dancing) return say(t.dancing(turn.dancing.seat, turn.dancing.yes), active ? t.skills[active.skill]!.title : t.onlyYou);
   if (turn.exiled !== undefined) return turn.exiled ? say(t.isRole(turn.exiled.seat, resultName(turn.exiled.camp, t, lang)), t.onlyYou) : say(t.nobodyExiled, t.listen);
   if (skipped) return say(skipLabelOf(turn, t), t.skipped);
@@ -334,7 +334,7 @@ function Chat({ id, turn, learned, armed, me, unsent, open, send }: { id: string
             : turn && (armed || learned) ? (
               <>
                 {armed && <><p className="font-bold text-[#f0a9bc]">{t.armed}</p><p>{t.armedPack(armed)}</p></>}
-                {learned && <><p className="font-bold">{t.mimicked(learned.seat, roles[learned.role]!.name[lang])}</p><p>{t.mimicGives[learned.role] ?? roles[learned.role]!.text[lang]}</p></>}
+                {learned && <><p className="font-bold">{t.mimicked(learned.seat, roles[learned.role]!.name[lang])}</p><p>{t.mimicGives[learned.role] ?? t.mimicNothing}</p></>}
               </>
             ) : <p>{turn && !onlyLook(turn) ? t.nightPanelAct : t.nightPanelText}</p>}
           {unsent.map((text, i) => <p key={`unsent${i}`} className="wrap-anywhere text-[#a89eca]">{t.sending} {text}</p>)}

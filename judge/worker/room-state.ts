@@ -1,8 +1,9 @@
-import { engine, type BoardId } from '../engine/src/index.ts';
-import { boards, findBoard, type Board } from '../shared/boards.ts';
+import { engine } from '../engine/src/index.ts';
+import { boardProblem, findBoard, type Board } from '../shared/boards.ts';
 import { isAvatar } from '../shared/avatar.ts';
 import { HOST_SEAT, NAME_MAX, type ClaimView, type Envelope, type RoomAction, type RoomView, type TestMove } from '../shared/protocol.ts';
 import { daySteps, SECONDS_MAX, SECONDS_MIN, type DayStep } from '../shared/steps.ts';
+import { engineBoard } from './board.ts';
 import { RoomError } from './errors.ts';
 import * as play from './game.ts';
 
@@ -90,19 +91,24 @@ export function cleanAvatar(raw: unknown): string {
 
 function boardOf(id: unknown): Board {
   const board = findBoard(id);
-  if (!board) throw new RoomError('badRequest');
+  if (!board || boardProblem(board)) throw new RoomError('badRequest');
   return board;
 }
 
-/** The timed stages of each board, the night first. The night order is the same for every deal, so any seed will do. */
-const boardSteps = new Map(boards.map((b) => {
-  const night: string[] = engine.newGame({ board: b.id as BoardId, seed: 1 }).steps;
+/** The timed stages of each board used so far, the night first. The night order is the same for every deal, so any seed will do. */
+const boardSteps = new Map<string, string[]>();
+function stepsOf(board: string): string[] {
+  const known = boardSteps.get(board);
+  if (known) return known;
+  const { roles } = findBoard(board)!;
+  const night: string[] = engine.newGame({ board: engineBoard(board), seed: 1 }).steps;
   /** Day stages that only some boards have. */
   const only: Partial<Record<DayStep, string>> = { turnCheck: 'awakenedGargoyle', verdict: 'detective' };
-  const day = (Object.keys(daySteps) as DayStep[]).filter((id) => !only[id] || b.roles[only[id]]);
-  return [b.id, [...night, ...day]];
-}));
-const stepsOf = (board: string) => boardSteps.get(board)!;
+  const day = (Object.keys(daySteps) as DayStep[]).filter((id) => !only[id] || roles[only[id]]);
+  const all = [...night, ...day];
+  boardSteps.set(board, all);
+  return all;
+}
 
 export function newRoom(code: string, password: string, board: unknown, token: string, hostName: unknown, avatar: unknown, account?: number): RoomState {
   const host: Member = { kind: 'host', name: cleanName(hostName), avatar: cleanAvatar(avatar), seat: null, account };

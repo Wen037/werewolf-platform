@@ -30,7 +30,7 @@ EXTRA_WORDS = {
     "withdraws": "w ɪ ð d ɹ ˈ ɔ z", "yesterday's": "j ˈ ɛ s t ə d A z",
 }
 DIGITS = "零一二三四五六七八九"
-WORDS = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen".split()
+WORDS = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen".split()
 
 
 def number(text, lang):
@@ -95,7 +95,7 @@ def distance(a, b):
 
 
 def letters(text, lang):
-    text = re.sub(r"\d+", lambda m: number(m[0], lang) if int(m[0]) < 16 else m[0], text.lower().replace("pee kay", "pk").replace("dee cue", "dq"))
+    text = re.sub(r"\d+", lambda m: number(m[0], lang) if int(m[0]) < len(WORDS) else m[0], text.lower().replace("pee kay", "pk").replace("dee cue", "dq"))
     return re.sub(r"[^a-z]", "", "".join(lazy_pinyin(text)))
 
 

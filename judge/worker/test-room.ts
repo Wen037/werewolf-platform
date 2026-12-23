@@ -14,9 +14,11 @@ export interface Viewer {
 
 /**
  * The only optional skills simulated players use, because these cannot change who dies. Everything else
- * that decides the night is up to the tester; only the wolves' kill is made up when nobody voted.
+ * that decides the night is up to the tester; only the wolves' kill is made up when nobody voted,
+ * also that of a wolf who kills alone, or its game might never end.
  */
 const HARMLESS = new Set(['check', 'peek', 'mimic']);
+const LONE_KILL = 'knife';
 /** More than any role can do in one step. */
 const MOVES_PER_STEP = 5;
 
@@ -93,10 +95,10 @@ function playSkills(s: RoomState, free: number[], { seed }: Outside): RoomState 
   const now = s.game!.endsAt! - 1;
   for (const { seat } of s.game!.state.players) {
     for (let i = 0; i < MOVES_PER_STEP; i++) {
-      const skills = turnOf(s.game!.state, seat, [])?.skills.filter((k) => !k.team && k.seats.length >= k.pick && (k.required || (HARMLESS.has(k.skill) && free.includes(seat)))) ?? [];
+      const skills = turnOf(s.game!.state, seat, [])?.skills.filter((k) => !k.team && k.seats.length >= k.pick && (k.required || ((HARMLESS.has(k.skill) || k.skill === LONE_KILL) && free.includes(seat)))) ?? [];
       if (!skills.length) break;
       const k = pickOne(skills, seed);
-      const targets = pickSome(k.seats, k.pick, seed);
+      const targets = pickSome(k.skill === LONE_KILL ? k.seats.filter((x) => x !== seat) : k.seats, k.pick, seed);
       const choice = k.choices.length ? pickOne(k.choices, seed) : undefined;
       const next = tryMove(s.game!, seat, k, targets, choice, now);
       if (!next) break;
