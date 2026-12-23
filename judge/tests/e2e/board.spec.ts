@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Comment, PostPage } from '../../shared/posts.ts';
 
-const post = { id: 1, name: '阿坤', avatar: 'a', category: 'rules', title: '同守同救算奶死吗？', body: '桌上吵了十分钟。', likes: 2, liked: false, comments: 0, at: 0, mine: false, canDelete: false };
+const post = { id: 1, name: '阿坤', avatar: 'a', category: 'chat', title: '同守同救算奶死吗？', body: '桌上吵了十分钟。', likes: 2, liked: false, comments: 0, at: 0, mine: false, canDelete: false };
 
 /** The real server needs a database and Google, so this answers in its place. */
 async function server(page: Page, { signedIn = true, playing = false } = {}) {
@@ -52,7 +52,7 @@ test('keeps an unsent post through a reload, and starts with the game it came fr
   await expect(page.getByRole('combobox')).toHaveValue('g1');
   await page.getByRole('button', { name: '发帖' }).click();
   await expect(page.getByText('已发出 ✓')).toBeVisible();
-  expect(sent).toEqual([{ category: 'review', title: '没发完', body: '', game: 'g1' }]);
+  expect(sent).toEqual([{ category: 'chat', title: '没发完', body: '', game: 'g1' }]);
   await page.reload();
   await expect(page.getByRole('button', { name: /想说点什么/ })).toBeVisible();
 });
@@ -85,6 +85,7 @@ test('says so when it cannot tell who is signed in', async ({ page }) => {
 test('a bug report starts from its own category', async ({ page }) => {
   const sent = await server(page);
   await page.goto('/board');
+  await expect(page.getByRole('group', { name: '分类' }).getByRole('button')).toHaveText(['全部', '约狼', '闲聊', 'Bug 反馈']);
   await page.getByRole('button', { name: 'Bug 反馈' }).click();
   await page.getByRole('button', { name: /想说点什么/ }).click();
   await expect(page.getByPlaceholder(/在哪一页/)).toBeVisible();
