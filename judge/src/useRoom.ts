@@ -1,103 +1,206 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ClientMessage, ErrorCode, RoomView, ServerMessage, Ticket } from '../shared/protocol.ts';
+import type { ClientMessage, Envelope, ErrorCode, RoomView, ServerMessage, Ticket } from '../shared/protocol.ts';
 
-const PING_MS = 20_000;
-const PONG_WAIT_MS = 8_000;
+const PING_MS = 10_000;
+const ANSWER_MS = 5_000;
+/** Someone who just woke their phone is waiting, so give up on a quiet connection sooner. */
+const WAKE_ANSWER_MS = 2_500;
+const CONNECT_MS = 10_000;
+/** After this long out of sight, phones have usually lost the connection without noticing. */
+const AWAY_MS = 20_000;
 const RETRY_MAX_MS = 8_000;
 
 export type RoomStatus = 'connecting' | 'live' | 'reconnecting' | 'closed' | 'signedOut';
 
-/** Keeps one room up to date, and reconnects by itself after a dropped network or a locked phone. */
+/** These need no confirmation: they are repeated on every connection, or show at once whether they worked. */
+const untracked = new Set<ClientMessage['type']>(['hello', 'sound', 'close', 'watch', 'skipStage', 'redeal']);
+/** A player needs to know when one of these did not count. */
+const matters = new Set<ClientMessage['type']>(['move', 'chat']);
+
+/** crypto.randomUUID is missing when testing over plain http on a home network. */
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+
+/**
+ * Keeps one room up to date, and reconnects by itself after a dropped network or a locked phone.
+ * An action the server has not confirmed is sent again after reconnecting. The server counts it once,
+ * and only if the stage it was meant for is still open.
+ */
 export function useRoom({ code, token }: Ticket) {
   const [room, setRoom] = useState<RoomView | null>(null);
   /** Server clock minus this device's clock. */
   const [clockGap, setClockGap] = useState(0);
   const [status, setStatus] = useState<RoomStatus>('connecting');
   const [error, setError] = useState<ErrorCode | null>(null);
-  const socket = useRef<WebSocket | null>(null);
+  /** An action is on its way and not confirmed yet. */
+  const [busy, setBusy] = useState(false);
+  const post = useRef<(m: ClientMessage) => void>(() => {});
 
   useEffect(() => {
     let over = false;
     let attempts = 0;
     let retry: number | undefined;
     let overdue: number | undefined;
+    let unconfirmed: number | undefined;
+    let socket: WebSocket | null = null;
+    let hiddenAt: number | null = null;
+    let at = '';
+    const page = newId();
+    const pending = new Map<string, ClientMessage & Envelope>();
 
     const finish = (last: 'closed' | 'signedOut') => {
       over = true;
+      window.clearTimeout(retry);
+      window.clearTimeout(overdue);
+      window.clearTimeout(unconfirmed);
       setStatus(last);
-      socket.current?.close();
+      socket?.close();
+    };
+
+    const settle = (id: string | undefined) => {
+      const m = id === undefined ? undefined : pending.get(id);
+      if (id !== undefined) pending.delete(id);
+      if (!pending.size) window.clearTimeout(unconfirmed);
+      setBusy(pending.size > 0);
+      return m;
+    };
+
+    /** Replaces the socket unless something arrives in time. The browser may not have noticed that it is dead. */
+    const expectAnswer = (ws: WebSocket, ms: number) => {
+      window.clearTimeout(overdue);
+      overdue = window.setTimeout(() => socket === ws && replace(), ms);
+    };
+
+    /** Other messages can still arrive while an action got lost, so this has a clock of its own. */
+    const expectConfirmation = (ws: WebSocket) => {
+      window.clearTimeout(unconfirmed);
+      unconfirmed = window.setTimeout(() => socket === ws && replace(), ANSWER_MS);
+    };
+
+    const replace = () => {
+      const old = socket;
+      socket = null;
+      old?.close();
+      connect();
+    };
+
+    const resend = (ws: WebSocket) => {
+      for (const [id, m] of pending) {
+        // The lobby shows whether a tap worked, and an old one could surprise people later.
+        if (m.at === '' || at === '') settle(id);
+        else ws.send(JSON.stringify(m));
+      }
+      if (pending.size) expectConfirmation(ws);
     };
 
     const connect = () => {
       window.clearTimeout(retry);
+      setStatus((s) => (s === 'connecting' ? s : 'reconnecting'));
       const ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/rooms/${code}/ws`);
-      socket.current = ws;
-      ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', token } satisfies ClientMessage));
+      let greeted = false;
+      socket = ws;
+      expectAnswer(ws, CONNECT_MS);
+      ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', token, page } satisfies ClientMessage));
       ws.onmessage = (e: MessageEvent<string>) => {
+        if (over || socket !== ws) return;
         window.clearTimeout(overdue);
         if (e.data === 'pong') return;
         const m: ServerMessage = JSON.parse(e.data);
         if (m.type === 'closed') finish('closed');
+        else if (m.type === 'done') settle(m.id);
         else if (m.type === 'room') {
-          attempts = 0;
+          at = m.room.game?.at ?? '';
           setRoom(m.room);
           setClockGap(m.now - Date.now());
           setStatus('live');
+          if (greeted) return;
+          greeted = true;
+          attempts = 0;
+          resend(ws);
         } else if (m.error === 'signedOut') finish('signedOut');
         else if (m.error === 'noRoom') finish('closed');
-        else setError(m.error);
+        else {
+          const late = settle(m.id);
+          if (m.error !== 'tooLate' || (late && matters.has(late.type))) setError(m.error);
+        }
       };
       ws.onclose = () => {
+        if (over || socket !== ws) return;
         window.clearTimeout(overdue);
-        if (over || socket.current !== ws) return;
+        socket = null;
         setStatus((s) => (s === 'connecting' ? s : 'reconnecting'));
-        retry = window.setTimeout(reconnect, Math.min(500 * 2 ** attempts++, RETRY_MAX_MS));
+        retry = window.setTimeout(greeted ? connect : checkRoom, Math.min(300 * 2 ** attempts++, RETRY_MAX_MS));
       };
     };
 
     /** A failed upgrade looks the same as no network, so ask whether the room still exists. */
-    const reconnect = async () => {
+    const checkRoom = async () => {
       const gone = await fetch(`/api/rooms/${code}`).then((r) => r.status === 404, () => false);
       if (over) return;
       if (gone) finish('closed');
-      else connect();
+      else if (!socket) connect();
     };
 
-    const check = () => {
-      const ws = socket.current;
-      if (over || document.hidden || ws?.readyState !== WebSocket.OPEN) return;
-      ws.send('ping');
-      window.clearTimeout(overdue);
-      overdue = window.setTimeout(() => {
-        // The socket is dead but the browser has not noticed. Replace it now.
-        socket.current = null;
-        ws.close();
-        setStatus('reconnecting');
-        void reconnect();
-      }, PONG_WAIT_MS);
+    const ping = () => {
+      if (over || document.hidden || socket?.readyState !== WebSocket.OPEN) return;
+      socket.send('ping');
+      expectAnswer(socket, ANSWER_MS);
     };
 
-    void reconnect();
-    const ping = window.setInterval(check, PING_MS);
-    document.addEventListener('visibilitychange', check);
+    /** The phone was unlocked, the page came back, or the network changed. Several of these can come at once. */
+    const wake = () => {
+      if (over) return;
+      if (document.hidden) {
+        hiddenAt ??= Date.now();
+        return;
+      }
+      const away = hiddenAt === null ? 0 : Date.now() - hiddenAt;
+      hiddenAt = null;
+      if (!socket) {
+        attempts = 0;
+        connect();
+      } else if (socket.readyState === WebSocket.OPEN) {
+        if (away > AWAY_MS) return replace();
+        socket.send('ping');
+        expectAnswer(socket, WAKE_ANSWER_MS);
+      }
+    };
+
+    post.current = (m) => {
+      setError(null);
+      const open = socket?.readyState === WebSocket.OPEN ? socket : null;
+      if (untracked.has(m.type)) return open?.send(JSON.stringify(m));
+      const id = newId();
+      const full = { ...m, id, at };
+      pending.set(id, full);
+      setBusy(true);
+      if (!open) return;
+      open.send(JSON.stringify(full));
+      expectConfirmation(open);
+    };
+
+    connect();
+    const timer = window.setInterval(ping, PING_MS);
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('pageshow', wake);
+    window.addEventListener('online', wake);
     return () => {
       over = true;
       window.clearTimeout(retry);
       window.clearTimeout(overdue);
-      window.clearInterval(ping);
-      document.removeEventListener('visibilitychange', check);
-      socket.current?.close();
+      window.clearTimeout(unconfirmed);
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', wake);
+      window.removeEventListener('pageshow', wake);
+      window.removeEventListener('online', wake);
+      socket?.close();
     };
   }, [code, token]);
 
-  const send = useCallback((m: ClientMessage) => {
-    setError(null);
-    if (socket.current?.readyState === WebSocket.OPEN) socket.current.send(JSON.stringify(m));
-  }, []);
+  const send = useCallback((m: ClientMessage) => post.current(m), []);
 
-  /** An error message goes away when the game moves on. */
-  const stage = JSON.stringify(room?.game?.stage);
-  useEffect(() => setError(null), [stage]);
+  /** An error message goes away when the game moves on, but "did not count" stays until it can be read. */
+  const at = room?.game?.at ?? '';
+  useEffect(() => setError((e) => (e === 'tooLate' && at ? e : null)), [at]);
 
-  return { room, status, error, clockGap, send };
+  return { room, status, error, busy, clockGap, send };
 }

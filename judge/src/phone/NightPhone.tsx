@@ -21,7 +21,7 @@ const nothing: Choice = { skill: null, seats: [], option: null, skip: false };
  * Every phone keeps this same layout all night, whether or not it is the player's turn,
  * so nobody can tell from across the table who is acting. The host's phone too.
  */
-export function NightPhone({ room, live, error, send, game, stage, turn, clockGap }: PhoneProps & {
+export function NightPhone({ room, live, busy, error, send, game, stage, turn, clockGap }: PhoneProps & {
   game: GameView;
   stage: NightStage;
   turn: TurnView | null;
@@ -42,7 +42,8 @@ export function NightPhone({ room, live, error, send, game, stage, turn, clockGa
   const single = !team && solo.length === 1 && solo[0]!.skill !== 'poison' && solo[0]!.pick > 0 ? solo[0]! : null;
   const active = single ?? solo.find((k) => k.skill === choice.skill) ?? null;
   const finished = closed || (!!turn && !team && !solo.length && turn.used.length > 0);
-  const canPick = live && !!turn && !finished && left > 0;
+  // Votes can change at any time; anything else waits until the last tap is confirmed.
+  const canPick = live && !(busy && !team) && !!turn && !finished && left > 0;
 
   const tap = (seat: number) => {
     if (!canPick) return;
@@ -85,7 +86,7 @@ export function NightPhone({ room, live, error, send, game, stage, turn, clockGa
           <span className="text-sm tabular-nums">{acting ? t.left(left) : ' '}</span>
         </SeatColumns>
         <Chat turn={turn} me={me} open={live && left > 0} send={(line) => send({ type: 'chat', text: line })} />
-        <StatusLine live={live} error={error} />
+        <StatusLine live={live} busy={busy} error={error} />
         <button type="button" disabled={!canConfirm} onClick={confirm} className="btn bg-[#2f2656] text-[#cdc6df]">
           {!turn ? t.wait : turn.lucky !== undefined ? t.eyesClosed : finished ? t.confirmed : t.confirm}
         </button>

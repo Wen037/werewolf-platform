@@ -17,13 +17,17 @@ export interface Game {
   endsAt: number | null;
   ready: number[];
   chat: { step: string; seat: number; text: string }[];
+  /** When these cards were dealt, to tell this game from the next one. */
+  deal?: number;
+  /** The players chose to go on without the voice. */
+  quiet?: boolean;
 }
 
 export type Seconds = Record<string, number>;
 export const secondsFor = (id: string, set: Seconds) => set[id] ?? steps[id]!.seconds;
 
-export function newGame(board: string, seed: number): Game {
-  return { state: engine.newGame({ board: board as BoardId, seed }), stage: { kind: 'cards' }, endsAt: null, ready: [], chat: [] };
+export function newGame(board: string, seed: number, now: number): Game {
+  return { state: engine.newGame({ board: board as BoardId, seed }), stage: { kind: 'cards' }, endsAt: null, ready: [], chat: [], deal: now };
 }
 
 export function ready(g: Game, seat: number, now: number): Game {
@@ -45,25 +49,48 @@ export function nightfall(g: Game, now: number): Game {
 }
 
 export function move(g: Game, seat: number, m: Move, now: number): Game {
-  if (!acting(g, now)) throw new RoomError('notNow');
+  inTime(g, now);
   return { ...g, state: play(() => engine.apply(g.state, toAction(seat, m))) };
 }
 
 export function chat(g: Game, seat: number, raw: string, now: number): Game {
   const text = raw.replace(/[\p{C}\s]+/gu, ' ').trim();
   if (!text || [...text].length > CHAT_MAX) throw new RoomError('badRequest');
-  if (!acting(g, now) || !turnOf(g.state, seat, [])?.chat) throw new RoomError('notNow');
+  inTime(g, now);
+  if (!turnOf(g.state, seat, [])?.chat) throw new RoomError('notNow');
   const step = (g.stage as { step: string }).step;
   return { ...g, chat: [...g.chat, { step, seat, text }].slice(-CHAT_KEEP) };
 }
 
-/** Moves on when the time of the current stage is up. Every step runs its full time, whoever is alive. */
-export function timeUp(g: Game, seconds: Seconds, now: number): Game {
+/**
+ * Moves on when the time of the current stage is up. Every step runs its full time, whoever is alive or connected.
+ * Without the voice nobody knows whose turn it is, so the night then waits between two steps.
+ * That depends on the voice alone, so it says nothing about any player.
+ */
+export function timeUp(before: Game, seconds: Seconds, now: number, voice: boolean): Game {
+  const g = voice ? { ...before, quiet: false } : before;
   const { stage } = g;
-  if (stage.kind !== 'night') return g;
-  if (stage.part !== 'act') return openStep(g, seconds, now);
+  if (stage.kind !== 'night' || waiting(g)) return g;
+  const endsAt = voice || g.quiet ? now + PAUSE_MS : null;
+  if (stage.part !== 'act') return endsAt === null ? { ...g, endsAt } : openStep(g, seconds, now);
   const state = engine.apply(g.state, { type: 'next' });
-  return { ...g, state, stage: { ...stage, part: 'close' }, endsAt: now + PAUSE_MS };
+  return { ...g, state, stage: { ...stage, part: 'close' }, endsAt };
+}
+
+/** The night has stopped between two steps until the voice is back. */
+export const waiting = (g: Game) => g.stage.kind === 'night' && g.endsAt === null;
+
+/** Gives the voice time to say the last line again, then goes on. */
+export function carryOn(g: Game, now: number, quiet: boolean): Game {
+  if (!waiting(g)) throw new RoomError('notNow');
+  return { ...g, quiet, endsAt: now + PAUSE_MS };
+}
+
+/** The same for everyone, and different for every stage of every deal. */
+export function momentOf(g: Game | null): string {
+  if (!g) return '';
+  const { kind, night = 0, part = '', step = '' } = g.stage as { kind: string; night?: number; part?: string; step?: string };
+  return [g.deal ?? 0, kind, night, part, step].join(':');
 }
 
 function openStep(g: Game, seconds: Seconds, now: number): Game {
@@ -84,6 +111,7 @@ export function gameView(g: Game, seat: number | null): GameView {
   const { stage, endsAt } = g;
   return {
     stage,
+    at: momentOf(g),
     endsAt,
     ready: g.ready.length,
     me: seat === null ? null : {
@@ -99,7 +127,10 @@ function ownCards(s: GameState, seat: number) {
   return { cards, combos };
 }
 
-const acting = (g: Game, now: number) => g.stage.kind === 'night' && g.stage.part === 'act' && g.endsAt !== null && now < g.endsAt;
+function inTime(g: Game, now: number) {
+  if (g.stage.kind !== 'night' || g.stage.part !== 'act') throw new RoomError('notNow');
+  if (g.endsAt === null || now >= g.endsAt) throw new RoomError('tooLate');
+}
 
 function play(run: () => GameState): GameState {
   try {
