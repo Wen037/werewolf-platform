@@ -32,9 +32,12 @@ export function HomePage() {
 
   return (
     <Castle className="min-h-dvh">
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3">
+      <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between px-5 py-3">
         <Brand />
-        <LangButton />
+        <div className="flex items-center gap-1 whitespace-nowrap sm:gap-3">
+          <Link to="/board" className="flex min-h-11 items-center px-2 text-center font-bold">{t.board}</Link>
+          <LangButton />
+        </div>
       </header>
       <main className="mx-auto grid max-w-5xl items-center gap-8 px-5 pt-8 pb-12 md:min-h-[75dvh] md:grid-cols-[1fr_380px]">
         <div>

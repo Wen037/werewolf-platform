@@ -2,6 +2,8 @@ import type { ErrorCode } from '../shared/protocol.ts';
 import { REVIEW_ID } from '../shared/review.ts';
 import { AccountStore } from './account-store.ts';
 import { accountOf, authRoute, googleKeys } from './auth.ts';
+import { PostStore } from './post-store.ts';
+import { postRoute } from './posts.ts';
 import { randomBelow } from './random.ts';
 import { ReviewStore } from './review-store.ts';
 import type { Outcome, Room } from './room.ts';
@@ -12,6 +14,8 @@ type Rooms = DurableObjectNamespace<Room>;
 
 const CREATE_ATTEMPTS = 20;
 const BODY_LIMIT = 2000;
+/** In bytes. The longest post, where one character can take four. */
+const POST_LIMIT = 12_000;
 
 const STATUS: Partial<Record<ErrorCode, number>> = {
   noRoom: 404,
@@ -30,7 +34,12 @@ export default {
     const keys = googleKeys(env);
     const accounts = new AccountStore(env.DB);
 
-    if (url.pathname === '/api/me' || url.pathname.startsWith('/api/auth/')) return authRoute(request, url, keys, accounts);
+    if (url.pathname === '/api/me' || url.pathname.startsWith('/api/auth/')) return authRoute(request, url, keys, accounts, readBody);
+
+    if (/^\/api\/(posts|comments|my-games)(\/|$)/.test(url.pathname)) {
+      const account = keys && (await accountOf(request, accounts));
+      return postRoute(request, url, account?.id ?? null, new PostStore(env.DB), (r) => readBody(r, POST_LIMIT));
+    }
 
     if (url.pathname === '/api/rooms' && request.method === 'POST') {
       const body = await readBody(request);
@@ -79,8 +88,8 @@ async function createRoom(rooms: Rooms, body: Record<string, unknown>, account?:
   return { ok: false, error: 'noFreeRoom' } as const;
 }
 
-async function readBody(request: Request): Promise<Record<string, unknown> | null> {
-  if (Number(request.headers.get('Content-Length') ?? Infinity) > BODY_LIMIT) return null;
+async function readBody(request: Request, limit = BODY_LIMIT): Promise<Record<string, unknown> | null> {
+  if (Number(request.headers.get('Content-Length') ?? Infinity) > limit) return null;
   try {
     const body: unknown = await request.json();
     return typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : null;
