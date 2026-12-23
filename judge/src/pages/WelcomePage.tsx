@@ -8,7 +8,7 @@ import { Castle } from '../Castle.tsx';
 import { useLang } from '../i18n.tsx';
 import { Brand, LangButton } from '../ui.tsx';
 import { roles } from '../../shared/boards.ts';
-import { howItWorks, rules, sides } from './welcome-text.ts';
+import { howItWorks } from './welcome-text.ts';
 
 const cast = [
   { role: 'wolf', art: 'wolf-pack' },
@@ -71,31 +71,6 @@ export function WelcomePage() {
             </li>
           ))}
         </ol>
-      </section>
-
-      <section className={`${wide} pb-16`}>
-        <h2 className="text-3xl md:text-4xl">{t.rules}</h2>
-        <div className="mt-6 grid overflow-hidden rounded-xl text-white md:grid-cols-2">
-          {sides.map((s) => (
-            <div key={s.title.en} className={`p-6 ${s.wolf ? 'bg-wolf' : 'bg-[#13556e]'}`}>
-              <h3 className="font-serif text-2xl font-black">{s.title[lang]}</h3>
-              <p className="mt-1">{s.text[lang]}</p>
-              <div className="mt-4 flex h-40 items-end justify-center gap-2">
-                {s.art.map((a) => <img key={a} src={`/art/${a}.webp`} alt="" loading="lazy" className="max-h-full min-w-0 object-contain" />)}
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="mt-8 grid gap-8 md:grid-cols-3">
-          {rules.map((group) => (
-            <div key={group.title.en}>
-              <h3 className="font-serif text-xl font-black">{group.title[lang]}</h3>
-              <ul>
-                {group.items.map((item) => <li key={item.en} className="border-b border-[#c2d3d9] py-3 text-[15px]">{item[lang]}</li>)}
-              </ul>
-            </div>
-          ))}
-        </div>
       </section>
 
       <footer className={`${wide} flex items-center justify-center gap-3 pb-10 text-[#42596b]`}>
