@@ -21,6 +21,7 @@ export default defineConfig({
       // The deploy looks the database up by name and passes its id.
       DB: bindings.d1({ name: 'werewolf-judge', id: process.env.D1_ID }),
       ...(google && { GOOGLE_CLIENT_ID: bindings.secret(), GOOGLE_CLIENT_SECRET: bindings.secret() }),
+      ...(process.env.RESEND_API_KEY && { RESEND_API_KEY: bindings.secret() }),
     },
     exports: {
       Room: exports.durableObject({ storage: 'sqlite' }),

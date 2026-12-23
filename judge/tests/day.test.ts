@@ -448,3 +448,20 @@ describe('the shield of the Phantom Wolf', () => {
     expect(game.t.view('t1').game!.seats[game.seat - 1]!.out).toBe('named');
   });
 });
+
+describe('time for the recorded voice', () => {
+  it('grows with the candidates and with the seats that got votes', () => {
+    const { t, rest } = morning({ signup: ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8'] });
+    until(t, 'sheriffVote');
+    // 5.5 s and 1.1 s for each of the eight, then five seconds to vote.
+    expect(t.s.game!.endsAt! - t.now).toBe(19_300);
+    until(t, 'exileVote');
+    const { voters } = t.stage as Extract<Stage, { kind: 'exileVote' }>;
+    const targets = rest.map((x) => t.seat(x)).slice(0, 5);
+    voters.forEach((x, i) => t.do(`t${x}`, { type: 'vote', target: targets[i % 5]! }));
+    until(t, 'news');
+    const rows = (news(t)[0] as { rows: unknown[] }).rows.length;
+    expect(rows).toBeGreaterThanOrEqual(4);
+    expect(t.s.game!.endsAt! - t.now).toBeGreaterThanOrEqual(3_300 + 2_500 * rows);
+  });
+});

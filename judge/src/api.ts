@@ -1,4 +1,4 @@
-import type { ErrorCode, Me, Ticket } from '../shared/protocol.ts';
+import type { EmailError, ErrorCode, Me, Ticket } from '../shared/protocol.ts';
 import type { Review } from '../shared/review.ts';
 import { HOME_ORIGIN, JUDGE_ORIGIN } from '../shared/site.ts';
 
@@ -78,7 +78,22 @@ export async function fetchReview(id: string): Promise<Review | null | 'offline'
 export const signOut = () => fetch('/api/auth/logout', { method: 'POST' });
 /** Google only knows the judge address, so signing in always goes through it. */
 export const signInUrl = (to: string) => {
-  const start = `/api/auth/google?to=${encodeURIComponent(location.origin + to)}`;
-  return isFrontPage() ? JUDGE_ORIGIN + start : start;
+  const page = `/sign-in?to=${encodeURIComponent(location.origin + to)}`;
+  return isFrontPage() ? JUDGE_ORIGIN + page : page;
 };
+export const googleUrl = (to: string) => `/api/auth/google?to=${encodeURIComponent(to)}`;
+
+async function emailCall<T>(path: string, body: object): Promise<{ value: T } | { error: EmailError | 'offline' }> {
+  try {
+    const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (res.status === 204) return { value: undefined as T };
+    const data = await res.json();
+    return res.ok ? { value: data } : { error: data.error };
+  } catch {
+    return { error: 'offline' };
+  }
+}
+export const sendCode = (email: string, lang: string) => emailCall<undefined>('/api/auth/email', { email, lang });
+/** `to` in the answer has been checked by the server, so it is safe to open. */
+export const checkCode = (code: string, to: string) => emailCall<{ to: string; isNew: boolean }>('/api/auth/email/verify', { code, to });
 export const isFrontPage = () => location.origin === HOME_ORIGIN;

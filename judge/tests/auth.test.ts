@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AccountStore, SESSION_DAYS } from '../worker/account-store.ts';
 import { authRoute } from '../worker/auth.ts';
+import { CODE_MINUTES, CODE_TRIES, EmailCodes, LIMITS, cleanEmail } from '../worker/email-codes.ts';
 import { database } from './database.ts';
 
 const keys = { id: 'client-id', secret: 'client-secret' };
@@ -11,9 +12,9 @@ function setup() {
   const store = new AccountStore(db);
   const call = (method: string, path: string, cookie = '', on: typeof keys | null = keys, body?: object, from = origin) => {
     const url = new URL(path, origin);
-    return authRoute(new Request(url, { method, headers: { Cookie: cookie, Origin: from }, body: body && JSON.stringify(body) }), url, on, store, (r) => r.json() as Promise<Record<string, unknown>>);
+    return authRoute(new Request(url, { method, headers: { Cookie: cookie, Origin: from }, body: body && JSON.stringify(body) }), url, { google: on, email: on && 'mail-key' }, store, new EmailCodes(db), (r) => r.json() as Promise<Record<string, unknown>>);
   };
-  return { sqlite, store, call };
+  return { sqlite, store, codes: new EmailCodes(db), call };
 }
 const cookies = (r: Response) => r.headers.getSetCookie().map((c) => c.split(';')[0]!).filter((c) => !c.endsWith('=')).join('; ');
 
@@ -46,7 +47,7 @@ describe('Google sign-in', () => {
 
     const session = cookies(back);
     const me = await (await call('GET', '/api/me', session)).json();
-    expect(me).toEqual({ signIn: true, account: { name: '一二三四五六七八九十', avatar: expect.stringMatching(/^[\w-]{12}$/) } });
+    expect(me).toEqual({ signIn: true, google: true, email: true, account: { name: '一二三四五六七八九十', avatar: expect.stringMatching(/^[\w-]{12}$/) } });
     await call('POST', '/api/auth/logout', session);
     expect(await (await call('GET', '/api/me', session)).json()).toMatchObject({ account: null });
   });
@@ -70,7 +71,7 @@ describe('Google sign-in', () => {
     const token = googleSays({ aud: keys.id, sub: 'g1', name: 'A' });
     for (const cookie of ['', '__Host-login=%7Bbroken', `__Host-login=${encodeURIComponent('{"state":"other","verifier":"v","to":"/"}')}`]) {
       const r = await call('GET', '/api/auth/google/callback?code=abc&state=mine', cookie);
-      expect(r.headers.get('Location')).toBe('/?signIn=failed');
+      expect(r.headers.get('Location')).toMatch(/^\/sign-in\?failed=1/);
     }
     expect(token).not.toHaveBeenCalled();
   });
@@ -78,7 +79,7 @@ describe('Google sign-in', () => {
   it.each([[{ aud: 'someone-else', sub: 'g1' }, 200], [{ aud: 'client-id', sub: 'g1' }, 400]])('refuses a bad answer from Google %#', async (claims, status) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     googleSays(claims, status);
-    expect((await signIn(setup().call)).back.headers.get('Location')).toBe('/?signIn=failed');
+    expect((await signIn(setup().call)).back.headers.get('Location')).toMatch(/^\/sign-in\?failed=1/);
   });
 
   it.each(['https://evil.example/', '//evil.example', '/\\evil.example', 'javascript:alert(1)', 'http://['])('never sends people to %s', async (to) => {
@@ -98,7 +99,7 @@ describe('Google sign-in', () => {
 
   it('is off without keys', async () => {
     const { call } = setup();
-    expect(await (await call('GET', '/api/me', '', null)).json()).toEqual({ signIn: false, account: null });
+    expect(await (await call('GET', '/api/me', '', null)).json()).toEqual({ signIn: false, google: false, email: false, account: null });
     expect((await call('GET', '/api/auth/google', '', null)).status).toBe(404);
   });
 });
@@ -106,18 +107,140 @@ describe('Google sign-in', () => {
 describe('accounts', () => {
   it('keeps one account per person, and the name they chose', async () => {
     const { store, sqlite } = setup();
-    const first = (await store.find(await store.signIn('g1', 'A', 'x', 0), 1))!;
+    const first = (await store.find(await store.signInWithGoogle('g1', null, 'A', 'x', 0), 1))!;
     await store.rename(first.id, '小满', 'y');
-    const session = await store.signIn('g1', 'B', 'z', 2);
+    const session = await store.signInWithGoogle('g1', null, 'B', 'z', 2);
     expect(await store.find(session, 3)).toEqual({ id: first.id, name: '小满', avatar: 'y' });
     expect(JSON.stringify(sqlite.prepare('SELECT * FROM sessions').all())).not.toContain(session);
   });
   it('ends a session after 90 days', async () => {
     const { store } = setup();
-    const session = await store.signIn('g1', 'A', 'x', 0);
+    const session = await store.signInWithGoogle('g1', null, 'A', 'x', 0);
     const end = SESSION_DAYS * 24 * 60 * 60 * 1000;
     expect(await store.find(session, end - 1)).not.toBeNull();
     expect(await store.find(session, end)).toBeNull();
     expect(await store.find('nope', 1)).toBeNull();
+  });
+});
+
+describe('email sign-in', () => {
+  function resend(status = 200) {
+    const fake = vi.fn(async (_url: string, _init: { headers: Record<string, string>; body: string }) => Response.json({}, { status }));
+    vi.stubGlobal('fetch', fake);
+    return { fake, code: () => /\d{6}/.exec(JSON.parse(fake.mock.calls.at(-1)![1].body).text)![0] };
+  }
+  const wrong = (code: string) => (code === '000000' ? '111111' : '000000');
+
+  it('makes an account the first time, and finds it again', async () => {
+    const { call, sqlite } = setup();
+    const mail = resend();
+    const signInAs = async (email: string) => {
+      sqlite.exec('DELETE FROM email_codes');
+      const sent = await call('POST', '/api/auth/email', '', keys, { email, lang: 'zh' });
+      expect(sent.status).toBe(204);
+      expect(sent.headers.getSetCookie()[0]).toMatch(/^__Host-email=\w{32}; .*HttpOnly; Secure; SameSite=Lax$/);
+      return call('POST', '/api/auth/email/verify', cookies(sent), keys, { code: mail.code(), to: 'https://werewolf.sg/board' });
+    };
+    const first = await signInAs(' Ming@Example.com ');
+    expect(JSON.parse(mail.fake.mock.calls[0]![1].body)).toMatchObject({ to: ['ming@example.com'], subject: `${mail.code()} 是你的登录码` });
+    expect(await first.json()).toEqual({ to: 'https://werewolf.sg/board', isNew: true });
+    const me = await (await call('GET', '/api/me', cookies(first))).text();
+    expect(JSON.parse(me).account.name).toMatch(/^玩家\d{4}$/);
+    expect(me).not.toContain('ming');
+    expect(await (await signInAs('ming@example.com')).json()).toMatchObject({ isNew: false });
+    expect(sqlite.prepare('SELECT COUNT(*) AS n FROM accounts').get()).toMatchObject({ n: 1 });
+    expect(JSON.stringify(sqlite.prepare('SELECT * FROM email_codes').all())).not.toContain(mail.code());
+  });
+
+  it('needs the browser that asked, the right code, and works once', async () => {
+    const { call } = setup();
+    const mail = resend();
+    const cookie = cookies(await call('POST', '/api/auth/email', '', keys, { email: 'a@example.com' }));
+    const verify = (c: string, code: string, from = origin) => call('POST', '/api/auth/email/verify', c, keys, { code, to: 'https://evil.example/' }, from);
+    expect((await verify('', mail.code())).status).toBe(410);
+    expect((await verify(`__Host-email=${'0'.repeat(32)}`, mail.code())).status).toBe(410);
+    expect((await verify(cookie, mail.code(), 'https://evil.example')).status).toBe(403);
+    expect(await (await verify(cookie, wrong(mail.code()))).json()).toEqual({ error: 'wrongCode' });
+    expect(await (await verify(cookie, mail.code())).json()).toMatchObject({ to: `${origin}/` });
+    expect((await verify(cookie, mail.code())).status).toBe(410);
+  });
+
+  it('stops after a few wrong codes, and when the code is old', async () => {
+    const { codes } = setup();
+    const one = (await codes.create('a@example.com', 'ip', 0))!;
+    for (let i = 1; i < CODE_TRIES; i++) expect(await codes.check(one.token, wrong(one.code), 1)).toBe('wrongCode');
+    expect(await codes.check(one.token, wrong(one.code), 1)).toBe('codeGone');
+    expect(await codes.check(one.token, one.code, 1)).toBe('codeGone');
+    const two = (await codes.create('b@example.com', 'ip', 0))!;
+    expect(await codes.check(two.token, two.code, CODE_MINUTES * 60_000)).toBe('codeGone');
+  });
+
+  it('limits codes for one address and from one place', async () => {
+    const { codes } = setup();
+    const minute = 60_000;
+    expect(await codes.create('a@example.com', 'ip0', 0)).not.toBeNull();
+    expect(await codes.create('a@example.com', 'ip0', minute - 1)).toBeNull();
+    for (let i = 1; i < LIMITS.emailHour; i++) expect(await codes.create('a@example.com', `ip${i}`, i * minute)).not.toBeNull();
+    expect(await codes.create('a@example.com', 'ip9', 30 * minute)).toBeNull();
+    expect(await codes.create('a@example.com', 'ip9', 61 * minute)).not.toBeNull();
+    for (let i = 0; i < LIMITS.ipHour; i++) expect(await codes.create(`p${i}@example.com`, `2001:db8:1:2:${i}::1`, 62 * minute)).not.toBeNull();
+    expect(await codes.create('late@example.com', '2001:db8:1:2:ff::1', 62 * minute)).toBeNull();
+  });
+
+  it('lets people try again at once when the email could not be sent', async () => {
+    const { call } = setup();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    resend(500);
+    expect((await call('POST', '/api/auth/email', '', keys, { email: 'a@example.com' })).status).toBe(502);
+    resend();
+    expect((await call('POST', '/api/auth/email', '', keys, { email: 'a@example.com' })).status).toBe(204);
+    expect((await call('POST', '/api/auth/email', '', keys, { email: 'a@example.com' })).status).toBe(429);
+  });
+
+  it.each(['', 'a', 'a@b', 'a b@example.com', 'a@example.com,b@example.com', 'A <a@example.com>', 'a@example.com\nb', 5])('refuses %j as an address', (email) => {
+    expect(cleanEmail(email)).toBeNull();
+  });
+  it('is off without its key', async () => {
+    expect((await setup().call('POST', '/api/auth/email', '', null, { email: 'a@example.com' })).status).toBe(404);
+  });
+});
+
+describe('one address, two ways to sign in', () => {
+  const google = async (call: ReturnType<typeof setup>['call'], claims: object) => {
+    googleSays({ aud: keys.id, name: 'G', ...claims });
+    return cookies((await signIn(call)).back);
+  };
+  const idOf = async (store: AccountStore, cookie: string) => (await store.find(cookie.split('=')[1]!))!.id;
+
+  it('is one account, whichever came first', async () => {
+    const { store, call } = setup();
+    const byEmail = (await store.find((await store.signInWithEmail('a@gmail.com', 'A', 'x')).session))!;
+    expect(await idOf(store, await google(call, { sub: 'g1', email: 'A@gmail.com', email_verified: true }))).toBe(byEmail.id);
+
+    const byGoogle = await idOf(store, await google(call, { sub: 'g2', email: 'b@firm.example', email_verified: true, hd: 'firm.example' }));
+    const again = await store.signInWithEmail('b@firm.example', 'B', 'y');
+    expect(again.isNew).toBe(false);
+    expect((await store.find(again.session))!.id).toBe(byGoogle);
+  });
+
+  it.each([{ email: 'a@example.com', email_verified: true }, { email: 'a@gmail.com', email_verified: false }, {}])('stays apart when Google does not vouch for it %#', async (claims) => {
+    const { store, call } = setup();
+    const owner = (await store.find((await store.signInWithEmail(claims.email ?? 'a@gmail.com', 'A', 'x')).session))!;
+    expect(await idOf(store, await google(call, { sub: 'g1', ...claims }))).not.toBe(owner.id);
+  });
+
+  it('never moves an account to a second Google user', async () => {
+    const { store, call } = setup();
+    const claims = { email: 'a@firm.example', email_verified: true, hd: 'firm.example' };
+    const first = await idOf(store, await google(call, { sub: 'g1', ...claims }));
+    expect(await idOf(store, await google(call, { sub: 'g2', ...claims }))).not.toBe(first);
+    expect(await idOf(store, await google(call, { sub: 'g1', ...claims }))).toBe(first);
+  });
+
+  it('adds the address to an account made before addresses were kept', async () => {
+    const { store, call } = setup();
+    const old = (await store.find(await store.signInWithGoogle('g1', null, 'A', 'x')))!;
+    await google(call, { sub: 'g1', email: 'a@gmail.com', email_verified: true });
+    expect((await store.find((await store.signInWithEmail('a@gmail.com', 'A', 'x')).session))!.id).toBe(old.id);
   });
 });

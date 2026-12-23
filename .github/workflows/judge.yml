@@ -88,16 +88,19 @@ jobs:
           npx cf d1 migrations apply "$id"
           echo "D1_ID=$id" >> "$GITHUB_ENV"
       - if: steps.secrets.outputs.ready
-        name: Deploy, with Google sign-in once its two secrets exist
+        name: Deploy, with each way to sign in once its secrets exist
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
         run: |
           npm run build
-          if [ -n "$GOOGLE_CLIENT_ID" ] && [ -n "$GOOGLE_CLIENT_SECRET" ]; then
-            jq -n '{GOOGLE_CLIENT_ID: env.GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET: env.GOOGLE_CLIENT_SECRET}' > "$RUNNER_TEMP/secrets.json"
+          jq -n '(env | if .GOOGLE_CLIENT_ID != "" and .GOOGLE_CLIENT_SECRET != "" then {GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET} else {} end)
+            + (env | if .RESEND_API_KEY != "" then {RESEND_API_KEY} else {} end)' > "$RUNNER_TEMP/secrets.json"
+          jq -r 'if has("GOOGLE_CLIENT_ID") then empty else "::warning::Google sign-in is off." end, if has("RESEND_API_KEY") then empty else "::warning::Email sign-in is off." end' "$RUNNER_TEMP/secrets.json"
+          if [ "$(jq length "$RUNNER_TEMP/secrets.json")" -gt 0 ]; then
             npx cf deploy --prebuilt --secrets-file "$RUNNER_TEMP/secrets.json"
           else
-            echo "::warning::Google sign-in is off, so anyone can open a room."
+            echo "::warning::Nobody can sign in, so the message board is read-only."
             npx cf deploy --prebuilt
           fi

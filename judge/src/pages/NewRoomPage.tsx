@@ -37,7 +37,7 @@ export function NewRoomPage({ test = false }: { test?: boolean }) {
   };
   const leave = async () => {
     await signOut();
-    setMe({ signIn: true, account: null });
+    setMe((was) => was && { ...was, account: null });
   };
 
   return (

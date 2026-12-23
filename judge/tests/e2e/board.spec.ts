@@ -93,7 +93,7 @@ test('takes a like back and says why when the server refuses it', async ({ page 
 test('is read-only without a sign-in and during a game', async ({ page }) => {
   await server(page, { signedIn: false });
   await page.goto('/board/1');
-  await expect(page.getByRole('link', { name: '用 Google 登录' })).toHaveAttribute('href', /to=.*%2Fboard%2F1/);
+  await expect(page.getByRole('link', { name: '登录或注册' })).toHaveAttribute('href', /to=.*%2Fboard%2F1/);
   await expect(page.getByLabel('写留言')).toHaveCount(0);
 
   await page.unrouteAll();

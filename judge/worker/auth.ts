@@ -1,8 +1,10 @@
-import { NAME_MAX, type Me } from '../shared/protocol.ts';
+import { NAME_MAX, type EmailError, type Me } from '../shared/protocol.ts';
 import { DOMAIN } from '../shared/site.ts';
 import { SESSION_DAYS, type Account, type AccountStore } from './account-store.ts';
-import { finish, start, type Attempt, type GoogleKeys } from './google.ts';
-import { randomToken } from './random.ts';
+import { cleanEmail, CODE_MINUTES, type EmailCodes } from './email-codes.ts';
+import { finish, safePath, start, type Attempt, type GoogleKeys } from './google.ts';
+import { sendCode } from './mail.ts';
+import { randomBelow, randomToken } from './random.ts';
 import { RoomError } from './errors.ts';
 import { cleanAvatar, cleanName } from './room-state.ts';
 
@@ -10,12 +12,20 @@ const SESSION = '__Secure-session';
 /** `__Host-` cookies can only be set by this exact address over HTTPS. */
 const ATTEMPT = '__Host-login';
 const ATTEMPT_SECONDS = 600;
+const EMAIL_ATTEMPT = '__Host-email';
 
-/** Signing in is off until both keys are set. */
-export function googleKeys(env: Env): GoogleKeys | null {
-  const { GOOGLE_CLIENT_ID: id, GOOGLE_CLIENT_SECRET: secret } = env;
-  return id && secret ? { id, secret } : null;
+export interface SignInWays {
+  google: GoogleKeys | null;
+  /** The key for sending email. */
+  email: string | null;
 }
+
+/** Each way is off until its keys are set. */
+export function signInWays(env: Env): SignInWays {
+  const { GOOGLE_CLIENT_ID: id, GOOGLE_CLIENT_SECRET: secret } = env;
+  return { google: id && secret ? { id, secret } : null, email: env.RESEND_API_KEY || null };
+}
+export const canSignIn = (ways: SignInWays) => ways.google !== null || ways.email !== null;
 
 export async function accountOf(request: Request, accounts: AccountStore): Promise<Account | null> {
   const session = readCookie(request, SESSION);
@@ -23,16 +33,19 @@ export async function accountOf(request: Request, accounts: AccountStore): Promi
 }
 
 /** Handles /api/me and /api/auth/*. */
-export async function authRoute(request: Request, url: URL, keys: GoogleKeys | null, accounts: AccountStore, readBody: (r: Request) => Promise<Record<string, unknown> | null>): Promise<Response> {
+export async function authRoute(request: Request, url: URL, ways: SignInWays, accounts: AccountStore, codes: EmailCodes, readBody: (r: Request) => Promise<Record<string, unknown> | null>): Promise<Response> {
+  const { google: keys, email: mailKey } = ways;
+  const open = canSignIn(ways);
+  const fromHere = request.headers.get('Origin') === url.origin;
   switch (`${request.method} ${url.pathname}`) {
     case 'GET /api/me': {
-      const account = keys && (await accountOf(request, accounts));
-      const me: Me = { signIn: keys !== null, account: account && { name: account.name, avatar: account.avatar } };
+      const account = open ? await accountOf(request, accounts) : null;
+      const me: Me = { signIn: open, google: keys !== null, email: mailKey !== null, account: account && { name: account.name, avatar: account.avatar } };
       return Response.json(me, { headers: { 'Cache-Control': 'no-store' } });
     }
     case 'PUT /api/me': {
-      if (request.headers.get('Origin') !== url.origin) return new Response(null, { status: 403 });
-      const account = keys && (await accountOf(request, accounts));
+      if (!fromHere) return new Response(null, { status: 403 });
+      const account = open ? await accountOf(request, accounts) : null;
       if (!account) return Response.json({ error: 'signInFirst' }, { status: 401 });
       try {
         const body = await readBody(request);
@@ -52,13 +65,41 @@ export async function authRoute(request: Request, url: URL, keys: GoogleKeys | n
       if (!keys) break;
       const attempt = readAttempt(request);
       const who = await finish(keys, url, attempt);
-      if (!who) return redirect('/?signIn=failed', cookie(ATTEMPT, '', 0));
+      if (!who) return redirect(`/sign-in?failed=1${attempt ? `&to=${encodeURIComponent(attempt.to)}` : ''}`, cookie(ATTEMPT, '', 0));
       const name = [...who.name.replace(/[\p{C}\s]+/gu, ' ').trim()].slice(0, NAME_MAX).join('').trim();
-      const session = await accounts.signIn(who.id, name, randomToken().slice(0, 12));
+      const session = await accounts.signInWithGoogle(who.id, who.email, name, randomToken().slice(0, 12));
       return redirect(attempt!.to, cookie(ATTEMPT, '', 0), sessionCookie(url, session, SESSION_DAYS * 24 * 60 * 60));
     }
+    case 'POST /api/auth/email': {
+      if (!mailKey) break;
+      if (!fromHere) return new Response(null, { status: 403 });
+      const body = await readBody(request);
+      const email = cleanEmail(body?.email);
+      if (!email) return emailFail('badEmail');
+      const made = await codes.create(email, request.headers.get('CF-Connecting-IP') ?? 'local');
+      if (!made) return emailFail('tooManyCodes');
+      if (!(await sendCode(mailKey, email, made.code, body?.lang === 'en' ? 'en' : 'zh'))) {
+        await codes.drop(made.token);
+        return emailFail('notSent');
+      }
+      return new Response(null, { status: 204, headers: { 'Set-Cookie': cookie(EMAIL_ATTEMPT, made.token, CODE_MINUTES * 60) } });
+    }
+    case 'POST /api/auth/email/verify': {
+      if (!mailKey) break;
+      if (!fromHere) return new Response(null, { status: 403 });
+      const token = readCookie(request, EMAIL_ATTEMPT);
+      const body = await readBody(request);
+      const proved = token ? await codes.check(token, String(body?.code)) : 'codeGone';
+      if (typeof proved === 'string') return emailFail(proved);
+      // The name is public, so it never comes from the address.
+      const { session, isNew } = await accounts.signInWithEmail(proved.email, `玩家${1000 + randomBelow(9000)}`, randomToken().slice(0, 12));
+      const headers = new Headers({ 'Cache-Control': 'no-store' });
+      headers.append('Set-Cookie', cookie(EMAIL_ATTEMPT, '', 0));
+      headers.append('Set-Cookie', sessionCookie(url, session, SESSION_DAYS * 24 * 60 * 60));
+      return Response.json({ to: safePath(String(body?.to ?? '/'), url.origin), isNew }, { headers });
+    }
     case 'POST /api/auth/logout': {
-      if (!keys) break;
+      if (!open) break;
       const session = readCookie(request, SESSION);
       if (session) await accounts.signOut(session);
       return new Response(null, { status: 204, headers: { 'Set-Cookie': sessionCookie(url, '', 0) } });
@@ -66,6 +107,9 @@ export async function authRoute(request: Request, url: URL, keys: GoogleKeys | n
   }
   return new Response(null, { status: 404 });
 }
+
+const EMAIL_STATUS: Record<EmailError, number> = { badEmail: 400, tooManyCodes: 429, notSent: 502, wrongCode: 400, codeGone: 410 };
+const emailFail = (error: EmailError) => Response.json({ error }, { status: EMAIL_STATUS[error] });
 
 function readAttempt(request: Request): Attempt | null {
   try {

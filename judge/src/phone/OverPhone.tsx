@@ -39,18 +39,18 @@ export function OverPhone({ room, live, waiting, error, send, stage, review }: P
           </div>
           <p className="mt-2 border-t-[1.5px] border-rule pt-2 text-sm text-muted">{mine.items.map((x) => `${t.points[x.key]} ${signed(x.points)}`).join(lang === 'zh' ? '，' : ', ')}</p>
         </section>
-        {!review && <button type="button" disabled className="btn btn-line">{reviewTexts[lang].saving}</button>}
-        {review && (
-          <>
-            <div className="flex items-center gap-3">
-              <Link to={`/g/${review}`} className="btn btn-line flex flex-1 items-center justify-center bg-night/80">{reviewTexts[lang].open}</Link>
-              <ShareButton label={reviewTexts[lang].share} text={reviewTexts[lang].shareText(findBoard(room.board)!.name[lang], title)} url={reviewLink(review)} onManual={() => setManual(true)} />
-            </div>
-            {manual && <p className="select-all wrap-anywhere text-sm">{reviewLink(review)}</p>}
-          </>
-        )}
         <div className="flex-1" />
         <BottomBar live={live} waiting={waiting} error={error}>
+          {!review && <button type="button" disabled className="btn btn-line">{reviewTexts[lang].saving}</button>}
+          {review && (
+            <>
+              <div className="flex items-center gap-3">
+                <Link to={`/g/${review}`} className="btn btn-line flex flex-1 items-center justify-center">{reviewTexts[lang].open}</Link>
+                <ShareButton label={reviewTexts[lang].share} text={reviewTexts[lang].shareText(findBoard(room.board)!.name[lang], title)} url={reviewLink(review)} onManual={() => setManual(true)} />
+              </div>
+              {manual && <p className="select-all wrap-anywhere text-sm">{reviewLink(review)}</p>}
+            </>
+          )}
           <button type="button" disabled={!live || waiting.length > 0 || room.me.kind !== 'host'} onClick={() => send({ type: 'endGame' })} className="btn btn-gold">{room.me.kind === 'host' ? <Label sending={isWaiting(waiting, 'endGame')}>{t.again}</Label> : t.waitAgain}</button>
         </BottomBar>
       </main>
