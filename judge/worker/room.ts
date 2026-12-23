@@ -132,10 +132,11 @@ export class Room extends DurableObject<Env> {
   }
 
   private gone(ws: WebSocket) {
-    if (!this.state || !deviceOf(ws)) return;
-    const presence = this.presence();
+    const device = deviceOf(ws);
+    if (!this.state || !device) return;
     setDevice(ws, null);
-    this.sendChanges(this.state, presence);
+    // Cloudflare may have taken this socket off its list already, so add the device back to see what changed.
+    this.sendChanges(this.state, presenceOf([...this.devices(), device]));
   }
 
   private current(): RoomState {
@@ -175,8 +176,7 @@ export class Room extends DurableObject<Env> {
   }
 
   private presence(): Presence {
-    const devices = this.devices();
-    return { online: new Set(devices.map((d) => d.token)), voice: devices.some((d) => d.sound) };
+    return presenceOf(this.devices());
   }
 
   /**
@@ -217,6 +217,10 @@ async function outcome<T>(run: () => Promise<T>): Promise<Outcome<T>> {
   }
 }
 
+const presenceOf = (devices: Device[]): Presence => ({
+  online: new Set(devices.map((d) => d.token)),
+  voice: devices.some((d) => d.sound),
+});
 const deviceOf = (ws: WebSocket) => ws.deserializeAttachment() as Device | null;
 const setDevice = (ws: WebSocket, device: Device | null) => ws.serializeAttachment(device);
 

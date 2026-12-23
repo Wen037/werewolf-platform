@@ -54,6 +54,8 @@ export interface SeatLook {
   tag: string;
   tone: SeatTone;
   mine?: boolean;
+  /** What a screen reader says, when it is more than the tag. */
+  spoken?: string;
 }
 
 /** `ring` is the border of your own seat. At night everything stays dark, so nobody's face lights up. */
@@ -92,7 +94,7 @@ export function SeatColumns({ seats, big = false, onPick, children }: {
           </>
         );
         return onPick ? (
-          <button key={s.seat} type="button" onClick={() => onPick(s.seat)} aria-label={s.tag ? t.seatLabel(s.seat, s.tag) : t.seatNo(s.seat)} className={className}>
+          <button key={s.seat} type="button" onClick={() => onPick(s.seat)} aria-label={s.tag ? t.seatLabel(s.seat, s.spoken ?? s.tag) : t.seatNo(s.seat)} className={className}>
             {inside}
           </button>
         ) : (
@@ -116,7 +118,7 @@ export function useNamedSeats(seats: SeatView[], mine: number | null, night = fa
   return seats.map((s) => {
     if (s.name === null) return { seat: s.seat, tag: t.emptySeat, tone: 'empty' };
     const tone = night ? 'night' : s.online ? 'normal' : 'away';
-    return { seat: s.seat, tag: s.seat === mine ? t.you : s.online ? s.name : t.offline, tone, mine: s.seat === mine };
+    return { seat: s.seat, tag: s.seat === mine ? t.you : s.online ? s.name : t.offline, tone, mine: s.seat === mine, spoken: s.online || s.seat === mine ? undefined : `${s.name} ${t.offline}` };
   });
 }
 
