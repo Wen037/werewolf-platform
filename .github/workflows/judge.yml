@@ -101,6 +101,6 @@ jobs:
           if [ "$(jq length "$RUNNER_TEMP/secrets.json")" -gt 0 ]; then
             npx cf deploy --prebuilt --secrets-file "$RUNNER_TEMP/secrets.json"
           else
-            echo "::warning::Nobody can sign in, so anyone can open a room."
+            echo "::warning::Nobody can sign in, so the message board is read-only."
             npx cf deploy --prebuilt
           fi

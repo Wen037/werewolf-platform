@@ -97,7 +97,7 @@ npm run dev
 
 ## 登录
 
-登录页是 `/sign-in`，有两种方式，哪种的密钥先加进 GitHub Secrets，下一次部署就先开哪种。只要开了一种，开房就要先登录，加入不用。两种都没有时，谁都能开房。
+登录页是 `/sign-in`，有两种方式，哪种的密钥先加进 GitHub Secrets，下一次部署就先开哪种。只有留言板发帖、留言和点赞要登录，开房、测试模式、加入和看复盘都不用。两种都没有时，留言板只能看。
 
 - **Google**：`GOOGLE_CLIENT_ID` 和 `GOOGLE_CLIENT_SECRET`。Google 后台的回调网址填 `https://judge.werewolf.sg/api/auth/google/callback`。
 - **邮箱**：`RESEND_API_KEY`。用 [Resend](https://resend.com) 发信，要先在那里验证 `werewolf.sg` 这个域名，发件人是 `login@werewolf.sg`。免费版每天 100 封。

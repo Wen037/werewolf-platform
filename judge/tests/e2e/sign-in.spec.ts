@@ -19,9 +19,9 @@ test('signs up with an email code, through a reload, and picks a name', async ({
     return code === '123456' ? r.fulfill({ json: { to, isNew: true } }) : r.fulfill({ status: 400, json: { error: 'wrongCode' } });
   });
 
-  await page.goto('/new');
-  await page.getByRole('link', { name: '登录或注册' }).click();
-  await expect(page.getByRole('link', { name: '用 Google 登录' })).toHaveAttribute('href', /^\/api\/auth\/google\?to=.*%2Fnew$/);
+  await page.goto('/welcome');
+  await page.getByRole('link', { name: '登录', exact: true }).click();
+  await expect(page.getByRole('link', { name: '用 Google 登录' })).toHaveAttribute('href', /^\/api\/auth\/google\?to=.*%2Fwelcome$/);
   await page.getByLabel('邮箱').fill('ming@example.com');
   await page.getByRole('button', { name: '发登录码' }).click();
   await expect(page.getByText('登录码发到了 ming@example.com')).toBeVisible();
@@ -37,8 +37,8 @@ test('signs up with an email code, through a reload, and picks a name', async ({
   await page.getByRole('button', { name: '登录', exact: true }).click();
   await page.getByLabel('你的名字').fill('小明');
   await page.getByRole('button', { name: '保存' }).click();
-  await expect(page).toHaveURL(/\/new$/);
-  await expect(page.getByLabel('你的名字')).toHaveValue('小明');
+  await expect(page).toHaveURL(/\/welcome$/);
+  await expect(page.getByRole('banner')).toContainText('小明');
 });
 
 test('says when Google sign-in failed, and shows only what is open', async ({ page }) => {

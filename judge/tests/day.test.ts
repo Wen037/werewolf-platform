@@ -400,3 +400,51 @@ describe('the Merchant', () => {
     expect(played).not.toContain('luckyNotice');
   });
 });
+
+describe('the shield of the Phantom Wolf', () => {
+  /** The first day of a game in which the Phantom Wolf raised the shield, or did not. */
+  function shielded(raise: boolean) {
+    const t = Table.start('detective', 12, 7);
+    const [wolf, detective] = [t.who('phantomKing'), t.who('detective')];
+    for (const token of t.tokens) t.do(token, { type: 'ready' });
+    t.waitFor('phantomKing');
+    if (raise) t.do(wolf, { type: 'move', skill: 'cloak', targets: [] });
+    until(t, 'speech');
+    return { t, wolf, detective, seat: t.seat(wolf) };
+  }
+  const accuse = ({ t, detective, seat }: ReturnType<typeof shielded>) => {
+    t.do(detective, { type: 'move', skill: 'investigate', targets: [] });
+    until(t, 'verdict');
+    t.do(detective, { type: 'move', skill: 'accuse', targets: [seat] });
+  };
+
+  it('keeps the wolf in when the detective names them, and everyone reads why', () => {
+    const game = shielded(true);
+    const { t, seat } = game;
+    accuse(game);
+    for (const x of [...t.tokens, 'screen']) {
+      const { stage, seats } = t.view(x).game!;
+      expect(stage).toMatchObject({ kind: 'news', events: [{ type: 'revealed', seat, role: 'phantomKing', shielded: true }] });
+      expect(seats[seat - 1]).toMatchObject({ out: null, role: 'phantomKing' });
+    }
+    expect(words(t)).toBe(`${seat} 号翻牌为怪盗狼王（顶盾）。平安日。`);
+    t.wait();
+    expect(t.stage).toEqual({ kind: 'night', night: 2, part: 'fall' });
+  });
+
+  it('says the same after an exile vote', () => {
+    const { t, seat } = shielded(true);
+    until(t, 'exileVote');
+    for (const x of t.tokens) if (t.seat(x) !== seat) t.do(x, { type: 'vote', target: seat });
+    until(t, 'news');
+    expect(news(t)).toMatchObject([{ type: 'exileVote' }, { type: 'revealed', seat, shielded: true }]);
+    expect(t.view('t1').game!.seats[seat - 1]!.out).toBeNull();
+  });
+
+  it('does not save a wolf who never raised it', () => {
+    const game = shielded(false);
+    accuse(game);
+    expect(news(game.t).map((e) => e.type)).toEqual(['accuse', 'revealed']);
+    expect(game.t.view('t1').game!.seats[game.seat - 1]!.out).toBe('named');
+  });
+});
