@@ -1,5 +1,4 @@
 import { bindings, defineConfig, exports, triggers } from 'cf/config';
-import { DOMAIN } from './shared/site.ts';
 
 /** Cloudflare refuses to deploy when a declared secret has no value, so only declare them once they exist. */
 const google = process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET;
@@ -10,9 +9,9 @@ export default defineConfig({
     compatibilityDate: '2026-06-01',
     entrypoint: 'worker/index.ts',
     workersDev: false,
-    domains: [`judge.${DOMAIN}`],
+    domains: ['judge.werewolf.sg'],
     // The old site still owns these two addresses. Routes go first, so removing them brings the old site back.
-    triggers: [DOMAIN, `www.${DOMAIN}`].map((host) => triggers.fetch({ pattern: `${host}/*`, zone: DOMAIN })),
+    triggers: ['werewolf.sg/*', 'www.werewolf.sg/*'].map((pattern) => triggers.fetch({ pattern, zone: 'werewolf.sg' })),
     observability: { enabled: true },
     assets: {
       notFoundHandling: 'single-page-application',
