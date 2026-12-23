@@ -67,7 +67,7 @@ export function RoleGrid({ players, big = false }: { players: { seat: number; ro
         return (
           <li key={p.seat} className="min-w-0">
             <span className={`mx-auto block rounded-full bg-contain bg-center bg-no-repeat ${wolf ? 'bg-[#f3bccb]' : 'bg-[#dcd5ea]'} ${big ? 'size-20' : 'size-13'}`} style={{ backgroundImage: `url(${artOf(p.roles.at(-1)!)})` }} />
-            <strong>{t.seatNo(p.seat)}</strong> <span className={wolf ? 'text-wolf' : ''}>{p.roles.map((r) => roles[r]!.name[lang]).join(' + ')}</span>
+            <strong>{t.seatNo(p.seat)}</strong> <span className={`break-keep ${wolf ? 'text-wolf' : ''}`}>{p.roles.map((r) => roles[r]!.name[lang]).join(' + ')}</span>
           </li>
         );
       })}
