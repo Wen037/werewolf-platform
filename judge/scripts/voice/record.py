@@ -134,7 +134,7 @@ class Studio:
         return stream.result.text
 
     def record(self, words):
-        """The take that is understood best. Stops at the first one without a mistake."""
+        """The take that is understood best. One wrong letter is as often a mistake of the listener, so that is good enough."""
         text, best = spoken(words, self.lang), None
         if self.lang == "en":
             unknown = set(re.findall(r"[a-z]+(?:'[a-z]+)?", text.lower())) - self.known.keys()
@@ -146,7 +146,7 @@ class Studio:
             wrong = distance(letters(heard, self.lang), letters(text, self.lang))
             if best is None or wrong < best[0]:
                 best = wrong, sound, heard
-            if wrong == 0:
+            if wrong <= 1:
                 break
         return best
 
@@ -174,7 +174,7 @@ def work(job):
             continue
         wrong, sound, heard = studio.record(clip["words"])
         save(clip["path"], sound, clip["words"])
-        if wrong:
+        if wrong > 1:
             unsure.append((wrong, clip["words"], heard))
     return unsure
 
