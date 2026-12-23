@@ -74,7 +74,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice }: Ph
         <SeatColumns seats={looks} onPick={pick}>
           <span className="text-sm">{t.seated}</span>
           <strong className="text-3xl tabular-nums">
-            {seats.length - empty.length} / {seats.length}
+            {t.seatedCount(seats.length - empty.length, seats.length)}
           </strong>
           <span className="text-sm">{empty.length ? t.missing(empty) : t.full}</span>
           {!room.test && <button type="button" className={quiet} onClick={() => setOpen('share')}>{t.qr}</button>}

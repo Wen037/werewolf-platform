@@ -221,8 +221,9 @@ test('the witch can leave the victim and poison someone else, and cancel before 
   await expect(main.getByRole('button', { name: '已确定' })).toBeVisible();
   await expect(cancel).toBeDisabled();
   await expect(page.getByRole('heading', { name: `已毒 ${other} 号` })).toBeVisible();
-  await expect(main.getByText('解药 1　毒药 0')).toBeVisible();
-  await expect(main.getByRole('button', { name: '解药', exact: true })).toHaveCount(0);
+  await expect(main.getByText('剩余：解药 1 瓶，毒药已用完')).toBeVisible();
+  await expect(main.getByRole('button', { name: '毒药（已用完）' })).toBeDisabled();
+  await expect(main.getByRole('button', { name: '解药（今晚不能再用）' })).toBeDisabled();
   // A green bottle stays on that seat for the rest of her step.
   const poisoned = main.getByRole('button', { name: `${other} 号，毒`, exact: true }).locator('[data-mark=poison]');
   await expect(poisoned).toBeVisible();
@@ -236,7 +237,7 @@ test('with no victim the witch can still poison', async ({ page }) => {
   await main.getByRole('button', { name: '空刀' }).click();
   await toWitch();
   await expect(page.getByRole('heading', { name: '今晚没有刀口' })).toBeVisible();
-  await expect(main.getByRole('button', { name: '解药', exact: true })).toHaveCount(0);
+  await expect(main.getByRole('button', { name: '解药（今晚没有刀口）' })).toBeDisabled();
   await main.getByRole('button', { name: '毒药', exact: true }).click();
   const [target] = (await seatsOf('平民')) as [string];
   await tap(target);
@@ -254,6 +255,8 @@ test('a saved player gets a red bottle, only on the witch’s phone and only in 
   await tap(victim);
   await main.getByRole('button', { name: '确定' }).click();
   await expect(main.getByRole('button', { name: `${victim} 号，救`, exact: true }).locator('[data-mark=save]')).toBeVisible();
+  await expect(main.getByText('剩余：解药已用完，毒药 1 瓶')).toBeVisible();
+  await expect(main.getByRole('button', { name: '解药（已用完）' })).toBeDisabled();
   await shot(page, 'witch-saved');
   const seats = page.getByRole('group', { name: '切换到谁的手机' });
   await seats.getByRole('button', { name: /平民/ }).last().click();

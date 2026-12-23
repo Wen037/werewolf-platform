@@ -91,7 +91,7 @@ function Invite({ room }: { room: RoomView }) {
   return (
     <>
       <span className="text-xl">
-        {t.seated} {room.seats.length - empty.length} / {room.seats.length}
+        {t.seated} {t.seatedCount(room.seats.length - empty.length, room.seats.length)}
       </span>
       <h1 className="text-4xl lg:text-6xl">{empty.length ? t.missing(empty) : t.full}</h1>
       <div className="flex flex-wrap items-center justify-center gap-6 rounded-2xl bg-panel p-5 text-ink">
