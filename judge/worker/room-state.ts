@@ -79,7 +79,7 @@ export function cleanName(raw: unknown): string {
   return name;
 }
 
-function cleanAvatar(raw: unknown): string {
+export function cleanAvatar(raw: unknown): string {
   if (typeof raw !== 'string' || !AVATAR.test(raw)) throw new RoomError('badRequest');
   return raw;
 }

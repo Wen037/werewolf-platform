@@ -11,6 +11,7 @@ export function database() {
       const row = sqlite.prepare(query).get(...values);
       return row ? { ...row } : null;
     },
+    all: async () => ({ results: sqlite.prepare(query).all(...values).map((row) => ({ ...row })) }),
     run: async () => void sqlite.prepare(query).run(...values),
   });
   const batch = async (all: ReturnType<typeof prepare>[]) => {

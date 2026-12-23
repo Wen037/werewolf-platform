@@ -6,6 +6,7 @@ import { randomBelow, randomSeed, randomToken } from './random.ts';
 import {
   addMember, applyAction, memberOf, migrate, newRoom, once, requireHost, timeUp, voiceBack, type Presence, type RoomState,
 } from './room-state.ts';
+import { lockOf, PostStore, type Lock } from './post-store.ts';
 import { finishedGame, ReviewStore } from './review-store.ts';
 import { deviceView, isTestAction, newTestRoom, testAction, testTimeUp, watch, type Viewer } from './test-room.ts';
 
@@ -35,6 +36,9 @@ interface Device extends Viewer {
 export class Room extends DurableObject<Env> {
   private state: RoomState | null = null;
   private keeping = false;
+  /** What the message board was last told about this room. */
+  private lock: Lock | null = null;
+  private locking = false;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -42,6 +46,7 @@ export class Room extends DurableObject<Env> {
     ctx.blockConcurrencyWhile(async () => {
       const saved = await ctx.storage.get<RoomState>('room');
       this.state = saved ? migrate(saved) : null;
+      this.lock = (await ctx.storage.get<Lock>('lock')) ?? null;
       if (saved && !this.state) await ctx.storage.deleteAll();
     });
   }
@@ -117,6 +122,7 @@ export class Room extends DurableObject<Env> {
     }
     this.dropSilent();
     await this.keepGame();
+    await this.lockPosts();
     if (this.devices().length) return this.ctx.storage.setAlarm(Date.now() + SWEEP_MS);
     // Everyone's phone may be locked, or a deploy just cut every connection, so an empty room is kept for a while.
     const since = (await this.ctx.storage.get<number>('emptySince')) ?? Date.now();
@@ -190,6 +196,29 @@ export class Room extends DurableObject<Env> {
     this.state = next;
     await this.ctx.storage.put('room', next);
     await this.ctx.storage.setAlarm(next.game?.endsAt ?? Date.now() + SWEEP_MS);
+    // Not awaited, so the table never waits for the message board.
+    this.ctx.waitUntil(this.lockPosts());
+  }
+
+  /**
+   * People in a running game cannot write on the message board, where they could give a role away.
+   * When the database is away, the next save or alarm tries again.
+   */
+  private async lockPosts() {
+    if (this.locking) return;
+    this.locking = true;
+    try {
+      // The game may move on while the database answers.
+      for (let next = lockOf(this.state); JSON.stringify(next) !== JSON.stringify(this.lock); next = lockOf(this.state)) {
+        await new PostStore(this.env.DB).setLock(this.lock?.game ?? null, next);
+        this.lock = next;
+        if (this.state) await this.ctx.storage.put('lock', next);
+      }
+    } catch (e) {
+      console.error('Could not update the message board lock', e);
+    } finally {
+      this.locking = false;
+    }
   }
 
   /** Stores a finished game for its review page. When the database is away, the next alarm tries again. */
@@ -218,6 +247,7 @@ export class Room extends DurableObject<Env> {
       send(ws, { type: 'closed' });
       ws.close(1000, 'room closed');
     }
+    await this.lockPosts();
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
   }

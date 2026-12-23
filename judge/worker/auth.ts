@@ -3,6 +3,8 @@ import { DOMAIN } from '../shared/site.ts';
 import { SESSION_DAYS, type Account, type AccountStore } from './account-store.ts';
 import { finish, start, type Attempt, type GoogleKeys } from './google.ts';
 import { randomToken } from './random.ts';
+import { RoomError } from './errors.ts';
+import { cleanAvatar, cleanName } from './room-state.ts';
 
 const SESSION = '__Secure-session';
 /** `__Host-` cookies can only be set by this exact address over HTTPS. */
@@ -21,12 +23,25 @@ export async function accountOf(request: Request, accounts: AccountStore): Promi
 }
 
 /** Handles /api/me and /api/auth/*. */
-export async function authRoute(request: Request, url: URL, keys: GoogleKeys | null, accounts: AccountStore): Promise<Response> {
+export async function authRoute(request: Request, url: URL, keys: GoogleKeys | null, accounts: AccountStore, readBody: (r: Request) => Promise<Record<string, unknown> | null>): Promise<Response> {
   switch (`${request.method} ${url.pathname}`) {
     case 'GET /api/me': {
       const account = keys && (await accountOf(request, accounts));
       const me: Me = { signIn: keys !== null, account: account && { name: account.name, avatar: account.avatar } };
       return Response.json(me, { headers: { 'Cache-Control': 'no-store' } });
+    }
+    case 'PUT /api/me': {
+      if (request.headers.get('Origin') !== url.origin) return new Response(null, { status: 403 });
+      const account = keys && (await accountOf(request, accounts));
+      if (!account) return Response.json({ error: 'signInFirst' }, { status: 401 });
+      try {
+        const body = await readBody(request);
+        await accounts.rename(account.id, cleanName(body?.name), cleanAvatar(body?.avatar));
+        return new Response(null, { status: 204 });
+      } catch (e) {
+        if (e instanceof RoomError) return Response.json({ error: e.code }, { status: 400 });
+        throw e;
+      }
     }
     case 'GET /api/auth/google': {
       if (!keys) break;

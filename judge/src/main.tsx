@@ -3,8 +3,10 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { LangProvider, useLang } from './i18n.tsx';
 import './index.css';
+import { BoardPage } from './pages/BoardPage.tsx';
 import { HomePage } from './pages/HomePage.tsx';
 import { NewRoomPage } from './pages/NewRoomPage.tsx';
+import { PostPage } from './pages/PostPage.tsx';
 import { ReviewPage } from './pages/ReviewPage.tsx';
 import { RoomPage } from './pages/RoomPage.tsx';
 import { ScreenPage } from './pages/ScreenPage.tsx';
@@ -43,6 +45,8 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/test" element={<NewRoomPage key="test" test />} />
           <Route path="/r/:code" element={<RoomPage />} />
           <Route path="/g/:id" element={<ReviewPage />} />
+          <Route path="/board" element={<BoardPage />} />
+          <Route path="/board/:id" element={<PostPage />} />
           <Route path="/screen/:code" element={<ScreenPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

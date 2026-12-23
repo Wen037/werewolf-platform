@@ -32,15 +32,10 @@ function Game({ id, review }: { id: string; review: Review }) {
   const { lang, t: common } = useLang();
   const t = reviewTexts[lang];
   const day = dayTexts[lang];
-  const [shown, setShown] = useState(1);
   const [manual, setManual] = useState(false);
   const board = findBoard(review.board)!.name[lang];
   const result = day.won[review.winner] ?? day.wonOther;
   const date = new Date(review.endedAt).toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-SG', { year: 'numeric', month: 'long', day: 'numeric' });
-  const days = Array.from({ length: Math.max(...review.events.map((e) => e.night ?? e.day ?? 1)) }, (_, i) => i + 1);
-  const night = linesOf(review, { night: shown }, lang);
-  const light = linesOf(review, { day: shown }, lang);
-
   return (
     <PhoneFrame
       rose
@@ -58,15 +53,7 @@ function Game({ id, review }: { id: string; review: Review }) {
         </div>
         {manual && <p className="select-all wrap-anywhere text-sm">{reviewLink(id)}</p>}
 
-        <section className="overflow-hidden rounded-2xl bg-panel text-ink">
-          <div className="flex overflow-x-auto bg-ink">
-            {days.map((n) => (
-              <button key={n} type="button" aria-pressed={shown === n} onClick={() => setShown(n)} className={`min-h-12 min-w-20 flex-1 px-3 text-sm font-bold whitespace-nowrap ${shown === n ? 'bg-[#2f2656] text-gold' : 'text-soft'}`}>{t.day(n)}</button>
-            ))}
-          </div>
-          <Part title={t.night(shown)} lines={night} empty={t.quiet} dark />
-          {light.length > 0 && <Part title={t.day(shown)} lines={light} empty="" />}
-        </section>
+        <GameLog review={review} />
 
         <h2 className="text-xl">{t.allRoles}</h2>
         <RoleGrid players={review.players} />
@@ -87,6 +74,28 @@ function Game({ id, review }: { id: string; review: Review }) {
         <Link to="/" className="btn btn-gold flex items-center justify-center">{t.play}</Link>
       </main>
     </PhoneFrame>
+  );
+}
+
+/** What happened, one night and day at a time. */
+export function GameLog({ review }: { review: Review }) {
+  const { lang } = useLang();
+  const t = reviewTexts[lang];
+  const [shown, setShown] = useState(1);
+  const days = Array.from({ length: Math.max(...review.events.map((e) => e.night ?? e.day ?? 1)) }, (_, i) => i + 1);
+  const night = linesOf(review, { night: shown }, lang);
+  const light = linesOf(review, { day: shown }, lang);
+
+  return (
+    <section className="overflow-hidden rounded-2xl bg-panel text-ink">
+      <div className="flex overflow-x-auto bg-ink">
+        {days.map((n) => (
+          <button key={n} type="button" aria-pressed={shown === n} onClick={() => setShown(n)} className={`min-h-12 min-w-20 flex-1 px-3 text-sm font-bold whitespace-nowrap ${shown === n ? 'bg-[#2f2656] text-gold' : 'text-soft'}`}>{t.day(n)}</button>
+        ))}
+      </div>
+      <Part title={t.night(shown)} lines={night} empty={t.quiet} dark />
+      {light.length > 0 && <Part title={t.day(shown)} lines={light} empty="" />}
+    </section>
   );
 }
 

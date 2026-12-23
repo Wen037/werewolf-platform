@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { JUDGE_ORIGIN } from '../../shared/site.ts';
 import type { Me } from '../../shared/protocol.ts';
 import { fetchMe, isFrontPage, signInUrl } from '../api.ts';
@@ -29,11 +30,12 @@ export function WelcomePage() {
   return (
     <div className="bg-[#eff5f6] text-[#0e1b2b]">
       <Castle className="flex min-h-[92dvh] flex-col">
-        <header className={`${wide} flex w-full items-center justify-between py-3`}>
+        <header className={`${wide} flex w-full flex-wrap items-center justify-between py-3`}>
           <Brand />
-          <div className="flex items-center gap-3">
+          <div className="-ml-2 flex items-center gap-1 whitespace-nowrap sm:gap-3">
+            <Link to="/board" className="flex min-h-11 items-center px-2 text-center font-bold">{t.board}</Link>
             {me?.account ? (
-              <span className="flex items-center gap-2 font-bold"><Avatar seed={me.account.avatar} className="size-9" />{me.account.name}</span>
+              <span className="flex items-center gap-2 font-bold"><Avatar seed={me.account.avatar} className="size-9 flex-none" /><span className="max-w-32 truncate max-sm:sr-only">{me.account.name}</span></span>
             ) : (
               me?.signIn && <a href={signInUrl(location.pathname)} className="flex min-h-11 items-center px-2 font-bold">{t.account}</a>
             )}
