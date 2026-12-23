@@ -119,7 +119,7 @@ const zh = {
       case 'signup': return `${s.dawn ? '天亮了，' : ''}请上警玩家点击上警。`;
       case 'campaign': {
         if (s.withdrawn.length) return `${s.withdrawn.at(-1)} 号退水。`;
-        if (s.round === 2) return `${eachZh(s.candidates)}平票 PK，请各发言两轮。`;
+        if (s.round === 2) return `${eachZh(s.candidates)}平票，请上 PK 台，每人发言一次。`;
         const who = s.resumed ? `${s.dawn ? '天亮了，' : ''}继续昨天的竞选。仍在警上的玩家有 ${seatsZh(s.candidates)}。` : `上警的玩家有 ${seatsZh(s.candidates)}。`;
         return `${who}随机由 ${s.order[0]} 号玩家${turnZh(s.clockwise)}开始发言。`;
       }
@@ -133,7 +133,7 @@ const zh = {
       case 'speech': return s.start === 'again' ? '请继续发言。' : `${startZh[s.start](s.clockwise ? '左' : '右')}请 ${s.order[0]} 号先发言，${turnZh(s.clockwise)}。`;
       case 'verdict': return `发言结束，请 ${s.seat} 号侦探指定一人出局。超时算违规。`;
       case 'exileVote': return s.round === 1 ? '发言结束，请投放逐票。' : `请除 ${eachZh(s.candidates)}以外的玩家投放逐票。`;
-      case 'exilePk': return `${eachZh(s.tied)}平票 PK，请依次发言。`;
+      case 'exilePk': return `${eachZh(s.tied)}平票，请上 PK 台，每人发言一次。`;
       case 'lastWords': return `请 ${seatsZh(s.seats)}${s.seats.length > 1 ? '依次' : ''}留遗言。`;
       case 'over': return `游戏结束，${zh.won[s.winner] ?? zh.wonOther}。请在手机上看身份和得分。`;
     }
@@ -308,7 +308,7 @@ const en: typeof zh = {
       case 'signup': return `${s.dawn ? 'Daybreak. ' : ''}To run for sheriff, tap Run.`;
       case 'campaign': {
         if (s.withdrawn.length) return `Seat ${s.withdrawn.at(-1)} withdraws.`;
-        if (s.round === 2) return `${seatsEn(s.candidates)} tie. Each of you speaks twice.`;
+        if (s.round === 2) return `${seatsEn(s.candidates)} tie. Each of you speaks once.`;
         const who = s.resumed ? `${s.dawn ? 'Daybreak. ' : ''}Yesterday’s election continues. Still running: ${seatsEn(s.candidates).toLowerCase()}.` : `${seatsEn(s.candidates)} are running.`;
         return `${who} Drawn at random: seat ${s.order[0]} speaks first, ${way(s.clockwise)}.`;
       }
@@ -322,7 +322,7 @@ const en: typeof zh = {
       case 'speech': return s.start === 'again' ? 'Please go on talking.' : `${startEn[s.start](s.clockwise ? 'left' : 'right')}Seat ${s.order[0]} speaks first, ${way(s.clockwise)}.`;
       case 'verdict': return `Talk is over. Detective, seat ${s.seat}, name one player to remove. Running out of time is a foul.`;
       case 'exileVote': return s.round === 1 ? 'Talk is over. Vote for who to exile.' : `Everyone except ${seatsEn(s.candidates).toLowerCase()}, vote for who to exile.`;
-      case 'exilePk': return `${seatsEn(s.tied)} tie. Please speak in turn.`;
+      case 'exilePk': return `${seatsEn(s.tied)} tie. Each of you speaks once.`;
       case 'lastWords': return `${seatsEn(s.seats)}, last words please${s.seats.length > 1 ? ', one at a time' : ''}.`;
       case 'over': return `The game is over. ${en.won[s.winner] ?? en.wonOther}. See the roles and scores on your phone.`;
     }
