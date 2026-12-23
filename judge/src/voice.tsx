@@ -5,6 +5,7 @@ import { COUNTDOWN, COUNTED_BY_DAY, steps } from '../shared/steps.ts';
 import { dayTexts } from './day-text.ts';
 import { Tick } from './feedback.tsx';
 import { useLang } from './i18n.tsx';
+import { hush, prepare, speak, unlockSound } from './speaker.ts';
 import { Sheet } from './ui.tsx';
 
 type Texts = ReturnType<typeof useLang>['t'];
@@ -19,15 +20,12 @@ export function lineFor(stage: Stage, t: Texts, lang: Lang): string {
   return stage.part === 'act' ? t.say.open(step.name[lang]) : t.say.close(step.name[lang]);
 }
 
-function speak(text: string, lang: Lang, volume: number) {
-  if (!('speechSynthesis' in window)) return;
-  window.speechSynthesis.cancel();
-  const words = new SpeechSynthesisUtterance(text);
-  words.lang = lang === 'zh' ? 'zh-CN' : 'en-US';
-  words.rate = 0.9;
-  words.volume = volume / 100;
-  window.speechSynthesis.speak(words);
-}
+/** Every line of the night, whichever roles are in the game. */
+export const nightLines = (t: Texts, lang: Lang): string[] => [
+  ...Object.keys(steps).flatMap((step) => (['act', 'close'] as const).map((part) => lineFor({ kind: 'night', night: 1, part, step }, t, lang))),
+  lineFor({ kind: 'night', night: 1, part: 'fall' }, t, lang),
+  ...t.say.count,
+];
 
 /** The room where this device was the voice. */
 const KEY = 'voice';
@@ -67,6 +65,10 @@ export function useVoice(code: string, game: GameView | null | undefined, live: 
   }, [live, on, hidden, send]);
 
   useEffect(() => {
+    if (on) void prepare(nightLines(t, lang), lang);
+  }, [on, t, lang]);
+
+  useEffect(() => {
     if (spoken.current === key) return;
     spoken.current = key;
     if (on && key && stage) speak(lineFor(stage, t, lang), lang, volume);
@@ -86,12 +88,14 @@ export function useVoice(code: string, game: GameView | null | undefined, live: 
   }, [on, endsAt, clockGap, t, lang, volume]);
 
   const turnOn = () => {
+    unlockSound();
     setOn(true);
     setLost(false);
     localStorage.setItem(KEY, code);
     speak(stage ? lineFor(stage, t, lang) : t.voiceSample, lang, volume);
   };
   const turnOff = () => {
+    hush();
     setOn(false);
     setLost(false);
     localStorage.removeItem(KEY);
