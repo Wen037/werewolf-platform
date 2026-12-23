@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import { JUDGE_ORIGIN } from '../../shared/site.ts';
 import type { Me } from '../../shared/protocol.ts';
 import { fetchMe, isFrontPage, signInUrl } from '../api.ts';
-import { Avatar } from '../Avatar.tsx';
 import { Castle } from '../Castle.tsx';
 import { useLang } from '../i18n.tsx';
+import { AccountButton } from '../ProfileSheet.tsx';
 import { Brand, LangButton } from '../ui.tsx';
 import { roles } from '../../shared/boards.ts';
 import { howItWorks } from './welcome-text.ts';
@@ -24,7 +24,8 @@ export function WelcomePage() {
   const { lang, t } = useLang();
   const [me, setMe] = useState<Me | null>(null);
   const [role, setRole] = useState('seer');
-  useEffect(() => void fetchMe().then(setMe), []);
+  const load = () => void fetchMe().then(setMe);
+  useEffect(load, []);
   const wide = 'mx-auto max-w-5xl px-5';
 
   return (
@@ -35,7 +36,7 @@ export function WelcomePage() {
           <div className="-ml-2 flex items-center gap-1 whitespace-nowrap sm:gap-3">
             <Link to="/board" className="flex min-h-11 items-center px-2 text-center font-bold">{t.board}</Link>
             {me?.account ? (
-              <span className="flex items-center gap-2 font-bold"><Avatar seed={me.account.avatar} className="size-9 flex-none" /><span className="max-w-32 truncate max-sm:sr-only">{me.account.name}</span></span>
+              <AccountButton account={me.account} onSaved={load} />
             ) : (
               me?.signIn && <a href={signInUrl(location.pathname)} className="flex min-h-11 items-center px-2 font-bold">{t.account}</a>
             )}

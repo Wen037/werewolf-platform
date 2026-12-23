@@ -1,6 +1,7 @@
 import { engine, type BoardId } from '../engine/src/index.ts';
 import { boards, findBoard, type Board } from '../shared/boards.ts';
-import { AVATAR, HOST_SEAT, NAME_MAX, type ClaimView, type Envelope, type RoomAction, type RoomView, type TestMove } from '../shared/protocol.ts';
+import { isAvatar } from '../shared/avatar.ts';
+import { HOST_SEAT, NAME_MAX, type ClaimView, type Envelope, type RoomAction, type RoomView, type TestMove } from '../shared/protocol.ts';
 import { daySteps, SECONDS_MAX, SECONDS_MIN, type DayStep } from '../shared/steps.ts';
 import { RoomError } from './errors.ts';
 import * as play from './game.ts';
@@ -80,7 +81,7 @@ export function cleanName(raw: unknown): string {
 }
 
 export function cleanAvatar(raw: unknown): string {
-  if (typeof raw !== 'string' || !AVATAR.test(raw)) throw new RoomError('badRequest');
+  if (!isAvatar(raw)) throw new RoomError('badRequest');
   return raw;
 }
 

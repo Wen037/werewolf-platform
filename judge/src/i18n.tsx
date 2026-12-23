@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import type { PictureError } from '../shared/avatar.ts';
 import type { Lang } from '../shared/boards.ts';
 import type { EmailError, ErrorCode } from '../shared/protocol.ts';
 
@@ -106,6 +107,17 @@ const zh = {
   board: '留言板',
   how: '法官怎么主持一局',
   newAvatar: '换头像',
+  googleAvatar: 'Google 头像',
+  getGoogleAvatar: '用 Google 头像',
+  uploadAvatar: '上传图片',
+  uploading: '上传中…',
+  pixelAvatar: '随机像素脸',
+  uploadNeedsSignIn: '登录后可以上传自己的图片。',
+  pictureErrors: {
+    badPicture: '这张图打不开，请换一张 JPG 或 PNG。',
+    tooManyPictures: '今天上传太多次了，请明天再传，或先选一个现成的。',
+    signInFirst: '登录已经失效，请重新登录再上传。',
+  } as Record<PictureError, string>,
   avatarOf: '你的头像',
   signIn: '登录或注册',
   signInGoogle: '用 Google 登录',
@@ -486,6 +498,17 @@ const en: typeof zh = {
   board: 'Board',
   how: 'How the judge runs a game',
   newAvatar: 'New avatar',
+  googleAvatar: 'Google picture',
+  getGoogleAvatar: 'Use Google picture',
+  uploadAvatar: 'Upload a picture',
+  uploading: 'Uploading…',
+  pixelAvatar: 'Random pixel face',
+  uploadNeedsSignIn: 'Sign in to upload your own picture.',
+  pictureErrors: {
+    badPicture: 'This picture cannot be opened. Try a JPG or PNG.',
+    tooManyPictures: 'Too many uploads today. Try again tomorrow, or pick one from the list.',
+    signInFirst: 'You are signed out. Sign in again to upload.',
+  },
   avatarOf: 'Your avatar',
   signIn: 'Sign in or sign up',
   signInGoogle: 'Sign in with Google',

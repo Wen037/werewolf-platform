@@ -2,8 +2,6 @@
 
 export const NAME_MAX = 10;
 export const CHAT_MAX = 60;
-/** An avatar is drawn from this short text, so there are no pictures to store. */
-export const AVATAR = /^[\w-]{1,20}$/;
 
 export type ErrorCode =
   | 'badRequest'
@@ -34,13 +32,22 @@ export interface Ticket {
 /** Why signing in by email did not work. */
 export type EmailError = 'badEmail' | 'tooManyCodes' | 'notSent' | 'wrongCode' | 'codeGone';
 
+export interface MyAccount {
+  name: string;
+  avatar: string;
+  /** Can sign in with Google. */
+  google: boolean;
+  /** Null until a Google picture has been fetched. */
+  googleAvatar: string | null;
+}
+
 /** Who is using this browser. */
 export interface Me {
   /** At least one way to sign in is set up on this server. */
   signIn: boolean;
   google: boolean;
   email: boolean;
-  account: { name: string; avatar: string } | null;
+  account: MyAccount | null;
 }
 
 /** Using a skill, at night or by day. `skill` is one of the actions in the player's own TurnView. */
