@@ -1,6 +1,6 @@
 import { engine, type BoardId } from '../engine/src/index.ts';
 import { boards, findBoard, type Board } from '../shared/boards.ts';
-import { AVATAR, HOST_SEAT, NAME_MAX, type ClaimView, type Envelope, type RoomAction, type RoomView } from '../shared/protocol.ts';
+import { AVATAR, HOST_SEAT, NAME_MAX, type ClaimView, type Envelope, type RoomAction, type RoomView, type TestMove } from '../shared/protocol.ts';
 import { daySteps, SECONDS_MAX, SECONDS_MIN, SECONDS_STEP, type DayStep } from '../shared/steps.ts';
 import { RoomError } from './errors.ts';
 import * as play from './game.ts';
@@ -43,8 +43,12 @@ export interface RoomState {
   done?: string[];
   /** Only in a test room. Set when the room is made and never added later, so a real room cannot become one. */
   test?: {
-    /** Seats the tester has looked at in this stage. Simulated play leaves them alone. */
+    /** Seats the tester has looked at in this stage. Simulated play uses no optional skill for them. */
     taken: number[];
+    /** Optional, because rooms saved before it was added have none. */
+    log?: TestMove[];
+    /** The tester's latest vote by day. Simulated players vote the same in that stage. */
+    lead?: { at: string; target: number };
   };
 }
 

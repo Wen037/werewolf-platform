@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openRoom } from './helpers.ts';
 
 const shots = process.env.SHOTS;
@@ -266,4 +266,110 @@ test('a saved player gets a red bottle, only on the witch’s phone and only in 
   await expect(main.locator('[data-mark=save]')).toBeVisible();
   await page.getByRole('button', { name: '下一步' }).click();
   await expect(main.locator('[data-mark]')).toHaveCount(0);
+});
+
+test('the morning follows from what was tapped: guarded and saved at once, seat dies', async ({ page }) => {
+  await page.goto('/test');
+  await page.getByRole('radio', { name: /守卫/ }).first().check();
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  await page.getByRole('button', { name: '开始游戏' }).click();
+  const seats = page.getByRole('group', { name: '切换到谁的手机' });
+  const next = page.getByRole('button', { name: '下一步' });
+  const main = page.getByRole('main');
+  const victim = (await seats.getByRole('button', { name: /平民/ }).first().textContent())!.match(/^\d+/)![0];
+  const turn = async (role: RegExp, heading: string | RegExp) => {
+    const phone = seats.getByRole('button', { name: role }).first();
+    await phone.click();
+    await expect(phone).toHaveAttribute('aria-pressed', 'true');
+    while (!(await page.getByRole('heading', { name: heading }).isVisible())) {
+      await next.click();
+      await page.waitForTimeout(150);
+    }
+  };
+  const target = main.getByRole('button', { name: new RegExp(`^${victim} 号(，|$)`) });
+  const confirm = main.getByRole('button', { name: '确定' });
+
+  await turn(/守卫/, '今晚守谁？');
+  await target.click();
+  await expect(target.locator('[data-mark=guard]')).toBeVisible();
+  await confirm.click();
+  await expect(page.getByRole('heading', { name: `已守护 ${victim} 号` })).toBeVisible();
+  await shot(page, 'guard-done');
+  await turn(/狼人/, '今晚刀谁？');
+  await target.click();
+  await expect(target.locator('[data-mark=knife]')).toBeVisible();
+  await turn(/女巫/, `今晚 ${victim} 号倒下了`);
+  await main.getByRole('button', { name: '解药', exact: true }).click();
+  await target.click();
+  await confirm.click();
+  await expect(target.locator('[data-mark=save]')).toBeVisible();
+
+  await page.getByRole('button', { name: '记录' }).click();
+  const log = page.getByRole('dialog');
+  for (const text of [`守护 ${victim} 号`, `刀 ${victim} 号`, `用解药救 ${victim} 号`]) await expect(log.getByRole('listitem').filter({ hasText: text }).filter({ hasText: '你点的' })).toHaveCount(1);
+  await shot(page, 'log');
+  await log.getByRole('button', { name: '关闭' }).click();
+
+  const news = page.getByText(`昨夜 ${victim} 号出局。`);
+  for (let i = 0; i < 25 && !(await news.first().isVisible()); i++) {
+    await next.click();
+    await page.waitForTimeout(200);
+  }
+  await expect(news.first()).toBeVisible();
+  await shot(page, 'news');
+});
+
+test('by day the tester runs for sheriff, votes and exiles from any seat', async ({ page }) => {
+  await page.goto('/test');
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  await page.getByRole('button', { name: '开始游戏' }).click();
+  const seats = page.getByRole('group', { name: '切换到谁的手机' });
+  const next = page.getByRole('button', { name: '下一步' });
+  const main = page.getByRole('main');
+  const reach = async (found: Locator) => {
+    for (let i = 0; i < 40 && !(await found.isVisible()); i++) {
+      await next.click();
+      await page.waitForTimeout(200);
+    }
+    await expect(found).toBeVisible();
+  };
+  const as = async (seat: string) => {
+    const phone = seats.getByRole('button', { name: new RegExp(`^${seat} `) });
+    await phone.click();
+    await expect(phone).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('header').getByText(new RegExp(`^${seat} 号`))).toBeVisible();
+  };
+  const vote = async (voters: string[], target: string) => {
+    for (const voter of voters) {
+      await as(voter);
+      const seat = main.getByRole('button', { name: new RegExp(`^${target} 号(，|$)`) });
+      if (!(await main.getByRole('button', { name: '弃票', exact: true }).isVisible())) continue;
+      await seat.click();
+      await main.getByRole('button', { name: '确认投票' }).click();
+      await expect(main.getByRole('button', { name: '已投票，等其他人' })).toBeVisible();
+      return;
+    }
+    throw new Error('nobody could vote');
+  };
+  const [runner, villager, other] = (await seats.getByRole('button', { name: /平民/ }).allTextContents()).map((x) => x.match(/^\d+/)![0]) as [string, string, string];
+
+  await reach(main.getByRole('button', { name: '上警', exact: true }));
+  await as(runner);
+  await main.getByRole('button', { name: '上警', exact: true }).click();
+  await expect(main.getByRole('button', { name: '上警', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  for (const seat of [villager, other]) {
+    await as(seat);
+    await main.getByRole('button', { name: '不上警' }).click();
+    await expect(main.getByRole('button', { name: '不上警' })).toHaveAttribute('aria-pressed', 'true');
+  }
+  await reach(page.getByRole('heading', { name: '选谁当警长？' }).or(page.getByText(`${runner} 号当选警长。`)).first());
+  if (await page.getByRole('heading', { name: '选谁当警长？' }).isVisible()) await vote([villager, other], runner);
+  await reach(page.getByText(`${runner} 号当选警长。`));
+  await reach(page.getByRole('heading', { name: '放逐谁？' }));
+  await vote([runner, other, villager], (await seats.getByRole('button', { name: /狼人/ }).first().textContent())!.match(/^\d+/)![0]);
+  await shot(page, 'day-vote');
+  await reach(page.getByText(/^\d+ 号被放逐。$/));
+  await shot(page, 'day-exiled');
 });

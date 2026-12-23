@@ -1,5 +1,5 @@
 import { findBoard } from '../shared/boards.ts';
-import type { ClientMessage, RoomAction, RoomView, SkillView, TestAction, TesterView } from '../shared/protocol.ts';
+import type { ClientMessage, RoomAction, RoomView, SkillView, TestAction, TesterView, TestMove } from '../shared/protocol.ts';
 import type { DayAction } from './day.ts';
 import { RoomError } from './errors.ts';
 import * as play from './game.ts';
@@ -12,8 +12,11 @@ export interface Viewer {
   watching: number | null;
 }
 
-/** An optional skill is left unused about one time in this many. */
-const SKIP_ONE_IN = 4;
+/**
+ * The only optional skills simulated players use, because these cannot change who dies. Everything else
+ * that decides the night is up to the tester; only the wolves' kill is made up when nobody voted.
+ */
+const HARMLESS = new Set(['check', 'peek', 'mimic']);
 /** More than any role can do in one step. */
 const MOVES_PER_STEP = 5;
 
@@ -35,7 +38,7 @@ export function watch(s: RoomState, viewer: Viewer, seat: number): RoomState {
   requireTester(s, viewer);
   if (!tokenAt(s, seat)) throw new RoomError('badRequest');
   const left = seatShown(s, viewer);
-  return { ...s, test: { taken: [...new Set([...s.test!.taken, seat, ...(left === null ? [] : [left])])] } };
+  return { ...s, test: { ...s.test, taken: [...new Set([...s.test!.taken, seat, ...(left === null ? [] : [left])])] } };
 }
 
 export function testAction(s: RoomState, viewer: Viewer, a: RoomAction | TestAction, viewers: Viewer[], outside: Outside): RoomState {
@@ -56,7 +59,10 @@ export function testAction(s: RoomState, viewer: Viewer, a: RoomAction | TestAct
   const next = applyAction(s, actor, a, outside);
   if (a.type === 'endGame') return { ...next, test: { taken: [] } };
   if (a.type === 'ready' && memberOf(s, actor).kind === 'host') return everyoneReady(next, outside.now);
-  if (a.type === 'move') return packFollows(next, memberOf(s, actor).seat!, a.skill, a.targets, viewers, outside.now);
+  const seat = memberOf(s, actor).seat!;
+  if (a.type === 'move') return packFollows(note(next, s.game, { seat, skill: a.skill, targets: a.targets, you: true }), seat, a.skill, a.targets, outside.now);
+  if (a.type === 'takeBack') return packTakesBack(next, seat, outside.now);
+  if (a.type === 'vote') return { ...next, test: { ...next.test!, lead: a.target === null ? undefined : { at: play.momentOf(s.game), target: a.target } } };
   return next;
 }
 
@@ -65,42 +71,44 @@ export const testTimeUp = nextStage;
 function nextStage(s: RoomState, viewers: Viewer[], outside: Outside): RoomState {
   const game = s.game!;
   if (game.stage.kind === 'over') throw new RoomError('notNow');
-  if (game.stage.kind === 'cards') return { ...s, test: { taken: [] }, game: play.nightfall(game, outside.now) };
+  if (game.stage.kind === 'cards') return { ...s, test: { ...s.test, taken: [] }, game: play.nightfall(game, outside.now) };
 
   if (game.stage.kind !== 'night') {
-    const played = playDay(game, freeSeats(s, viewers), s.seconds, outside);
+    const played = playDay(game, s.test!.lead, s.seconds, outside);
     // The last vote and a shot already open the next stage by themselves.
     const moved = played.stage.kind !== game.stage.kind;
-    return { ...s, test: { taken: [] }, game: moved ? played : play.timeUp(played, s.seconds, outside.now, true) };
+    return { ...s, test: { ...s.test, taken: [] }, game: moved ? played : play.timeUp(played, s.seconds, outside.now, true) };
   }
 
-  const played = game.stage.part === 'act' ? playSkills(game, freeSeats(s, viewers), outside.seed) : game;
-  const next: RoomState = { ...s, test: { taken: [] }, game: play.timeUp(played, s.seconds, outside.now, true) };
-  return { ...next, game: packVotes(next.game!, freeSeats(next, viewers), outside) };
+  const played = game.stage.part === 'act' ? playSkills(packVotes(s, outside), freeSeats(s, viewers), outside) : s;
+  return { ...played, test: { ...played.test, taken: [] }, game: play.timeUp(played.game!, s.seconds, outside.now, true) };
 }
 
 /**
  * Simulated players use their own skills only when the step ends, so the tester can switch to anyone
  * and act for them until then.
  */
-function playSkills(g: play.Game, seats: number[], seed: () => number): play.Game {
-  const now = g.endsAt! - 1;
-  for (const seat of seats) {
+function playSkills(s: RoomState, free: number[], { seed }: Outside): RoomState {
+  const now = s.game!.endsAt! - 1;
+  for (const { seat } of s.game!.state.players) {
     for (let i = 0; i < MOVES_PER_STEP; i++) {
-      const skills = turnOf(g.state, seat, [])?.skills.filter((k) => !k.team && k.seats.length >= k.pick) ?? [];
+      const skills = turnOf(s.game!.state, seat, [])?.skills.filter((k) => !k.team && k.seats.length >= k.pick && (k.required || (HARMLESS.has(k.skill) && free.includes(seat)))) ?? [];
       if (!skills.length) break;
       const k = pickOne(skills, seed);
-      if (!k.required && seed() % SKIP_ONE_IN === 0) break;
-      const next = tryMove(g, seat, k, pickSome(k.seats, k.pick, seed), k.choices.length ? pickOne(k.choices, seed) : undefined, now);
+      const targets = pickSome(k.seats, k.pick, seed);
+      const next = tryMove(s.game!, seat, k, targets, k.choices.length ? pickOne(k.choices, seed) : undefined, now);
       if (!next) break;
-      g = next;
+      s = note({ ...s, game: next }, s.game, { seat, skill: k.skill, targets, you: false });
     }
   }
-  return g;
+  return s;
 }
 
-/** Simulated players sign up, vote and use their skills when a stage of the day ends. Stops when that opens another stage. */
-function playDay(g: play.Game, seats: number[], seconds: play.Seconds, { now, seed }: Outside): play.Game {
+/**
+ * Simulated players sign up and vote when a stage of the day ends, for everyone the tester has not acted for.
+ * They use no skills. Stops when a vote opens another stage.
+ */
+function playDay(g: play.Game, lead: { at: string; target: number } | undefined, seconds: play.Seconds, { now, seed }: Outside): play.Game {
   const start = g.stage.kind;
   const at = g.endsAt === null ? now : g.endsAt - 1;
   const chance = (n: number) => seed() % n === 0;
@@ -108,48 +116,68 @@ function playDay(g: play.Game, seats: number[], seconds: play.Seconds, { now, se
     if (g.stage.kind === start) g = attempt(() => play.dayAction(g, seat, a, seconds, at)) ?? g;
   };
   const { stage } = g;
-  const favourite = 'candidates' in stage && stage.candidates.length ? pickOne(stage.candidates, seed) : null;
-  for (const seat of seats) {
+  const led = lead?.at === play.momentOf(g) ? lead.target : null;
+  const favourite = led ?? ('candidates' in stage && stage.candidates.length ? pickOne(stage.candidates, seed) : null);
+  for (const { seat } of g.state.players) {
     const { day } = play.gameView(g, seat).me!;
     if (!day) break;
     if (stage.kind === 'signup' && day.signedUp === undefined) act(seat, { type: 'signup', join: chance(3) });
     if ((stage.kind === 'sheriffVote' || stage.kind === 'exileVote') && stage.voters.includes(seat) && day.vote === undefined) {
       const choices = stage.candidates.filter((x) => x !== seat);
-      if (choices.length) act(seat, { type: 'vote', target: favourite === seat || chance(3) ? pickOne(choices, seed) : favourite });
+      if (choices.length) act(seat, { type: 'vote', target: favourite === seat || (led === null && chance(3)) ? pickOne(choices, seed) : favourite });
     }
     if (stage.kind === 'direction' && stage.sheriff === seat) act(seat, { type: 'direction', clockwise: chance(2) });
     if (day.badge) act(seat, { type: 'badge', target: day.badge.length ? pickOne(day.badge, seed) : null });
-    for (const k of day.skills) {
-      // Wolves never blow themselves up; the tester can do that.
-      if (k.skill === 'selfDestruct' || (stage.kind === 'exit' ? chance(SKIP_ONE_IN) : stage.kind !== 'verdict' && !chance(SKIP_ONE_IN))) continue;
-      act(seat, { type: 'move', skill: k.skill, targets: k.pick ? [pickOne(k.seats, seed)] : [] });
-    }
   }
   return g;
 }
 
-/** Simulated wolves vote as soon as the step opens, all for one player outside the pack. */
-function packVotes(g: play.Game, seats: number[], { now, seed }: Outside): play.Game {
+/** If nobody in the pack has voted when its step ends, all of it votes for one player outside the pack. */
+function packVotes(s: RoomState, { seed }: Outside): RoomState {
+  const now = s.game!.endsAt! - 1;
   let target: number | undefined;
-  for (const seat of seats) {
-    const turn = turnOf(g.state, seat, []);
+  for (const { seat } of s.game!.state.players) {
+    const turn = turnOf(s.game!.state, seat, []);
     const vote = turn?.skills.find((k) => k.team);
     if (!turn || !vote) continue;
+    if (target === undefined && Object.keys(turn.votes ?? {}).length) return s;
     const prey = vote.seats.filter((x) => !turn.teammates?.includes(x));
     target ??= pickOne(prey.length ? prey : vote.seats, seed);
-    g = tryMove(g, seat, vote, [target], undefined, now) ?? g;
+    const game = tryMove(s.game!, seat, vote, [target], undefined, now);
+    if (game) s = note({ ...s, game }, s.game, { seat, skill: vote.skill, targets: [target], you: false });
   }
-  return g;
+  return s;
 }
 
-/** When the tester votes as one wolf, the simulated wolves agree. */
-function packFollows(s: RoomState, seat: number, skill: string, targets: number[], viewers: Viewer[], now: number): RoomState {
-  let game = s.game!;
-  for (const other of freeSeats(s, viewers)) {
-    const vote = other === seat ? undefined : turnOf(game.state, other, [])?.skills.find((k) => k.team && k.skill === skill);
-    if (vote) game = tryMove(game, other, vote, targets, undefined, now) ?? game;
+/** The wolves the tester has not voted with tonight agree with the latest vote. */
+function packFollows(s: RoomState, seat: number, skill: string, targets: number[], now: number): RoomState {
+  for (const { seat: other } of s.game!.state.players) {
+    if (other === seat || votedByTester(s, other, skill)) continue;
+    const vote = turnOf(s.game!.state, other, [])?.skills.find((k) => k.team && k.skill === skill);
+    const game = vote && tryMove(s.game!, other, vote, targets, undefined, now);
+    if (game) s = note({ ...s, game }, s.game, { seat: other, skill, targets, you: false });
   }
-  return { ...s, game };
+  return s;
+}
+
+/** When the tester has taken back every vote, the votes that followed go too. */
+function packTakesBack(s: RoomState, seat: number, now: number): RoomState {
+  const at = play.momentOf(s.game);
+  const log = (s.test!.log ?? []).filter((m) => m.at !== at || m.seat !== seat);
+  if (log.some((m) => m.at === at && m.you)) return { ...s, test: { ...s.test!, log } };
+  let game = s.game!;
+  for (const m of log) if (m.at === at) game = attempt(() => play.takeBack(game, m.seat, now)) ?? game;
+  return { ...s, game, test: { ...s.test!, log: log.filter((m) => m.at !== at) } };
+}
+
+const votedByTester = (s: RoomState, seat: number, skill: string) =>
+  !!s.test!.log?.some((m) => m.you && m.seat === seat && m.skill === skill && m.at === play.momentOf(s.game));
+
+/** Writes a move down for the tester. A changed vote replaces the earlier one. `before` is the game the move was made in. */
+function note(s: RoomState, before: play.Game | null, m: Pick<TestMove, 'seat' | 'skill' | 'targets' | 'you'>): RoomState {
+  const at = play.momentOf(before);
+  const log = (s.test!.log ?? []).filter((x) => x.at !== at || x.seat !== m.seat || x.skill !== m.skill);
+  return { ...s, test: { ...s.test!, log: [...log, { ...m, at, round: before!.state.round, night: before!.stage.kind === 'night' }] } };
 }
 
 function everyoneReady(s: RoomState, now: number): RoomState {
@@ -184,6 +212,7 @@ function testerView(s: RoomState, watching: number | null): TesterView {
   const { game } = s;
   return {
     watching,
+    log: (game && s.test!.log) || [],
     seats: game ? game.state.players.map(({ seat }) => ({
       seat,
       roles: game.hands[seat]!.cards.map((c) => c.role),

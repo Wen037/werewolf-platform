@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { roles } from '../../shared/boards.ts';
-import type { ClientMessage, RoomView } from '../../shared/protocol.ts';
+import type { ClientMessage, RoomView, TesterView, TestMove } from '../../shared/protocol.ts';
 import { joinAsScreen, loadTicket, saveTicket } from '../api.ts';
 import { Tick, useFlash } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
+import { dayTexts } from '../day-text.ts';
+import { reviewTexts } from '../review-text.ts';
+import { Sheet } from '../ui.tsx';
 
 /** Only in a test room: switch to anyone's phone, move on, or deal again. */
 export function TestBar({ room, live, send }: { room: RoomView; live: boolean; send: (m: ClientMessage) => void }) {
   const { lang, t } = useLang();
   const [wanted, setWanted] = useState<number | null>(null);
+  const [showLog, setShowLog] = useState(false);
   const { tester, game } = room;
 
   // The server forgets the chosen seat when the connection drops.
@@ -49,6 +53,7 @@ export function TestBar({ room, live, send }: { room: RoomView; live: boolean; s
               <button type="button" className={link} disabled={!live} onClick={() => { asked.current = true; send({ type: 'redeal' }); }}>{dealt.on ? <>{t.testRedealt}<Tick /></> : t.testRedeal}</button>
             </>
           )}
+          {tester && game && <button type="button" className={link} onClick={() => setShowLog(true)}>{t.testLog}</button>}
           <button type="button" className={link} onClick={openScreen}>{t.testScreen}</button>
         </span>
       </div>
@@ -73,6 +78,55 @@ export function TestBar({ room, live, send }: { room: RoomView; live: boolean; s
           })}
         </div>
       )}
+      {showLog && tester && <MoveLog tester={tester} onClose={() => setShowLog(false)} />}
     </aside>
+  );
+}
+
+/** What the tester did and what was made up, so that nobody wonders where a result came from. */
+function MoveLog({ tester, onClose }: { tester: TesterView; onClose: () => void }) {
+  const { lang, t } = useLang();
+  const words = reviewTexts[lang];
+  const roleOf = (seat: number) => [...new Set(tester.seats[seat - 1]!.roles)].map((id) => roles[id]!.name[lang]).join(' + ');
+  const did = ({ skill, targets }: TestMove) => {
+    const at = targets.length ? words.seats(targets) : '';
+    if (skill === 'wolfVote' || skill === 'knife') return words.pack('', at || null).replace(/^: /, '');
+    return words.did[skill]?.(at, '') ?? `${t.skills[skill]?.button ?? dayTexts[lang].skills[skill]?.button ?? ''} ${at}`;
+  };
+  // Wolves who voted alike share a line.
+  const lines = new Map<string, TestMove[]>();
+  for (const m of tester.log) {
+    const key = JSON.stringify([m.at, m.skill, m.targets, m.you, roleOf(m.seat)]);
+    lines.set(key, [...(lines.get(key) ?? []), m]);
+  }
+  const rounds = new Map<string, TestMove[][]>();
+  for (const line of lines.values()) {
+    const { night, round } = line[0]!;
+    const title = night ? words.night(round) : words.day(round);
+    rounds.set(title, [...(rounds.get(title) ?? []), line]);
+  }
+  return (
+    <Sheet onClose={onClose}>
+      <h2 className="text-xl">{t.testLogTitle}</h2>
+      {!tester.log.length && <p>{t.testLogEmpty}</p>}
+      {[...rounds].map(([title, list]) => (
+        <section key={title}>
+          <h3 className="font-bold">{title}</h3>
+          <ul>
+            {list.map((line) => {
+              const m = line[0]!;
+              return (
+                <li key={`${m.at}${m.seat}${m.skill}`} className="flex items-baseline justify-between gap-3 py-1">
+                  <span>{words.seats(line.map((x) => x.seat))} {roleOf(m.seat)}{t.colon}{did(m)}</span>
+                  <span className={`flex-none text-sm ${m.you ? 'font-bold text-wolf' : 'text-muted'}`}>{m.you ? t.testYou : t.testMade}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+      <p className="text-sm text-muted">{t.testLogRules}</p>
+      <button type="button" className="btn btn-gold" onClick={onClose}>{t.close}</button>
+    </Sheet>
   );
 }
