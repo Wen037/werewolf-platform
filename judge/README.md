@@ -109,9 +109,11 @@ python scripts/voice/record.py missing.json <模型文件夹>
 
 ## 夜里的背景音乐
 
-网站不带音乐。在放法官声音的那台设备上，可以在「法官声音」里选一个自己的音乐文件，天黑响、天亮淡出，全程不停，免得安静下来听出谁在动。法官说话时降到一半。
+在放法官声音的那台设备上，天黑响、天亮淡出，全程不停，免得安静下来听出谁在动。法官说话时降到一半。
 
-文件只存在那台设备的浏览器里（IndexedDB），不上传，也不发给别的玩家。`src/music-file.ts` 去掉头尾的空白、把头尾接成循环、把音量调到差不多大，`src/music.ts` 负责播放。不要把音乐文件放进仓库，除非有公开使用的授权。
+自带的是 `public/music/night.mp3`：TAD 的《Vampire's Piano》，[CC0](https://opengameart.org/content/vampires-piano)。房主也可以在「法官声音」里换成自己的文件。
+
+自己的文件只存在那台设备的浏览器里（IndexedDB），不上传，也不发给别的玩家。`src/music-file.ts` 去掉头尾的空白、把头尾接成循环、把音量调到差不多大，`src/music.ts` 负责播放。仓库里只放有公开使用授权的音乐。
 
 ## 数据库
 

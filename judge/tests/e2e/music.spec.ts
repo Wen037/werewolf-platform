@@ -15,7 +15,7 @@ function tone(seconds: number): Buffer {
   return wav;
 }
 
-test('the host picks music that stays on the device and plays only at night', async ({ page }) => {
+test('the site’s music or the host’s own plays only at night, and a file stays on the device', async ({ page }) => {
   test.setTimeout(120_000);
   await page.addInitScript(() => {
     const sound: Sound = { rounds: [], stopped: 0 };
@@ -40,7 +40,7 @@ test('the host picks music that stays on the device and plays only at night', as
   await page.getByRole('button', { name: '打开声音' }).click();
   const sheet = page.getByRole('dialog');
   const picker = sheet.locator('input[type=file]');
-  await expect(sheet.getByText('选一首音乐')).toBeVisible();
+  await expect(sheet.getByText('网站自带的音乐', { exact: true })).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/music-none.png` });
 
   await picker.setInputFiles({ name: '坏的.mp3', mimeType: 'audio/mpeg', buffer: Buffer.from('not music') });
@@ -80,4 +80,14 @@ test('the host picks music that stays on the device and plays only at night', as
   const heard = await sound();
   expect([heard.rounds.length, heard.stopped]).toEqual([2, 2]);
   expect(uploads).toEqual([]);
+
+  // Without a file of their own, the site's music plays.
+  await page.goto('/test');
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  await page.getByRole('button', { name: '打开声音' }).click();
+  await sheet.getByRole('button', { name: '用回网站自带的音乐' }).click();
+  await expect(sheet.getByText('网站自带的音乐', { exact: true })).toBeVisible();
+  await sheet.getByRole('button', { name: '试听音乐' }).click();
+  await expect.poll(async () => Math.round((await sound()).rounds[0] ?? 0)).toBe(89);
 });
