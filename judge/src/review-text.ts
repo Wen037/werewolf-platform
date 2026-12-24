@@ -1,4 +1,4 @@
-import { roles, type Lang } from '../shared/boards.ts';
+import { findBoard, roles, type Lang } from '../shared/boards.ts';
 import type { PublicEvent } from '../shared/protocol.ts';
 import type { Review, ReviewEvent } from '../shared/review.ts';
 import { dayTexts } from './day-text.ts';
@@ -21,6 +21,14 @@ interface Words {
   play: string;
   discuss: string;
   retry: string;
+  save: string;
+  saveTxt: string;
+  savePage: string;
+  saved: string;
+  saveFailed: string;
+  /** WeChat's own browser cannot save files. */
+  saveWeChat: string;
+  online: string;
   seats: Seats;
   list: string;
   wolves: string;
@@ -57,6 +65,13 @@ const zh: Words = {
   play: '我也开一局',
   discuss: '去留言板聊这局',
   retry: '再试一次',
+  save: '导出复盘',
+  saveTxt: 'txt 版',
+  savePage: '网页版',
+  saved: '已导出，在「下载」里',
+  saveFailed: '导出没有成功，请再试一次',
+  saveWeChat: '微信里不能保存文件。请点右上角「…」，选择在浏览器打开，再导出。',
+  online: '在线复盘',
   seats: (s) => `${s.join('、')} 号`,
   list: '，',
   wolves: '狼人',
@@ -111,6 +126,13 @@ const en: Words = {
   play: 'Start my own game',
   discuss: 'Talk about it on the board',
   retry: 'Try again',
+  save: 'Save the review',
+  saveTxt: 'Text file',
+  savePage: 'Web page',
+  saved: 'Saved to your downloads',
+  saveFailed: 'It was not saved. Try again',
+  saveWeChat: 'WeChat cannot save files. Tap “…” at the top right, open this page in your browser, then save.',
+  online: 'Online review',
   seats: (s) => `${s.length > 1 ? 'seats' : 'seat'} ${s.join(', ')}`,
   list: '; ',
   wolves: 'Wolves',
@@ -176,7 +198,7 @@ function nightLine(e: ReviewEvent, review: Review, lang: Lang): Line {
     return { who: t.wolves, text: capital([...groups, ...end].join(t.list)) };
   }
   const by = e.by as number;
-  const name = review.players[by - 1]!.roles.map((r) => roles[r]!.name[lang]).join(' + ');
+  const name = roleNames(review.players[by - 1]!.roles, lang);
   const targets = (e.targets as number[] | undefined) ?? (e.target ? [e.target as number] : []);
   return { who: `${by} ${name}`, text: capital(skillLine({ skill: e.type, targets, result: e.result, choice: e.choice }, lang)) };
 
@@ -202,6 +224,33 @@ function dayLine(e: ReviewEvent, lang: Lang): Line {
   }
   const text = grouped(e.votes as Votes).map(([target, by]) => t.votes(t.seats(by), target === null ? null : t.seats([target]))).join(t.list);
   return { who: e.round === 2 ? t.round2 : e.type === 'sheriffVote' ? t.election : t.exile, text: capital(text) };
+}
+
+/** What the top of a review says. */
+export function headOfReview(review: Review, lang: Lang) {
+  return {
+    board: findBoard(review.board)!.name[lang],
+    result: dayTexts[lang].won[review.winner] ?? dayTexts[lang].wonOther,
+    date: new Date(review.endedAt).toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-SG', { year: 'numeric', month: 'long', day: 'numeric' }),
+  };
+}
+
+/** Every number a night or day of this game can have. */
+export const daysOf = (review: Review) => Array.from({ length: Math.max(...review.events.map((e) => e.night ?? e.day ?? 1)) }, (_, i) => i + 1);
+
+export const roleNames = (list: string[], lang: Lang) => list.map((r) => roles[r]!.name[lang]).join(' + ');
+export const isWolf = (list: string[]) => list.some((r) => roles[r]!.camp === 'wolf');
+
+export const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
+/** What a score is made of. */
+export const pointsText = (items: { key: string; points: number }[], lang: Lang) =>
+  items.map((x) => `${dayTexts[lang].points[x.key] ?? x.key} ${signed(x.points)}`).join(lang === 'zh' ? '，' : ', ');
+
+/** The highest score first. */
+export function ranking(review: Review) {
+  // Games from before this rule can have several.
+  const oneMvp = review.players.filter((p) => p.mvp).length === 1;
+  return [...review.players].sort((a, b) => b.score - a.score || a.seat - b.seat).map((p) => ({ ...p, mvp: p.mvp && oneMvp }));
 }
 
 type Votes = Record<string, number | null>;
