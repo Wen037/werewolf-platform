@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read
 
+# One run at a time on main, in the order of the merges, so that an older version never replaces a newer one.
+# Of the runs that wait, GitHub keeps only the newest, which has the changes of the others too.
+concurrency:
+  group: judge-${{ github.event_name == 'push' && 'main' || github.run_id }}
+
 env:
   CF_SEND_TELEMETRY: 'false'
 
@@ -50,7 +55,6 @@ jobs:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    concurrency: judge-deploy
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
