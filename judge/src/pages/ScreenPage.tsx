@@ -126,6 +126,8 @@ function Judge({ room, game, clockGap }: { room: RoomView; game: GameView; clock
   const day = dayTexts[lang];
   const waiting = stage.kind === 'night' && game.endsAt === null;
   const away = stage.kind === 'cards' ? room.seats.filter((s) => !s.online).map((s) => s.seat) : [];
+  // Who voted for whom is listed below.
+  const line = waiting ? t.voiceGoneScreen : stage.kind === 'news' && stage.events.some((e) => 'votes' in e) ? stage.events.map(day.newsShown).join('') : lineFor(stage, t, lang);
   const words = stage.kind === 'cards'
     ? { top: t.readyCount(game.ready, room.seats.length), title: t.screenCards, foot: t.screenCardsText }
     : stage.kind === 'night'
@@ -136,8 +138,8 @@ function Judge({ room, game, clockGap }: { room: RoomView; game: GameView; clock
       <span className="text-xl">{words.top}</span>
       <h1 className="text-4xl lg:text-6xl">{words.title}</h1>
       {(stage.kind === 'night' || step) && <strong className={`h-44 text-[11rem] leading-none tabular-nums ${stage.kind === 'night' && left > 0 && left <= COUNTDOWN ? 'text-[#f0a9bc]' : 'text-[#b9aedb]'}`}>{step || (dawn && left <= DAWN_COUNTDOWN) ? left : ''}</strong>}
-      {stage.kind === 'over' ? <RoleGrid players={withFaces(stage.players, room.seats)} big /> : (
-        <p className="max-w-2xl rounded-xl border-[1.5px] border-[#4a3f70] bg-[#1a1433] px-6 py-3 text-xl">{waiting ? t.voiceGoneScreen : lineFor(stage, t, lang)}</p>
+      {stage.kind === 'over' ? <RoleGrid players={withFaces(stage.players, room.seats)} big /> : line && (
+        <p className="max-w-2xl rounded-xl border-[1.5px] border-[#4a3f70] bg-[#1a1433] px-6 py-3 text-xl">{line}</p>
       )}
       {stage.kind === 'news' && stage.events.map((e, i) => 'votes' in e && <p key={i} className="text-xl"><VoteList votes={e.votes} /></p>)}
       {away.length > 0 && <strong className="text-xl">{t.awayNow(away)}</strong>}

@@ -302,7 +302,7 @@ test('the morning follows from what was tapped: guarded and saved at once, seat 
   await shot(page, 'log');
   await log.getByRole('button', { name: '关闭' }).click();
 
-  const news = page.getByText(`昨夜 ${victim} 号出局。`);
+  const news = page.getByText(`昨晚 ${victim} 号玩家出局。`);
   for (let i = 0; i < 25 && !(await news.first().isVisible()); i++) {
     await step();
   }
@@ -363,7 +363,7 @@ test('by day the tester runs for sheriff, votes and exiles from any seat', async
   await reach(page.getByRole('heading', { name: '放逐投票' }));
   await vote([runner, other, villager], (await seats.getByRole('button', { name: /狼人/ }).first().textContent())!.match(/^\d+/)![0]);
   await shot(page, 'day-vote');
-  await reach(page.getByText(/^\d+ 号被放逐。$/));
+  await reach(page.getByText(/^\d+ 号被放逐出局。$/));
   await shot(page, 'day-exiled');
 });
 
@@ -447,6 +447,7 @@ test('a player marks what the others might be, and only their own phone shows it
 
 test('the pack’s chat, who is out, the last call and who voted for whom', async ({ page }) => {
   test.setTimeout(90_000);
+  const step = await stepper(page);
   const { main, seatsOf, tap } = await toWolves(page);
   const seats = page.getByRole('group', { name: '切换到谁的手机' });
   const wolves = seats.getByRole('button', { name: /狼人/ });
@@ -464,11 +465,10 @@ test('the pack’s chat, who is out, the last call and who voted for whom', asyn
   await wolves.nth(1).click();
   await expect(main.getByText('刀他')).toBeVisible();
 
-  const next = page.getByRole('button', { name: '下一步' });
-  const reach = (found: Locator) => expect(async () => {
-    if (!(await found.isVisible())) await next.click();
-    await expect(found).toBeVisible({ timeout: 300 });
-  }).toPass({ timeout: 40_000 });
+  const reach = async (found: Locator) => {
+    for (let i = 0; i < 30 && !(await found.isVisible()); i++) await step();
+    await expect(found).toBeVisible();
+  };
   await reach(page.getByRole('heading', { name: /^(竞选警长|天亮了，竞选警长)$/ }));
   const peek = page.getByRole('button', { name: '按住看身份' });
   const at = (await peek.boundingBox())!;

@@ -265,6 +265,12 @@ export const timeUp = (s: RoomState, now: number, voice: boolean): RoomState => 
 export const voiceBack = (s: RoomState, now: number): RoomState =>
   s.game && play.waiting(s.game) ? { ...s, game: play.carryOn(s.game, now, false) } : s;
 
+/** The judge has said the words of this moment. */
+export function lineRead(s: RoomState, at: string, now: number): RoomState {
+  const game = s.game && play.lineRead(s.game, at, s.seconds, now);
+  return game === s.game ? s : { ...s, game };
+}
+
 export function memberOf(s: RoomState, token: string): Member {
   if (!Object.hasOwn(s.members, token)) throw new RoomError('signedOut');
   return s.members[token]!;

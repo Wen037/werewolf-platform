@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Lang } from '../shared/boards.ts';
-import type { ClientMessage, GameView, Stage } from '../shared/protocol.ts';
+import type { ClientMessage, GameView, PublicEvent, Stage } from '../shared/protocol.ts';
 import { COUNTED_BY_DAY, DAWN_COUNTDOWN, steps } from '../shared/steps.ts';
-import { dayTexts } from './day-text.ts';
+import { dayTexts, type DayStage } from './day-text.ts';
 import { Tick } from './feedback.tsx';
 import { useLang } from './i18n.tsx';
 import { useMusic, type Music } from './music.ts';
@@ -29,6 +29,29 @@ export const nightLines = (t: Texts, lang: Lang): string[] => [
   lineFor({ kind: 'night', night: 1, part: 'dawn' }, t, lang),
   ...t.say.count,
 ];
+
+/** What the judge is about to say by day, so far as it can be known: these lines are said right after a talk or a vote. */
+function dayLines(players: number, lang: Lang): string[] {
+  const day = 1;
+  const round = 1;
+  const news = (...events: PublicEvent[]): DayStage => ({ kind: 'news', day, dawn: false, events });
+  const seats = Array.from({ length: players }, (_, i) => i + 1);
+  const stages: DayStage[] = [
+    { kind: 'signup', day, dawn: true },
+    { kind: 'lastCall', day, candidates: [], withdrawn: [] },
+    { kind: 'exileVote', day, round, candidates: [], voters: [] },
+    { kind: 'exit', day, badge: null, keeps: false, asks: true },
+    { kind: 'news', day, dawn: true, events: [{ type: 'nightDeaths', seats: [] }, { type: 'noLastWords' }] },
+    ...seats.flatMap((seat): DayStage[] => [
+      { kind: 'direction', day, sheriff: seat, first: { clockwise: seat, counter: seat } },
+      { kind: 'lastWords', day, seats: [seat] },
+      { kind: 'exit', day, badge: null, keeps: false, asks: true, named: seat },
+      news({ type: 'nightDeaths', seats: [seat] }),
+      news({ type: 'exileVote', round, votes: {}, rows: [{ target: seat, voters: [seat, seat, seat], score: 1 }] }, { type: 'exiled', seat }),
+    ]),
+  ];
+  return stages.map((s) => dayTexts[lang].say(s));
+}
 
 /** The room where this device was the voice. */
 const KEY = 'voice';
@@ -72,12 +95,20 @@ export function useVoice(code: string, game: GameView | null | undefined, live: 
   useEffect(() => {
     if (on) void prepare(nightLines(t, lang), lang);
   }, [on, t, lang]);
+  const players = game?.seats.length ?? 0;
+  useEffect(() => {
+    if (on && players) void prepare(dayLines(players, lang), lang);
+  }, [on, players, lang]);
+
+  // By day the news is over, or the seconds start, as soon as the judge has said it.
+  const at = stage && stage.kind !== 'cards' && stage.kind !== 'night' ? game!.at : null;
+  const told = useCallback(() => { if (at !== null) send({ type: 'said', at }); }, [at, send]);
 
   useEffect(() => {
     if (spoken.current === key) return;
     spoken.current = key;
-    if (on && key && stage) speak(lineFor(stage, t, lang), lang, volume);
-  }, [key, on, stage, t, lang, volume]);
+    if (on && key && stage) speak(lineFor(stage, t, lang), lang, volume, told);
+  }, [key, on, stage, t, lang, volume, told]);
 
   // Counts down the last seconds of a step and of the night, one number at a time so that it keeps to the clock.
   const counted = stage && (stage.kind === 'night' ? stage.part === 'act' || stage.part === 'dawn' : COUNTED_BY_DAY.includes(stage.kind));
@@ -100,7 +131,7 @@ export function useVoice(code: string, game: GameView | null | undefined, live: 
     music.prepare();
     setLost(false);
     localStorage.setItem(KEY, code);
-    speak(stage ? lineFor(stage, t, lang) : t.voiceSample, lang, volume);
+    speak(stage ? lineFor(stage, t, lang) : t.voiceSample, lang, volume, told);
   };
   const turnOff = () => {
     hush();

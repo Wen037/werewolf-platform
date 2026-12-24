@@ -2,7 +2,7 @@ import { engine, RuleError, type Action, type GameState, type Seat } from '../en
 import { CHAT_MAX, type CardView, type GameView, type Move, type PublicEvent, type Stage, type TurnView } from '../shared/protocol.ts';
 import { DAWN_COUNTDOWN, daySteps, defaultSeconds, happens, stageSeconds, timerOf } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
-import { afterTalk, dayStage, dayView, isDayStage, lastCall, lastWordsSince, leftSince, newsSince, skipExit, statuses, toDayAction, votesOf, type DayAction, type DayStage } from './day.ts';
+import { afterTalk, dayStage, dayView, isDayStage, lastCall, lastWordsSince, leftSince, newsSince, silentNight, skipExit, statuses, toDayAction, votesOf, type DayAction, type DayStage } from './day.ts';
 import { RoomError } from './errors.ts';
 import { toAction, turnOf, type ChatLine } from './night.ts';
 import { pastOf, remember, type Seen } from './past.ts';
@@ -15,17 +15,21 @@ const CLOSE_MS = 4_000;
 const DAWN_MS = 5_000 + DAWN_COUNTDOWN * 1000;
 /** Time for the judge to finish asking before the countdown reaches the set number of seconds. */
 const VOICE_MS = 4_000;
+/** Enough for every phone to hear of the countdown before it starts. */
+const COUNT_MS = 600;
 /** The names of the candidates take longer, and the time to vote is short. */
 const VOICE_VOTE_MS = 8_000;
 /** Even the shortest step lets the judge finish asking before counting down the last five seconds. */
 const SHORTEST_STEP_MS = 12_000;
-/** Time for the judge to read out the news: some for opening, and more for each event. */
+/** Time for the news: some for opening, and more for each event. It ends sooner when the voice has read it out. */
 const NEWS_MS = 5_000;
 const NEWS_EACH_MS = 3_000;
 /** After the last vote, so that also the last voter can still change a wrong tap. */
 const LAST_CHANGE_MS = 3_000;
-/** More for a vote, to see who voted for whom. */
+/** More for a vote, to see who voted for whom. The voice reads out every voter. */
 const NEWS_VOTE_MS = 4_000;
+const NEWS_VOTER_MS = 1_100;
+const NEWS_ROW_MS = 2_500;
 const CHAT_KEEP = 100;
 
 interface Hand { cards: CardView[]; combos: string[] }
@@ -64,6 +68,8 @@ export interface Game {
   kept?: true;
   /** The players chose to go on without the voice. */
   quiet?: boolean;
+  /** The voice was on when the last stage ended. */
+  aloud?: boolean;
 }
 
 export type Seconds = Record<string, number>;
@@ -157,8 +163,8 @@ export function chat(g: Game, seat: number, raw: string, now: number): Game {
  * Without the voice nobody knows whose turn it is, so the night then waits between two steps.
  * That depends on the voice alone, so it says nothing about any player.
  */
-export function timeUp(before: Game, seconds: Seconds, now: number, voice: boolean): Game {
-  const g = voice ? { ...before, quiet: false } : before;
+export function timeUp(before: Game, seconds: Seconds, now: number, voice: boolean, aloud = voice): Game {
+  const g = { ...before, aloud, ...(voice && { quiet: false }) };
   const { stage, state } = g;
   switch (stage.kind) {
     case 'cards':
@@ -194,7 +200,7 @@ export function timeUp(before: Game, seconds: Seconds, now: number, voice: boole
 /** The host ends a stage that waits for people to finish talking. */
 export function next(g: Game, seconds: Seconds, now: number): Game {
   if (!isDayStage(g.stage) || g.stage.kind === 'over' || g.endsAt !== null) throw new RoomError('notNow');
-  return timeUp(g, seconds, now, true);
+  return timeUp(g, seconds, now, true, g.aloud);
 }
 
 /** The night has stopped between two steps until the voice is back. */
@@ -204,6 +210,14 @@ export const waiting = (g: Game) => g.stage.kind === 'night' && g.endsAt === nul
 export function carryOn(g: Game, now: number, quiet: boolean): Game {
   if (!waiting(g)) throw new RoomError('notNow');
   return { ...g, quiet, endsAt: now + PAUSE_MS };
+}
+
+/** By day nobody has to wait for a line that has been said: the news ends, and a countdown gets just its own seconds. */
+export function lineRead(g: Game, at: string, seconds: Seconds, now: number): Game {
+  const { stage, endsAt } = g;
+  if (endsAt === null || !isDayStage(stage) || momentOf(g) !== at) return g;
+  const end = stage.kind in daySteps ? now + stageSeconds(stage, seconds) * 1000 + COUNT_MS : now;
+  return end < endsAt ? { ...g, endsAt: end } : g;
 }
 
 /** The same for everyone, and different for every stage of every deal. */
@@ -266,18 +280,20 @@ function settle(g: Game, before: GameState, seconds: Seconds, now: number): Game
     const last = events.filter((e) => e.type !== 'gameOver' && !('votes' in e));
     return open({ ...after, told: state.log.length }, { ...dayStage(state), events: last, dawn } as DayStage, seconds, now);
   }
-  // Last words come right after the exit skills, so this is when the judge can say that there are none.
+  // From the second night on nobody who left at night has last words, and the judge says so with the news.
+  if (silentNight(state, g.told)) events.splice(events.findLastIndex((e) => e.type === 'nightDeaths' || e.type === 'followed') + 1, 0, { type: 'noLastWords' });
+  // Any other last words come right after the exit skills, so this is when the judge can say that there are none.
   const settled = state.phase.kind === 'night' || state.phase.kind === 'speech';
-  if (settled && leftSince(state, g.heard) && !lastWordsSince(state, g.heard).length) events.push({ type: 'noLastWords' });
+  if (settled && !silentNight(state, g.heard) && leftSince(state, g.heard) && !lastWordsSince(state, g.heard).length) events.push({ type: 'noLastWords' });
   // Who runs is said together with who speaks first.
   const quiet = !events.length || (state.phase.kind === 'campaign' && events.every((e) => e.type === 'signup'));
   if (quiet) return enter({ ...after, told: state.log.length }, seconds, now);
-  return { ...after, opened: g.opened + 1, told: state.log.length, stage: { kind: 'news', day: dayOf(state), dawn, events }, endsAt: now + NEWS_MS + events.reduce((sum, e) => sum + NEWS_EACH_MS + longer(e), 0) };
+  return { ...after, opened: g.opened + 1, told: state.log.length, stage: { kind: 'news', day: dayOf(state), dawn, events }, endsAt: now + NEWS_MS + events.reduce((sum, e) => sum + NEWS_EACH_MS + longer(e, !!g.aloud), 0) };
 }
 
 /** What some news takes to say beyond the usual, measured on the recorded voice. */
-function longer(e: PublicEvent): number {
-  if ('votes' in e) return Math.max(NEWS_VOTE_MS, 2_500 * e.rows.length - 3_500);
+function longer(e: PublicEvent, aloud: boolean): number {
+  if ('votes' in e) return aloud ? Math.max(NEWS_VOTE_MS, e.rows.reduce((sum, r) => sum + NEWS_ROW_MS + NEWS_VOTER_MS * r.voters.length, 0)) : NEWS_VOTE_MS;
   return e.type === 'duel' || e.type === 'badgeTaken' ? 2_000 : 0;
 }
 

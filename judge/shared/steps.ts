@@ -81,7 +81,7 @@ export const steps: Record<string, Step> = {
   phantomKing: step('怪盗狼王', 'Phantom Wolf'),
   witch: step('女巫', 'Witch'),
   witcher: { ...step('猎魔人', 'Demon Hunter'), nights: { from: 2 } },
-  hunter: step('猎人', 'Hunter'),
+  hunter: step('猎人', 'Hunter', 10),
   dog: { ...step('警犬', 'Police Dog'), nights: { from: 2 }, confirm: true },
   seer: { ...step('预言家', 'Seer'), confirm: true },
   // Two players believe to be the Seer on some boards, so they wake one after the other.

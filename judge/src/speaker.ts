@@ -11,6 +11,8 @@ let playing: AudioBufferSourceNode[] = [];
 let latest = 0;
 let talking = false;
 const listeners = new Set<(talking: boolean) => void>();
+/** Recordings the server does not have. Asking again would only delay the device's own voice. */
+const missing = new Set<string>();
 const loaded = new Map<string, Promise<AudioBuffer>>();
 
 /** Tells when the judge starts and stops talking, for example to turn music down. Returns how to stop listening. */
@@ -42,13 +44,15 @@ export function unlockSound() {
   void context.resume();
 }
 
-function load(path: string): Promise<AudioBuffer> {
+async function load(path: string): Promise<AudioBuffer> {
+  if (missing.has(path)) throw new Error(`No recording at ${path}`);
   let clip = loaded.get(path);
   if (!clip) {
     clip = fetch(path, { signal: AbortSignal.timeout(SLOWEST_LOAD_MS) })
       .then((r) => {
         // A missing file gets the web page instead.
-        if (!r.ok || !r.headers.get('content-type')?.startsWith('audio/')) throw new Error(`No recording at ${path}`);
+        if (r.ok && !r.headers.get('content-type')?.startsWith('audio/')) missing.add(path);
+        if (!r.ok || missing.has(path)) throw new Error(`No recording at ${path}`);
         return r.arrayBuffer();
       })
       .then((data) => context!.decodeAudioData(data));
@@ -58,7 +62,7 @@ function load(path: string): Promise<AudioBuffer> {
   return clip;
 }
 
-/** Gets recordings ready, so that the night does not wait for the network. */
+/** Gets recordings ready, so that the judge does not wait for the network. */
 export async function prepare(lines: string[], lang: Lang) {
   if (!context) return;
   const paths = [...new Set(lines.flatMap(clipsOf))].map((clip) => clipPath(clip, lang));
@@ -66,9 +70,10 @@ export async function prepare(lines: string[], lang: Lang) {
   for (const path of paths) await load(path).catch(() => {});
 }
 
-export function speak(line: string, lang: Lang, volume: number) {
+/** `done` is called once the whole line has been heard, and never if something else cut it short. */
+export function speak(line: string, lang: Lang, volume: number, done?: () => void) {
   hush();
-  void say(line, lang, volume, latest);
+  void say(line, lang, volume, latest, done);
 }
 
 export function hush() {
@@ -79,7 +84,13 @@ export function hush() {
   setTalking(false);
 }
 
-async function say(line: string, lang: Lang, volume: number, turn: number) {
+const finish = (turn: number, done?: () => void) => {
+  if (turn !== latest) return;
+  setTalking(false);
+  done?.();
+};
+
+async function say(line: string, lang: Lang, volume: number, turn: number, done?: () => void) {
   try {
     if (!context || !volumeKnob) throw new Error('Sound is not allowed yet');
     const clips = await Promise.all(clipsOf(line).map((clip) => load(clipPath(clip, lang))));
@@ -97,20 +108,21 @@ async function say(line: string, lang: Lang, volume: number, turn: number) {
       playing.push(source);
     }
     setTalking(true);
-    playing.at(-1)!.onended = () => { if (turn === latest) setTalking(false); };
+    playing.at(-1)!.onended = () => finish(turn, done);
   } catch {
-    if (turn === latest) readAloud(line, lang, volume, turn);
+    if (turn === latest) readAloud(line, lang, volume, turn, done);
   }
 }
 
 /** The device's own voice, for a line without a recording. */
-function readAloud(line: string, lang: Lang, volume: number, turn: number) {
+function readAloud(line: string, lang: Lang, volume: number, turn: number, done?: () => void) {
   if (!('speechSynthesis' in window)) return;
   const words = new SpeechSynthesisUtterance(line);
   words.lang = lang === 'zh' ? 'zh-CN' : 'en-US';
   words.rate = 0.9;
   words.volume = volume / 100;
-  words.onend = words.onerror = () => { if (turn === latest) setTalking(false); };
+  words.onend = () => finish(turn, done);
+  words.onerror = () => finish(turn);
   setTalking(true);
   window.speechSynthesis.speak(words);
 }

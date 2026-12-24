@@ -145,7 +145,7 @@ describe('who left at night and then blew up', () => {
     const { t, wolf, seat } = poisoned('classic');
     t.do(wolf, { type: 'move', skill: 'selfDestruct', targets: [] });
     expect(types(news(t))).toEqual(['selfDestruct', 'electionPaused', 'signup', 'nightDeaths', 'noLastWords']);
-    expect(words(t)).toContain(`昨夜 ${seat} 号出局。没有遗言。`);
+    expect(words(t)).toContain(`昨晚 ${seat} 号玩家出局。没有遗言。`);
     expect(words(t)).not.toContain('平安夜');
     t.wait();
     // Everyone knows that whoever blows up cannot shoot, so nobody is asked, even with a hunter on the board.
@@ -209,7 +209,7 @@ describe('the end', () => {
     }
     const last = t.seat(wolves.at(-1)!);
     expect(t.stage).toMatchObject({ kind: 'over', winner: 'good', events: [{ type: 'exiled', seat: last }] });
-    expect(words(t)).toBe(`${last} 号被放逐。游戏结束，好人胜利。请在手机上看身份和得分。`);
+    expect(words(t)).toBe(`${last} 号被放逐出局。游戏结束，好人胜利。请在手机上看身份和得分。`);
     expect(dayTexts.en.say(t.stage as DayStage)).toMatch(new RegExp(`Seat ${last} .*The game is over`));
   });
 });
