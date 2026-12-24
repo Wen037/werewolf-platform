@@ -43,6 +43,7 @@ test('the device reads the line itself when a recording cannot be loaded', async
 });
 
 test('by day the countdown starts as soon as the question has been asked, on every screen', async ({ page }) => {
+  test.setTimeout(60_000);
   const sounds = await countSounds(page);
   const step = await stepper(page);
   await page.goto('/test');
@@ -52,8 +53,10 @@ test('by day the countdown starts as soon as the question has been asked, on eve
   await page.getByRole('dialog').getByRole('button', { name: '关闭' }).last().click();
   await page.getByRole('button', { name: '开始游戏' }).click();
   const question = page.getByRole('heading', { name: '是否发动技能？' });
-  for (let i = 0; i < 40 && !(await question.isVisible()); i++) await step();
-  await expect(question).toBeVisible();
+  // A sheriff who is out gets ten seconds more for the badge, so that question does not count.
+  const fiveLeft = async () => (await question.isVisible()) && (await page.getByRole('timer', { name: '剩 5 秒' }).isVisible());
+  for (let i = 0; i < 60 && !(await fiveLeft()); i++) await step();
+  expect(await fiveLeft()).toBe(true);
   // The question, then five, four, three, two, one.
   const before = (await sounds()).recorded - 1;
   await expect.poll(async () => (await sounds()).recorded, { timeout: 12_000 }).toBeGreaterThanOrEqual(before + 6);
