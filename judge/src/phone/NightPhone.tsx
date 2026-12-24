@@ -166,13 +166,8 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   const head = useHead(turn, active, me, learned, choice.skip, step, acting, who);
   const marks = marksOf(turn, me);
   const { marks: guesses } = useMarks(game.at, me);
-  /**
-   * Seats that can be picked blink until enough are. That shows from across the table, so while a step runs
-   * the seats blink on the phones of everyone else too.
-   */
+  /** Seats that can be picked blink until enough are, only on the phone of who acts. */
   const blinks = (seat: number) => {
-    if (!acting || left <= 0) return false;
-    if (!turn) return !goneTag(game.seats[seat - 1]!, lang);
     if (!canPick) return false;
     if (team) return vote === undefined && team.seats.includes(seat);
     return !!active?.pick && !only && !filled && active.seats.includes(seat) && !choice.seats.includes(seat);

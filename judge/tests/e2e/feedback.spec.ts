@@ -52,6 +52,12 @@ test('on a slow network the choice stays and the button says it is sending', asy
   // Everyone but the Seer can be checked, and blinks until someone is picked.
   const rings = page.locator('[data-open]');
   await expect(rings).toHaveCount(11);
+  // Only on the phone of who acts.
+  const phones = page.getByRole('group', { name: '切换到谁的手机' });
+  await phones.getByRole('button', { name: /平民/ }).first().click();
+  await expect(rings).toHaveCount(0);
+  await phones.getByRole('button', { name: /预言家/ }).click();
+  await expect(rings).toHaveCount(11);
   await seat(target).click();
   await expect(rings).toHaveCount(0);
   await expect(button('确定')).toBeEnabled();
