@@ -7,6 +7,7 @@ import { dayTexts } from '../day-text.ts';
 import { Label, Tick } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
 import { learnedFrom } from '../past-text.ts';
+import { faceOf } from '../Face.tsx';
 import { Clock, PhoneFrame, SeatColumns, seatSize, type SeatLook } from '../ui.tsx';
 import { useMarks } from '../useMarks.ts';
 import { useSeconds } from '../useSeconds.ts';
@@ -173,9 +174,10 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
     if (team) return vote === undefined && team.seats.includes(seat);
     return !!active?.pick && !only && !filled && active.seats.includes(seat) && !choice.seats.includes(seat);
   };
-  const looks = room.seats.map(({ seat }) => ({
+  const looks = room.seats.map(({ seat }, i) => ({
+    face: faceOf(room.seats[i]!, game.seats[i]!),
     ...withRole(seat, learned, lang, withExit(goneTag(game.seats[seat - 1]!, lang), lookOf(seat, me, turn, marks.get(seat), game.me?.mimic ?? null, choice.seats, active?.skill, game.me?.armed ?? null, t, lang))),
-    ...(game.seats[seat - 1]!.role ? {} : guessLook(guesses[seat], lang)),
+    ...(game.seats[seat - 1]!.role || learned?.seat === seat ? {} : guessLook(guesses[seat], lang)),
     open: blinks(seat),
     dim: canPick && !!active?.pick && !active.seats.includes(seat),
     ...(seat === me && game.me?.turned ? { label: dayTexts[lang].turned } : {}),

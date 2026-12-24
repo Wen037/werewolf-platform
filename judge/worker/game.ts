@@ -344,7 +344,7 @@ function daybreak(g: Game, seconds: Seconds, now: number): Game {
   return settle(g, state, seconds, now);
 }
 
-export function gameView(g: Game, seat: number | null): GameView {
+export function gameView(g: Game, seat: number | null, board: string): GameView {
   const { stage, endsAt } = g;
   return {
     stage,
@@ -352,22 +352,28 @@ export function gameView(g: Game, seat: number | null): GameView {
     endsAt,
     next: afterTalk(g.state, stage),
     ready: g.ready.length,
-    seats: statuses(g.state),
+    seats: statuses(g.state, board),
     sheriff: g.state.sheriff,
     votes: votesOf(g.state),
     review: g.kept ? g.id : null,
-    me: seat === null ? null : {
-      ...g.hands[seat]!,
-      // Only a mimic changes how a player looks to others.
-      mimic: g.state.players[seat - 1]!.disguise,
-      order: engine.myTurn(g.state, seat)?.number ?? null,
-      armed: engine.armed(g.state, seat)?.team ?? null,
-      turned: knowsTurned(g, seat),
-      ready: g.ready.includes(seat),
-      past: pastOf(g.state, g.seen ?? {}, seat),
-      turn: turnView(g, seat),
-      day: isDayStage(stage) ? dayView(g.state, stage, seat, g.ballots) : null,
-    },
+    me: seat === null ? null : ownView(g, seat),
+  };
+}
+
+/** What only this player may see. */
+export function ownView(g: Game, seat: number): NonNullable<GameView['me']> {
+  const { stage } = g;
+  return {
+    ...g.hands[seat]!,
+    // Only a mimic changes how a player looks to others.
+    mimic: g.state.players[seat - 1]!.disguise,
+    order: engine.myTurn(g.state, seat)?.number ?? null,
+    armed: engine.armed(g.state, seat)?.team ?? null,
+    turned: knowsTurned(g, seat),
+    ready: g.ready.includes(seat),
+    past: pastOf(g.state, g.seen ?? {}, seat),
+    turn: turnView(g, seat),
+    day: isDayStage(stage) ? dayView(g.state, stage, seat, g.ballots) : null,
   };
 }
 

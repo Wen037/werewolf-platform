@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { renderSVG } from 'uqr';
 import { Avatar } from './Avatar.tsx';
+import { Face, type SeatFace } from './Face.tsx';
 import type { SeatView } from '../shared/protocol.ts';
 import { COUNTDOWN } from '../shared/steps.ts';
 import type { Failure } from './api.ts';
@@ -111,8 +112,10 @@ export interface SeatLook {
   guess?: { text: string; wolf: boolean };
   /** What a screen reader says, when it is more than the tag. */
   spoken?: string;
-  /** Set only when faces are shown, never at night. */
+  /** In the lobby. */
   avatar?: string;
+  /** During a game. */
+  face?: SeatFace;
   /** Wears the sheriff's badge. */
   sheriff?: boolean;
 }
@@ -157,15 +160,23 @@ export function SeatColumns({ seats, big = false, onPick, foot, children }: {
   /** More than six on a side leave less room for each. */
   const tight = big && half > 6;
   const column = (list: SeatLook[], side: 'left' | 'right') => (
-    <div className={`flex flex-none flex-col ${big ? 'gap-[min(1.25rem,2dvh)]' : 'justify-between gap-[clamp(0.375rem,1.4dvh,0.75rem)]'}`} style={{ '--rows': Math.max(6, half) } as CSSProperties}>
+    <div data-side={side} className={`flex flex-none flex-col ${big ? 'gap-[min(1.25rem,2dvh)]' : 'justify-between gap-[clamp(0.375rem,1.4dvh,0.75rem)]'}`} style={{ '--rows': Math.max(6, half) } as CSSProperties}>
       {list.map((s) => {
         const tone = { ...tones[s.tone], ...(s.mine && mineFill[s.tone] ? { fill: mineFill[s.tone]! } : {}) };
         const className = `relative flex flex-none flex-col items-center justify-center rounded-full leading-tight ${big ? BIG_SEAT : 'size-(--seat,3.25rem)'} ${tone.fill} ${
           s.mine ? `border-[3px] ${tone.ring ?? MINE}` : s.tone === 'nightPicked' ? `border-[3px] ${tone.edge}` : `border-[1.5px] ${tone.edge}`
         } ${s.dim ? (s.mine ? 'opacity-70' : 'opacity-40') : s.out ? 'opacity-60' : ''}`;
-        const face = s.avatar !== undefined ? (
+        const dark = s.tone.startsWith('night');
+        const face = s.face && !big ? (
           <>
-            <Avatar seed={s.avatar} className={`size-full ${s.tone === 'away' ? 'opacity-40' : ''}`} />
+            <Face {...s.face} dark={dark} dim={s.tone === 'dim'} />
+            {s.mark}{s.badge}
+            {s.tag && <span className="absolute inset-0 overflow-hidden rounded-full"><span className={`absolute inset-x-0 top-[60%] truncate text-center font-bold ${isLong(s.tag) ? 'text-[9.5px] leading-3.5 tracking-tighter' : 'text-[length:calc(var(--seat,3.25rem)*0.22)] leading-[1.3]'} ${tone.fill}`}>{s.tag}</span></span>}
+            <strong className={`absolute -top-1.5 ${side === 'left' ? '-right-1.5' : '-left-1.5'} grid h-5.5 min-w-5.5 place-content-center rounded-full border-[1.5px] px-1 text-[15px] leading-none tabular-nums ${dark ? 'border-[#0b0a18]' : 'border-night'} ${tone.fill}`}>{s.seat}</strong>
+          </>
+        ) : s.avatar !== undefined || s.face ? (
+          <>
+            {s.face ? <Face {...s.face} dark={dark} /> : <Avatar seed={s.avatar!} className={`size-full ${s.tone === 'away' ? 'opacity-40' : ''}`} />}
             <span className={`absolute -bottom-1.5 flex items-baseline gap-1 rounded-full px-1.5 ${tone.fill} ${tight ? 'max-w-[calc(100%+2.5rem)] text-sm' : big ? 'max-w-[calc(100%+2.5rem)] text-base' : 'max-w-[calc(100%+12px)] text-[11px]'}`}>
               <strong className={`tabular-nums ${big && !tight ? 'text-2xl' : 'text-sm'}`}>{s.seat}</strong>
               <span className="truncate">{s.tag}</span>
@@ -178,7 +189,7 @@ export function SeatColumns({ seats, big = false, onPick, foot, children }: {
             {s.tag && <span className={big && !tight ? 'max-w-[92%] truncate text-base' : isLong(s.tag) ? 'max-w-[108%] truncate text-[10px] tracking-tighter' : 'max-w-[92%] truncate text-[length:calc(var(--seat,3.25rem)*0.23)]'}>{s.tag}</span>}
           </>
         );
-        const inside = <>{s.open && <span aria-hidden="true" data-open className="seat-ring" />}{face}{s.sheriff && <Badge big={big} />}{s.guess && <span className={`absolute -bottom-2 ${side === 'left' ? '-left-3' : '-right-3'} rounded-full border px-1.5 text-[10px] leading-3.5 font-bold whitespace-nowrap ${s.guess.wolf ? 'border-[#d9688c] bg-[#7a1c40] text-white' : 'border-[#8f83b8] bg-[#2a2150] text-white'}`}>{s.guess.text}</span>}{s.label && <span className="absolute -bottom-3 rounded-full bg-[#c81e4a] px-1.5 text-[11px] leading-4 font-bold whitespace-nowrap text-white">{s.label}</span>}</>;
+        const inside = <>{s.open && <span aria-hidden="true" data-open className="seat-ring" />}{face}{s.sheriff && <Badge big={big} left={!big && !!s.face && side === 'left'} />}{s.guess && <span className={`absolute -bottom-2 ${side === 'left' ? '-left-3' : '-right-3'} rounded-full border px-1.5 text-[10px] leading-3.5 font-bold whitespace-nowrap ${s.guess.wolf ? 'border-[#d9688c] bg-[#7a1c40] text-white' : 'border-[#8f83b8] bg-[#2a2150] text-white'}`}>{s.guess.text}</span>}{s.label && <span className="absolute -bottom-3 rounded-full bg-[#c81e4a] px-1.5 text-[11px] leading-4 font-bold whitespace-nowrap text-white">{s.label}</span>}</>;
         return onPick ? (
           <button key={s.seat} type="button" onClick={() => onPick(s.seat)} aria-label={s.tag || s.label || s.guess ? t.seatLabel(s.seat, [s.spoken ?? s.tag, s.guess?.text, s.label].filter(Boolean).join(t.list)) : t.seatNo(s.seat)} className={className}>
             {inside}
@@ -225,9 +236,9 @@ export function Clock({ left, most, night = false }: { left: number; most: numbe
   );
 }
 
-function Badge({ big }: { big: boolean }) {
+function Badge({ big, left }: { big: boolean; left: boolean }) {
   return (
-    <span className={`absolute -top-1 -right-1.5 grid place-content-center rounded-full border-[1.5px] border-night bg-gold ${big ? 'size-8' : 'size-5.5'}`}>
+    <span className={`absolute -top-1 ${left ? '-left-1.5' : '-right-1.5'} grid place-content-center rounded-full border-[1.5px] border-night bg-gold ${big ? 'size-8' : 'size-5.5'}`}>
       <svg viewBox="0 0 24 24" aria-hidden className={`fill-ink ${big ? 'size-5' : 'size-3.5'}`}><path d="M12 2l3 6.6 7.2.8-5.3 4.9 1.5 7.1L12 17.8 5.6 21.4l1.5-7.1L1.8 9.4 9 8.6z" /></svg>
     </span>
   );

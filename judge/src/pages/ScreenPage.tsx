@@ -10,6 +10,7 @@ import { Fireflies } from '../Fireflies.tsx';
 import { useLang } from '../i18n.tsx';
 import { Lightning } from '../Lightning.tsx';
 import { RoleGrid } from '../phone/OverPhone.tsx';
+import { faceOf } from '../Face.tsx';
 import { Brand, JoinQr, LangButton, Loading, Notice, Rose, SeatColumns, useNamedSeats, type SeatLook } from '../ui.tsx';
 import { useRoom } from '../useRoom.ts';
 import { useSeconds } from '../useSeconds.ts';
@@ -83,9 +84,11 @@ function Table({ room, night, children }: { room: RoomView; night: boolean; chil
   const stage = room.game?.stage;
   const day = room.game && stage && stage.kind !== 'cards' && stage.kind !== 'night' ? daySeats(room.game, stage, lang) : null;
   const seats = named.map((plain, i): SeatLook => {
-    if (day) return { ...day[i]!, tag: day[i]!.tag || plain.tag, avatar: plain.avatar };
-    const gone = stage?.kind === 'night' ? goneTag(room.game!.seats[i]!, lang) : null;
-    return gone ? { ...plain, tone: 'away', tag: gone } : plain;
+    if (!room.game || stage?.kind === 'cards') return plain;
+    const face = faceOf(room.seats[i]!, room.game.seats[i]!);
+    if (day) return { ...day[i]!, tag: day[i]!.tag || plain.tag, face };
+    const gone = goneTag(room.game.seats[i]!, lang);
+    return gone ? { ...plain, face, tone: 'nightOut', tag: gone } : { ...plain, face };
   });
   return <SeatColumns seats={seats} big>{children}</SeatColumns>;
 }

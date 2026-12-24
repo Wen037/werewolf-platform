@@ -203,7 +203,7 @@ export interface SeatStatus {
   out: WayOut | null;
   /** Left after breaking a rule. The role still counts as alive. */
   absent: boolean;
-  /** Shown to everyone, for example by the Idiot. */
+  /** What everyone at the table can tell from what happened in the open, for example the Idiot. `wolf` is a wolf of whatever kind. */
   role: string | null;
   /** Dual identity: has lost one of two cards. */
   hurt: boolean;
