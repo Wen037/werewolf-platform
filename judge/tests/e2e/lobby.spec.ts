@@ -34,12 +34,36 @@ test('12 phones and a big screen fill one table', async ({ page: host, browser }
 
   // The host clears a seat, then closes the room.
   await host.getByRole('button', { name: '7 号，玩家7', exact: true }).click();
-  await host.getByRole('button', { name: '让出座位' }).click();
+  await host.getByRole('button', { name: '踢到观战' }).click();
   await expect(screen.getByRole('heading', { name: '还差 7 号' })).toBeVisible();
   await host.getByRole('button', { name: '解散房间' }).click();
   await host.getByRole('dialog').getByRole('button', { name: '解散房间' }).click();
   await expect(guests[0]!.getByRole('heading', { name: '房间已解散' })).toBeVisible();
   await expect(screen.getByRole('heading', { name: '房间已解散' })).toBeVisible();
+});
+
+test('a player moved to the spectators can sit again after 20 seconds', async ({ page: host, browser }) => {
+  test.setTimeout(60_000);
+  const room = await openRoom(host);
+  const a = await device(browser);
+  await scan(a, room, '甲');
+  await host.getByRole('button', { name: '1 号，空位', exact: true }).click();
+  await a.getByRole('button', { name: '2 号，空位', exact: true }).click();
+  await host.getByRole('button', { name: '2 号，甲', exact: true }).click();
+  await expect(host.getByRole('dialog')).toContainText('20 秒后');
+  await host.getByRole('button', { name: '踢到观战' }).click();
+
+  const moved = a.getByRole('heading', { name: '房主把你移到了观战' });
+  await expect(moved).toBeVisible();
+  await a.reload();
+  await expect(moved).toBeVisible();
+  await expect(a.getByText(/^\d+ 秒后可以重新选座位/)).toBeVisible();
+  const seat = a.getByRole('button', { name: '2 号，空位', exact: true });
+  await seat.click();
+  await expect(host.getByRole('button', { name: '2 号，空位', exact: true })).toBeVisible();
+  await expect(a.getByRole('heading', { name: '找到你的座位' })).toBeVisible({ timeout: 25_000 });
+  await seat.click();
+  await expect(host.getByRole('button', { name: '2 号，甲', exact: true })).toBeVisible();
 });
 
 test('two people tapping one seat: only one gets it', async ({ page: host, browser }) => {

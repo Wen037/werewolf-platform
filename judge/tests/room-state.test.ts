@@ -43,6 +43,35 @@ describe('host', () => {
     expect(() => act(s, 'A', { type: 'clearSeat', seat: 1 })).toThrow('notHost');
     expect(() => act(s, 'A', { type: 'setBoard', board: 'mirror' })).toThrow('notHost');
   });
+  it('someone moved out of a seat has to wait 20 seconds, also after joining again', () => {
+    const seated = sit(sit(room(), 'A', 3), 'H', 1);
+    const s = act(seated, 'H', { type: 'clearSeat', seat: 3 }, 1000);
+    const sitAt = (r: RoomState, token: string, now: number) => act(r, token, { type: 'sit', seat: 3 }, now);
+    expect(viewFor(s, 'A', seen()).me.benched).toBe(21_000);
+    expect(() => sitAt(s, 'A', 20_999)).toThrow('benched');
+    expect(viewFor(sitAt(s, 'A', 21_000), 'A', seen()).me.seat).toBe(3);
+
+    const same = addMember(s, 'B', 'player', '小满', 'a2');
+    expect(viewFor(sitAt(same, 'B', 2000), 'B', seen()).me.seat).toBe(3);
+    const back = addMember(act(s, 'A', { type: 'leave' }, 2000), 'B', 'player', '小满', 'a2');
+    expect(() => sitAt(back, 'B', 3000)).toThrow('benched');
+    expect(viewFor(sitAt(back, 'B', 21_000), 'B', seen()).me.seat).toBe(3);
+  });
+  it('knows someone who joins again under another name by their account', () => {
+    const joined = sit(addMember(room(), 'B', 'player', '阿木', 'a3', 7), 'B', 4);
+    const left = act(act(joined, 'H', { type: 'clearSeat', seat: 4 }), 'B', { type: 'leave' });
+    const back = addMember(left, 'C', 'player', '别人', 'a3', 7);
+    expect(() => sit(back, 'C', 4)).toThrow('benched');
+  });
+  it('moves itself out without waiting, and sends a simulated player away', () => {
+    const own = act(sit(room(), 'H', 1), 'H', { type: 'clearSeat', seat: 1 });
+    expect(viewFor(sit(own, 'H', 2), 'H', seen()).me.seat).toBe(2);
+    const s = room();
+    const bot = { kind: 'player', name: 'Bot 5', avatar: 'bot-5', seat: 5, bot: true } as const;
+    const gone = act({ ...s, members: { ...s.members, 'bot-5': bot } }, 'H', { type: 'clearSeat', seat: 5 });
+    expect(gone.members).toEqual(s.members);
+    expect(viewFor(sit(gone, 'A', 5), 'A', seen()).me.seat).toBe(5);
+  });
   it('changing the board keeps seats and refuses unknown boards', () => {
     const s = act(sit(room(), 'A', 3), 'H', { type: 'setBoard', board: 'mirror' });
     expect(s.board).toBe('mirror');
