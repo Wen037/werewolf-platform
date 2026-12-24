@@ -70,7 +70,7 @@ python scripts/voice/record.py missing.json <模型文件夹>
 - **连接**：连上房间不用密码，所以不表明身份的连接最多留 20 个，多了就断开最早的，不会把玩家挤在外面。
 - **技能**：玩家发来的技能名不能是引擎的流程操作（例如 `next`），否则谁都能跳过一个阶段。
 
-安全响应头在 `public/_headers`，只对部署后的网页有效，`npm run dev` 看不到；用 `npm run build` 加 `npx vite preview` 可以在本地试。以后网页要加载别的网站的脚本、字体或图片，要先加进那里的 `Content-Security-Policy`，否则浏览器会拦下。
+安全响应头在 `public/_headers`，只对部署后的网页有效，`npm run dev` 看不到；用 `npm run build` 加 `npx vite preview` 可以在本地试。以后网页要加载别的网站的脚本、字体或图片，要先加进那里的 `Content-Security-Policy`，否则浏览器会拦下。Cloudflare 会自己在网页里加访问统计脚本（Web Analytics），所以那里也放行了它的两个地址。
 
 ## 断线重连
 
