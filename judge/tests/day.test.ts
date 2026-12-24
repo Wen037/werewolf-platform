@@ -244,10 +244,10 @@ describe('the election in detail', () => {
       const { order, clockwise } = t.stage as { order: number[]; clockwise: boolean };
       expect(order[0]).toBe(clockwise ? first.clockwise : first.counter);
       expect((t.stage as { order: number[] }).order.at(-1)).toBe(sheriff);
-      const drawn = `警长没有选择，随机由${clockwise ? '顺' : '逆'}时针发言。`;
-      expect(words(t)).toBe(`${choose ? '警长选择顺时针发言。' : drawn}请 ${order[0]} 号先发言。`);
+      const said = `${choose ? '警长选择' : '警长未选择，随机由'}${clockwise ? '顺' : '逆'}时针 ${order[0]} 号开始发言。`;
+      expect(words(t)).toBe(said);
       // It stays on the screen during the talk.
-      expect(dayTexts.zh.heading(t.stage as DayStage).sub).toBe(`${choose ? '' : drawn}${order.join(' → ')}`);
+      expect(dayTexts.zh.whoChose(t.stage as DayStage)).toBe(said);
     }
   });
 

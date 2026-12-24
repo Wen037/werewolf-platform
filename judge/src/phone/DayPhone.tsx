@@ -198,7 +198,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         return (
           <>
             <strong className="text-3xl">{common.seatNo(stage.order[0]!)}</strong>
-            <span className="text-sm">{t.firstThen(stage.clockwise)}</span>
+            <span className="text-sm">{t.whoChose(stage) || t.firstThen(stage.clockwise)}</span>
             {stage.kind === 'campaign' && stage.candidates.includes(mySeat) && <Choice on={false} onClick={() => can && setSheet('withdraw')}>{t.withdraw}</Choice>}
           </>
         );
