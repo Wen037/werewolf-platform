@@ -501,6 +501,8 @@ test('the pack’s chat, who is out, the last call and who voted for whom', asyn
   await page.setViewportSize({ width: 320, height: 568 });
   const newest = main.getByRole('button', { name: /^(有新消息|回到最新)/ });
   await expect(newest).toBeHidden();
+  // The smaller screen first takes the record to its end again.
+  await expect.poll(() => record.evaluate((el) => el.scrollTop > 0 && el.scrollHeight - el.scrollTop - el.clientHeight < 2)).toBe(true);
   await record.evaluate((el) => { el.scrollTop = 0; });
   await expect(newest).toBeVisible();
   await reach(page.getByRole('heading', { name: '是否发动技能？' }));
