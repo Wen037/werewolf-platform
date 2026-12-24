@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { boardProblem, castText, findBoard, isCustom, robotFits } from '../../shared/boards.ts';
 import { SECONDS_MAX, SECONDS_MIN, SECONDS_STEP, timerName } from '../../shared/steps.ts';
-import type { ClientMessage, ErrorCode } from '../../shared/protocol.ts';
+import { BENCH_SECONDS, type ClientMessage, type ErrorCode } from '../../shared/protocol.ts';
 import { dropTicket } from '../api.ts';
 import { GuideButton } from '../BoardGuide.tsx';
 import { BoardList } from '../BoardList.tsx';
@@ -12,14 +12,15 @@ import { useLang } from '../i18n.tsx';
 import { ShareButton } from '../ShareButton.tsx';
 import { ShareRoom, roomLink } from '../ShareRoom.tsx';
 import { Confirm, ErrorText, PhoneFrame, robotSeat, SeatColumns, Sheet, useNamedSeats } from '../ui.tsx';
+import { useSeconds } from '../useSeconds.ts';
 import { VoiceSheet, type Voice } from '../voice.tsx';
 import { NewPhone } from './NewPhone.tsx';
 import { BottomBar } from './BottomBar.tsx';
 import type { PhoneProps } from './types.ts';
 
-type Open = 'share' | 'board' | 'seconds' | 'voice' | 'close' | 'leave' | 'newPhone' | 'robot' | { clear: number; name: string } | null;
+type Open = 'share' | 'board' | 'seconds' | 'voice' | 'close' | 'leave' | 'newPhone' | 'robot' | { clear: number; name: string; robot: boolean } | null;
 
-export function LobbyPhone({ room, live, waiting, done, error, send, voice }: PhoneProps & { voice: Voice }) {
+export function LobbyPhone({ room, live, waiting, done, error, send, voice, clockGap }: PhoneProps & { voice: Voice; clockGap: number }) {
   const { lang, t } = useLang();
   const navigate = useNavigate();
   const [open, setOpen] = useState<Open>(null);
@@ -33,17 +34,20 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice }: Ph
   /** No game starts without the judge's voice, so starting one opens the voice settings first. */
   const needsVoice = isHost && !room.voice && !room.test;
   const sitting = waiting.findLast((m) => m.type === 'sit')?.seat;
-  const looks = useNamedSeats(seats, me.seat).map((s) => (s.seat === sitting ? { ...s, tag: t.sitting, mine: true } : s));
+  /** Seconds until this player may sit down again, after the host moved them out. */
+  const benched = useSeconds(me.benched, clockGap, BENCH_SECONDS);
+  const looks = useNamedSeats(seats, me.seat).map((s) => (s.seat === sitting ? { ...s, tag: t.sitting, mine: true } : benched ? { ...s, dim: true } : s));
   const empty = seats.filter((s) => s.name === null).map((s) => s.seat);
 
+  const othersSit = seats.some((s) => s.name !== null && s.seat !== me.seat);
   const watches = !isHost && me.seat === null && !empty.length;
 
   const pick = (n: number) => {
-    const { name } = seats[n - 1]!;
+    const { name, robot = false } = seats[n - 1]!;
     setTaken(null);
-    if (!live || n === me.seat) return;
+    if (!live || n === me.seat || benched) return;
     if (name === null || room.test) send({ type: 'sit', seat: n });
-    else if (isHost) setOpen({ clear: n, name });
+    else if (isHost) setOpen({ clear: n, name, robot });
     else setTaken(n);
   };
   const leave = () => {
@@ -74,8 +78,8 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice }: Ph
     >
       <main className="flex flex-1 flex-col gap-4 px-5">
         <div>
-          <h1 className="text-[26px]">{room.test ? t.testLobby : isHost ? t.invite : watches ? t.watchFull : t.findSeat}</h1>
-          {!room.test && <p className="mt-1 text-sm text-soft">{isHost ? t.inviteSub : watches ? t.watchFullSub : t.findSeatSub}</p>}
+          <h1 className="text-[26px]">{room.test ? t.testLobby : isHost ? t.invite : benched ? t.benched : watches ? t.watchFull : t.findSeat}</h1>
+          {!room.test && <p className="mt-1 text-sm text-soft">{isHost ? (me.seat !== null && othersSit ? t.kickHint : t.inviteSub) : benched ? t.benchedSub(benched) : watches ? t.watchFullSub : t.findSeatSub}</p>}
           {isCustom(room.board) && <p className="mt-1 text-sm"><strong>{t.players(seats.length)}{t.colon}</strong>{castText(findBoard(room.board)!, lang)}</p>}
         </div>
         <SeatColumns seats={looks} robot={robotSeat(room.seats)} onPick={pick}>
@@ -163,7 +167,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice }: Ph
       )}
       {open === 'leave' && <Confirm title={t.leaveAsk} text={t.leaveAskText} yes={t.leave} no={t.stay} onNo={shut} onYes={leave} />}
       {open !== null && typeof open === 'object' && (
-        <Confirm title={t.clearSeatAsk(open.clear, open.name)} yes={t.clearSeatYes} busy={busy} onNo={shut} onYes={() => send({ type: 'clearSeat', seat: open.clear })} />
+        <Confirm title={open.robot ? t.robotOutAsk : t.clearSeatAsk(open.clear, open.name)} text={open.robot ? t.robotOutText(open.clear) : t.clearSeatText(BENCH_SECONDS)} yes={open.robot ? t.robotOutYes : t.clearSeatYes} busy={busy} onNo={shut} onYes={() => send({ type: 'clearSeat', seat: open.clear })} />
       )}
     </PhoneFrame>
   );

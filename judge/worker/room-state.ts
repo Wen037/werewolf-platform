@@ -1,7 +1,7 @@
 import { engine } from '../engine/src/index.ts';
 import { boardProblem, findBoard, robotFits, type Board } from '../shared/boards.ts';
 import { isAvatar, ROBOT } from '../shared/avatar.ts';
-import { HOST_SEAT, NAME_MAX, type ClaimView, type Envelope, type RoomAction, type RoomView, type TestMove } from '../shared/protocol.ts';
+import { BENCH_SECONDS, HOST_SEAT, NAME_MAX, type ClaimView, type Envelope, type RoomAction, type RoomView, type TestMove } from '../shared/protocol.ts';
 import { daySteps, timersOf, SECONDS_MAX, SECONDS_MIN, type DayStep } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
 import { drawsOn } from './chance.ts';
@@ -32,6 +32,13 @@ export interface Member {
   claim?: { id: number; seat: number; agreed: string[] };
 }
 
+interface Bench {
+  token: string;
+  name: string;
+  account?: number;
+  until: number;
+}
+
 /** Stays on the server. Browsers only ever get `viewFor`. */
 export interface RoomState {
   version: number;
@@ -48,6 +55,8 @@ export interface RoomState {
   moved?: number;
   /** Ids of the latest actions, so one that is sent again does not count twice. */
   done?: string[];
+  /** Whom the host moved out of a seat, and until when they may not sit. Kept apart from the members, so leaving does not end it. */
+  benched?: Bench[];
   /** Only in a test room. Set when the room is made and never added later, so a real room cannot become one. */
   test?: {
     /** Seats the tester has looked at in this stage. Simulated play uses no optional skill for them. */
@@ -165,6 +174,7 @@ function act(s: RoomState, token: string, a: RoomAction, { now, seed, id, online
       if (me.kind === 'screen') throw new RoomError('badRequest');
       if (!Number.isInteger(a.seat) || a.seat < 1 || a.seat > boardOf(s.board).players) throw new RoomError('badRequest');
       if (me.seat !== a.seat && Object.values(s.members).some((m) => m.seat === a.seat)) throw new RoomError('seatTaken');
+      if ((benchedUntil(s, token) ?? 0) > now) throw new RoomError('benched');
       return withSeat(s, token, a.seat);
     }
     case 'stand':
@@ -179,7 +189,7 @@ function act(s: RoomState, token: string, a: RoomAction, { now, seed, id, online
     case 'clearSeat':
       requireHost(me);
       lobbyOnly(s);
-      return unseat(s, (seat) => seat === a.seat);
+      return kick(s, a.seat, now);
     case 'addRobot': {
       requireHost(me);
       lobbyOnly(s);
@@ -338,7 +348,7 @@ export function viewFor(s: RoomState, token: string, { online, voice }: Presence
       return { seat: i + 1, name: who?.name ?? null, avatar: who?.avatar ?? '', online: who?.online ?? false, ...(who?.robot && { robot: true }) };
     }),
     voice,
-    me: { kind: me.kind, name: me.name, avatar: me.avatar, seat: me.seat, claim: me.seat === null ? (me.claim?.seat ?? null) : null },
+    me: { kind: me.kind, name: me.name, avatar: me.avatar, seat: me.seat, claim: me.seat === null ? (me.claim?.seat ?? null) : null, benched: s.game ? null : benchedUntil(s, token) },
     claims: claimsFor(s, token),
     game: s.game && play.gameView(s.game, me.seat, s.board),
     test: !!s.test,
@@ -364,6 +374,27 @@ const withMember = (s: RoomState, token: string, m: Member): RoomState => ({ ...
 function withSeat(s: RoomState, token: string, seat: number | null): RoomState {
   const { claim: _settled, ...me } = s.members[token]!;
   return withMember(s, token, { ...me, seat });
+}
+/** Simulated players leave the room. Anyone else goes on watching, and has to wait before sitting down again. */
+function kick(s: RoomState, seat: number, now: number): RoomState {
+  const [token, who] = Object.entries(s.members).find(([, m]) => m.seat === seat) ?? [];
+  if (!token || !who) return s;
+  if (who.bot) {
+    const { [token]: _gone, ...members } = s.members;
+    return { ...s, members };
+  }
+  const next = withSeat(s, token, null);
+  if (who.kind === 'host') return next;
+  const others = (s.benched ?? []).filter((b) => b.until > now && b.token !== token);
+  return { ...next, benched: [...others, { token, name: who.name, account: who.account, until: now + BENCH_SECONDS * 1000 }] };
+}
+/** Joining again gives a new token, so someone who left is recognised by their account or name. */
+function benchedUntil(s: RoomState, token: string): number | null {
+  const me = memberOf(s, token);
+  if (me.kind !== 'player') return null;
+  const mine = (s.benched ?? []).filter((b) =>
+    b.token === token || (b.account !== undefined && b.account === me.account) || (b.name === me.name && !Object.hasOwn(s.members, b.token)));
+  return mine.length ? Math.max(...mine.map((b) => b.until)) : null;
 }
 function unseat(s: RoomState, match: (seat: number) => boolean): RoomState {
   const members = Object.fromEntries(

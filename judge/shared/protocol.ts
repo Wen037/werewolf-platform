@@ -2,6 +2,8 @@
 
 export const NAME_MAX = 10;
 export const CHAT_MAX = 60;
+/** How long someone the host moved out of a seat has to watch before sitting down again. */
+export const BENCH_SECONDS = 20;
 
 export type ErrorCode =
   | 'badRequest'
@@ -12,6 +14,8 @@ export type ErrorCode =
   | 'tooManyRooms'
   | 'roomFull'
   | 'seatTaken'
+  /** The host moved this player out of a seat a moment ago. */
+  | 'benched'
   | 'notHost'
   | 'signedOut'
   | 'noFreeRoom'
@@ -79,6 +83,7 @@ export type RoomAction =
   | { type: 'sit'; seat: number }
   | { type: 'stand' }
   | { type: 'leave' }
+  /** The host moves a player to the spectators, or sends a simulated player away. */
   | { type: 'clearSeat'; seat: number }
   /** The host lets a robot play in an empty seat. It is named in the host's language. */
   | { type: 'addRobot'; seat: number; lang: 'zh' | 'en' }
@@ -381,7 +386,7 @@ export interface RoomView {
   seats: SeatView[];
   /** At least one device has the judge's voice on. */
   voice: boolean;
-  me: { kind: 'host' | 'player' | 'screen'; name: string; avatar: string; seat: number | null; claim: number | null };
+  me: { kind: 'host' | 'player' | 'screen'; name: string; avatar: string; seat: number | null; claim: number | null; /** Before a game: server time in milliseconds from when this player may sit down again, after the host moved them out. It may have passed. */ benched: number | null };
   /** People on a new phone that this player is asked to recognise. */
   claims: ClaimView[];
   game: GameView | null;

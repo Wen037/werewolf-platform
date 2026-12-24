@@ -46,6 +46,16 @@ test('11 people and a robot play', async ({ browser, request }) => {
   };
   await holdRobot('robot-about');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // A tap takes it out, and another one can come at once.
+  await page.getByRole('button', { name: /^12 号，机器人/ }).click();
+  await expect(page.getByRole('dialog')).toContainText('让机器人离开？');
+  await shot(page, 'robot-out');
+  await page.getByRole('button', { name: '让它离开' }).click();
+  await expect(page.getByRole('button', { name: /^12 号，机器人/ })).toHaveCount(0);
+  await page.getByRole('button', { name: '加机器人' }).click();
+  await page.getByRole('group', { name: '机器人坐几号' }).getByRole('button', { name: '12 号' }).click();
+  await expect(page.getByRole('button', { name: /^12 号，机器人/ })).toBeVisible();
   const screenTicket = await join({ screen: true });
   const sound = await new RawPhone(screenTicket, true).connect();
   await host.connect();
