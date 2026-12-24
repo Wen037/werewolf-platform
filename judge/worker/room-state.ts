@@ -291,7 +291,7 @@ export function viewFor(s: RoomState, token: string, { online, voice }: Presence
     voice,
     me: { kind: me.kind, name: me.name, avatar: me.avatar, seat: me.seat, claim: me.seat === null ? (me.claim?.seat ?? null) : null },
     claims: claimsFor(s, token),
-    game: s.game && play.gameView(s.game, me.seat),
+    game: s.game && play.gameView(s.game, me.seat, s.board),
     test: !!s.test,
   };
 }

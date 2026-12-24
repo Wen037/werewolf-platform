@@ -135,7 +135,7 @@ function playDay(g: play.Game, lead: { at: string; target: number } | undefined,
   const led = lead?.at === play.momentOf(g) ? lead.target : null;
   const favourite = led ?? ('candidates' in stage && stage.candidates.length ? pickOne(stage.candidates, seed) : null);
   for (const { seat } of g.state.players) {
-    const { day } = play.gameView(g, seat).me!;
+    const { day } = play.ownView(g, seat);
     if (!day) break;
     if (stage.kind === 'signup' && day.signedUp === undefined) act(seat, { type: 'signup', join: chance(3) });
     if ((stage.kind === 'sheriffVote' || stage.kind === 'exileVote') && stage.voters.includes(seat) && day.vote === undefined) {
@@ -239,7 +239,7 @@ function testerView(s: RoomState, watching: number | null): TesterView {
 
 /** Has something to do that others do not. */
 function isActing(g: play.Game, seat: number): boolean {
-  const { turn, day } = play.gameView(g, seat).me!;
+  const { turn, day } = play.ownView(g, seat);
   const { stage } = g;
   if (!day) return turn !== null;
   if (stage.kind === 'exit') return !!day.badge || day.skills.length > 0;

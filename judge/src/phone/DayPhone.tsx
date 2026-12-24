@@ -3,6 +3,7 @@ import { stageSeconds } from '../../shared/steps.ts';
 import type { GameView, SkillView } from '../../shared/protocol.ts';
 import { daySeats } from '../day-seats.ts';
 import { dayTexts, type DayStage } from '../day-text.ts';
+import { faceOf } from '../Face.tsx';
 import { isWaiting, Label, Tick } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
 import { Clock, Confirm, PhoneFrame, SeatColumns, seatSize, Sheet } from '../ui.tsx';
@@ -53,6 +54,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   const seats = ballot && canVote ? ballot.candidates : task && can ? task.seats : [];
   const looks = daySeats(game, stage, lang).map((look) => ({
     ...look,
+    face: faceOf(room.seats[look.seat - 1]!, game.seats[look.seat - 1]!),
     // A role that everyone was shown needs no guess.
     ...(game.seats[look.seat - 1]!.role ? {} : guessLook(marks[look.seat], lang)),
     mine: look.seat === mySeat,
