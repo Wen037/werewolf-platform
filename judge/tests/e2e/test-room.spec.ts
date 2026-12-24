@@ -127,7 +127,6 @@ test('the Hidden Wolf sees whom it became, at once and on its card later', async
   await expect(page.locator('[data-mark=mimic]')).toBeVisible();
   await page.getByRole('button', { name: '确定' }).click();
   await expect(page.getByRole('heading', { name: `${guard} 号是守卫，你学会了` })).toBeVisible();
-  await expect(page.getByRole('paragraph').filter({ hasText: '下一晚起每晚守一人，狼刀和毒药都能挡。' })).toBeVisible();
   await expect(page.locator('[data-learned=guard]')).toBeVisible();
   await expect(page.getByRole('button', { name: `${guard} 号，守卫`, exact: true })).toBeVisible();
   await shot(page, 'mimic-done');

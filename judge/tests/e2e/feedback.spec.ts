@@ -16,8 +16,9 @@ async function slowNet(page: Page) {
 }
 
 /** Opens a test room and plays to the given role's step, on that role's phone. */
-async function toStep(page: Page, role: string, title: RegExp) {
+async function toStep(page: Page, role: string, title: RegExp, board?: RegExp) {
   await page.goto('/test');
+  if (board) await page.getByRole('radio', { name: board }).first().check();
   await page.getByLabel('你的名字').fill('房主');
   await page.getByRole('button', { name: '开测试房间' }).click();
   await page.getByRole('button', { name: '开始游戏' }).click();
@@ -48,6 +49,7 @@ test('on a slow network the choice stays and the button says it is sending', asy
   const { button, seat, target, status } = await toStep(page, '预言家', /今晚查谁/);
   await expect(status).toHaveText('先点一个号码');
   await expect(button('确定')).toBeDisabled();
+  await expect(button('取消')).toHaveCount(0);
   await seat(target).click();
   await expect(status).toHaveText('还没确定');
   await expect(button('确定')).toBeEnabled();
@@ -158,4 +160,23 @@ test('the shield counts as soon as it is chosen, and another tap lowers it', asy
   await expect(shield).toHaveAttribute('aria-pressed', 'true');
   await shield.click();
   await expect(shield).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('the Magician can drop both seats with one tap', async ({ page }) => {
+  const { button, seat, target } = await toStep(page, '魔术师', /今晚换哪两个人/, /狼王魔术师/);
+  const other = target === '1' ? '2' : '1';
+  await expect(button('取消')).toBeDisabled();
+  await seat(target).click();
+  await seat(other).click();
+  await expect(seat(target)).toHaveAccessibleName(`${target} 号，已选`);
+  await expect(seat(other)).toHaveAccessibleName(`${other} 号，已选`);
+  await button('取消').click();
+  await expect(seat(target)).not.toHaveAccessibleName(/已选/);
+  await expect(button('取消')).toBeDisabled();
+  // The server has dropped them too.
+  const seats = page.getByRole('group', { name: '切换到谁的手机' });
+  await seats.getByRole('button', { name: /女巫|预言家/ }).first().click();
+  await expect(button('取消')).toHaveCount(0);
+  await seats.getByRole('button', { name: /魔术师/ }).click();
+  await expect(button('取消')).toBeDisabled();
 });
