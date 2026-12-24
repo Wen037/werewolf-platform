@@ -146,40 +146,50 @@
     inset: -7px 0;
   }
 }
-/* Ripples around a seat that can be picked, like a place on a map. Only what the graphics chip can move by itself, so old phones keep up. */
+/* Two rings around a seat that can be picked, 1.1 and 1.2 times its size. They flash half a second apart, like a ripple. Only what the graphics chip can move by itself, so old phones keep up. */
 @utility seat-ring {
   position: absolute;
-  inset: -3px;
-  border: 2px solid rgb(244 181 68 / 0.85);
+  inset: 0;
   border-radius: 9999px;
-  box-shadow: 0 0 10px rgb(244 181 68 / 0.45);
   pointer-events: none;
   &::before,
   &::after {
     content: '';
     position: absolute;
-    inset: -2px;
-    border: 2.5px solid rgb(255 205 110 / 0.8);
+    inset: 0;
+    border: 2.5px solid rgb(255 200 95 / 0.85);
     border-radius: inherit;
-    background: radial-gradient(circle, transparent 62%, rgb(244 181 68 / 0.35));
+    box-shadow: 0 0 9px rgb(244 181 68 / 0.6), inset 0 0 5px rgb(244 181 68 / 0.35);
     opacity: 0;
-    animation: seat-ring 2s ease-out infinite;
+    animation: seat-ring 1.6s ease-out infinite;
     @media (prefers-reduced-motion: reduce) {
+      opacity: 0.85;
       animation: none;
     }
   }
+  &::before {
+    --size: 1.1;
+    transform: scale(1.1);
+  }
   &::after {
-    animation-delay: 1s;
+    --size: 1.2;
+    transform: scale(1.2);
+    animation-delay: 0.5s;
   }
 }
 @keyframes seat-ring {
-  from {
-    opacity: 1;
-    transform: scale(1);
-  }
-  to {
+  0% {
     opacity: 0;
-    transform: scale(1.6);
+    transform: scale(calc(var(--size) - 0.1));
+  }
+  22% {
+    opacity: 1;
+    transform: scale(var(--size));
+  }
+  75%,
+  100% {
+    opacity: 0;
+    transform: scale(var(--size));
   }
 }
 @utility btn-night {
