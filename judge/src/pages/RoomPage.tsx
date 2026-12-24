@@ -12,11 +12,12 @@ import { DayPhone } from '../phone/DayPhone.tsx';
 import { HomeLink, LobbyPhone } from '../phone/LobbyPhone.tsx';
 import { OverPhone } from '../phone/OverPhone.tsx';
 import { NightPhone } from '../phone/NightPhone.tsx';
-import { ClaimSheet, NewPhone } from '../phone/NewPhone.tsx';
+import { ClaimSheet } from '../phone/NewPhone.tsx';
 import { TestBar } from '../phone/TestBar.tsx';
 import type { PhoneProps } from '../phone/types.ts';
 import { ErrorText, Loading, Notice, PhoneFrame } from '../ui.tsx';
 import { WaitingPhone } from '../phone/WaitingPhone.tsx';
+import { WatchPhone } from '../phone/WatchPhone.tsx';
 import { reviewTexts } from '../review-text.ts';
 import { useRoom } from '../useRoom.ts';
 import { useWakeLock } from '../useWakeLock.ts';
@@ -133,7 +134,7 @@ function Stage({ voice, clockGap, ...phone }: PhoneProps & { voice: Voice; clock
   const draft = useRef('');
   const page = () => {
     if (!game) return <LobbyPhone {...phone} voice={voice} />;
-    if (!game.me && room.me.kind === 'player' && !room.test) return <NewPhone {...phone} />;
+    if (!game.me && room.me.kind === 'player' && !room.test) return <WatchPhone {...phone} game={game} clockGap={clockGap} />;
     if (!game.me) return <Notice text={t.gameOnTitle}><HomeLink /></Notice>;
     if (game.stage.kind === 'cards') return <CardsPhone key={room.me.seat} {...phone} game={game} me={game.me} />;
     const { stage, me } = game;

@@ -349,6 +349,8 @@ export interface ClaimView {
   /** Whose place it is, and the name typed on the new phone. */
   owner: string;
   name: string;
+  /** Whether both are signed in to one account, which nobody can fake. `none`: the owner never signed in. */
+  account: 'same' | 'other' | 'none';
   /** This player already agreed, and one more has to. */
   agreed: boolean;
 }

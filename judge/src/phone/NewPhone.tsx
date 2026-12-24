@@ -51,6 +51,7 @@ export function ClaimSheet({ claim, live, waiting, error, send }: { claim: Claim
     <Sheet onClose={() => setLater(true)}>
       <h2 className="text-xl">{t.claimAsk(claim.seat, claim.owner)}</h2>
       <p>{t.claimAskText(claim.name)}</p>
+      <p className={`font-bold ${claim.account === 'other' ? 'text-wolf' : ''}`}>{t.claimAccount[claim.account]}</p>
       {claim.seat === HOST_SEAT && <p className="text-sm text-muted">{t.claimTwo}</p>}
       <StatusLine live={live} waiting={waiting} error={error} />
       <div className="grid grid-cols-2 gap-3">

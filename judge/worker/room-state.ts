@@ -115,12 +115,24 @@ export function newRoom(code: string, password: string, board: unknown, token: s
   return { version: STATE_VERSION, code, password, board: boardOf(board).id, seconds: {}, members: { [token]: host }, game: null };
 }
 
-export function addMember(s: RoomState, token: string, kind: 'player' | 'screen', name?: unknown, avatar?: unknown, account?: number): RoomState {
+/**
+ * Who has to go when the room is full: never the host or anyone in a seat. Otherwise one person could join until
+ * there is no place left for a player's new phone. Whoever is away goes first, then who only watches, and the oldest of those.
+ */
+function leastNeeded(s: RoomState, online: ReadonlySet<string>): string | undefined {
+  const need = ([token, m]: [string, Member]) => (online.has(token) ? 4 : 0) + (m.kind === 'screen' ? 2 : m.claim ? 1 : 0);
+  return Object.entries(s.members).filter(([, m]) => m.kind !== 'host' && m.seat === null).sort((a, b) => need(a) - need(b))[0]?.[0];
+}
+
+export function addMember(s: RoomState, token: string, kind: 'player' | 'screen', name?: unknown, avatar?: unknown, account?: number, online: ReadonlySet<string> = new Set()): RoomState {
   // The host of a test room sees every role, so nobody may join it as a player.
   if (s.test && kind === 'player') throw new RoomError('testRoom');
-  if (Object.keys(s.members).length >= MEMBER_LIMIT) throw new RoomError('roomFull');
   const member: Member = kind === 'screen' ? { kind, name: '', avatar: '', seat: null } : { kind, name: cleanName(name), avatar: cleanAvatar(avatar), seat: null, account };
-  return { ...s, members: { ...s.members, [token]: member } };
+  const full = Object.keys(s.members).length >= MEMBER_LIMIT;
+  const goes = full ? leastNeeded(s, online) : undefined;
+  if (full && goes === undefined) throw new RoomError('roomFull');
+  const stay = Object.fromEntries(Object.entries(s.members).filter(([t]) => t !== goes));
+  return { ...s, members: { ...stay, [token]: member } };
 }
 
 /**
@@ -252,10 +264,10 @@ function answerClaim(s: RoomState, token: string, id: number, ok: boolean, onlin
 function claimsFor(s: RoomState, token: string): ClaimView[] {
   if (isNight(s)) return [];
   const me = memberOf(s, token);
-  return Object.values(s.members).flatMap(({ claim, seat, name }) => {
+  return Object.values(s.members).flatMap(({ claim, seat, name, account }) => {
     const owner = claim && seat === null && ownerOf(s, claim.seat)?.[1];
     if (!owner || !mayAnswer(me, owner)) return [];
-    return [{ id: claim.id, seat: claim.seat, owner: owner.name, name, agreed: claim.agreed.includes(token) }];
+    return [{ id: claim.id, seat: claim.seat, owner: owner.name, name, account: owner.account === undefined ? 'none' : owner.account === account ? 'same' : 'other', agreed: claim.agreed.includes(token) }];
   });
 }
 
@@ -275,6 +287,9 @@ export function memberOf(s: RoomState, token: string): Member {
   if (!Object.hasOwn(s.members, token)) throw new RoomError('signedOut');
   return s.members[token]!;
 }
+
+/** A player without a seat. The big screen is on the table, so it counts as part of the game. */
+export const watchesOnly = (m: Member) => m.kind === 'player' && m.seat === null;
 
 export function requireHost(m: Member) {
   if (m.kind !== 'host') throw new RoomError('notHost');

@@ -36,6 +36,8 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice }: Ph
   const looks = useNamedSeats(seats, me.seat).map((s) => (s.seat === sitting ? { ...s, tag: t.sitting, mine: true } : s));
   const empty = seats.filter((s) => s.name === null).map((s) => s.seat);
 
+  const watches = !isHost && me.seat === null && !empty.length;
+
   const pick = (n: number) => {
     const { name } = seats[n - 1]!;
     setTaken(null);
@@ -72,8 +74,8 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice }: Ph
     >
       <main className="flex flex-1 flex-col gap-4 px-5">
         <div>
-          <h1 className="text-[26px]">{room.test ? t.testLobby : isHost ? t.invite : t.findSeat}</h1>
-          {!room.test && <p className="mt-1 text-sm text-soft">{isHost ? t.inviteSub : t.findSeatSub}</p>}
+          <h1 className="text-[26px]">{room.test ? t.testLobby : isHost ? t.invite : watches ? t.watchFull : t.findSeat}</h1>
+          {!room.test && <p className="mt-1 text-sm text-soft">{isHost ? t.inviteSub : watches ? t.watchFullSub : t.findSeatSub}</p>}
           {isCustom(room.board) && <p className="mt-1 text-sm"><strong>{t.players(seats.length)}{t.colon}</strong>{castText(findBoard(room.board)!, lang)}</p>}
         </div>
         <SeatColumns seats={looks} onPick={pick}>

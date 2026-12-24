@@ -5,7 +5,7 @@ import { closesAt, stamp } from './lifetime.ts';
 import { parseMessage } from './parse.ts';
 import { randomBelow, randomSeed, randomToken } from './random.ts';
 import {
-  addMember, applyAction, lineRead, memberOf, migrate, newRoom, once, requireHost, timeUp, voiceBack, type Presence, type RoomState,
+  addMember, applyAction, lineRead, memberOf, migrate, newRoom, once, requireHost, timeUp, voiceBack, watchesOnly, type Presence, type RoomState,
 } from './room-state.ts';
 import { finishedGame, ReviewStore } from './review-store.ts';
 import { deviceView, isTestAction, newTestRoom, testAction, testTimeUp, watch, type Viewer } from './test-room.ts';
@@ -15,7 +15,8 @@ const SILENT_MS = 25_000;
 const SWEEP_MS = 30_000;
 /** People at one table share an IP address, so this has to allow for several typos at once. */
 const WRONG_PASSWORDS_PER_MINUTE = 10;
-const SOCKET_LIMIT = 80;
+/** Pages one person can have open. Without this, one of them could open so many that nobody else gets back in. */
+const PAGES_EACH = 4;
 /** Connections that have not said who they are. A page does so at once, so few are ever waiting. */
 const STRANGER_LIMIT = 20;
 
@@ -71,14 +72,14 @@ export class Room extends DurableObject<Env> {
       const state = this.current();
       await this.checkPassword(state, password, ip);
       const token = randomToken();
-      await this.save(addMember(state, token, kind, name, avatar, account));
+      await this.save(addMember(state, token, kind, name, avatar, account, this.presence().online));
+      this.dropStrangers();
       return { code: state.code, token };
     });
   }
 
   override async fetch(): Promise<Response> {
     if (!this.state) return new Response(null, { status: 404 });
-    if (this.devices().length >= SOCKET_LIMIT) return new Response(null, { status: 503 });
     // Connecting needs no password, so silent connections must never keep the players out: the oldest one goes.
     const opened = (ws: WebSocket) => Number(this.ctx.getTags(ws)[0] ?? 0);
     const strangers = this.ctx.getWebSockets().filter((ws) => ws.readyState === WebSocket.OPEN && !deviceOf(ws)).sort((a, b) => opened(a) - opened(b));
@@ -141,6 +142,8 @@ export class Room extends DurableObject<Env> {
       if (memberOf(before, m.token).bot) throw new RoomError('signedOut');
       // The page's previous connection may look alive for a while after the network dropped it.
       if (m.page !== undefined) for (const old of this.devices()) if (old.page === m.page && old.token === m.token && old.ws !== ws) drop(old.ws, 'reconnected');
+      const others = this.devices().filter((d) => d.token === m.token && d.ws !== ws).sort((a, b) => (a.since ?? 0) - (b.since ?? 0));
+      for (const old of others.slice(0, Math.max(0, others.length + 1 - PAGES_EACH))) drop(old.ws, 'too many pages');
       setDevice(ws, { token: m.token, sound: false, watching: null, page: m.page, since: Date.now() });
       if (!before.game?.endsAt) await this.wakeLater();
       this.sendChanges(before, presence);
@@ -150,6 +153,8 @@ export class Room extends DurableObject<Env> {
 
     const device = deviceOf(ws);
     if (!device) throw new RoomError('signedOut');
+    // The game waits for the voice and follows it, so someone who only watches must not pretend to be it.
+    if ((m.type === 'sound' || m.type === 'said') && watchesOnly(memberOf(before, device.token))) throw new RoomError('badRequest');
     if (m.type === 'sound') {
       setDevice(ws, { ...device, sound: m.on });
       const next = m.on ? voiceBack(before, Date.now()) : before;
