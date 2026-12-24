@@ -39,6 +39,9 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/.well-known/security.txt') return securityTxt(Date.now());
 
+    // Another site must not have its visitors' browsers open rooms or change anything here.
+    if (!['GET', 'HEAD'].includes(request.method) && request.headers.get('Origin') !== url.origin) return new Response(null, { status: 403 });
+
     const rooms = ctx.exports.Room;
     const ways = signInWays(env);
     const open = canSignIn(ways);

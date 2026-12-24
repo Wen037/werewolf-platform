@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AccountStore, ADMIN_SESSION_DAYS, SESSION_DAYS } from '../worker/account-store.ts';
+import { AccountStore, ADMIN_ACTION_DAYS, ADMIN_SESSION_DAYS, SESSION_DAYS } from '../worker/account-store.ts';
 import { authRoute } from '../worker/auth.ts';
 import { CODE_MINUTES, CODE_TRIES, EmailCodes, LIMITS, SITE_DAY, cleanEmail } from '../worker/email-codes.ts';
 import { network } from '../worker/network.ts';
@@ -151,6 +151,15 @@ describe('accounts', () => {
     expect(await store.find(session, end - 1)).not.toBeNull();
     expect(await store.find(session, end)).toBeNull();
   });
+  it('forgets what admins did after a year', async () => {
+    const { store, sqlite } = setup();
+    await store.signInWithEmail('a@example.com', 'A', 'x', 0);
+    sqlite.exec('UPDATE accounts SET is_admin = 1');
+    await store.rename(1, 1, 'B', 0);
+    await store.rename(1, 1, 'C', 1);
+    await store.signInWithEmail('b@example.com', 'B', 'x', ADMIN_ACTION_DAYS * 24 * 60 * 60 * 1000);
+    expect(sqlite.prepare('SELECT before FROM admin_actions').all().map((r) => r.before)).toEqual(['B']);
+  });
   it('ends a session after 90 days', async () => {
     const { store } = setup();
     const { session } = await store.signInWithGoogle('g1', null, 'A', 'x', null, 0);
@@ -168,6 +177,24 @@ describe('email sign-in', () => {
     return { fake, code: () => /\d{6}/.exec(JSON.parse(fake.mock.calls.at(-1)![1].body).text)![0] };
   }
   const wrong = (code: string) => (code === '000000' ? '111111' : '000000');
+
+  it('emails an admin about a new sign-in, and nobody else', async () => {
+    const { call, sqlite, store } = setup();
+    const mail = resend();
+    const mails = () => mail.fake.mock.calls.map(([, init]) => JSON.parse(init.body) as { to: string[]; subject: string });
+    const signInAs = async (email: string) => {
+      const sent = await call('POST', '/api/auth/email', '', keys, { email, lang: 'zh' });
+      return call('POST', '/api/auth/email/verify', cookies(sent), keys, { code: mail.code() });
+    };
+    await store.signInWithEmail('boss@example.com', '管理员', 'x');
+    sqlite.exec('UPDATE accounts SET is_admin = 1');
+    await signInAs('ming@example.com');
+    expect(mails()).toHaveLength(1);
+    expect((await signInAs('boss@example.com')).status).toBe(200);
+    expect(mails()).toHaveLength(3);
+    expect(mails()[2]).toMatchObject({ to: ['boss@example.com'], subject: '你的管理员账号有新登录' });
+    expect(sqlite.prepare('SELECT action FROM admin_actions').all()).toHaveLength(1);
+  });
 
   it('makes an account the first time, and finds it again', async () => {
     const { call, sqlite } = setup();

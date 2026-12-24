@@ -5,7 +5,7 @@ import { SESSION_DAYS, type Account, type AccountStore } from './account-store.t
 import { cleanEmail, CODE_MINUTES, type EmailCodes } from './email-codes.ts';
 import { fetchPicture, finish, start, type Attempt, type GoogleKeys } from './google.ts';
 import { isHuman } from './human.ts';
-import { sendCode, sendWarning } from './mail.ts';
+import { sendCode, sendSignedIn, sendWarning } from './mail.ts';
 import type { PictureStore } from './picture-store.ts';
 import { randomBelow } from './random.ts';
 import { RoomError } from './errors.ts';
@@ -41,6 +41,11 @@ export async function accountOf(request: Request, accounts: AccountStore): Promi
 export async function authRoute(request: Request, url: URL, ways: SignInWays, accounts: AccountStore, pictures: PictureStore, codes: EmailCodes, readBody: (r: Request) => Promise<Record<string, unknown> | null>): Promise<Response> {
   const { google: keys, email: mailKey } = ways;
   const open = canSignIn(ways);
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
+  const tellAdmin = async (session: string) => {
+    const admin = mailKey && (await accounts.adminEmail(session));
+    if (admin) await sendSignedIn(mailKey, admin, ip);
+  };
   const fromHere = request.headers.get('Origin') === url.origin;
   switch (`${request.method} ${url.pathname}`) {
     case 'GET /api/me': {
@@ -75,6 +80,7 @@ export async function authRoute(request: Request, url: URL, ways: SignInWays, ac
       const picture = await fetchPicture(who.picture);
       const avatar = picture && (await pictures.add(picture, null));
       const { session, named } = await accounts.signInWithGoogle(who.id, who.email, name, randomCharacter(), avatar, Date.now(), attempt!.face === true);
+      await tellAdmin(session);
       // Google gives a real name, so people first pick the one that others will see.
       return redirect(named ? attempt!.to : `/sign-in?name=1&to=${encodeURIComponent(attempt!.to)}`, cookie(ATTEMPT, '', 0), sessionCookie(url, session, SESSION_DAYS * 24 * 60 * 60));
     }
@@ -84,7 +90,6 @@ export async function authRoute(request: Request, url: URL, ways: SignInWays, ac
       const body = await readBody(request);
       const email = cleanEmail(body?.email);
       if (!email) return emailFail('badEmail');
-      const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
       if (ways.captcha && !(await isHuman(ways.captcha, body?.captcha, ip))) return emailFail('notHuman');
       const made = await codes.create(email, ip);
       if (made === 'full') return emailFail('codesFull');
@@ -106,6 +111,7 @@ export async function authRoute(request: Request, url: URL, ways: SignInWays, ac
       if (typeof proved === 'string') return emailFail(proved);
       // The name is public, so it never comes from the address.
       const { session, named } = await accounts.signInWithEmail(proved.email, `玩家${1000 + randomBelow(9000)}`, randomCharacter());
+      await tellAdmin(session);
       const headers = new Headers({ 'Cache-Control': 'no-store' });
       headers.append('Set-Cookie', cookie(EMAIL_ATTEMPT, '', 0));
       headers.append('Set-Cookie', sessionCookie(url, session, SESSION_DAYS * 24 * 60 * 60));

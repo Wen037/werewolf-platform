@@ -27,7 +27,7 @@ async function setup() {
 
 describe('names', () => {
   it('only an admin can change one after it is picked', async () => {
-    const { store, admin, player, call } = await setup();
+    const { sqlite, store, admin, player, call } = await setup();
     const { id } = await player();
     await store.saveProfile(id, '自己改', 'y');
     expect(await player()).toMatchObject({ name: '小明', avatar: 'y' });
@@ -40,6 +40,7 @@ describe('names', () => {
     expect((await player()).name).toBe('小明');
     expect(await (await call(admin, 'PUT', `/api/players/${id}`, { name: ' 坤哥 ' })).json()).toEqual({ name: '坤哥' });
     expect((await player()).name).toBe('坤哥');
+    expect(sqlite.prepare('SELECT admin_id, action, target_id, before FROM admin_actions').all().map((r) => ({ ...r }))).toEqual([{ admin_id: (await admin()).id, action: 'rename', target_id: id, before: '小明' }]);
 
     await store.saveProfile((await admin()).id, '新管理员', 'x');
     expect((await admin()).name).toBe('新管理员');

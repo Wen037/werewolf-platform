@@ -5,6 +5,8 @@ import { randomToken } from './random.ts';
 export const SESSION_DAYS = 90;
 /** An admin can do more harm, so a stolen sign-in ends sooner. */
 export const ADMIN_SESSION_DAYS = 7;
+/** Older records of admin actions go. By age and not by number, or a thief could push out the traces with many small changes. */
+export const ADMIN_ACTION_DAYS = 365;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface Account {
@@ -67,6 +69,8 @@ export class AccountStore {
     return [
       this.db.prepare('DELETE FROM sessions WHERE expires_at <= ?').bind(now),
       this.db.prepare(`INSERT INTO sessions (hash, account_id, expires_at) SELECT ?, id, iif(is_admin = 1, ?, ?) FROM accounts WHERE ${column} = ?`).bind(await sha256(session), now + ADMIN_SESSION_DAYS * DAY_MS, now + SESSION_DAYS * DAY_MS, value),
+      this.db.prepare('DELETE FROM admin_actions WHERE at <= ?').bind(now - ADMIN_ACTION_DAYS * DAY_MS),
+      this.db.prepare(`INSERT INTO admin_actions (admin_id, action, target_id, at) SELECT id, 'signIn', id, ? FROM accounts WHERE ${column} = ? AND is_admin = 1`).bind(now, value),
     ];
   }
 
@@ -82,9 +86,20 @@ export class AccountStore {
     await this.db.prepare('UPDATE accounts SET name = CASE WHEN named = 0 OR is_admin = 1 THEN ? ELSE name END, named = 1, avatar = ? WHERE id = ?').bind(name, avatar, id).run();
   }
 
-  /** For admins only. */
-  async rename(id: number, name: string): Promise<boolean> {
-    return (await this.db.prepare('UPDATE accounts SET name = ?, named = 1 WHERE id = ? RETURNING id').bind(name, id).first()) !== null;
+  /** For admins only. Writes down who did it and the old name, so it can be put back. */
+  async rename(admin: number, id: number, name: string, now = Date.now()): Promise<boolean> {
+    if (!(await this.db.prepare('SELECT id FROM accounts WHERE id = ?').bind(id).first())) return false;
+    await this.db.batch([
+      this.db.prepare("INSERT INTO admin_actions (admin_id, action, target_id, before, at) SELECT ?, 'rename', id, name, ? FROM accounts WHERE id = ?").bind(admin, now, id),
+      this.db.prepare('UPDATE accounts SET name = ?, named = 1 WHERE id = ?').bind(name, id),
+    ]);
+    return true;
+  }
+
+  /** Where to tell an admin about this new sign-in. Null for everyone else. */
+  async adminEmail(session: string): Promise<string | null> {
+    const found = await this.db.prepare('SELECT a.email FROM sessions s JOIN accounts a ON a.id = s.account_id WHERE s.hash = ? AND a.is_admin = 1').bind(await sha256(session)).first<{ email: string | null }>();
+    return found?.email ?? null;
   }
 
   /** For admins only. Newest first, after the person with number `before`. */

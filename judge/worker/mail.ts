@@ -25,6 +25,14 @@ export const sendWarning = (key: string, admins: string[]) =>
     text: `过去 24 小时发出了 ${SITE_DAY.warn} 封登录码，比平常多，可能有人在刷。\n\n新邮箱最多发到 ${SITE_DAY.newcomers} 封，注册过的邮箱最多发到 ${SITE_DAY.all} 封，之后只能用 Google 登录。\n\n到 Cloudflare 后台的 Security > Analytics 看是哪些 IP，再到 Security rules 拦掉它们。\n`,
   });
 
+/** Tells an admin about a new sign-in to their own account. It rarely comes, so a stranger's stands out. */
+export const sendSignedIn = (key: string, admin: string, ip: string, now = Date.now()) =>
+  send(key, [admin], {
+    from: '坡の狼人杀',
+    subject: '你的管理员账号有新登录',
+    text: `时间：${new Date(now).toLocaleString('zh-CN', { timeZone: 'Asia/Singapore', hour12: false })}（新加坡时间）\nIP：${ip}\n\n是你自己登录的，就不用理会。\n\n不是你：马上打开 ${DOMAIN}，点自己的头像，再点「退出所有设备」。然后改掉这个邮箱的密码，因为能登录的人多半也进得了邮箱。\n`,
+  });
+
 /** Sends through Resend. The domain has to be verified there first. */
 async function send(key: string, to: string[], { from, subject, text }: { from: string; subject: string; text: string }): Promise<boolean> {
   try {
