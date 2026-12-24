@@ -154,7 +154,6 @@ const zh = {
   playerAdmin: '管理员',
   playerSince: (date: string): string => `${date} 注册`,
   playerRename: '改名字',
-  nameFixed: '要改名字，请找管理员。',
   nameOnce: '名字定了就不能自己改，请想好再保存。',
   signInOff: '登录还没开放。',
   signInErrors: {
@@ -560,7 +559,6 @@ const en: typeof zh = {
   playerAdmin: 'Admin',
   playerSince: (date) => `Joined ${date}`,
   playerRename: 'Rename',
-  nameFixed: 'Only an admin can change it.',
   nameOnce: 'You cannot change your name later, so pick one you like.',
   signInOff: 'Signing in is not open yet.',
   signInErrors: {
