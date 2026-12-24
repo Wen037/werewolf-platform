@@ -206,9 +206,13 @@ describe('the election in detail', () => {
       until(t, 'direction');
       const sheriff = t.seat(rest[0]!);
       expect(words(t)).toBe(`请 ${sheriff} 号警长选择，从左边还是右边开始发言。`);
+      // The buttons name who would speak first. That skips the player who died in the night.
+      const { first } = t.stage as { first: { clockwise: number; counter: number } };
       if (choose) t.do(rest[0]!, { type: 'direction', clockwise: true });
       else t.wait();
       expect(t.stage).toMatchObject({ kind: 'speech', start: choose ? 'chosen' : 'silent' });
+      const { order, clockwise } = t.stage as { order: number[]; clockwise: boolean };
+      expect(order[0]).toBe(clockwise ? first.clockwise : first.counter);
       expect((t.stage as { order: number[] }).order.at(-1)).toBe(sheriff);
       expect(words(t)).toContain(choose ? '警长选了左边。' : '警长没有选，系统抽到');
     }

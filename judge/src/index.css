@@ -131,6 +131,29 @@
     inset: -7px 0;
   }
 }
+/* Around a seat that can be picked. Only what the graphics chip can move by itself, so old phones keep up. */
+@utility seat-ring {
+  position: absolute;
+  inset: -5px;
+  border-width: 3px;
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: seat-ring 1.2s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@keyframes seat-ring {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 0.15;
+    transform: scale(1.08);
+  }
+}
 @utility btn-night {
   border: 2px solid #6c6198;
   background: #2f2656;

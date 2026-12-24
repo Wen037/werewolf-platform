@@ -8,7 +8,9 @@ import { Label, Tick } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
 import { learnedFrom } from '../past-text.ts';
 import { Clock, PhoneFrame, SeatColumns, seatSize, type SeatLook } from '../ui.tsx';
+import { useMarks } from '../useMarks.ts';
 import { useSeconds } from '../useSeconds.ts';
+import { guessLook } from './MarkSheet.tsx';
 import { RoleMark, SkillMark, marksOf } from './SkillMark.tsx';
 import { StatusLine } from './StatusLine.tsx';
 import type { PhoneProps } from './types.ts';
@@ -152,14 +154,9 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   });
   const note = () => {
     if (missed) return t.notSentLate;
-    if (finished) return t.eyesClosed;
-    if (!canPick || turn.sealed || (!team && !solo.length)) return undefined;
+    if (finished || !canPick) return undefined;
     if (refused !== null) return t.cannotPick(refused);
-    if (unsent) return left <= COUNTDOWN ? t.notSentSoon(left) : t.notSent;
-    if (choice.skip || vote !== undefined || turn.picks.length) return undefined;
-    if (active && choice.seats.length && choice.seats.length < active.pick) return t.pickMore(active.pick - choice.seats.length);
-    if (team || active?.pick) return t.pickSeatFirst;
-    return step && steps[step]!.confirm ? t.pickFirst : undefined;
+    return unsent && left <= COUNTDOWN ? t.notSentSoon(left) : undefined;
   };
   const failed = !!error && !sending && !team && filled;
 
@@ -168,8 +165,22 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   const learned = turn && turn.lucky === undefined ? learnedFrom(game.me?.past ?? []) : null;
   const head = useHead(turn, active, me, learned, choice.skip, step, acting, who);
   const marks = marksOf(turn, me);
+  const { marks: guesses } = useMarks(game.at, me);
+  /**
+   * Seats that can be picked blink until enough are. That shows from across the table, so while a step runs
+   * the seats blink on the phones of everyone else too.
+   */
+  const blinks = (seat: number) => {
+    if (!acting || left <= 0) return false;
+    if (!turn) return !goneTag(game.seats[seat - 1]!, lang);
+    if (!canPick) return false;
+    if (team) return vote === undefined && team.seats.includes(seat);
+    return !!active?.pick && !only && !filled && active.seats.includes(seat) && !choice.seats.includes(seat);
+  };
   const looks = room.seats.map(({ seat }) => ({
     ...withRole(seat, learned, lang, withExit(goneTag(game.seats[seat - 1]!, lang), lookOf(seat, me, turn, marks.get(seat), game.me?.mimic ?? null, choice.seats, active?.skill, game.me?.armed ?? null, t, lang))),
+    ...(game.seats[seat - 1]!.role ? {} : guessLook(guesses[seat], lang)),
+    open: blinks(seat),
     dim: canPick && !!active?.pick && !active.seats.includes(seat),
     ...(seat === me && game.me?.turned ? { label: dayTexts[lang].turned } : {}),
   }));
@@ -181,7 +192,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   const settled = !!turn && !active?.confirm && turn.picks.length > 0;
   /** Everyone knows which step it is, so the button is there on every phone or on none. */
   const foot = step && acting && steps[step]!.confirm ? (
-    <button type="button" disabled={!canConfirm} onClick={confirm} data-on={sending || finished || settled || undefined} data-ready={canConfirm || undefined} className="btn-seat btn-night">
+    <button type="button" disabled={!canConfirm} onClick={confirm} data-on={sending || finished || settled || undefined} data-ready={canConfirm || undefined} className="btn-seat w-auto! min-w-[60%] btn-night">
       {!turn || onlyLook(turn) ? t.wait : <Label sending={sending} done={finished || settled} doneText={finished ? t.confirmed : t.picked}>{failed ? t.retry : t.confirm}</Label>}
     </button>
   ) : null;
@@ -195,7 +206,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
           <div className={acting ? '' : 'invisible'}><Clock night left={left} most={most} /></div>
           <h1 className="text-[22px]">{head}</h1>
           {game.me?.armed && !turn && <strong className="text-[17px] leading-snug text-balance text-[#f0708f]">{t.armed}</strong>}
-          {turn && <Middle turn={turn} team={team} solo={solo} single={single} active={active} me={me} vote={vote} choice={choice} used={turn.used} learned={learned?.role ?? null} act={act} />}
+          {turn && <Middle turn={turn} team={team} solo={solo} single={single} active={active} me={me} vote={vote} choice={choice} used={turn.used} act={act} />}
           <ChatLines lines={lines} unsent={unsentLines} me={me} />
         </SeatColumns>
         {turn?.chat && <ChatBox key={me} id={`${here}:${game.at}`} label={turn.babies ? t.babyChat : t.packChat} open={live && left > 0} send={(line) => send({ type: 'chat', text: line })} />}
@@ -236,7 +247,7 @@ function useHead(turn: TurnView | null, active: SkillView | null, me: number, le
   return learned.role === 'witch' ? t.usedUp(t.skills.poison!.button) : t.nothingTonight;
 }
 
-function Middle({ turn, team, solo, single, active, me, vote, choice, used, learned, act }: {
+function Middle({ turn, team, solo, single, active, me, vote, choice, used, act }: {
   turn: TurnView;
   team: SkillView | undefined;
   solo: SkillView[];
@@ -246,11 +257,9 @@ function Middle({ turn, team, solo, single, active, me, vote, choice, used, lear
   vote: number | null | undefined;
   choice: Choice;
   used: TurnView['used'];
-  /** The role a mimic has just given this player. */
-  learned: string | null;
   act: Actions;
 }) {
-  const { lang, t } = useLang();
+  const { t } = useLang();
   const big = (label: string, value: string) => (
     <>
       <span className="text-sm">{label}</span>
@@ -258,7 +267,6 @@ function Middle({ turn, team, solo, single, active, me, vote, choice, used, lear
     </>
   );
   if (turn.lucky !== undefined) return big(t.luckyGift, turn.lucky ? t.gifts[turn.lucky]! : t.none);
-  if (turn.canShoot !== undefined) return big(t.shootLabel, turn.canShoot ? t.shootYes : t.shootNo);
   if (turn.babies) return big(t.babyOthers, turn.babies.filter((x) => x !== me).map(t.seatNo).join(t.list) || t.none);
   if (turn.sealed) return big('', t.skillOff);
 
@@ -286,17 +294,12 @@ function Middle({ turn, team, solo, single, active, me, vote, choice, used, lear
 
   const words = active && t.skills[active.skill];
   const chosen = choice.seats.length ? choice.seats.map(t.seatNo).join(t.list) : null;
-  const known = turn.exiled ? t.seatNo(turn.exiled.seat) : '';
-  const usedText = [...used.flatMap((u) => u.targets).map(t.seatNo), ...used.flatMap((u) => (u.choice ? [t.gifts[u.choice]!] : []))].join(t.list);
   const potion = (skill: string, seat: number) => (skill === 'poison' ? t.poisonSeat(seat) : seat === me ? t.saveSelf : t.save(seat));
+  /** What is chosen so far. The title says what became of it, so nothing is said twice. */
   const picked = () => {
-    if (choice.skip) return t.noPotion;
-    if (turn.potions && active) return chosen ? potion(active.skill, choice.seats[0]!) : t.tapSeat;
-    if (turn.potions && used[0]) return potion(used[0].skill, used[0].targets[0]!);
-    if (learned && used.some((u) => u.skill === 'mimic')) return roles[learned]!.name[lang];
-    if (chosen) return chosen;
-    if (solo.length) return words && !active.pick ? words.button : turn.potions ? t.pickPotion : t.notPicked;
-    return usedText || (used.length ? t.picked : known);
+    if (choice.skip || !solo.length) return null;
+    if (turn.potions) return !active ? t.pickPotion : chosen ? potion(active.skill, choice.seats[0]!) : t.tapSeat;
+    return chosen ?? (words && !active.pick ? words.button : t.notPicked);
   };
   /** What follows once the Masked Wolf has looked for a dancer. */
   const masked = () => {
@@ -320,12 +323,8 @@ function Middle({ turn, team, solo, single, active, me, vote, choice, used, lear
     <>
       {turn.potions && <span className="text-sm">{t.potions(turn.potions.save, turn.potions.poison)}</span>}
       {!turn.potions && active && active.pick > 1 && <span className="text-sm">{t.pickN(active.pick)}</span>}
-      {turn.dancing ? (
-        <>
-          <strong className="text-2xl leading-tight">{t.dancing(turn.dancing.seat, turn.dancing.yes)}</strong>
-          {masked()}
-        </>
-      ) : <strong className="text-2xl leading-tight">{picked()}</strong>}
+      {turn.dancing && active?.skill === 'mask' && <strong className="text-2xl leading-tight">{t.dancing(turn.dancing.seat, turn.dancing.yes)}</strong>}
+      {turn.dancing ? masked() : picked() && <strong className="text-2xl leading-tight">{picked()}</strong>}
       {turn.potions ? (['save', 'poison'] as const).map(bottle) : !single && solo.map((k) => (
         <NightButton key={k.skill} on={active === k} onClick={() => act.skill(k)}>{t.skills[k.skill]?.button ?? k.skill}</NightButton>
       ))}
@@ -340,7 +339,7 @@ function Middle({ turn, team, solo, single, active, me, vote, choice, used, lear
 
 function NightButton({ on, disabled, onClick, children }: { on: boolean; disabled?: boolean; onClick?: () => void; children: string }) {
   return (
-    <button type="button" aria-pressed={on} disabled={disabled} onClick={onClick} data-on={on || undefined} className="btn-night min-h-11 w-full rounded-lg px-2 py-1 text-[15px] font-bold">
+    <button type="button" aria-pressed={on} disabled={disabled} onClick={onClick} data-on={on || undefined} className="btn-night min-h-11 min-w-[60%] rounded-lg px-3 py-1 text-[15px] font-bold">
       {children}{on && <Tick />}
     </button>
   );

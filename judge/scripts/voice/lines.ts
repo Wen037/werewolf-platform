@@ -63,7 +63,7 @@ const stages: Stages = {
   news: [{ dawn: true, events: [] }, ...allEvents.map((e) => ({ dawn: false, events: [e] }))],
   exit: [null, ...SEATS].flatMap((badge) => both.map((keeps) => ({ badge, keeps, asks: true }))),
   lastCall: [{ candidates: [], withdrawn: [] }],
-  direction: SEATS.map((sheriff) => ({ sheriff })),
+  direction: SEATS.map((sheriff) => ({ sheriff, first: { clockwise: 1, counter: 1 } })),
   speech: starts.flatMap((start) => both.flatMap((clockwise) => SEATS.map((s) => ({ start, clockwise, order: [s, other(s)] })))),
   verdict: seat,
   exileVote: rounds.flatMap((round) => lists.map((candidates) => ({ round, candidates, voters: [] }))),

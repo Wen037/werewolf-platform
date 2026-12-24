@@ -34,7 +34,6 @@ const zh = {
   run: '上警',
   notRun: '不上警',
   runAsk: '你要上警吗？',
-  runDone: '已选好，等其他人',
   withdraw: '退水',
   onStage: '警上的人',
   firstThen: (clockwise: boolean) => `先发言，${turnZh(clockwise)}`,
@@ -46,7 +45,7 @@ const zh = {
   nextIs: (kind: Stage['kind']) => `下一阶段：${kind === 'night' ? '天黑' : kind === 'speech' ? '白天发言' : stepName(kind).zh}`,
   withdrawAsk: '要退水吗？',
   withdrawAskText: '退水后这次不能再当警长。',
-  voted: '已投票，等其他人',
+  voted: '已投票',
   cannotVote: '这一轮你不投票',
   confirm: '确定',
   wait: '请等待',
@@ -63,8 +62,7 @@ const zh = {
   blockedOther: '这样出局，技能不能用',
   take: '你要带走',
   name: '你指定',
-  left: '左边先（顺时针）',
-  right: '右边先（逆时针）',
+  firstWay: (clockwise: boolean, seat: number) => `${turnZh(clockwise)}，${seat} 号先发言`,
   skill: '技能',
   skillNone: '现在没有可以用的技能',
   skillNoneText: '每个人都有这个按钮，点了别人也不知道。',
@@ -134,6 +132,8 @@ const zh = {
       case 'over': return `${dawnZh({ dawn: !!s.dawn })}${(s.events ?? []).map(zh.news).join('')}游戏结束，${zh.won[s.winner] ?? zh.wonOther}。请在手机上看身份和得分。`;
     }
   },
+  /** On a phone the list of who voted for whom is right below, so the totals are left out. */
+  newsShown: (e: PublicEvent): string => ('votes' in e && e.rows.length ? (tiedAgain(e) ? '再次平票。' : '') : zh.news(e)),
   news(e: PublicEvent): string {
     switch (e.type) {
       case 'signup': return e.seats.length ? `${seatsZh(e.seats)}上警。` : '没有人上警。';
@@ -219,7 +219,6 @@ const en: typeof zh = {
   run: 'Run',
   notRun: 'Do not run',
   runAsk: 'Run for sheriff?',
-  runDone: 'Saved. Waiting for others',
   withdraw: 'Withdraw',
   onStage: 'Running',
   firstThen: (clockwise) => `speaks first, ${way(clockwise)}`,
@@ -231,7 +230,7 @@ const en: typeof zh = {
   nextIs: (kind) => `Next: ${kind === 'night' ? 'Night falls' : kind === 'speech' ? 'Open talk' : stepName(kind).en}`,
   withdrawAsk: 'Withdraw?',
   withdrawAskText: 'You cannot become sheriff in this election afterwards.',
-  voted: 'Voted. Waiting for others',
+  voted: 'Voted',
   cannotVote: 'You do not vote this round',
   confirm: 'Confirm',
   wait: 'Please wait',
@@ -248,8 +247,7 @@ const en: typeof zh = {
   blockedOther: 'Leaving this way does not allow it',
   take: 'You shoot',
   name: 'You name',
-  left: 'My left first (clockwise)',
-  right: 'My right first (counterclockwise)',
+  firstWay: (clockwise, seat) => `Seat ${seat} first, ${way(clockwise)}`,
   skill: 'Skill',
   skillNone: 'No skill to use now',
   skillNoneText: 'Everyone has this button, so opening it tells nobody anything.',
@@ -319,6 +317,7 @@ const en: typeof zh = {
       case 'over': return `${dawnEn({ dawn: !!s.dawn })}${(s.events ?? []).map((e) => `${en.news(e)} `).join('')}The game is over. ${en.won[s.winner] ?? en.wonOther}. See the roles and scores on your phone.`;
     }
   },
+  newsShown: (e) => ('votes' in e && e.rows.length ? (tiedAgain(e) ? 'Tied again.' : '') : en.news(e)),
   news(e) {
     switch (e.type) {
       case 'signup': return e.seats.length ? `${seatsEn(e.seats)} running for sheriff.` : 'Nobody runs for sheriff.';

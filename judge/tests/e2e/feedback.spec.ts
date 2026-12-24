@@ -46,17 +46,19 @@ test('a pressed button changes before it is let go', async ({ page }) => {
 
 test('on a slow network the choice stays and the button says it is sending', async ({ page }) => {
   const net = await slowNet(page);
-  const { button, seat, target, status } = await toStep(page, '预言家', /今晚查谁/);
-  await expect(status).toHaveText('先点一个号码');
+  const { button, seat, target } = await toStep(page, '预言家', /今晚查谁/);
   await expect(button('确定')).toBeDisabled();
   await expect(button('取消')).toHaveCount(0);
+  // Everyone but the Seer can be checked, and blinks until someone is picked.
+  const rings = page.locator('[data-open]');
+  await expect(rings).toHaveCount(11);
   await seat(target).click();
-  await expect(status).toHaveText('还没确定');
+  await expect(rings).toHaveCount(0);
   await expect(button('确定')).toBeEnabled();
 
   // A second tap takes the choice back.
   await seat(target).click();
-  await expect(status).toHaveText('先点一个号码');
+  await expect(button('确定')).toBeDisabled();
 
   await seat(target).click();
   net.delay = 2500;
@@ -127,7 +129,7 @@ test('the confirm button turns green while only that tap is missing', async ({ p
   const fill = (name: string) => button(name).evaluate((e) => getComputedStyle(e).backgroundColor);
   const plain = await fill('确定');
   await seat(target).click();
-  await expect(main.getByRole('status')).toHaveText('还没确定');
+  await expect(button('确定')).toBeEnabled();
   expect(await fill('确定')).toBe('rgb(27, 94, 61)');
   await seat(target).click();
   expect(await fill('确定')).toBe(plain);

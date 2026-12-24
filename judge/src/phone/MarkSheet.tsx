@@ -2,7 +2,7 @@ import { findBoard, roles } from '../../shared/boards.ts';
 import { artOf } from '../art.ts';
 import { dayTexts } from '../day-text.ts';
 import { useLang } from '../i18n.tsx';
-import { Sheet } from '../ui.tsx';
+import { Sheet, type SeatLook } from '../ui.tsx';
 
 /** Not a role: this player only seems to be on the good side. */
 export const GOOD = 'good';
@@ -35,4 +35,8 @@ export function MarkSheet({ seat, board, mark, onMark, onClose }: { seat: number
   );
 }
 
-export const markName = (role: string, lang: 'zh' | 'en') => (role === GOOD ? dayTexts[lang].markGood : (roles[role]?.name[lang] ?? ''));
+/** The player's own guess, for the corner of a seat. */
+export const guessLook = (role: string | undefined, lang: 'zh' | 'en'): Pick<SeatLook, 'guess'> =>
+  role ? { guess: { text: markName(role, lang), wolf: roles[role]?.camp === 'wolf' } } : {};
+
+const markName = (role: string, lang: 'zh' | 'en') => (role === GOOD ? dayTexts[lang].markGood : (roles[role]?.name[lang] ?? ''));
