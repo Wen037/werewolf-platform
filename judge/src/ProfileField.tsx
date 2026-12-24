@@ -5,14 +5,14 @@ import { Avatar } from './Avatar.tsx';
 import { AvatarPicker } from './AvatarPicker.tsx';
 import { useLang } from './i18n.tsx';
 
-/** `me` is the account in use, if any. Once it has a name, the name is only shown. */
-export function ProfileField({ value, me = null, onChange }: { value: Profile; me?: MyAccount | null; onChange: (p: Profile) => void }) {
+/** `me` is the account in use, if any. Once it has a name, the name is only shown. `onPicking` says when the pictures open or close. */
+export function ProfileField({ value, me = null, onChange, onPicking }: { value: Profile; me?: MyAccount | null; onChange: (p: Profile) => void; onPicking?: (open: boolean) => void }) {
   const { t } = useLang();
   const [picking, setPicking] = useState(false);
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-end gap-3">
-        <button type="button" aria-expanded={picking} onClick={() => setPicking(!picking)} className="flex flex-none flex-col items-center text-xs font-bold underline">
+        <button type="button" aria-expanded={picking} onClick={() => { setPicking(!picking); onPicking?.(!picking); }} className="flex flex-none flex-col items-center text-xs font-bold underline">
           <Avatar seed={value.avatar} label={t.avatarOf} className="size-13" />
           {t.newAvatar}
         </button>

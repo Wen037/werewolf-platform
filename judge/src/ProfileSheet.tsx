@@ -30,6 +30,10 @@ export function ProfileSheet({ account, onClose, onSaved }: { account: MyAccount
   const { lang, t: common } = useLang();
   const t = boardTexts[lang];
   const [draft, setDraft] = useState<Profile>({ name: account.name, avatar: account.avatar });
+  const [picking, setPicking] = useState(false);
+  /** Counts the times a change was given up, to start the field afresh. */
+  const [undone, setUndone] = useState(0);
+  const changing = picking || draft.name !== account.name || draft.avatar !== account.avatar;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<BoardFailure | null>(null);
   const save = async (e: FormEvent) => {
@@ -43,6 +47,12 @@ export function ProfileSheet({ account, onClose, onSaved }: { account: MyAccount
     saveProfile(draft);
     onClose();
     onSaved();
+  };
+  const undo = () => {
+    setDraft({ name: account.name, avatar: account.avatar });
+    setPicking(false);
+    setError(null);
+    setUndone(undone + 1);
   };
   const leave = async () => {
     setBusy(true);
@@ -59,13 +69,21 @@ export function ProfileSheet({ account, onClose, onSaved }: { account: MyAccount
   return createPortal(
     <Sheet onClose={onClose}>
       <form onSubmit={save} className="flex flex-col gap-4">
-        <h2 className="text-xl">{t.renameTitle}</h2>
-        <ProfileField value={draft} me={me} onChange={setDraft} />
-        {error && <p role="alert" className="text-[15px] font-bold text-wolf">✕ {common.errors[error as keyof typeof common.errors] ?? t.errors[error]}</p>}
-        <div className="grid grid-cols-2 gap-3">
-          <button type="button" disabled={busy} onClick={onClose} className="btn btn-line">{common.cancel}</button>
-          <button disabled={busy || !draft.name.trim()} data-on={busy || undefined} className="btn btn-gold">{busy ? common.sending : t.save}</button>
+        <div className="flex items-start justify-between gap-2">
+          <h2 className="text-xl">{t.renameTitle}</h2>
+          <button type="button" aria-label={common.close} onClick={onClose} className="-mt-2 -mr-2 grid size-11 flex-none place-content-center">
+            <svg viewBox="0 0 24 24" aria-hidden className="size-6 fill-none stroke-current stroke-2 [stroke-linecap:round]"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
         </div>
+        <ProfileField key={undone} value={draft} me={me} onChange={setDraft} onPicking={setPicking} />
+        {error && <p role="alert" className="text-[15px] font-bold text-wolf">✕ {common.errors[error as keyof typeof common.errors] ?? t.errors[error]}</p>}
+        {/* Someone without a name yet can also save the one they have. */}
+        {(changing || !account.named) && (
+          <div className="grid auto-cols-fr grid-flow-col gap-3">
+            {changing && <button type="button" disabled={busy} onClick={undo} className="btn btn-line">{common.cancel}</button>}
+            <button disabled={busy || !draft.name.trim()} data-on={busy || undefined} className="btn btn-gold">{busy ? common.sending : t.save}</button>
+          </div>
+        )}
         <div className="flex justify-between text-sm font-bold">
           <button type="button" disabled={busy} onClick={leave} className="min-h-11 underline">{common.signOut}</button>
           {account.admin && <Link to="/players" onClick={onClose} className="flex min-h-11 items-center underline">{common.playersPage}</Link>}
