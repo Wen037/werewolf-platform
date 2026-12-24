@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 test('changes the picture to a character or an upload', async ({ page }) => {
   const mine = `pic:${'ab'.repeat(16)}`;
   const picture = 'public/avatars/dog.webp';
-  let account = { name: '小满', avatar: `pic:${'cd'.repeat(16)}`, google: true, googleAvatar: `pic:${'cd'.repeat(16)}` };
+  let account = { name: '小满', avatar: `pic:${'cd'.repeat(16)}`, google: true, googleAvatar: `pic:${'cd'.repeat(16)}`, named: true, admin: false };
   let uploaded: Buffer | null = null;
   await page.route('**/api/me', (r) => {
     if (r.request().method() !== 'PUT') return r.fulfill({ json: { signIn: true, google: true, email: true, account } });
@@ -20,7 +20,19 @@ test('changes the picture to a character or an upload', async ({ page }) => {
 
   await page.goto('/board');
   const top = page.getByRole('banner').getByRole('button', { name: '小满' });
+  // Nothing to save or cancel until the picture is being changed.
+  const save = page.getByRole('button', { name: '保存' });
   await top.click();
+  await expect(page.getByRole('button', { name: '退出登录' })).toBeVisible();
+  await expect(save).toHaveCount(0);
+  await page.getByRole('button', { name: '关闭' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await top.click();
+  await page.getByRole('button', { name: '换头像' }).click();
+  await page.getByRole('button', { name: '女巫' }).click();
+  await page.getByRole('button', { name: '取消' }).click();
+  await expect(save).toHaveCount(0);
+  await expect(page.getByRole('dialog').getByRole('img', { name: '你的头像' })).toHaveAttribute('src', `/api/pictures/${'cd'.repeat(16)}`);
   await page.getByRole('button', { name: '换头像' }).click();
   await expect(page.getByRole('button', { name: 'Google 头像' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: '女巫' }).click();
