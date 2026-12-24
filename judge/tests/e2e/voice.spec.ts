@@ -1,20 +1,21 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openRoom } from './helpers.ts';
+import { openRoom, stepper } from './helpers.ts';
 
 /** Counts the recordings that start to play, and the lines that the device reads out itself. */
 async function countSounds(page: Page) {
   await page.addInitScript(() => {
-    const sounds = { recorded: 0, seconds: 0, readAloud: [] as string[] };
+    const sounds = { recorded: 0, starts: [] as number[], seconds: 0, readAloud: [] as string[] };
     Object.assign(window, { sounds });
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
       sounds.recorded += 1;
+      sounds.starts.push(performance.now());
       sounds.seconds += this.buffer?.duration ?? 0;
       return start.apply(this, args);
     };
     window.speechSynthesis.speak = (words) => void sounds.readAloud.push(words.text);
   });
-  return () => page.evaluate(() => (window as unknown as { sounds: { recorded: number; seconds: number; readAloud: string[] } }).sounds);
+  return () => page.evaluate(() => (window as unknown as { sounds: { recorded: number; starts: number[]; seconds: number; readAloud: string[] } }).sounds);
 }
 async function turnOnVoice(page: Page) {
   await page.getByRole('button', { name: '打开声音' }).click();
@@ -39,4 +40,25 @@ test('the device reads the line itself when a recording cannot be loaded', async
   await turnOnVoice(page);
   await expect.poll(async () => (await sounds()).readAloud).toEqual(['天黑请闭眼。能听清楚吗？']);
   expect((await sounds()).recorded).toBe(0);
+});
+
+test('by day the countdown starts as soon as the question has been asked, on every screen', async ({ page }) => {
+  const sounds = await countSounds(page);
+  const step = await stepper(page);
+  await page.goto('/test');
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  await turnOnVoice(page);
+  await page.getByRole('dialog').getByRole('button', { name: '关闭' }).last().click();
+  await page.getByRole('button', { name: '开始游戏' }).click();
+  const question = page.getByRole('heading', { name: '是否发动技能？' });
+  for (let i = 0; i < 40 && !(await question.isVisible()); i++) await step();
+  await expect(question).toBeVisible();
+  // The question, then five, four, three, two, one.
+  const before = (await sounds()).recorded - 1;
+  await expect.poll(async () => (await sounds()).recorded, { timeout: 12_000 }).toBeGreaterThanOrEqual(before + 6);
+  const [asked, ...count] = (await sounds()).starts.slice(before, before + 6);
+  // Without word from the voice it would be four seconds.
+  expect(count[0]! - asked!).toBeLessThan(3_600);
+  for (const [i, at] of count.slice(1).entries()) expect(at - count[i]!).toBeGreaterThan(700);
 });
