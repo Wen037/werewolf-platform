@@ -94,7 +94,7 @@ async function emailCall<T>(path: string, body: object): Promise<{ value: T } | 
     return { error: 'offline' };
   }
 }
-export const sendCode = (email: string, lang: string) => emailCall<undefined>('/api/auth/email', { email, lang });
+export const sendCode = (email: string, lang: string, captcha: string | null) => emailCall<undefined>('/api/auth/email', { email, lang, captcha });
 /** `to` in the answer has been checked by the server, so it is safe to open. */
 export const checkCode = (code: string, to: string) => emailCall<{ to: string; named: boolean }>('/api/auth/email/verify', { code, to });
 export const isFrontPage = () => location.origin === HOME_ORIGIN;

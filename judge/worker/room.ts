@@ -19,6 +19,9 @@ const WRONG_PASSWORDS_PER_MINUTE = 10;
 const PAGES_EACH = 4;
 /** Connections that have not said who they are. A page does so at once, so few are ever waiting. */
 const STRANGER_LIMIT = 20;
+/** One connection may send this many messages in ten seconds. Messages cost from the daily allowance, and no rule at the edge can see them. */
+const MESSAGES = 60;
+const MESSAGES_MS = 10_000;
 
 export type Outcome<T> = { ok: true; value: T } | { ok: false; error: ErrorCode };
 
@@ -89,7 +92,15 @@ export class Room extends DurableObject<Env> {
     return new Response(null, { status: 101, webSocket: client });
   }
 
+  private readonly said = new WeakMap<WebSocket, { since: number; count: number }>();
+
   override async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
+    if (ws.readyState !== WebSocket.OPEN) return;
+    const now = Date.now();
+    const recent = this.said.get(ws);
+    const said = recent && now - recent.since < MESSAGES_MS ? recent : { since: now, count: 0 };
+    this.said.set(ws, said);
+    if (++said.count > MESSAGES) return ws.close(1008, 'too many messages');
     let id: string | undefined;
     try {
       const m = parseMessage(raw);

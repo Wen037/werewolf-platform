@@ -178,3 +178,13 @@ test('one person with many pages cannot keep the others out', async ({ request }
   await expect.poll(() => table.host.room.seats.every((s) => s.online)).toBe(true);
   many.forEach((p) => p.drop());
 });
+
+test('a connection that sends too much is closed, and the room goes on', async ({ request }) => {
+  const table = await rawTable(request);
+  const loud = new WebSocket(`ws://localhost:5174/api/rooms/${table.code}/ws`, { headers: { Origin: 'http://localhost:5174' } } as never);
+  const closed = new Promise<number>((done) => { loud.onclose = (e) => done(e.code); });
+  await new Promise((done) => { loud.onopen = done; });
+  for (let i = 0; i < 61; i++) loud.send('{}');
+  expect(await closed).toBe(1008);
+  await expect.poll(() => table.host.room.seats.every((s) => s.online)).toBe(true);
+});

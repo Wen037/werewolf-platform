@@ -71,6 +71,8 @@ python scripts/voice/record.py missing.json <模型文件夹>
 - **名额**：一个房间最多 40 人。满了再有人来，就请走最早的旁观者，先请不在线的；房主和有座位的人不会被挤掉。
 - **同一个人**：最多同时开 4 个网页，再开就断开最旧的，否则一个人就能占满连接，别人掉线后回不来。
 - **旁观**：没有座位的人只收到公开信息，也不能当法官的声音，否则能让一局提早往下走。
+- **消息**：一条连接 10 秒内最多发 60 条消息，超过就断开。消息也算进 Cloudflare 每天的免费额度，后台的规则看不到它们。
+- **每个网络的请求数**：不在代码里，在 Cloudflare 后台的 Security rules 里设（免费版只有一条限速规则）。它在 Worker 之前拦，拦下的不会进到 Worker。门槛要放得下 12 个人共用一个 Wi-Fi。
 - **技能**：玩家发来的技能名不能是引擎的流程操作（例如 `next`），否则谁都能跳过一个阶段。
 
 安全响应头在 `public/_headers`，只对部署后的网页有效，`npm run dev` 看不到；用 `npm run build` 加 `npx vite preview` 可以在本地试。以后网页要加载别的网站的脚本、字体或图片，要先加进那里的 `Content-Security-Policy`，否则浏览器会拦下。Cloudflare 会自己在网页里加访问统计脚本（Web Analytics），所以那里也放行了它的两个地址。
@@ -168,8 +170,9 @@ python scripts/voice/record.py missing.json <模型文件夹>
 
 - **Google**：`GOOGLE_CLIENT_ID` 和 `GOOGLE_CLIENT_SECRET`。Google 后台的回调网址填 `https://judge.werewolf.sg/api/auth/google/callback`。
 - **邮箱**：`RESEND_API_KEY`。用 [Resend](https://resend.com) 发信，要先在那里验证 `werewolf.sg` 这个域名，发件人是 `login@werewolf.sg`。免费版每天 100 封。
+- **人机验证**（可选）：`TURNSTILE_SITE_KEY` 和 `TURNSTILE_SECRET_KEY`，在 Cloudflare 后台的 Turnstile 里建，网域填 `werewolf.sg`。两个都有时，要登录码先过人机验证（`worker/human.ts`），验证服务连不上就不发，Google 登录不受影响。
 
-邮箱登录不用密码：填邮箱，收 6 位登录码，第一次用就自动注册。登录码 10 分钟内有效，只能在当初填邮箱的浏览器里用，错 5 次作废。同一个邮箱每 60 秒只能发一次（`shared/protocol.ts` 的 `CODE_WAIT_SECONDS`），服务器会挡，按钮也会倒数。每个邮箱和每个网络每小时、每天能发多少次，在 `worker/email-codes.ts` 的 `LIMITS`。
+邮箱登录不用密码：填邮箱，收 6 位登录码，第一次用就自动注册。登录码 10 分钟内有效，只能在当初填邮箱的浏览器里用，错 5 次作废。同一个邮箱每 60 秒只能发一次（`shared/protocol.ts` 的 `CODE_WAIT_SECONDS`），服务器会挡，按钮也会倒数。每个邮箱和每个网络每小时、每天能发多少次，在 `worker/email-codes.ts` 的 `LIMITS`。全站一天的总数在同一个文件的 `SITE_DAY`：到 40 封发邮件提醒管理员（每天最多一次），到 60 封不再发给没注册过的邮箱，到 90 封全部停。
 
 **名字**在注册时取一次，记在 `accounts.named`，之后自己不能改，头像可以。登录的人开房、加入都用账号的名字。点自己的头像可以退出登录。
 

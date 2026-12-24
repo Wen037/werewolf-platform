@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AccountStore, SESSION_DAYS } from '../worker/account-store.ts';
 import { authRoute } from '../worker/auth.ts';
-import { CODE_MINUTES, CODE_TRIES, EmailCodes, LIMITS, cleanEmail } from '../worker/email-codes.ts';
+import { CODE_MINUTES, CODE_TRIES, EmailCodes, LIMITS, SITE_DAY, cleanEmail } from '../worker/email-codes.ts';
 import { network } from '../worker/network.ts';
 import { PictureStore } from '../worker/picture-store.ts';
 import { database } from './database.ts';
@@ -12,9 +12,9 @@ const origin = 'https://judge.werewolf.sg';
 function setup() {
   const { sqlite, db } = database();
   const store = new AccountStore(db);
-  const call = (method: string, path: string, cookie = '', on: typeof keys | null = keys, body?: object, from = origin) => {
+  const call = (method: string, path: string, cookie = '', on: typeof keys | null = keys, body?: object, from = origin, captcha: { site: string; secret: string } | null = null) => {
     const url = new URL(path, origin);
-    return authRoute(new Request(url, { method, headers: { Cookie: cookie, Origin: from }, body: body && JSON.stringify(body) }), url, { google: on, email: on && 'mail-key' }, store, new PictureStore(db), new EmailCodes(db), (r) => r.json() as Promise<Record<string, unknown>>);
+    return authRoute(new Request(url, { method, headers: { Cookie: cookie, Origin: from }, body: body && JSON.stringify(body) }), url, { google: on, email: on && 'mail-key', captcha }, store, new PictureStore(db), new EmailCodes(db), (r) => r.json() as Promise<Record<string, unknown>>);
   };
   return { sqlite, store, codes: new EmailCodes(db), call };
 }
@@ -55,7 +55,7 @@ describe('Google sign-in', () => {
 
     const session = cookies(back);
     const me = await (await call('GET', '/api/me', session)).json();
-    expect(me).toEqual({ signIn: true, google: true, email: true, account: { name: '一二三四五六七八九十', avatar: expect.stringMatching(/^art:/), google: true, googleAvatar: null, named: false, admin: false } });
+    expect(me).toEqual({ signIn: true, google: true, email: true, captcha: null, account: { name: '一二三四五六七八九十', avatar: expect.stringMatching(/^art:/), google: true, googleAvatar: null, named: false, admin: false } });
     await call('POST', '/api/auth/logout', session);
     expect(await (await call('GET', '/api/me', session)).json()).toMatchObject({ account: null });
   });
@@ -128,7 +128,7 @@ describe('Google sign-in', () => {
 
   it('is off without keys', async () => {
     const { call } = setup();
-    expect(await (await call('GET', '/api/me', '', null)).json()).toEqual({ signIn: false, google: false, email: false, account: null });
+    expect(await (await call('GET', '/api/me', '', null)).json()).toEqual({ signIn: false, google: false, email: false, captcha: null, account: null });
     expect((await call('GET', '/api/auth/google', '', null)).status).toBe(404);
   });
 });
@@ -198,7 +198,7 @@ describe('email sign-in', () => {
     const { codes } = setup();
     const make = async (email: string) => {
       const made = await codes.create(email, 'ip', 0);
-      if ('wait' in made) throw new Error('no code');
+      if (made === 'full' || 'wait' in made) throw new Error('no code');
       return made;
     };
     const one = await make('a@example.com');
@@ -214,6 +214,7 @@ describe('email sign-in', () => {
     const minute = 60_000;
     const wait = async (email: string, ip: string, at: number) => {
       const made = await codes.create(email, ip, at);
+      if (made === 'full') throw new Error('full');
       return 'wait' in made ? made.wait : null;
     };
     expect(await wait('a@example.com', 'ip0', 0)).toBeNull();
@@ -227,6 +228,53 @@ describe('email sign-in', () => {
     expect(await wait('a@example.com', 'ip9', 62 * minute)).toBeNull();
     for (let i = 0; i < LIMITS.ipHour; i++) expect(await wait(`p${i}@example.com`, `2001:db8:1:2:${i}::1`, 63 * minute)).toBeNull();
     expect(await wait('late@example.com', '2001:db8:1:2:ff::1', 63 * minute)).toBe(0);
+  });
+
+  it('stops new addresses first when the whole site sends too many, and tells the admins once a day', async () => {
+    const { codes, sqlite, store } = setup();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await store.signInWithEmail('admin@example.com', 'A', 'x');
+    sqlite.exec("UPDATE accounts SET is_admin = 1");
+    await store.signInWithEmail('old@example.com', 'B', 'x');
+    const send = async (email: string, i: number, at = i) => {
+      const made = await codes.create(email, `ip${i}`, at);
+      return made === 'full' ? made : 'code' in made;
+    };
+    const told: string[][] = [];
+    for (let i = 0; i < SITE_DAY.newcomers; i++) {
+      expect(await send(`p${i}@example.com`, i)).toBe(true);
+      told.push(await codes.warn(i));
+    }
+    expect(told.map((t, i) => (t.length ? [i + 1, t] : null)).filter(Boolean)).toEqual([[SITE_DAY.warn, ['admin@example.com']]]);
+    expect(await send('late@example.com', 100)).toBe('full');
+    expect(await send('old@example.com', 100)).toBe(true);
+    for (let i = SITE_DAY.newcomers + 1; i < SITE_DAY.all; i++) sqlite.prepare("INSERT INTO email_codes VALUES (?, 'x', 'x', 'x', 0, 100)").run(`t${i}`);
+    expect(await send('admin@example.com', 101)).toBe('full');
+    expect(await send('late@example.com', 100, 2 * 24 * 60 * 60_000)).toBe(true);
+  });
+
+  it('sends no code without a pass from Turnstile, once its keys are set', async () => {
+    const { call, sqlite } = setup();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const captcha = { site: 'site-key', secret: 'captcha-secret' };
+    let says: object | null = { success: true, action: 'code' };
+    const fake = vi.fn(async (url: string, _init: { body: string }) => {
+      if (url.includes('turnstile') && !says) throw new Error('down');
+      return Response.json(url.includes('turnstile') ? says : {});
+    });
+    vi.stubGlobal('fetch', fake);
+    const ask = (pass?: unknown) => call('POST', '/api/auth/email', '', keys, { email: 'a@example.com', captcha: pass }, origin, captcha);
+    expect(await (await call('GET', '/api/me', '', keys, undefined, origin, captcha)).json()).toMatchObject({ captcha: 'site-key' });
+    for (const pass of [undefined, '', 5]) expect((await ask(pass)).status).toBe(403);
+    expect(fake).not.toHaveBeenCalled();
+    for (const said of [{ success: false, 'error-codes': ['timeout-or-duplicate'] }, { success: true, action: 'other' }, null]) {
+      says = said;
+      expect(await (await ask('pass')).json()).toEqual({ error: 'notHuman' });
+    }
+    expect(sqlite.prepare('SELECT COUNT(*) AS n FROM email_codes').get()).toMatchObject({ n: 0 });
+    says = { success: true, action: 'code' };
+    expect((await ask('pass')).status).toBe(204);
+    expect(JSON.parse(fake.mock.calls.at(-2)![1].body)).toMatchObject({ secret: 'captcha-secret', response: 'pass' });
   });
 
   it('lets people try again at once when the email could not be sent', async () => {

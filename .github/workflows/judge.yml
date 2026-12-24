@@ -102,11 +102,14 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
         run: |
           npm run build
           jq -n '(env | if .GOOGLE_CLIENT_ID != "" and .GOOGLE_CLIENT_SECRET != "" then {GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET} else {} end)
-            + (env | if .RESEND_API_KEY != "" then {RESEND_API_KEY} else {} end)' > "$RUNNER_TEMP/secrets.json"
-          jq -r 'if has("GOOGLE_CLIENT_ID") then empty else "::warning::Google sign-in is off." end, if has("RESEND_API_KEY") then empty else "::warning::Email sign-in is off." end' "$RUNNER_TEMP/secrets.json"
+            + (env | if .RESEND_API_KEY != "" then {RESEND_API_KEY} else {} end)
+            + (env | if .TURNSTILE_SITE_KEY != "" and .TURNSTILE_SECRET_KEY != "" then {TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY} else {} end)' > "$RUNNER_TEMP/secrets.json"
+          jq -r 'if has("GOOGLE_CLIENT_ID") then empty else "::warning::Google sign-in is off." end, if has("RESEND_API_KEY") then empty else "::warning::Email sign-in is off." end, if has("TURNSTILE_SITE_KEY") then empty else "::warning::Robots can ask for sign-in codes." end' "$RUNNER_TEMP/secrets.json"
           if [ "$(jq length "$RUNNER_TEMP/secrets.json")" -gt 0 ]; then
             npx cf deploy --prebuilt --secrets-file "$RUNNER_TEMP/secrets.json"
           else

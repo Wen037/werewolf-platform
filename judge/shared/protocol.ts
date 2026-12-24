@@ -33,7 +33,7 @@ export interface Ticket {
 /** Why signing in by email did not work. */
 /** How long to wait before another code can go to the same address. */
 export const CODE_WAIT_SECONDS = 60;
-export type EmailError = 'badEmail' | 'tooManyCodes' | 'notSent' | 'wrongCode' | 'codeGone';
+export type EmailError = 'badEmail' | 'tooManyCodes' | 'codesFull' | 'notHuman' | 'notSent' | 'wrongCode' | 'codeGone';
 
 export interface MyAccount {
   name: string;
@@ -63,6 +63,8 @@ export interface Me {
   signIn: boolean;
   google: boolean;
   email: boolean;
+  /** The public Turnstile key, when asking for a code needs a pass. */
+  captcha: string | null;
   account: MyAccount | null;
 }
 

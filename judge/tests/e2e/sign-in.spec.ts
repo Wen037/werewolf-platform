@@ -85,6 +85,42 @@ test('a code can be sent again after a minute, and going back does not get past 
   expect(asked).toBe(4);
 });
 
+test('asks Turnstile for a new pass for each code', async ({ page }) => {
+  await page.clock.install();
+  const passes: unknown[] = [];
+  await page.route('**/api/me', (r) => r.fulfill({ json: { signIn: true, google: true, email: true, captcha: 'site-key', account: null } }));
+  await page.route('**/api/auth/email', (r) => {
+    passes.push(r.request().postDataJSON().captcha);
+    return passes.length === 1 ? r.fulfill({ status: 403, json: { error: 'notHuman' } }) : r.fulfill({ status: 204 });
+  });
+  await page.route('https://challenges.cloudflare.com/**', (r) => r.fulfill({
+    contentType: 'text/javascript',
+    body: "let n = 0; window.turnstile = { render: (at, o) => { setTimeout(() => o.callback(o.sitekey + ++n), 500); return 'w' + n; }, remove() {} };",
+  }));
+  await page.goto('/sign-in');
+  await page.getByLabel('邮箱').fill('ming@example.com');
+  await expect(page.getByRole('button', { name: '正在确认你不是机器人…' })).toBeDisabled();
+  await page.clock.runFor(600);
+  await page.getByRole('button', { name: '发登录码' }).click();
+  await expect(page.getByRole('alert')).toContainText('没能确认你不是机器人');
+  await page.clock.runFor(600);
+  await page.getByRole('button', { name: '发登录码' }).click();
+  await expect(page.getByText('登录码发到了 ming@example.com')).toBeVisible();
+  await page.clock.runFor(62_000);
+  await page.clock.runFor(600);
+  await page.getByRole('button', { name: '重新发送' }).click();
+  await expect.poll(() => passes).toEqual(['site-key1', 'site-key2', 'site-key3']);
+});
+
+test('says so when Turnstile cannot load, and Google still works', async ({ page }) => {
+  await page.route('**/api/me', (r) => r.fulfill({ json: { signIn: true, google: true, email: true, captcha: 'site-key', account: null } }));
+  await page.route('https://challenges.cloudflare.com/**', (r) => r.abort());
+  await page.goto('/sign-in');
+  await expect(page.getByRole('alert')).toContainText('或者用 Google 登录');
+  await expect(page.getByRole('link', { name: '用 Google 登录' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '发登录码' })).toBeDisabled();
+});
+
 test('says when Google sign-in failed, and shows only what is open', async ({ page }) => {
   await page.route('**/api/me', (r) => r.fulfill({ json: { signIn: true, google: true, email: false, account: null } }));
   await page.goto('/sign-in?failed=1');

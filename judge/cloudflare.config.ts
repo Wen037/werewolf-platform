@@ -2,6 +2,7 @@ import { bindings, defineConfig, exports, triggers } from 'cf/config';
 
 /** Cloudflare refuses to deploy when a declared secret has no value, so only declare them once they exist. */
 const google = process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET;
+const turnstile = process.env.TURNSTILE_SITE_KEY && process.env.TURNSTILE_SECRET_KEY;
 
 export default defineConfig({
   worker: {
@@ -24,6 +25,7 @@ export default defineConfig({
       NEW_ROOMS: bindings.rateLimit({ namespace: '1', simple: { limit: process.env.D1_ID ? 10 : 1000, period: 60 } }),
       ...(google && { GOOGLE_CLIENT_ID: bindings.secret(), GOOGLE_CLIENT_SECRET: bindings.secret() }),
       ...(process.env.RESEND_API_KEY && { RESEND_API_KEY: bindings.secret() }),
+      ...(turnstile && { TURNSTILE_SITE_KEY: bindings.secret(), TURNSTILE_SECRET_KEY: bindings.secret() }),
     },
     exports: {
       Room: exports.durableObject({ storage: 'sqlite' }),

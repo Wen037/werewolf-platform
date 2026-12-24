@@ -145,6 +145,7 @@ const zh = {
   signInEmail: '邮箱',
   signInEmailNote: '第一次用会自动注册，不用设密码。',
   signInSend: '发登录码',
+  signInHuman: '正在确认你不是机器人…',
   signInCode: '6 位登录码',
   signInSent: (email: string): string => `登录码发到了 ${email}，10 分钟内有效。没收到就看看垃圾邮件。`,
   signInAgain: '重新发送',
@@ -167,6 +168,8 @@ const zh = {
   signInErrors: {
     badEmail: '这个邮箱地址不对，请检查一下。',
     tooManyCodes: '发得太频繁了，请过一会儿再试。',
+    codesFull: '今天的登录邮件发完了，请用 Google 登录，或者明天再试。',
+    notHuman: '没能确认你不是机器人，请再试一次，或者用 Google 登录。',
     notSent: '邮件没发出去，请过一会儿再试。',
     wrongCode: '登录码不对，请再看看邮件。',
     codeGone: '这个登录码已经失效，请重新发送。',
@@ -558,6 +561,7 @@ const en: typeof zh = {
   signInEmail: 'Email',
   signInEmailNote: 'New here? This makes your account. No password needed.',
   signInSend: 'Send me a code',
+  signInHuman: 'Checking that you are not a robot…',
   signInCode: '6-digit code',
   signInSent: (email) => `We sent a code to ${email}. It works for 10 minutes. If it is not there, check your spam folder.`,
   signInAgain: 'Send again',
@@ -580,6 +584,8 @@ const en: typeof zh = {
   signInErrors: {
     badEmail: 'That email address does not look right.',
     tooManyCodes: 'Too many codes. Please wait a while and try again.',
+    codesFull: 'No more sign-in emails today. Please use Google, or try again tomorrow.',
+    notHuman: 'We could not tell that you are not a robot. Please try again, or use Google.',
     notSent: 'The email could not be sent. Please try again later.',
     wrongCode: 'That code is not right. Check the email again.',
     codeGone: 'That code no longer works. Please send a new one.',
