@@ -8,6 +8,7 @@ import { useLang } from '../i18n.tsx';
 import { AccountButton } from '../ProfileSheet.tsx';
 import { Brand, LangButton } from '../ui.tsx';
 import { roles } from '../../shared/boards.ts';
+import { RevealTitle } from '../RevealTitle.tsx';
 import { howItWorks } from './welcome-text.ts';
 
 const cast = [
@@ -44,7 +45,7 @@ export function WelcomePage() {
           </div>
         </header>
         <main className={`${wide} my-auto w-full py-8 [text-shadow:0_2px_14px_#04102499]`}>
-          <h1 className="text-6xl break-keep md:text-8xl">{t.slogan}</h1>
+          <RevealTitle text={t.slogan} className="text-6xl break-keep md:text-8xl" />
           <a href={isFrontPage() ? JUDGE_ORIGIN : '/'} className="btn-hero mt-8">{t.play}</a>
         </main>
         <div className={`${wide} grid w-full grid-cols-3 items-end gap-x-2 sm:grid-cols-6`}>
