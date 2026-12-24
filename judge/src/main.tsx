@@ -6,6 +6,7 @@ import './index.css';
 import { BoardPage } from './pages/BoardPage.tsx';
 import { HomePage } from './pages/HomePage.tsx';
 import { NewRoomPage } from './pages/NewRoomPage.tsx';
+import { PlayersPage } from './pages/PlayersPage.tsx';
 import { PostPage } from './pages/PostPage.tsx';
 import { ReviewPage } from './pages/ReviewPage.tsx';
 import { RoomPage } from './pages/RoomPage.tsx';
@@ -45,6 +46,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/new" element={<NewRoomPage />} />
           <Route path="/test" element={<NewRoomPage key="test" test />} />
           <Route path="/sign-in" element={<SignInPage />} />
+          <Route path="/players" element={<PlayersPage />} />
           <Route path="/r/:code" element={<RoomPage />} />
           <Route path="/g/:id" element={<ReviewPage />} />
           <Route path="/board" element={<BoardPage />} />

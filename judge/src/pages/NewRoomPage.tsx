@@ -25,20 +25,21 @@ export function NewRoomPage({ test = false }: { test?: boolean }) {
     });
   }, []);
 
+  const name = me?.account?.named ? me.account.name : profile.name;
+
   const open = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const result = await createRoom(board, profile.name, profile.avatar, test);
+    const result = await createRoom(board, name, profile.avatar, test);
     setBusy(false);
     if ('error' in result) return setError(result.error);
-    saveProfile(profile);
+    saveProfile({ ...profile, name });
     saveTicket('phone', result.ticket);
     navigate(`/r/${result.ticket.code}`, { replace: true });
   };
   const leave = async () => {
-    await signOut();
-    setMe((was) => was && { ...was, account: null });
+    if (await signOut()) setMe((was) => was && { ...was, account: null });
   };
 
   return (
@@ -50,10 +51,10 @@ export function NewRoomPage({ test = false }: { test?: boolean }) {
           <BoardList value={board} onPick={setBoard} />
         </div>
         <div className="sticky bottom-0 flex flex-col gap-3 border-t-[1.5px] border-ink bg-panel px-5 pt-3 pb-5">
-          <ProfileField value={profile} onChange={setProfile} />
+          <ProfileField value={profile} me={me?.account} onChange={setProfile} />
           <ProblemText board={board} />
           {error && <ErrorText error={error} />}
-          <button disabled={busy || !profile.name.trim() || !!boardProblem(findBoard(board)!)} className="btn btn-gold">{busy ? t.opening : test ? t.testOpen : t.open}</button>
+          <button disabled={busy || !name.trim() || !!boardProblem(findBoard(board)!)} className="btn btn-gold">{busy ? t.opening : test ? t.testOpen : t.open}</button>
           {me?.account && <button type="button" onClick={leave} className="min-h-11 text-sm font-bold underline">{t.signOut}</button>}
         </div>
       </form>

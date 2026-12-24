@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import type { EmailError, Me } from '../../shared/protocol.ts';
-import { checkCode, fetchMe, googleUrl, randomAvatar, saveProfile, sendCode, type Profile } from '../api.ts';
+import type { EmailError, Me, MyAccount } from '../../shared/protocol.ts';
+import { safePath } from '../../shared/site.ts';
+import { checkCode, fetchMe, googleUrl, saveProfile, sendCode, type Profile } from '../api.ts';
 import { saveMe } from '../board/api.ts';
 import { useLang } from '../i18n.tsx';
 import { ProfileField } from '../ProfileField.tsx';
@@ -24,11 +25,17 @@ export function SignInPage() {
   const [code, setCode] = useState('');
   const [wait, setWait] = useState(0);
   /** Set for a new account, which still needs a name. */
-  const [fresh, setFresh] = useState<{ to: string; profile: Profile } | null>(null);
+  const [fresh, setFresh] = useState<{ to: string; account: MyAccount; profile: Profile } | null>(null);
   const [problem, setProblem] = useState<Problem | null>(query.get('failed') ? 'google' : null);
   const [busy, setBusy] = useState(false);
 
   const look = () => void fetchMe().then((found) => {
+    // Back from Google with a new account.
+    if (query.get('name') && found?.account) {
+      const safe = safePath(to, location.origin);
+      if (found.account.named) return location.replace(safe);
+      setFresh({ to: safe, account: found.account, profile: { name: found.account.name, avatar: found.account.avatar } });
+    }
     setMe(found);
     setChecked(true);
   });
@@ -61,11 +68,11 @@ export function SignInPage() {
       return setProblem(result.error);
     }
     sessionStorage.removeItem(SENT);
-    if (!result.value.isNew) return location.replace(result.value.to);
+    const account = result.value.named ? null : (await fetchMe())?.account;
+    if (!account) return location.replace(result.value.to);
     setBusy(false);
     // The server has already given the account a face.
-    const avatar = localStorage.getItem('avatar') ?? (await fetchMe())?.account?.avatar ?? randomAvatar();
-    setFresh({ to: result.value.to, profile: { name: localStorage.getItem('name') ?? '', avatar } });
+    setFresh({ to: result.value.to, account, profile: { name: localStorage.getItem('name') ?? '', avatar: localStorage.getItem('avatar') ?? account.avatar } });
   };
   const saveName = async (e: FormEvent) => {
     e.preventDefault();
@@ -76,7 +83,7 @@ export function SignInPage() {
       setBusy(false);
       return setProblem(result.error === 'offline' ? 'offline' : 'badName');
     }
-    saveProfile(fresh!.profile);
+    saveProfile({ name: fresh!.profile.name, avatar: fresh!.profile.avatar });
     location.replace(fresh!.to);
   };
   const otherEmail = () => {
@@ -98,7 +105,7 @@ export function SignInPage() {
         {fresh ? (
           <form onSubmit={saveName} className="flex flex-col gap-4">
             <p>{t.signInNameNote}</p>
-            <ProfileField value={fresh.profile} onChange={(profile) => setFresh({ ...fresh, profile })} />
+            <ProfileField value={fresh.profile} me={fresh.account} onChange={(profile) => setFresh({ ...fresh, profile })} />
             {alert}
             <button disabled={busy || !fresh.profile.name.trim()} className="btn btn-gold">{busy ? t.saving : t.signInNameSave}</button>
           </form>

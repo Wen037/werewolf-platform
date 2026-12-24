@@ -3,12 +3,13 @@ import { expect, test } from '@playwright/test';
 /** The real server needs a database and a mail service, so this answers in its place. */
 test('signs up with an email code, through a reload, and picks a name', async ({ page }) => {
   const sent: Record<string, unknown> = {};
+  let verified = false;
   await page.route('**/api/me', (r) => {
     if (r.request().method() === 'PUT') {
       sent.name = r.request().postDataJSON().name;
       return r.fulfill({ status: 204 });
     }
-    return r.fulfill({ json: { signIn: true, google: true, email: true, account: sent.name ? { name: sent.name, avatar: 'b' } : null } });
+    return r.fulfill({ json: { signIn: true, google: true, email: true, account: verified ? { name: sent.name ?? '玩家1234', avatar: 'b', named: !!sent.name, admin: false } : null } });
   });
   await page.route('**/api/auth/email', (r) => {
     sent.email = r.request().postDataJSON().email;
@@ -16,7 +17,8 @@ test('signs up with an email code, through a reload, and picks a name', async ({
   });
   await page.route('**/api/auth/email/verify', (r) => {
     const { code, to } = r.request().postDataJSON();
-    return code === '123456' ? r.fulfill({ json: { to, isNew: true } }) : r.fulfill({ status: 400, json: { error: 'wrongCode' } });
+    verified = code === '123456';
+    return verified ? r.fulfill({ json: { to, named: false } }) : r.fulfill({ status: 400, json: { error: 'wrongCode' } });
   });
 
   await page.goto('/welcome');
@@ -47,4 +49,56 @@ test('says when Google sign-in failed, and shows only what is open', async ({ pa
   await expect(page.getByRole('alert')).toContainText('登录没有成功');
   await expect(page.getByRole('link', { name: '用 Google 登录' })).toBeVisible();
   await expect(page.getByLabel('邮箱')).toHaveCount(0);
+});
+
+test('a new Google account picks a name before going on, and only within this site', async ({ page }) => {
+  let account = { name: 'Real Name', avatar: 'b', google: true, googleAvatar: null, named: false, admin: false };
+  await page.route('**/api/me', (r) => {
+    if (r.request().method() === 'PUT') {
+      account = { ...account, ...r.request().postDataJSON(), named: true };
+      return r.fulfill({ status: 204 });
+    }
+    return r.fulfill({ json: { signIn: true, google: true, email: true, account } });
+  });
+  await page.goto('/sign-in?name=1&to=https%3A%2F%2Fevil.example%2F');
+  await expect(page.getByText('名字定了就不能自己改')).toBeVisible();
+  await expect(page.getByLabel('你的名字')).toHaveValue('Real Name');
+  await page.getByLabel('你的名字').fill('小满');
+  await page.getByRole('button', { name: '保存' }).click();
+  await expect(page).toHaveURL('http://localhost:5174/');
+
+  // From now on the name is only shown, and signing out is one tap away.
+  let out = false;
+  await page.route('**/api/auth/logout', (r) => { out = true; return r.fulfill({ status: 204 }); });
+  await page.route('**/api/me', (r) => r.fulfill({ json: { signIn: true, google: true, email: true, account: out ? null : account } }));
+  await page.goto('/new');
+  await expect(page.getByText('要改名字，请找管理员。')).toBeVisible();
+  await expect(page.getByLabel('你的名字')).toHaveCount(0);
+  await page.goto('/');
+  await page.getByRole('banner').getByRole('button', { name: '小满' }).click();
+  await expect(page.getByRole('link', { name: '管理玩家' })).toHaveCount(0);
+  await page.getByRole('button', { name: '退出登录' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('banner').getByRole('button', { name: '小满' })).toHaveCount(0);
+});
+
+test('an admin finds a player and changes the name', async ({ page }) => {
+  const players = [{ id: 2, name: '阿坤', avatar: 'a', admin: false, at: 0 }, { id: 1, name: '小满', avatar: 'b', admin: true, at: 0 }];
+  await page.route('**/api/me', (r) => r.fulfill({ json: { signIn: true, google: true, email: true, account: { name: '小满', avatar: 'b', google: false, googleAvatar: null, named: true, admin: true } } }));
+  await page.route(/\/api\/players/, (r) => {
+    const url = new URL(r.request().url());
+    if (r.request().method() === 'PUT') return r.fulfill({ json: { name: r.request().postDataJSON().name.trim() } });
+    return r.fulfill({ json: { players: players.filter((p) => p.name.includes(url.searchParams.get('search')!)), more: false } });
+  });
+  await page.goto('/');
+  await page.getByRole('banner').getByRole('button', { name: '小满' }).click();
+  await expect(page.getByLabel('你的名字')).toHaveValue('小满');
+  await page.getByRole('link', { name: '管理玩家' }).click();
+  await expect(page.getByRole('listitem')).toHaveCount(2);
+  await page.getByLabel('找名字').fill('阿');
+  await expect(page.getByRole('listitem')).toHaveCount(1);
+  await page.getByRole('button', { name: '改名字' }).click();
+  await page.getByLabel('你的名字').fill('坤哥 ');
+  await page.getByRole('button', { name: '保存' }).click();
+  await expect(page.getByRole('listitem')).toContainText('坤哥');
 });
