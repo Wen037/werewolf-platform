@@ -6,12 +6,13 @@ import { dayTexts, type DayStage } from '../day-text.ts';
 import { faceOf } from '../Face.tsx';
 import { isWaiting, Label, Tick } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
+import { guessLook, knownTo } from '../known.ts';
 import { Clock, Confirm, PhoneFrame, SeatColumns, seatSize, Sheet } from '../ui.tsx';
 import { useMarks } from '../useMarks.ts';
 import { useSeconds } from '../useSeconds.ts';
-import { VoteList } from '../VoteList.tsx';
+import { noteOf, VoteList } from '../VoteList.tsx';
 import { EndGame, PeekButton } from './CardsPhone.tsx';
-import { guessLook, MarkSheet } from './MarkSheet.tsx';
+import { MarkSheet } from './MarkSheet.tsx';
 import { StatusLine } from './StatusLine.tsx';
 import type { Mine, PhoneProps } from './types.ts';
 
@@ -52,11 +53,13 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   const task = taskNow();
   const chosen = ballot ? vote : task ? pick : undefined;
   const seats = ballot && canVote ? ballot.candidates : task && can ? task.seats : [];
+  const known = knownTo(game, mySeat, lang);
   const looks = daySeats(game, stage, lang).map((look) => ({
     ...look,
     face: faceOf(room.seats[look.seat - 1]!, game.seats[look.seat - 1]!),
     // A role that everyone was shown needs no guess.
-    ...(game.seats[look.seat - 1]!.role ? {} : guessLook(marks[look.seat], lang)),
+    ...(game.seats[look.seat - 1]!.role ? {} : guessLook(marks[look.seat], known[look.seat], lang)),
+    known: known[look.seat],
     mine: look.seat === mySeat,
     open: chosen === undefined && seats.includes(look.seat),
     ...(look.seat === mySeat && me.turned ? { label: t.turned } : {}),
@@ -153,7 +156,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
           {game.votes.toReversed().map((v, i) => (
             <section key={i} className="border-t border-rule pt-2">
               <h3 className="font-bold">{t.voteTitle(v)}</h3>
-              <VoteList votes={v.votes} />
+              <VoteList note={v} />
             </section>
           ))}
           <button type="button" onClick={() => setSheet(null)} className="btn btn-line">{common.close}</button>
@@ -230,7 +233,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
           </>
         );
       case 'news':
-        return <div role="status" className="flex flex-col gap-2 rounded-xl bg-night/80 p-3">{stage.events.map((e, i) => <div key={i}>{t.newsShown(e) && <strong>{t.newsShown(e)}</strong>}{'votes' in e && <div className="text-[15px]"><VoteList votes={e.votes} /></div>}</div>)}</div>;
+        return <div role="status" className="flex flex-col gap-2 w-full rounded-xl bg-night/80 p-2">{stage.events.map((e, i) => <div key={i} className="flex flex-col gap-1.5 empty:hidden">{'votes' in e && <VoteList note={noteOf(game, stage.day, e)} />}{t.newsShown(e) && <strong>{t.newsShown(e)}</strong>}</div>)}</div>;
       default:
         return <span>{t.wait}</span>;
     }

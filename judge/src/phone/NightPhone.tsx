@@ -6,13 +6,14 @@ import { goneTag } from '../day-seats.ts';
 import { dayTexts } from '../day-text.ts';
 import { Label, Tick } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
+import { guessLook, knownTo } from '../known.ts';
 import { learnedFrom } from '../past-text.ts';
 import { faceOf } from '../Face.tsx';
 import { Clock, PhoneFrame, SeatColumns, seatSize, type SeatLook } from '../ui.tsx';
 import { useMarks } from '../useMarks.ts';
+import { PackVotes } from '../VoteList.tsx';
 import { useSeconds } from '../useSeconds.ts';
-import { guessLook } from './MarkSheet.tsx';
-import { RoleMark, SkillMark, marksOf } from './SkillMark.tsx';
+import { SkillMark, marksOf } from './SkillMark.tsx';
 import { StatusLine } from './StatusLine.tsx';
 import type { PhoneProps } from './types.ts';
 
@@ -177,10 +178,12 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
     if (!options?.includes(seat)) return false;
     return team ? vote !== seat : !only && !filled && !choice.seats.includes(seat);
   };
+  const roleOf = knownTo(game, me, lang);
   const looks = room.seats.map(({ seat }, i) => ({
     face: faceOf(room.seats[i]!, game.seats[i]!),
-    ...withRole(seat, learned, lang, withExit(goneTag(game.seats[seat - 1]!, lang), lookOf(seat, me, turn, marks.get(seat), game.me?.mimic ?? null, choice.seats, active?.skill, game.me?.armed ?? null, t, lang))),
-    ...(game.seats[seat - 1]!.role || learned?.seat === seat ? {} : guessLook(guesses[seat], lang)),
+    ...withExit(goneTag(game.seats[seat - 1]!, lang), lookOf(seat, me, turn, marks.get(seat), choice.seats, active?.skill, game.me?.armed ?? null, t)),
+    known: roleOf[seat],
+    ...(game.seats[seat - 1]!.role ? {} : guessLook(guesses[seat], roleOf[seat], lang)),
     open: blinks(seat),
     lit: !!options?.includes(seat),
     dim: !!options && !options.includes(seat),
@@ -208,7 +211,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
           <div className={counting ? '' : 'invisible'}><Clock night left={left} most={dawn ? COUNTDOWN : most} /></div>
           <h1 className="text-[22px]">{head}</h1>
           {game.me?.armed && !turn && <strong className="text-[17px] leading-snug text-balance text-[#f0708f]">{t.armed}</strong>}
-          {turn && <Middle turn={turn} team={team} solo={solo} single={single} active={active} me={me} vote={vote} choice={choice} used={turn.used} act={act} />}
+          {turn && <Middle turn={turn} team={team} solo={solo} single={single} active={active} me={me} vote={vote} sheriff={game.sheriff} choice={choice} used={turn.used} act={act} />}
           <ChatLines lines={lines} unsent={unsentLines} me={me} />
         </SeatColumns>
         {turn?.chat && <ChatBox key={me} id={`${here}:${game.at}`} label={turn.babies ? t.babyChat : t.packChat} open={live && left > 0} send={(line) => send({ type: 'chat', text: line })} />}
@@ -249,7 +252,7 @@ function useHead(turn: TurnView | null, active: SkillView | null, me: number, le
   return learned.role === 'witch' ? t.usedUp(t.skills.poison!.button) : t.nothingTonight;
 }
 
-function Middle({ turn, team, solo, single, active, me, vote, choice, used, act }: {
+function Middle({ turn, team, solo, single, active, me, vote, sheriff, choice, used, act }: {
   turn: TurnView;
   team: SkillView | undefined;
   solo: SkillView[];
@@ -257,6 +260,7 @@ function Middle({ turn, team, solo, single, active, me, vote, choice, used, act 
   active: SkillView | null;
   me: number;
   vote: number | null | undefined;
+  sheriff: number | null;
   choice: Choice;
   used: TurnView['used'];
   act: Actions;
@@ -273,18 +277,10 @@ function Middle({ turn, team, solo, single, active, me, vote, choice, used, act 
   if (turn.sealed) return big('', t.skillOff);
 
   if (team) {
-    const aims = new Map<number, number[]>();
-    for (const [by, target] of Object.entries(turn.votes ?? {})) if (target !== null) aims.set(target, [...(aims.get(target) ?? []), Number(by)]);
     const slaughter = solo.find((k) => k.skill === 'slaughter');
     return (
       <>
-        {[...aims].sort((a, b) => b[1].length - a[1].length || a[0] - b[0]).map(([target, by]) => (
-          <span key={target}>
-            {t.killLine(t.killers(by.includes(me), by.filter((x) => x !== me)))}
-            <strong className="whitespace-nowrap text-[#f0a9bc]">{t.seatNo(target)}</strong>
-          </span>
-        ))}
-        {vote === null && <span className="text-sm">{t.noKillPicked}</span>}
+        <PackVotes votes={turn.votes ?? {}} me={me} sheriff={sheriff} />
         {vote === undefined && <span className="text-sm">{t.notPicked}</span>}
         {slaughter && (
           <NightButton on={turn.picks.some((m) => m.skill === 'slaughter')} onClick={() => act.skill(slaughter)}>{t.slaughter}</NightButton>
@@ -410,34 +406,23 @@ function withExit(gone: string | null, look: SeatLook): SeatLook {
   return look.tone === 'night' ? { ...look, tone: 'nightOut', tag: gone } : { ...look, out: true };
 }
 
-/** Keeps the role the Hidden Wolf took on the seat it came from, whatever else that seat shows. */
-function withRole(seat: number, learned: { seat: number; role: string } | null, lang: Lang, look: SeatLook): SeatLook {
-  if (learned?.seat !== seat) return look;
-  const plain = look.tone === 'night';
-  return { ...look, badge: <RoleMark role={learned.role} />, ...(plain ? { tone: 'nightPicked', tag: roles[learned.role]!.name[lang] } : {}) };
-}
-
-function lookOf(seat: number, me: number, turn: TurnView | null, mark: string | undefined, mimic: string | null, picks: number[], skill: string | undefined, armed: number[] | null, t: Texts, lang: Lang): SeatLook {
+/** Who somebody is stands on top of the seat, so it is not in the words here. */
+function lookOf(seat: number, me: number, turn: TurnView | null, mark: string | undefined, picks: number[], skill: string | undefined, armed: number[] | null, t: Texts): SeatLook {
   const mine = seat === me;
-  // The pack sees which wolf each of them is, to plan together.
-  const packRole = turn?.packRoles?.[seat];
   const you = mine ? t.you : '';
   const look = (tone: SeatLook['tone'], tag: string): SeatLook => ({ seat, mine, tone, tag });
   if (!turn) return look('night', you);
   if (picks.includes(seat)) return { ...look('nightPicked', t.picked), mark: skill && <SkillMark skill={skill} /> };
-  if (mark === 'mimic' && mimic) return look('nightPicked', roles[mimic]!.name[lang]);
+  if (mark === 'mimic') return look('nightPicked', you);
   if (mark === 'peek' && turn.dancing) return look('nightPicked', turn.dancing.yes ? t.inPool : t.notInPool);
   if (mark && t.marks[mark]) return { ...look('nightPicked', t.marks[mark]), mark: <SkillMark skill={mark} /> };
   const seen = turn.checked?.findLast((c) => c.seat === seat);
-  if (seen) return look(seen.result === 'wolf' || roles[seen.result]?.camp === 'wolf' ? 'nightWolf' : 'nightGood', resultName(seen.result, t, lang));
+  if (seen) return look(seen.result === 'wolf' || roles[seen.result]?.camp === 'wolf' ? 'nightWolf' : 'nightGood', you);
   if (Object.values(turn.votes ?? {}).includes(seat)) return { ...look(turn.votes![me] === seat ? 'nightPicked' : 'nightHit', t.kill), mark: <SkillMark skill="knife" /> };
-  if (turn.teammates?.includes(seat)) {
-    const name = roles[packRole ?? 'wolf']!.name[lang];
-    return { ...look('nightWolf', name), ...(mine ? { spoken: `${t.you}${t.list}${name}` } : {}) };
-  }
-  if (turn.babies?.includes(seat)) return look('nightGold', you || t.baby);
+  if (turn.teammates?.includes(seat)) return look('nightWolf', you);
+  if (turn.babies?.includes(seat)) return look('nightGold', you);
   if (turn.knives?.includes(seat)) return look('nightHit', you || t.hit);
-  if (turn.exiled?.seat === seat) return look(turn.exiled.camp === 'wolf' ? 'nightWolf' : 'nightGood', resultName(turn.exiled.camp, t, lang));
-  if (armed?.includes(seat)) return look('nightWolf', t.small);
+  if (turn.exiled?.seat === seat) return look(turn.exiled.camp === 'wolf' ? 'nightWolf' : 'nightGood', you);
+  if (armed?.includes(seat)) return look('nightWolf', you);
   return look('night', you);
 }

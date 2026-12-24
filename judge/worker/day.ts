@@ -162,8 +162,19 @@ function over(s: GameState): DayStage {
 
 /** Who voted for whom, from public events only. */
 export function votesOf(s: GameState): VoteNote[] {
-  return s.log.filter((e) => e.public && (e.type === 'sheriffVote' || e.type === 'exileVote'))
-    .map((e) => ({ day: e.day!, type: e.type as VoteNote['type'], round: e.round as 1 | 2, votes: e.votes as VoteNote['votes'] }));
+  let sheriff: Seat | null = null;
+  return s.log.filter((e) => e.public).flatMap((e): VoteNote[] => {
+    switch (e.type) {
+      case 'sheriffElected':
+      case 'badgeTaken': sheriff = e['seat'] as Seat; return [];
+      case 'badgePassed': sheriff = e['target'] as Seat; return [];
+      case 'badgeTorn':
+      case 'badgeLost': sheriff = null; return [];
+      case 'sheriffVote':
+      case 'exileVote': return [{ day: e.day!, type: e.type, round: e.round as 1 | 2, votes: e.votes as VoteNote['votes'], rows: e.rows as VoteNote['rows'], sheriff }];
+      default: return [];
+    }
+  });
 }
 
 /** The roles on this board that can shoot. The board is public, so this tells nobody anything about the cards. */

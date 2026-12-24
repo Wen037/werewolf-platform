@@ -5,6 +5,7 @@ import type { GameView, RoomView, Ticket } from '../../shared/protocol.ts';
 import { COUNTDOWN, stageSeconds, stepName, timerOf } from '../../shared/steps.ts';
 import { dropTicket, loadTicket } from '../api.ts';
 import { daySeats, goneTag } from '../day-seats.ts';
+import { shownRole } from '../known.ts';
 import { dayTexts } from '../day-text.ts';
 import { Fireflies } from '../Fireflies.tsx';
 import { useLang } from '../i18n.tsx';
@@ -15,7 +16,7 @@ import { Brand, JoinQr, LangButton, Loading, Notice, Rose, SeatColumns, useNamed
 import { useRoom } from '../useRoom.ts';
 import { useSeconds } from '../useSeconds.ts';
 import { useWakeLock } from '../useWakeLock.ts';
-import { VoteList } from '../VoteList.tsx';
+import { noteOf, VoteList } from '../VoteList.tsx';
 import { lineFor, RestoreVoice, useVoice, VoiceSheet } from '../voice.tsx';
 
 export function ScreenPage() {
@@ -88,7 +89,8 @@ function Table({ room, night, children }: { room: RoomView; night: boolean; chil
     const face = faceOf(room.seats[i]!, room.game.seats[i]!);
     if (day) return { ...day[i]!, tag: day[i]!.tag || plain.tag, face };
     const gone = goneTag(room.game.seats[i]!, lang);
-    return gone ? { ...plain, face, tone: 'nightOut', tag: gone } : { ...plain, face };
+    const known = shownRole(room.game.seats[i]!, lang);
+    return gone ? { ...plain, face, known, tone: 'nightOut', tag: gone } : { ...plain, face, known };
   });
   return <SeatColumns seats={seats} big>{children}</SeatColumns>;
 }
@@ -138,10 +140,10 @@ function Judge({ room, game, clockGap }: { room: RoomView; game: GameView; clock
       <span className="text-xl">{words.top}</span>
       <h1 className="text-4xl lg:text-6xl">{words.title}</h1>
       {(stage.kind === 'night' || step) && <strong className={`h-44 text-[11rem] leading-none tabular-nums ${stage.kind === 'night' && left > 0 && left <= COUNTDOWN ? 'text-[#f0a9bc]' : 'text-[#b9aedb]'}`}>{step || (dawn && left <= COUNTDOWN) ? left : ''}</strong>}
+      {stage.kind === 'news' && stage.events.map((e, i) => 'votes' in e && <div key={i} className="w-full max-w-xl"><VoteList big note={noteOf(game, stage.day, e)} /></div>)}
       {stage.kind === 'over' ? <RoleGrid players={withFaces(stage.players, room.seats)} big /> : line && (
         <p className="max-w-2xl rounded-xl border-[1.5px] border-[#4a3f70] bg-[#1a1433] px-6 py-3 text-xl">{line}</p>
       )}
-      {stage.kind === 'news' && stage.events.map((e, i) => 'votes' in e && <p key={i} className="text-xl"><VoteList votes={e.votes} /></p>)}
       {away.length > 0 && <strong className="text-xl">{t.awayNow(away)}</strong>}
       <span className="text-sm">{words.foot}</span>
     </>

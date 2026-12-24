@@ -2,10 +2,8 @@ import { findBoard, roles } from '../../shared/boards.ts';
 import { artOf } from '../art.ts';
 import { dayTexts } from '../day-text.ts';
 import { useLang } from '../i18n.tsx';
-import { Sheet, type SeatLook } from '../ui.tsx';
-
-/** Not a role: this player only seems to be on the good side. */
-export const GOOD = 'good';
+import { GOOD, roleName } from '../known.ts';
+import { Sheet } from '../ui.tsx';
 
 /** Picks what to call another player. Every role on the board is public, so the list tells nobody anything. */
 export function MarkSheet({ seat, board, mark, onMark, onClose }: { seat: number; board: string; mark: string | undefined; onMark: (role: string | null) => void; onClose: () => void }) {
@@ -24,7 +22,7 @@ export function MarkSheet({ seat, board, mark, onMark, onClose }: { seat: number
           return (
             <button key={role} type="button" aria-pressed={mark === role} onClick={() => choose(role)} className={`flex min-h-11 items-center gap-2 rounded-lg border-[1.5px] px-2 py-1 text-left text-sm font-bold ${mark === role ? 'border-gold bg-gold text-ink' : 'border-rule bg-white/6'} ${roles[role]?.camp === 'wolf' && mark !== role ? 'text-wolf' : ''}`}>
               {art && <span aria-hidden="true" className="size-8 flex-none rounded-full bg-[#dcd5ea] bg-size-[170%] bg-top bg-no-repeat" style={{ backgroundImage: `url(${art})` }} />}
-              {markName(role, lang)}
+              {roleName(role, lang)}
             </button>
           );
         })}
@@ -34,9 +32,3 @@ export function MarkSheet({ seat, board, mark, onMark, onClose }: { seat: number
     </Sheet>
   );
 }
-
-/** The player's own guess, for the corner of a seat. */
-export const guessLook = (role: string | undefined, lang: 'zh' | 'en'): Pick<SeatLook, 'guess'> =>
-  role ? { guess: { text: markName(role, lang), wolf: roles[role]?.camp === 'wolf' } } : {};
-
-const markName = (role: string, lang: 'zh' | 'en') => (role === GOOD ? dayTexts[lang].markGood : (roles[role]?.name[lang] ?? ''));
