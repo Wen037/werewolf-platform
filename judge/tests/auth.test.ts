@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AccountStore, SESSION_DAYS } from '../worker/account-store.ts';
+import { AccountStore, ADMIN_SESSION_DAYS, SESSION_DAYS } from '../worker/account-store.ts';
 import { authRoute } from '../worker/auth.ts';
 import { CODE_MINUTES, CODE_TRIES, EmailCodes, LIMITS, SITE_DAY, cleanEmail } from '../worker/email-codes.ts';
 import { network } from '../worker/network.ts';
@@ -141,6 +141,15 @@ describe('accounts', () => {
     const { session } = await store.signInWithGoogle('g1', null, 'B', 'z', null, 2);
     expect(await store.find(session, 3)).toMatchObject({ id: first.id, name: '小满', avatar: 'y' });
     expect(JSON.stringify(sqlite.prepare('SELECT * FROM sessions').all())).not.toContain(session);
+  });
+  it('ends the session of an admin after 7 days', async () => {
+    const { store, sqlite } = setup();
+    await store.signInWithEmail('a@example.com', 'A', 'x', 0);
+    sqlite.exec('UPDATE accounts SET is_admin = 1');
+    const { session } = await store.signInWithEmail('a@example.com', 'A', 'x', 0);
+    const end = ADMIN_SESSION_DAYS * 24 * 60 * 60 * 1000;
+    expect(await store.find(session, end - 1)).not.toBeNull();
+    expect(await store.find(session, end)).toBeNull();
   });
   it('ends a session after 90 days', async () => {
     const { store } = setup();
@@ -353,4 +362,14 @@ it('only signs out from a page of this site', async () => {
   expect(await store.find(session)).not.toBeNull();
   expect((await call('POST', '/api/auth/logout', cookie)).status).toBe(204);
   expect(await store.find(session)).toBeNull();
+});
+
+it('signs out everywhere, but only this account', async () => {
+  const { store, call } = setup();
+  const signIn = async (email: string) => (await store.signInWithEmail(email, '玩家1234', 'art:witch')).session;
+  const [phone, laptop, other] = [await signIn('a@example.com'), await signIn('a@example.com'), await signIn('b@example.com')];
+  expect((await call('POST', '/api/auth/logout?everywhere', '__Secure-session=nope')).status).toBe(204);
+  expect(await store.find(phone)).not.toBeNull();
+  expect((await call('POST', '/api/auth/logout?everywhere', `__Secure-session=${laptop}`)).status).toBe(204);
+  expect(await Promise.all([phone, laptop, other].map(async (s) => (await store.find(s)) !== null))).toEqual([false, false, true]);
 });

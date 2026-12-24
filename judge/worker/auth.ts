@@ -115,7 +115,7 @@ export async function authRoute(request: Request, url: URL, ways: SignInWays, ac
       if (!open) break;
       if (!fromHere) return new Response(null, { status: 403 });
       const session = readCookie(request, SESSION);
-      if (session) await accounts.signOut(session);
+      if (session) await (url.searchParams.has('everywhere') ? accounts.signOutEverywhere(session) : accounts.signOut(session));
       return new Response(null, { status: 204, headers: { 'Set-Cookie': sessionCookie(url, '', 0) } });
     }
   }

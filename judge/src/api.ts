@@ -76,7 +76,7 @@ export async function fetchReview(id: string): Promise<Review | null | 'offline'
   }
 }
 /** False when it did not work, so the person is still signed in. */
-export const signOut = () => fetch('/api/auth/logout', { method: 'POST' }).then((r) => r.ok, () => false);
+export const signOut = (everywhere = false) => fetch(`/api/auth/logout${everywhere ? '?everywhere' : ''}`, { method: 'POST' }).then((r) => r.ok, () => false);
 /** Google only knows the judge address, so signing in always goes through it. */
 export const signInUrl = (to: string) => {
   const page = `/sign-in?to=${encodeURIComponent(location.origin + to)}`;
