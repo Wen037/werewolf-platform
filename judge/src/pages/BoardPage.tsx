@@ -26,7 +26,7 @@ export function BoardPage() {
   const [more, setMore] = useState(kept?.more ?? false);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [writing, setWriting] = useState(() => about !== null || hasDraft());
+  const [writing, setWriting] = useState(() => about !== null || hasDraft() || (!back && state?.write === true));
   /** Only the latest request may fill the list. */
   const turn = useRef(0);
 

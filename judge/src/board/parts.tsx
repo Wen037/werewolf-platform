@@ -164,7 +164,8 @@ export function LikeButton({ kind, item, onChange, onFail, big = false }: {
   return <button type="button" aria-pressed={liked} aria-busy={busy} onClick={flip} className={look}>{liked ? `${t.liked} ✓` : t.like} {likes}</button>;
 }
 
-export function DeleteButton({ kind, id, onDone, onFail }: { kind: Kind; id: number; onDone: () => void; onFail: (error: BoardFailure) => void }) {
+/** `floor` is the number of a whole floor, which takes the replies inside it along. */
+export function DeleteButton({ kind, id, floor, onDone, onFail }: { kind: Kind; id: number; floor?: number; onDone: () => void; onFail: (error: BoardFailure) => void }) {
   const { t } = useBoardText();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -179,7 +180,7 @@ export function DeleteButton({ kind, id, onDone, onFail }: { kind: Kind; id: num
   return (
     <>
       <button type="button" onClick={() => setAsking(true)} className={`${SMALL} text-[#a9c0cb]`}>{t.delete}</button>
-      {asking && <Confirm title={kind === 'posts' ? t.deletePost : t.deleteComment} text={kind === 'posts' ? t.deletePostText : t.deleteCommentText} yes={t.delete} no={t.keep} busy={busy} onYes={yes} onNo={close} />}
+      {asking && <Confirm title={kind === 'posts' ? t.deletePost : floor ? t.deleteFloor(floor) : t.deleteComment} text={kind === 'posts' ? t.deletePostText : floor ? t.deleteFloorText : t.deleteCommentText} yes={t.delete} no={t.keep} busy={busy} onYes={yes} onNo={close} />}
     </>
   );
 }

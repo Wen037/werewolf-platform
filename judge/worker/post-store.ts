@@ -7,7 +7,6 @@ const RESEND_MS = 5 * 60 * 1000;
 const POSTS_PER_HOUR = 10;
 const COMMENTS_PER_MINUTE = 6;
 const MY_GAMES = 10;
-/** Only matters when a room could not say that its game ended. */
 
 export class BoardRefusal extends Error {
   code: BoardError;
@@ -27,7 +26,8 @@ interface Row {
   at: number;
 }
 type PostRow = Row & Pick<Post, 'category' | 'title' | 'body' | 'comments' | 'game'>;
-type CommentRow = Row & { body: string; quoteId: number | null; quoteName: string | null; quoteBody: string | null };
+/** `body` is null once it is deleted. */
+type CommentRow = Row & { body: string | null; answers: number | null };
 
 /** The message board in the D1 database. The tables are in migrations/. `viewer` is the reader's account, or null. */
 export class PostStore {
@@ -53,25 +53,25 @@ export class PostStore {
       .first<PostRow>();
     if (!row) return null;
     const { results } = await this.db
-      .prepare(`SELECT c.id, c.account_id AS accountId, a.name, a.avatar, c.body, c.like_count AS likes, c.created_at AS at,
-        EXISTS (SELECT 1 FROM comment_likes WHERE comment_id = c.id AND account_id = ?1) AS liked,
-        q.id AS quoteId, qa.name AS quoteName, iif(q.deleted_at IS NULL, q.body, NULL) AS quoteBody
-        FROM comments c JOIN accounts a ON a.id = c.account_id
-        LEFT JOIN comments q ON q.id = c.reply_to_id LEFT JOIN accounts qa ON qa.id = q.account_id
-        WHERE c.post_id = ?2 AND c.deleted_at IS NULL ORDER BY c.like_count DESC, c.id`)
+      .prepare(`SELECT c.id, c.account_id AS accountId, a.name, a.avatar, iif(c.deleted_at IS NULL, c.body, NULL) AS body, c.like_count AS likes, c.created_at AS at,
+        EXISTS (SELECT 1 FROM comment_likes WHERE comment_id = c.id AND account_id = ?1) AS liked, c.reply_to_id AS answers
+        FROM comments c JOIN accounts a ON a.id = c.account_id WHERE c.post_id = ?2 ORDER BY c.id`)
       .bind(viewer, id)
       .all<CommentRow>();
     const { admin } = await this.standing(viewer);
     const seats = await this.seatsIn(row.game);
+    const keeper = admin || row.accountId === viewer;
     return {
       post: { ...summary(row, viewer, admin), game: row.game, played: seats.get(row.accountId) ?? null },
-      comments: results.map((c): Comment => ({
-        ...entry(c, viewer, admin),
-        body: c.body,
+      comments: floorsOf(results).flatMap(({ floor, rows }) => rows.map((c): Comment => ({
+        ...entry(c, viewer, keeper),
+        body: c.body!,
         op: c.accountId === row.accountId,
         played: seats.get(c.accountId) ?? null,
-        quote: c.quoteId === null ? null : { name: c.quoteName!, body: c.quoteBody },
-      })),
+        floor,
+        top: c.answers === null,
+        to: c.answers === null || c.answers === rows[0]!.id ? null : results.find((x) => x.id === c.answers)!.name,
+      }))),
     };
   }
 
@@ -133,15 +133,31 @@ export class PostStore {
     ]);
   }
 
-  /** Hides it and keeps the row, so a mistake can be undone. */
+  /**
+   * Hides it and keeps the row, so a mistake can be undone. The writer of a post can also remove what others
+   * wrote under it. A floor goes together with the replies inside it, which then have the same `deleted_at`.
+   */
   async remove(kind: 'post' | 'comment', account: number, id: number, now = Date.now()) {
     const { admin } = await this.standing(account);
-    const gone = await this.db
-      .prepare(`UPDATE ${kind}s SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL AND (account_id = ? OR ?) RETURNING ${kind === 'post' ? 'id' : 'post_id'} AS post`)
-      .bind(now, id, account, Number(admin))
-      .first<{ post: number }>();
-    if (!gone) throw new BoardRefusal('gone');
-    if (kind === 'comment') await this.recount(gone.post);
+    if (kind === 'post') {
+      const gone = await this.db.prepare('UPDATE posts SET deleted_at = ?1 WHERE id = ?2 AND deleted_at IS NULL AND (account_id = ?3 OR ?4) RETURNING id').bind(now, id, account, Number(admin)).first();
+      if (!gone) throw new BoardRefusal('gone');
+      return;
+    }
+    const found = await this.db
+      .prepare(`SELECT post_id AS post, reply_to_id AS answers FROM comments WHERE id = ?1 AND deleted_at IS NULL
+        AND (account_id = ?2 OR ?3 OR EXISTS (SELECT 1 FROM posts WHERE id = post_id AND account_id = ?2))`)
+      .bind(id, account, Number(admin))
+      .first<{ post: number; answers: number | null }>();
+    if (!found) throw new BoardRefusal('gone');
+    await this.db
+      .prepare(found.answers === null
+        ? `WITH RECURSIVE inside(id) AS (SELECT ?2 UNION SELECT c.id FROM comments c JOIN inside i ON c.reply_to_id = i.id)
+          UPDATE comments SET deleted_at = ?1 WHERE id IN (SELECT id FROM inside) AND deleted_at IS NULL`
+        : 'UPDATE comments SET deleted_at = ?1 WHERE id = ?2 AND deleted_at IS NULL')
+      .bind(now, id)
+      .run();
+    await this.recount(found.post);
   }
 
   private async standing(account: number | null) {
@@ -182,9 +198,23 @@ const POST_FIELDS = `p.id, p.account_id AS accountId, a.name, a.avatar, p.catego
   EXISTS (SELECT 1 FROM post_likes WHERE post_id = p.id AND account_id = ?1) AS liked`;
 const TOOK_PART = '(host_account_id = ?1 OR EXISTS (SELECT 1 FROM game_players WHERE game_id = games.id AND account_id = ?1))';
 
-const entry = (r: Row, viewer: number | null, admin: boolean) => {
+/** Puts every reply under the floor it was written in, and numbers the floors from 2. Expects the oldest first, with the deleted ones. */
+function floorsOf(all: CommentRow[]) {
+  const floors: { floor: number; rows: CommentRow[] }[] = [];
+  const floorOf = new Map<number, (typeof floors)[number]>();
+  for (const c of all) {
+    let floor = c.answers === null ? undefined : floorOf.get(c.answers);
+    if (!floor) floors.push(floor = { floor: floors.length + 2, rows: [] });
+    floorOf.set(c.id, floor);
+    if (c.body !== null) floor.rows.push(c);
+  }
+  return floors.filter(({ rows }) => rows[0]?.answers === null);
+}
+
+/** `keeper` may remove what others wrote. */
+const entry = (r: Row, viewer: number | null, keeper: boolean) => {
   const mine = r.accountId === viewer;
-  return { id: r.id, name: r.name, avatar: r.avatar, likes: r.likes, liked: !!r.liked, at: r.at, mine, canDelete: mine || admin };
+  return { id: r.id, name: r.name, avatar: r.avatar, likes: r.likes, liked: !!r.liked, at: r.at, mine, canDelete: mine || keeper };
 };
 const summary = (r: PostRow, viewer: number | null, admin: boolean): PostSummary => ({ ...entry(r, viewer, admin), category: r.category, title: r.title, body: r.body, comments: r.comments });
 

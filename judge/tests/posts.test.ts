@@ -78,19 +78,45 @@ describe('message board', () => {
     expect((await page(id, ben)).post).toMatchObject({ likes: 1, liked: false });
   });
 
-  it('answers a reply with its words, and hides them once they are deleted', async () => {
+  it('numbers the floors, and keeps the replies inside theirs', async () => {
     const { call, post, page, list } = setup();
     const id = await post();
     const other = await post(ana, { title: '另一个' });
-    const first = (await call(ben, 'POST', `/api/posts/${id}/comments`, { body: '值' })).body.id;
-    await call(ana, 'POST', `/api/posts/${id}/comments`, { body: '谢谢', replyTo: first });
-    expect((await page(id)).comments).toMatchObject([{ body: '值', op: false, quote: null }, { body: '谢谢', op: true, quote: { name: '小满', body: '值' } }]);
-    expect((await call(ana, 'POST', `/api/posts/${other}/comments`, { body: 'x', replyTo: first })).status).toBe(404);
-    await call(ben, 'DELETE', `/api/comments/${first}`);
+    const say = async (as: number, body: string, replyTo: number | null = null) => (await call(as, 'POST', `/api/posts/${id}/comments`, { body, replyTo })).body.id as number;
+    const second = await say(ben, '值');
+    const third = await say(boss, '不值');
+    const thanks = await say(ana, '谢谢', second);
+    await say(ben, '客气', thanks);
+    expect((await page(id)).comments).toMatchObject([
+      { body: '值', floor: 2, top: true, to: null, op: false },
+      { body: '谢谢', floor: 2, top: false, to: null, op: true },
+      { body: '客气', floor: 2, top: false, to: '阿坤' },
+      { body: '不值', floor: 3, top: true, to: null },
+    ]);
+    expect((await call(ana, 'POST', `/api/posts/${other}/comments`, { body: 'x', replyTo: second })).status).toBe(404);
+
+    await call(ana, 'DELETE', `/api/comments/${thanks}`);
     const after = await page(id);
-    expect(after.comments).toMatchObject([{ body: '谢谢', quote: { name: '小满', body: null } }]);
-    expect(JSON.stringify(after)).not.toContain('值');
-    expect((await list()).posts.find((p) => p.id === id)!.comments).toBe(1);
+    expect(after.comments.map((c) => c.body)).toEqual(['值', '客气', '不值']);
+    expect(after.comments[1]!.to).toBe('阿坤');
+    expect(JSON.stringify(after)).not.toContain('谢谢');
+
+    await call(ben, 'DELETE', `/api/comments/${second}`);
+    await say(ben, '再说一句');
+    expect((await page(id)).comments).toMatchObject([{ id: third, floor: 3 }, { body: '再说一句', floor: 4 }]);
+    expect((await list()).posts.find((p) => p.id === id)!.comments).toBe(2);
+  });
+
+  it('lets the writer of a post remove what others wrote under it, and nowhere else', async () => {
+    const { call, post, page } = setup();
+    const [mine, his] = [await post(ana), await post(ben)];
+    const under = async (id: number) => (await call(boss, 'POST', `/api/posts/${id}/comments`, { body: 'x' })).body.id as number;
+    const [a, b] = [await under(mine), await under(his)];
+    expect([(await page(mine, ana)).comments[0]!.canDelete, (await page(mine, ben)).comments[0]!.canDelete, (await page(his, ana)).comments[0]!.canDelete]).toEqual([true, false, false]);
+    expect((await call(ben, 'DELETE', `/api/comments/${a}`)).status).toBe(404);
+    expect((await call(ana, 'DELETE', `/api/comments/${b}`)).status).toBe(404);
+    expect((await call(ana, 'DELETE', `/api/comments/${a}`)).status).toBe(200);
+    expect([(await page(mine)).comments.length, (await page(his)).comments.length]).toEqual([0, 1]);
   });
 
   it('lets people delete their own, and an admin delete anything', async () => {
