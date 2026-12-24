@@ -499,7 +499,8 @@ test('the pack’s chat, who is out, the last call and who voted for whom', asyn
   await shot(page, 'vote-record');
   await page.getByRole('dialog').getByRole('button', { name: '关闭' }).click();
   await reach(page.locator('header').getByText('第 2 夜'));
-  await expect(main.getByRole('button', { name: `${victim} 号，夜间`, exact: true })).toBeVisible();
+  // This phone may belong to the Seer, who had checked the victim.
+  await expect(main.getByRole('button', { name: new RegExp(`^${victim} 号，夜间(、好人)?$`) })).toBeVisible();
   await shot(page, 'night-out');
 });
 
