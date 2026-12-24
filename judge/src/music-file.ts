@@ -73,4 +73,3 @@ async function run<T>(mode: IDBTransactionMode, ask: (files: IDBObjectStore) => 
 
 export const readFile = () => run<Kept | undefined>('readonly', (files) => files.get(KEY));
 export const keepFile = (file: Kept) => run('readwrite', (files) => files.put(file, KEY));
-export const dropFile = () => run('readwrite', (files) => files.delete(KEY));
