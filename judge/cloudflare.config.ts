@@ -15,7 +15,7 @@ export default defineConfig({
     observability: { enabled: true },
     assets: {
       notFoundHandling: 'single-page-application',
-      runWorkerFirst: ['/api/*'],
+      runWorkerFirst: ['/api/*', '/.well-known/security.txt'],
     },
     env: {
       // The deploy looks the database up by name and passes its id.
