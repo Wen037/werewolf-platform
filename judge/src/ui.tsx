@@ -225,6 +225,8 @@ export function SeatColumns({ seats, big = false, onPick, foot, children }: {
   );
 }
 
+/** The height of everything but the seats on a phone by day. */
+export const DAY_AROUND = '14.75rem';
 /** Seats on a phone during a game fill the height of the screen, with room for a line of text under each. `around` is the height of everything else. */
 export const seatSize = (seats: number, around: string) => ({
   '--room': `calc((var(--phone-height) - ${around}) / ${Math.ceil(seats / 2)})`,

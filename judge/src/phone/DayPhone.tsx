@@ -7,7 +7,7 @@ import { faceOf } from '../Face.tsx';
 import { isWaiting, Label, Tick } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
 import { guessLook, knownTo } from '../known.ts';
-import { Clock, Confirm, PhoneFrame, SeatColumns, seatSize, Sheet } from '../ui.tsx';
+import { Clock, Confirm, DAY_AROUND, PhoneFrame, SeatColumns, seatSize, Sheet } from '../ui.tsx';
 import { useMarks } from '../useMarks.ts';
 import { useSeconds } from '../useSeconds.ts';
 import { noteOf, VoteList } from '../VoteList.tsx';
@@ -53,13 +53,14 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   const task = taskNow();
   const chosen = ballot ? vote : task ? pick : undefined;
   const seats = ballot && canVote ? ballot.candidates : task && can ? task.seats : [];
-  const known = knownTo(game, mySeat, lang);
-  const looks = daySeats(game, stage, lang).map((look) => ({
+  /** By day others can look at this phone, so what only this player knows shows while the button is held. */
+  const [peeking, setPeeking] = useState(false);
+  const secret = peeking ? knownTo(game, mySeat, lang) : {};
+  const looks = daySeats(game, stage, lang).map((look) => ({ ...look, known: secret[look.seat] ?? look.known })).map((look) => ({
     ...look,
     face: faceOf(room.seats[look.seat - 1]!, game.seats[look.seat - 1]!),
     // A role that everyone was shown needs no guess.
-    ...(game.seats[look.seat - 1]!.role ? {} : guessLook(marks[look.seat], known[look.seat], lang)),
-    known: known[look.seat],
+    ...(game.seats[look.seat - 1]!.role ? {} : guessLook(marks[look.seat], look.known, lang)),
     mine: look.seat === mySeat,
     open: chosen === undefined && seats.includes(look.seat),
     ...(look.seat === mySeat && me.turned ? { label: t.turned } : {}),
@@ -119,11 +120,11 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
     <PhoneFrame rose title={t.day(stage.day)} sub={`${common.seatNo(mySeat)} ${room.me.name}`} action={
       <>
         {!out && SKILL_STAGES.includes(stage.kind) && <button type="button" onClick={() => setSheet('skill')} className="btn-line min-h-11 rounded-lg px-2.5 text-sm font-bold">{t.skill}</button>}
-        <PeekButton me={me} seat={mySeat} board={room.board} />
+        <PeekButton me={me} seat={mySeat} seats={room.seats.length} board={room.board} onHeld={setPeeking} />
       </>
     }>
-      <main className="over-rose flex flex-1 flex-col gap-2 px-5 [&_button]:[text-shadow:none]" style={seatSize(room.seats.length, '14.75rem')}>
-        <div className="flex min-h-11 flex-none items-center justify-between gap-3">
+      <main className="over-rose flex flex-1 flex-col gap-2 px-5 [&_button]:[text-shadow:none]" style={seatSize(room.seats.length, DAY_AROUND)}>
+        <div className={`flex min-h-11 flex-none items-center justify-between gap-3 ${peeking ? 'invisible' : ''}`}>
           <h1 className="min-w-0 text-[26px]">{task?.title ?? title}</h1>
           {!task && leads && game.next && <button type="button" disabled={!live || busy} onClick={() => setSheet('next')} className="btn-gold min-h-11 flex-none rounded-xl px-4 text-[15px] font-bold whitespace-nowrap">{t.nextStage}</button>}
         </div>
@@ -141,7 +142,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
           {TALKS.includes(stage.kind) && <span className="text-sm">{t.markHint}</span>}
         </SeatColumns>
         <div className="flex-1" />
-        <div className="mb-3 flex justify-center gap-6">
+        <div className={`mb-3 flex justify-center gap-6 ${peeking ? 'invisible' : ''}`}>
           {game.votes.length > 0 && <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setSheet('votes')}>{t.voteRecord}</button>}
           {isHost && <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setSheet('end')}>{common.endGame}</button>}
         </div>

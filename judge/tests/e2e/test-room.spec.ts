@@ -591,9 +591,14 @@ test('the wolves see which wolf each of them is, at night and on their own card 
   await shot(page, 'pack-roles');
   const card = page.getByRole('button', { name: '按住看身份' });
   for (let i = 0; i < 40 && !(await card.isVisible()); i++) await step();
+  // Others can look at the phone by day, so nothing on the seats tells who the wolves are until the button is held.
+  await expect(main.locator('[data-known]')).toHaveCount(0);
   await card.hover();
   await page.mouse.down();
   await expect(page.getByText(new RegExp(`狼队：.*${big} 号梦魇`))).toBeVisible();
+  await expect(main.locator('[data-known]')).toHaveCount(4);
+  await expect(main.locator('[data-known=nightmare]')).toBeVisible();
   await shot(page, 'pack-roles-day');
   await page.mouse.up();
+  await expect(main.locator('[data-known]')).toHaveCount(0);
 });

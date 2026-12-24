@@ -6,7 +6,7 @@ import { dayTexts } from '../day-text.ts';
 import { isWaiting, Label, useDone } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
 import { learnedFrom, pastLines } from '../past-text.ts';
-import { Confirm, PhoneFrame } from '../ui.tsx';
+import { Confirm, DAY_AROUND, PhoneFrame, seatSize } from '../ui.tsx';
 import { canStayAwake } from '../useWakeLock.ts';
 import { BottomBar } from './BottomBar.tsx';
 import type { Mine, PhoneProps } from './types.ts';
@@ -78,16 +78,22 @@ export function HoldCard({ me, seat, board }: { me: Mine; seat: number; board: s
   );
 }
 
-/** The same card by day, from a button in the corner. It floats over the page while the button is held. */
-export function PeekButton({ me, seat, board }: { me: Mine; seat: number; board: string }) {
+/**
+ * The same card by day, from a button in the corner. While the button is held it floats between the two columns of seats,
+ * where the labels of who is who come up too.
+ */
+export function PeekButton({ me, seat, seats, board, onHeld }: { me: Mine; seat: number; seats: number; board: string; onHeld: (held: boolean) => void }) {
   const { lang } = useLang();
   const { held, hold, record } = useHold(me);
+  useEffect(() => onHeld(held), [held, onHeld]);
   return (
     <>
       <button type="button" {...hold} className="btn-line min-h-11 touch-none rounded-lg px-2.5 text-sm font-bold select-none">{dayTexts[lang].peek}</button>
       {held && (
-        <div className="fixed inset-x-0 top-[calc(var(--bar-top,0px)+3.75rem)] bottom-0 z-20 mx-auto max-w-md bg-night/95 p-5">
-          <Shown me={me} seat={seat} board={board} record={record} />
+        <div className="fixed inset-x-0 top-[calc(var(--bar-top,0px)+3.75rem)] bottom-0 z-20 mx-auto flex max-w-md px-[calc(var(--seat)+1.875rem)] py-3" style={seatSize(seats, DAY_AROUND)}>
+          <span className="flex min-w-0 flex-1 rounded-2xl bg-night px-1.5 pt-3">
+            <Shown me={me} seat={seat} board={board} record={record} />
+          </span>
         </div>
       )}
     </>
@@ -130,8 +136,8 @@ function Shown({ me, seat, board, record }: { me: Mine; seat: number; board: str
   const past = pastLines(me.past, seat, lang);
   const learned = learnedFrom(me.past);
   return (
-    <span className="flex min-h-0 flex-1 flex-col items-center gap-3 pb-3">
-      <span className="flex h-[min(224px,40dvh-110px)] flex-none justify-center gap-3">
+    <span className="flex min-h-0 min-w-0 flex-1 flex-col items-center gap-3 pb-3">
+      <span className="flex h-[min(224px,40dvh-110px)] max-w-full flex-none justify-center gap-3">
         {me.cards.map((c, i) => <SmallCard key={i} card={c} order={two ? (i ? t.secondCard : t.firstCard) : null} number={c.role === 'seer' ? me.order : null} />)}
         {learned && <SmallCard card={{ role: learned.role, copied: false }} order={t.mimicFrom(learned.seat)} />}
       </span>
@@ -162,7 +168,7 @@ function SmallCard({ card, order, number = null }: { card: CardView; order: stri
   const { lang, t } = useLang();
   const art = artOf(card.role);
   return (
-    <span className={`flex h-full flex-col glass p-2 text-center ${order ? 'w-28' : 'w-[140px]'}`}>
+    <span className={`flex h-full min-w-0 flex-col glass p-2 text-center ${order ? 'w-28' : 'w-[140px]'}`}>
       <span className="min-h-0 flex-1 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: art ? `url(${art})` : undefined }} />
       {order && <span className="block text-xs text-muted">{order}{card.copied && ` · ${t.copied}`}</span>}
       <strong className={`block font-serif leading-tight font-black ${order ? 'text-base' : 'text-xl'}`}>
