@@ -101,15 +101,7 @@ export function BoardPage() {
       </Castle>
 
       <main className={`${WIDE} flex-1 pt-8 pb-20`}>
-        <Gate me={me} unknown={unknown} retry={reload}>
-          {writing ? (
-            <PostForm account={me?.account!} about={about} from={category} onRenamed={saved} onPosted={posted} onClose={() => setWriting(false)} />
-          ) : (
-            <button type="button" onClick={() => setWriting(true)} className="min-h-15 w-full cursor-text glass px-5 text-left text-[17px] text-[#a9c0cb]">{t.ask}</button>
-          )}
-        </Gate>
-
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-x-5 border-b-2 border-white/30">
+        <div className="flex flex-wrap items-center justify-between gap-x-5 border-b-2 border-white/30">
           <div role="group" aria-label={t.category} className="flex flex-wrap">
             {[null, ...CATEGORIES].map((c) => (
               <button key={c ?? 'all'} type="button" aria-pressed={c === category} onClick={() => go(c, sort)} className={`min-h-12 border-b-4 px-2.5 ${c === category ? 'border-gold font-bold' : 'border-transparent text-[#c6d7de]'}`}>{c ? t.categories[c] : t.all}</button>
@@ -122,10 +114,25 @@ export function BoardPage() {
           </div>
         </div>
 
+        {/* The height is kept while it is unknown who is signed in, so the list does not jump. */}
+        <div className="flex min-h-40 flex-col justify-center py-6">
+          <Gate me={me} unknown={unknown} retry={reload}>
+            {writing ? (
+              <PostForm account={me?.account!} about={about} from={category} onRenamed={saved} onPosted={posted} onClose={() => setWriting(false)} />
+            ) : (
+              <button type="button" onClick={() => setWriting(true)} className="group mx-auto flex flex-col items-center gap-2 px-4 font-bold">
+                <span aria-hidden className="grid size-16 place-items-center rounded-full btn-gold transition group-hover:scale-105">
+                  <svg viewBox="0 0 24 24" className="size-8 fill-none stroke-current stroke-[2.6] [stroke-linecap:round]"><path d="M12 4.5v15M4.5 12h15" /></svg>
+                </span>
+                <span className="pt-1">{t.post}</span>
+              </button>
+            )}
+          </Gate>
+        </div>
+
         {posts?.map((p) => (
           <PostRow key={p.id} post={p} onLike={(like) => setPosts((all) => all && all.map((x) => (x.id === p.id ? { ...x, ...like } : x)))} onFail={note.fail} />
         ))}
-        {posts?.length === 0 && <p className="py-10 text-center text-[#a9c0cb]">{t.none}</p>}
         {!posts && busy && <p role="status" className="py-10 text-center text-[#a9c0cb]">{t.loading}</p>}
         {failed && (
           <div role="alert" className="flex flex-col items-center gap-4 py-8 text-center">

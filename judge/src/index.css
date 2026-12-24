@@ -150,17 +150,18 @@
 @utility seat-ring {
   position: absolute;
   inset: -3px;
-  border-width: 2px;
+  border: 2px solid rgb(244 181 68 / 0.85);
   border-radius: 9999px;
+  box-shadow: 0 0 10px rgb(244 181 68 / 0.45);
   pointer-events: none;
   &::before,
   &::after {
     content: '';
     position: absolute;
     inset: -2px;
-    border: 3px solid;
-    border-color: inherit;
+    border: 2.5px solid rgb(255 205 110 / 0.8);
     border-radius: inherit;
+    background: radial-gradient(circle, transparent 62%, rgb(244 181 68 / 0.35));
     opacity: 0;
     animation: seat-ring 2s ease-out infinite;
     @media (prefers-reduced-motion: reduce) {
@@ -178,7 +179,7 @@
   }
   to {
     opacity: 0;
-    transform: scale(1.55);
+    transform: scale(1.6);
   }
 }
 @utility btn-night {
