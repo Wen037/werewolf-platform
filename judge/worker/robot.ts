@@ -53,20 +53,18 @@ export function knife(r: Robot, v: GameView): Move | null {
   return target == null ? null : { skill: skill.skill, targets: [target] };
 }
 
-const NOT = "(不|别|別|no |don.?t )?\\s*";
-const BOOM = new RegExp(`^(\\d+)\\s*[号號]?\\s*${NOT}(?:自爆|爆|boom)$`, 'i');
-/** The robot's own number may come first here too, but nobody else could be meant. */
-const FOLLOW = new RegExp(`^(?:(\\d+)\\s*[号號]?\\s*)?${NOT}(?:跟票|跟|follow)\\s*(?:(\\d+)\\s*[号號]?)?$`, 'i');
-
 type Order = { boom: boolean } | { follow: number | null };
-/** Reads "5爆", "5不爆", "跟3" or "不跟", where 5 is the robot. Null when it is not an order for this seat. */
+/**
+ * Reads "5爆", "5不爆", "跟3" or "不跟", where 5 is the robot. The line has to be the order and nothing else, not even a
+ * space, so that talk is never taken for one. In English only the case is free, as phones start a line with a capital.
+ */
 export function readOrder(text: string, seat: number): Order | null {
-  const clean = text.normalize('NFKC').replace(/[,，.。!！?？、:：;；"“”'「」『』]+/g, ' ').trim();
-  const boom = BOOM.exec(clean);
-  if (boom) return Number(boom[1]) === seat ? { boom: !boom[2] } : null;
-  const [all, me = seat, not, target] = FOLLOW.exec(clean) ?? [];
-  if (!all || Number(me) !== seat || !(not || target)) return null;
-  return { follow: not ? null : Number(target) };
+  const line = text.toLowerCase();
+  if (line === `${seat}爆` || line === `${seat} boom`) return { boom: true };
+  if (line === `${seat}不爆` || line === `${seat} no boom`) return { boom: false };
+  if (line === '不跟' || line === 'no follow') return { follow: null };
+  const target = /^(?:跟|follow )([1-9]\d?)$/.exec(line)?.[1];
+  return target ? { follow: Number(target) } : null;
 }
 
 /** Reads what the pack wrote since last time, and answers. */
@@ -88,14 +86,17 @@ export function answerPack(r: Robot, v: GameView): RobotReply[] {
   return replies;
 }
 
+/** The last order counts, whoever gave it: self-destructing and following replace each other. */
 function obey(r: Robot, v: GameView, night: number, order: Order): RobotReply {
   if ('boom' in order) {
     r.boom = order.boom ? night : null;
+    if (order.boom) r.follow = null;
     return { say: !order.boom ? 'noBoom' : electionAhead(v, night) ? 'boomAtCall' : 'boomAtTalk' };
   }
   const { follow: seat } = order;
   if (seat !== null && (seat === r.seat || !v.seats[seat - 1] || v.seats[seat - 1]!.out !== null)) return { say: 'cannotFollow', target: seat };
   r.follow = seat === null ? null : { day: night, seat };
+  if (seat !== null) r.boom = null;
   return seat === null ? { say: 'noFollow' } : { say: 'follow', target: seat };
 }
 

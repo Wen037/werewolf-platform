@@ -90,14 +90,16 @@ describe('dealing with a robot', () => {
 });
 
 describe('orders from the pack', () => {
-  it('reads them however they are typed', () => {
-    for (const text of ['5爆', '5自爆', '5 号自爆！', '５爆', '5 boom']) expect(readOrder(text, 5), text).toEqual({ boom: true });
-    for (const text of ['5别爆', '5不自爆', "5 don't boom"]) expect(readOrder(text, 5), text).toEqual({ boom: false });
-    for (const text of ['跟3', '跟 3 号', '5跟3', '5号跟3号', '跟票3', 'follow 3']) expect(readOrder(text, 5), text).toEqual({ follow: 3 });
-    for (const text of ['不跟', '5别跟3']) expect(readOrder(text, 5), text).toEqual({ follow: null });
+  it('reads them when they are typed exactly', () => {
+    for (const text of ['5爆', '5 boom', '5 Boom']) expect(readOrder(text, 5), text).toEqual({ boom: true });
+    for (const text of ['5不爆', '5 no boom']) expect(readOrder(text, 5), text).toEqual({ boom: false });
+    for (const text of ['跟3', 'follow 3', 'Follow 3']) expect(readOrder(text, 5), text).toEqual({ follow: 3 });
+    for (const text of ['不跟', 'No follow']) expect(readOrder(text, 5), text).toEqual({ follow: null });
+    expect(readOrder('跟12', 5)).toEqual({ follow: 12 });
   });
-  it('ignores talk and orders for others', () => {
-    for (const text of ['15爆', '6爆', '6跟3', '爆', '跟', '刀5', '5', '我觉得5爆比较好', '5跳', '']) expect(readOrder(text, 5), text).toBeNull();
+  it('ignores everything else', () => {
+    const talk = ['15爆', '6爆', '爆', '跟', '刀5', '5', '我觉得5爆比较好', '5跳', '', '5自爆', '5号爆', '5 爆', '5爆！', '５爆', '5爆吧', '5别爆', '跟 3', '跟3号', '5跟3', '跟票3', '跟03', '跟3吧', '不跟3', '跟0'];
+    for (const text of talk) expect(readOrder(text, 5), text).toBeNull();
   });
 });
 
@@ -134,6 +136,29 @@ describe('a robot wolf', () => {
     go(t);
     expect(t.view('t1').game!.votes.at(-1)!.votes[seat]).toBe(y);
     expect(robot(t).follows).toEqual([{ day: 1, round: 1, seat: x }]);
+  });
+
+  it('goes by the last order, whoever gave it', () => {
+    const t = startAs('wolf');
+    night(t);
+    t.waitFor('wolves');
+    const [a, b] = mates(t).map((x) => `t${x}`) as [string, string];
+    const { seat } = robot(t);
+    const [x, y] = t.s.game!.state.players.filter((p) => p.role === 'villager').map((p) => p.seat) as [number, number];
+    const say = (who: string, text: string) => t.do(who, { type: 'chat', text });
+    say(a, `跟${x}`);
+    say(b, `跟${y}`);
+    expect(robot(t)).toMatchObject({ boom: null, follow: { seat: y } });
+    say(a, `${seat}爆`);
+    expect(robot(t)).toMatchObject({ boom: 1, follow: null });
+    // Neither talk nor an order it cannot carry out replaces the last one.
+    const lines = wolfChat(t).length;
+    say(b, `跟${x}吧`);
+    expect(wolfChat(t)).toHaveLength(lines + 1);
+    say(b, `跟${seat}`);
+    expect(robot(t)).toMatchObject({ boom: 1, follow: null });
+    say(b, `跟${x}`);
+    expect(robot(t)).toMatchObject({ boom: null, follow: { seat: x } });
   });
 
   it('follows its pack eight times out of ten', () => {
