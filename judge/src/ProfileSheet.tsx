@@ -36,17 +36,25 @@ export function ProfileSheet({ account, onClose, onSaved }: { account: MyAccount
   const changing = picking || draft.name !== account.name || draft.avatar !== account.avatar;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<BoardFailure | null>(null);
-  const save = async (e: FormEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const save = async (profile: Profile) => {
     setBusy(true);
     setError(null);
-    const done = await saveMe(draft);
+    const done = await saveMe(profile);
     setBusy(false);
     if (!done.ok) return setError(done.error);
-    saveProfile(draft);
+    saveProfile(profile);
     onClose();
     onSaved();
+  };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    void save(draft);
+  };
+  /** One Save is enough, unless the name is still to be picked. */
+  const uploaded = (profile: Profile) => {
+    setDraft(profile);
+    if (account.named && profile.name.trim()) void save(profile);
   };
   const undo = () => {
     setDraft({ name: account.name, avatar: account.avatar });
@@ -68,14 +76,14 @@ export function ProfileSheet({ account, onClose, onSaved }: { account: MyAccount
   // Outside the page's own form, because a form cannot hold another one.
   return createPortal(
     <Sheet onClose={onClose}>
-      <form onSubmit={save} className="flex flex-col gap-4">
+      <form onSubmit={submit} className="flex flex-col gap-4">
         <div className="flex items-start justify-between gap-2">
           <h2 className="text-xl">{t.renameTitle}</h2>
           <button type="button" aria-label={common.close} onClick={onClose} className="-mt-2 -mr-2 grid size-11 flex-none place-content-center">
             <svg viewBox="0 0 24 24" aria-hidden className="size-6 fill-none stroke-current stroke-2 [stroke-linecap:round]"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </div>
-        <ProfileField key={undone} value={draft} me={me} onChange={setDraft} onPicking={setPicking} />
+        <ProfileField key={undone} value={draft} me={me} onChange={setDraft} onPicking={setPicking} onUpload={uploaded} />
         {error && <p role="alert" className="text-[15px] font-bold text-wolf">✕ {common.errors[error as keyof typeof common.errors] ?? t.errors[error]}</p>}
         {/* Someone without a name yet can also save the one they have. */}
         {(changing || !account.named) && (
