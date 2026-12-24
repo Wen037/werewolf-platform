@@ -1,4 +1,5 @@
 import { sha256 } from './hash.ts';
+import { network } from './network.ts';
 import { randomBelow, randomToken } from './random.ts';
 
 const MINUTE = 60 * 1000;
@@ -53,9 +54,6 @@ export class EmailCodes {
 
 /** Six digits are quick to guess from a plain hash. The token is not in the database, so this one cannot be. */
 const codeHash = (token: string, code: string) => sha256(`${token}:${code}`);
-
-/** One home has a whole block of IPv6 addresses, so they count as one. */
-const network = (ip: string) => (ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip);
 
 /** Lower case, or null when it is not an address. */
 export function cleanEmail(value: unknown): string | null {

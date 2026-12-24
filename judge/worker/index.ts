@@ -3,6 +3,7 @@ import { REVIEW_ID } from '../shared/review.ts';
 import { AccountStore, type Account } from './account-store.ts';
 import { accountOf, authRoute, canSignIn, signInWays } from './auth.ts';
 import { EmailCodes } from './email-codes.ts';
+import { networkOf } from './network.ts';
 import { PictureStore } from './picture-store.ts';
 import { pictureRoute } from './pictures.ts';
 import { playerRoute } from './players.ts';
@@ -10,6 +11,7 @@ import { PostStore } from './post-store.ts';
 import { postRoute } from './posts.ts';
 import { randomBelow } from './random.ts';
 import { ReviewStore } from './review-store.ts';
+import { cleanName } from './room-state.ts';
 import type { Outcome, Room } from './room.ts';
 
 export { Room } from './room.ts';
@@ -25,6 +27,7 @@ const STATUS: Partial<Record<ErrorCode, number>> = {
   noRoom: 404,
   wrongPassword: 403,
   tooManyTries: 429,
+  tooManyRooms: 429,
   testRoom: 403,
   roomFull: 409,
   noFreeRoom: 503,
@@ -55,11 +58,13 @@ export default {
     if (url.pathname === '/api/rooms' && request.method === 'POST') {
       const body = await readBody(request);
       if (!body) return fail('badRequest');
+      // There are only 9000 room numbers, and each room keeps one for hours.
+      if (!(await env.NEW_ROOMS.limit({ key: networkOf(request) })).success) return fail('tooManyRooms');
       const account = open ? await accountOf(request, accounts) : null;
       const name = nameIn(body, account);
       const made = await createRoom(rooms, { ...body, name }, account?.id);
-      // The room has checked both, so they are safe to keep for next time.
-      if (made.ok && account) await accounts.saveProfile(account.id, String(name).trim(), String(body.avatar));
+      // The room has accepted both, so they can be kept for next time.
+      if (made.ok && account) await accounts.saveProfile(account.id, cleanName(name), String(body.avatar));
       return reply(made);
     }
 
@@ -80,7 +85,7 @@ export default {
       if (!body) return fail('badRequest');
       const account = open ? await accountOf(request, accounts) : null;
       const kind = body.screen === true ? 'screen' : 'player';
-      return reply(await room.join(body.password, kind, nameIn(body, account), body.avatar, request.headers.get('CF-Connecting-IP') ?? 'local', account?.id));
+      return reply(await room.join(body.password, kind, nameIn(body, account), body.avatar, networkOf(request), account?.id));
     }
     if (match[2] === 'ws' && request.headers.get('Upgrade') === 'websocket') {
       if (request.headers.get('Origin') !== url.origin) return new Response(null, { status: 403 });

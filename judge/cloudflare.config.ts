@@ -20,6 +20,8 @@ export default defineConfig({
     env: {
       // The deploy looks the database up by name and passes its id.
       DB: bindings.d1({ name: 'werewolf-judge', id: process.env.D1_ID }),
+      // Per network. The browser tests open rooms much faster than people do, and only a deploy has D1_ID.
+      NEW_ROOMS: bindings.rateLimit({ namespace: '1', simple: { limit: process.env.D1_ID ? 10 : 1000, period: 60 } }),
       ...(google && { GOOGLE_CLIENT_ID: bindings.secret(), GOOGLE_CLIENT_SECRET: bindings.secret() }),
       ...(process.env.RESEND_API_KEY && { RESEND_API_KEY: bindings.secret() }),
     },

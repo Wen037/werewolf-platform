@@ -16,6 +16,8 @@ const SWEEP_MS = 30_000;
 /** People at one table share an IP address, so this has to allow for several typos at once. */
 const WRONG_PASSWORDS_PER_MINUTE = 10;
 const SOCKET_LIMIT = 80;
+/** Connections that have not said who they are. A page does so at once, so few are ever waiting. */
+const STRANGER_LIMIT = 20;
 
 export type Outcome<T> = { ok: true; value: T } | { ok: false; error: ErrorCode };
 
@@ -76,9 +78,13 @@ export class Room extends DurableObject<Env> {
 
   override async fetch(): Promise<Response> {
     if (!this.state) return new Response(null, { status: 404 });
-    if (this.ctx.getWebSockets().filter((ws) => ws.readyState === WebSocket.OPEN).length >= SOCKET_LIMIT) return new Response(null, { status: 503 });
+    if (this.devices().length >= SOCKET_LIMIT) return new Response(null, { status: 503 });
+    // Connecting needs no password, so silent connections must never keep the players out: the oldest one goes.
+    const opened = (ws: WebSocket) => Number(this.ctx.getTags(ws)[0] ?? 0);
+    const strangers = this.ctx.getWebSockets().filter((ws) => ws.readyState === WebSocket.OPEN && !deviceOf(ws)).sort((a, b) => opened(a) - opened(b));
+    for (const ws of strangers.slice(0, Math.max(0, strangers.length + 1 - STRANGER_LIMIT))) ws.close(1008, 'silent');
     const { 0: client, 1: server } = new WebSocketPair();
-    this.ctx.acceptWebSocket(server);
+    this.ctx.acceptWebSocket(server, [String(Date.now())]);
     return new Response(null, { status: 101, webSocket: client });
   }
 

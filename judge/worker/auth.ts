@@ -105,6 +105,7 @@ export async function authRoute(request: Request, url: URL, ways: SignInWays, ac
     }
     case 'POST /api/auth/logout': {
       if (!open) break;
+      if (!fromHere) return new Response(null, { status: 403 });
       const session = readCookie(request, SESSION);
       if (session) await accounts.signOut(session);
       return new Response(null, { status: 204, headers: { 'Set-Cookie': sessionCookie(url, '', 0) } });

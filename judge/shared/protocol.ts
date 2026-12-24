@@ -9,6 +9,7 @@ export type ErrorCode =
   | 'noRoom'
   | 'wrongPassword'
   | 'tooManyTries'
+  | 'tooManyRooms'
   | 'roomFull'
   | 'seatTaken'
   | 'notHost'

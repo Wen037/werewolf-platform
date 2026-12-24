@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AccountStore, SESSION_DAYS } from '../worker/account-store.ts';
 import { authRoute } from '../worker/auth.ts';
 import { CODE_MINUTES, CODE_TRIES, EmailCodes, LIMITS, cleanEmail } from '../worker/email-codes.ts';
+import { network } from '../worker/network.ts';
 import { PictureStore } from '../worker/picture-store.ts';
 import { database } from './database.ts';
 
@@ -270,4 +271,23 @@ describe('one address, two ways to sign in', () => {
     await google(call, { sub: 'g1', email: 'a@gmail.com', email_verified: true });
     expect((await store.find((await store.signInWithEmail('a@gmail.com', 'A', 'x')).session))!.id).toBe(old.id);
   });
+});
+
+describe('one network', () => {
+  it('is an IPv4 address, or the first half of an IPv6 one however it is written', () => {
+    expect(network('203.0.113.7')).toBe('203.0.113.7');
+    expect(network('2001:db8:1:2:3:4:5:6')).toBe('2001:db8:1:2');
+    expect(network('2001:db8:1:2::9')).toBe('2001:db8:1:2');
+    for (const ip of ['2001:db8::1', '2001:db8::a:b:c:d', '2001:db8:0:0:5::']) expect(network(ip)).toBe('2001:db8:0:0');
+  });
+});
+
+it('only signs out from a page of this site', async () => {
+  const { store, call } = setup();
+  const { session } = await store.signInWithEmail('a@example.com', '玩家1234', 'art:witch');
+  const cookie = `__Secure-session=${session}`;
+  expect((await call('POST', '/api/auth/logout', cookie, keys, undefined, 'https://evil.example')).status).toBe(403);
+  expect(await store.find(session)).not.toBeNull();
+  expect((await call('POST', '/api/auth/logout', cookie)).status).toBe(204);
+  expect(await store.find(session)).toBeNull();
 });
