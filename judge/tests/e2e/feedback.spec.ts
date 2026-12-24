@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { device, openRoom, scan } from './helpers.ts';
+import { device, openRoom, scan, stepper } from './helpers.ts';
 
 /** Every tap must show at once what happened to it. These tests hold back the network to see the moments in between. */
 async function slowNet(page: Page) {
@@ -17,6 +17,7 @@ async function slowNet(page: Page) {
 
 /** Opens a test room and plays to the given role's step, on that role's phone. */
 async function toStep(page: Page, role: string, title: RegExp, board?: RegExp) {
+  const step = await stepper(page);
   await page.goto('/test');
   if (board) await page.getByRole('radio', { name: board }).first().check();
   await page.getByLabel('你的名字').fill('房主');
@@ -25,10 +26,9 @@ async function toStep(page: Page, role: string, title: RegExp, board?: RegExp) {
   const seats = page.getByRole('group', { name: '切换到谁的手机' });
   await seats.getByRole('button', { name: new RegExp(role) }).first().click();
   const main = page.getByRole('main');
-  await expect(async () => {
-    if (!(await main.getByRole('heading', { name: title }).count())) await page.getByRole('button', { name: '下一步' }).click();
-    await expect(main.getByRole('heading', { name: title })).toBeVisible({ timeout: 700 });
-  }).toPass({ timeout: 20_000 });
+  const heading = main.getByRole('heading', { name: title });
+  for (let i = 0; i < 20 && !(await heading.count()); i++) await step();
+  await expect(heading).toBeVisible();
   const targets = (await seats.getByRole('button', { name: /平民/ }).allTextContents()).map((x) => x.match(/^\d+/)![0]);
   const button = (name: string | RegExp) => main.getByRole('button', { name });
   return { main, button, target: targets[0]!, seat: (n: string) => button(new RegExp(`^${n} 号(，|$)`)), status: main.getByRole('status') };
