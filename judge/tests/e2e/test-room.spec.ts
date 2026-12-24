@@ -447,6 +447,7 @@ test('a player marks what the others might be, and only their own phone shows it
 
 test('the pack’s chat, who is out, the last call and who voted for whom', async ({ page }) => {
   test.setTimeout(90_000);
+  const step = await stepper(page);
   const { main, seatsOf, tap } = await toWolves(page);
   const seats = page.getByRole('group', { name: '切换到谁的手机' });
   const wolves = seats.getByRole('button', { name: /狼人/ });
@@ -464,11 +465,10 @@ test('the pack’s chat, who is out, the last call and who voted for whom', asyn
   await wolves.nth(1).click();
   await expect(main.getByText('刀他')).toBeVisible();
 
-  const next = page.getByRole('button', { name: '下一步' });
-  const reach = (found: Locator) => expect(async () => {
-    if (!(await found.isVisible())) await next.click();
-    await expect(found).toBeVisible({ timeout: 300 });
-  }).toPass({ timeout: 40_000 });
+  const reach = async (found: Locator) => {
+    for (let i = 0; i < 30 && !(await found.isVisible()); i++) await step();
+    await expect(found).toBeVisible();
+  };
   await reach(page.getByRole('heading', { name: /^(竞选警长|天亮了，竞选警长)$/ }));
   const peek = page.getByRole('button', { name: '按住看身份' });
   const at = (await peek.boundingBox())!;
