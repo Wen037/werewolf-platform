@@ -169,7 +169,7 @@ export function VoiceSheet({ voice, onClose }: { voice: Voice; onClose: () => vo
   );
 }
 
-/** Trying the music plays it until the sheet closes, so "Test the voice" is heard over it. */
+/** Turning the music on, or changing its volume, plays a short piece of it. */
 function MusicSettings({ music }: { music: Music }) {
   const { t } = useLang();
   const { setTrying } = music;
@@ -179,13 +179,8 @@ function MusicSettings({ music }: { music: Music }) {
       <legend className="mb-1 text-lg font-bold">{t.music}</legend>
       <p className="text-sm text-muted">{t.musicSub}</p>
       <p className="font-bold break-all">{music.name ?? t.musicOwn}</p>
-      {music.on && (
-        <>
-          <VolumeSlider label={t.musicVolume} volume={music.volume} setVolume={music.setVolume} />
-          <button type="button" onClick={() => { unlockSound(); music.prepare(); setTrying(true); }} className="btn btn-line">{t.musicTest}</button>
-        </>
-      )}
-      <button type="button" onClick={() => { music.setOn(!music.on); setTrying(false); }} className="btn btn-line">{music.on ? t.musicTurnOff : t.musicTurnOn}</button>
+      <button type="button" aria-pressed={music.on} onClick={() => { music.setOn(!music.on); setTrying(!music.on); }} className={`btn ${music.on ? 'btn-gold' : 'btn-line'}`}>{t.musicUse}{music.on && <Tick />}</button>
+      {music.on && <VolumeSlider label={t.musicVolume} volume={music.volume} setVolume={(v) => { music.setVolume(v); setTrying(true); }} />}
       {/* Tapping the picker is also the tap that allows sound. */}
       <label className="btn btn-line flex cursor-pointer items-center justify-center focus-within:outline-3">
         {music.busy ? t.musicLoading : t.musicPick}
