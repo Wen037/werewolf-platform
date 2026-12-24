@@ -83,6 +83,9 @@ test('12 phones play the first night', async ({ page: host, browser }) => {
     await w.getByRole('button', { name: new RegExp(`^${victim} 号(，|$)`) }).click();
   }
   await expect(wolves[1]!.getByRole('button', { name: `${victim} 号，刀`, exact: true })).toBeVisible();
+  // The pack can still change its mind, so everyone else goes on blinking.
+  await expect(wolves[1]!.locator('[data-open]')).toHaveCount(11);
+  await expect(villager.locator('[data-open]')).toHaveCount(0);
   await expect(villager.getByRole('form', { name: '狼队频道' })).toHaveCount(0);
   await Promise.all([shot(wolves[1]!, 'wolf'), shot(villager, 'waiting'), shot(screen, 'screen-night')]);
   // A phone that is not acting has its seats in exactly the same places. Only the pack has a line to type in, below them.

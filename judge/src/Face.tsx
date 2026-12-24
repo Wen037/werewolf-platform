@@ -14,9 +14,9 @@ export const faceOf = (seat: SeatView, status: SeatStatus): SeatFace =>
   ({ avatar: seat.avatar, role: status.role, way: status.out, gone: status.out !== null || status.absent });
 
 /** Black and white for whoever is out. `dark` keeps the picture from lighting up a room at night. */
-export function Face({ avatar, role, way, gone, dark = false, dim = false }: SeatFace & { dark?: boolean; dim?: boolean }) {
+export function Face({ avatar, role, way, gone, dark = false }: SeatFace & { dark?: boolean }) {
   const head = role && headOf(role);
-  const tone = `size-full ${gone ? 'grayscale' : ''} ${dark || dim ? 'brightness-[0.45]' : gone ? 'brightness-75' : ''}`;
+  const tone = `size-full ${gone ? 'grayscale' : ''} ${dark ? 'brightness-[0.45]' : gone ? 'brightness-75' : ''}`;
   return (
     <span data-face={role ?? ''} data-gone={gone || undefined} className="absolute inset-0 overflow-hidden rounded-full">
       {head

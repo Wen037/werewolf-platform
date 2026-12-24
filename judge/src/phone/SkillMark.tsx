@@ -49,7 +49,7 @@ export function SkillMark({ skill }: { skill: string }) {
 /** The role the Hidden Wolf took from this seat. */
 export function RoleMark({ role }: { role: string }) {
   return (
-    <span data-learned={role} aria-hidden="true" className="absolute -bottom-2 z-1 size-7 in-data-[side=left]:-left-3 in-data-[side=right]:-right-3 rounded-full border border-[#a89eca] bg-[#0b0a18] brightness-75 bg-size-[170%] bg-top bg-no-repeat" style={{ backgroundImage: `url(${artOf(role)})` }} />
+    <span data-learned={role} aria-hidden="true" className="absolute -bottom-0.5 z-1 size-7 in-data-[side=left]:-left-3 in-data-[side=right]:-right-3 rounded-full border border-[#a89eca] bg-[#0b0a18] brightness-75 bg-size-[170%] bg-top bg-no-repeat" style={{ backgroundImage: `url(${artOf(role)})` }} />
   );
 }
 

@@ -168,18 +168,20 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   const head = stage.part === 'dawn' ? t.compose : mine;
   const marks = marksOf(turn, me);
   const { marks: guesses } = useMarks(game.at, me);
-  /** Seats that can be picked blink until enough are, only on the phone of who acts. */
+  /** Seats that can be picked, only on the phone of who acts. */
+  const options = !canPick ? null : team ? team.seats : active?.pick ? active.seats : null;
+  /** They blink until enough are picked. The pack can change its mind until time is up, so theirs go on. */
   const blinks = (seat: number) => {
-    if (!canPick) return false;
-    if (team) return vote === undefined && team.seats.includes(seat);
-    return !!active?.pick && !only && !filled && active.seats.includes(seat) && !choice.seats.includes(seat);
+    if (!options?.includes(seat)) return false;
+    return team ? vote !== seat : !only && !filled && !choice.seats.includes(seat);
   };
   const looks = room.seats.map(({ seat }, i) => ({
     face: faceOf(room.seats[i]!, game.seats[i]!),
     ...withRole(seat, learned, lang, withExit(goneTag(game.seats[seat - 1]!, lang), lookOf(seat, me, turn, marks.get(seat), game.me?.mimic ?? null, choice.seats, active?.skill, game.me?.armed ?? null, t, lang))),
     ...(game.seats[seat - 1]!.role || learned?.seat === seat ? {} : guessLook(guesses[seat], lang)),
     open: blinks(seat),
-    dim: canPick && !!active?.pick && !active.seats.includes(seat),
+    lit: !!options?.includes(seat),
+    dim: !!options && !options.includes(seat),
     ...(seat === me && game.me?.turned ? { label: dayTexts[lang].turned } : {}),
   }));
 
@@ -417,7 +419,7 @@ function lookOf(seat: number, me: number, turn: TurnView | null, mark: string | 
   const mine = seat === me;
   // The pack sees which wolf each of them is, to plan together.
   const packRole = turn?.packRoles?.[seat];
-  const you = mine ? (packRole && packRole !== 'wolf' ? roles[packRole]!.name[lang] : t.you) : '';
+  const you = mine ? t.you : '';
   const look = (tone: SeatLook['tone'], tag: string): SeatLook => ({ seat, mine, tone, tag });
   if (!turn) return look('night', you);
   if (picks.includes(seat)) return { ...look('nightPicked', t.picked), mark: skill && <SkillMark skill={skill} /> };
@@ -427,7 +429,10 @@ function lookOf(seat: number, me: number, turn: TurnView | null, mark: string | 
   const seen = turn.checked?.findLast((c) => c.seat === seat);
   if (seen) return look(seen.result === 'wolf' || roles[seen.result]?.camp === 'wolf' ? 'nightWolf' : 'nightGood', resultName(seen.result, t, lang));
   if (Object.values(turn.votes ?? {}).includes(seat)) return { ...look(turn.votes![me] === seat ? 'nightPicked' : 'nightHit', t.kill), mark: <SkillMark skill="knife" /> };
-  if (turn.teammates?.includes(seat)) return look('nightWolf', you || roles[packRole ?? 'wolf']!.name[lang]);
+  if (turn.teammates?.includes(seat)) {
+    const name = roles[packRole ?? 'wolf']!.name[lang];
+    return { ...look('nightWolf', name), ...(mine ? { spoken: `${t.you}${t.list}${name}` } : {}) };
+  }
   if (turn.babies?.includes(seat)) return look('nightGold', you || t.baby);
   if (turn.knives?.includes(seat)) return look('nightHit', you || t.hit);
   if (turn.exiled?.seat === seat) return look(turn.exiled.camp === 'wolf' ? 'nightWolf' : 'nightGood', resultName(turn.exiled.camp, t, lang));
