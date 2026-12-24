@@ -71,8 +71,8 @@ export function SignInPage() {
     const account = result.value.named ? null : (await fetchMe())?.account;
     if (!account) return location.replace(result.value.to);
     setBusy(false);
-    // The server has already given the account a face.
-    setFresh({ to: result.value.to, account, profile: { name: localStorage.getItem('name') ?? '', avatar: localStorage.getItem('avatar') ?? account.avatar } });
+    // A Google picture comes first, then the face last used on this device, then the one the server gave.
+    setFresh({ to: result.value.to, account, profile: { name: localStorage.getItem('name') ?? '', avatar: account.googleAvatar ?? localStorage.getItem('avatar') ?? account.avatar } });
   };
   const saveName = async (e: FormEvent) => {
     e.preventDefault();

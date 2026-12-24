@@ -45,8 +45,8 @@ export function AvatarPicker({ value, onPick }: { value: string; onPick: (avatar
       </div>
       <div className="flex flex-wrap gap-2 *:flex-1">
         {account && <button type="button" disabled={busy} data-on={busy || undefined} onClick={() => file.current!.click()} className={LINE}>{busy ? t.uploading : t.uploadAvatar}</button>}
-        {/* Someone who signed in before Google pictures were kept gets theirs by signing in once more. */}
-        {account?.google && !google && <a href={googleUrl(location.href)} className={LINE}>{t.getGoogleAvatar}</a>}
+        {/* Someone whose Google picture is not kept here yet gets it by signing in once more. */}
+        {account?.google && !google && <a href={`${googleUrl(location.href)}&face=1`} className={LINE}>{t.getGoogleAvatar}</a>}
         <button type="button" onClick={() => choose(randomAvatar())} className={LINE}>{t.pixelAvatar}</button>
       </div>
       <input ref={file} type="file" accept="image/*" hidden aria-label={t.uploadAvatar} onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ''; }} />

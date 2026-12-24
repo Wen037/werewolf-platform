@@ -59,6 +59,23 @@ describe('Google sign-in', () => {
     expect(await (await call('GET', '/api/me', session)).json()).toMatchObject({ account: null });
   });
 
+  it('gives a new account its Google picture, and a saved one only when asked', async () => {
+    const { call } = setup();
+    const id_token = `x.${Buffer.from(JSON.stringify({ aud: keys.id, sub: 'g1', name: 'A', picture: 'https://lh3.googleusercontent.com/a/abc=s96-c' })).toString('base64url')}.x`;
+    vi.stubGlobal('fetch', async (url: string) => (url.includes('googleusercontent') ? new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])) : Response.json({ id_token })));
+    const enter = async (query = '') => {
+      const out = await call('GET', `/api/auth/google?to=/new${query}`);
+      const state = new URL(out.headers.get('Location')!).searchParams.get('state');
+      const session = cookies(await call('GET', `/api/auth/google/callback?code=abc&state=${state}`, cookies(out)));
+      return { session, face: ((await (await call('GET', '/api/me', session)).json()) as { account: { avatar: string } }).account.avatar };
+    };
+    const { session, face } = await enter();
+    expect(face).toMatch(/^pic:/);
+    await call('PUT', '/api/me', session, keys, { name: '小满', avatar: 'art:witch' });
+    expect((await enter()).face).toBe('art:witch');
+    expect((await enter('&face=1')).face).toBe(face);
+  });
+
   it('lets people pick their name once and change their face, only from this site', async () => {
     const { call } = setup();
     googleSays({ aud: keys.id, sub: 'g1', name: 'Real Name' });

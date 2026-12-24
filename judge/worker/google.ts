@@ -12,12 +12,14 @@ export interface Attempt {
   state: string;
   verifier: string;
   to: string;
+  /** Set when the person asked for their Google picture. */
+  face?: boolean;
 }
 
 export const CALLBACK = '/api/auth/google/callback';
 
-export async function start(keys: GoogleKeys, origin: string, to: string): Promise<{ url: string; attempt: Attempt }> {
-  const attempt = { state: randomToken(), verifier: randomToken() + randomToken(), to: safePath(to, origin) };
+export async function start(keys: GoogleKeys, origin: string, to: string, face = false): Promise<{ url: string; attempt: Attempt }> {
+  const attempt = { state: randomToken(), verifier: randomToken() + randomToken(), to: safePath(to, origin), face };
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(attempt.verifier));
   const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
   url.search = new URLSearchParams({

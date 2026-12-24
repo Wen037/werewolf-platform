@@ -102,6 +102,17 @@ describe('the Google picture', () => {
     expect(await signIn('pic:3')).toMatchObject({ avatar: 'art:witch', googleAvatar: 'pic:3' });
   });
 
+  it('never replaces a saved face on a later sign-in, unless asked to', async () => {
+    const { accounts } = await setup();
+    const signIn = async (google: string | null, ask = false) => (await accounts.find((await accounts.signInWithGoogle('g1', null, 'G', 'art:dog', google, Date.now(), ask)).session))!;
+    // Google's picture could not be fetched the first time.
+    const { id } = await signIn(null);
+    await accounts.saveProfile(id, 'G', 'art:witch');
+    expect(await signIn('pic:1')).toMatchObject({ avatar: 'art:witch', googleAvatar: 'pic:1' });
+    expect(await signIn(null, true)).toMatchObject({ avatar: 'art:witch' });
+    expect(await signIn('pic:2', true)).toMatchObject({ avatar: 'pic:2' });
+  });
+
   it('does not replace a picture uploaded before the first sign-in with Google', async () => {
     const { accounts, id } = await setup();
     await accounts.saveProfile(id, 'A', 'pic:mine');
