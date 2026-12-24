@@ -107,28 +107,24 @@ export function BoardPage() {
               <button key={c ?? 'all'} type="button" aria-pressed={c === category} onClick={() => go(c, sort)} className={`min-h-12 border-b-4 px-2.5 ${c === category ? 'border-gold font-bold' : 'border-transparent text-[#c6d7de]'}`}>{c ? t.categories[c] : t.all}</button>
             ))}
           </div>
-          <div role="group" className="flex text-[15px]">
-            {(['new', 'top'] as const).map((s) => (
-              <button key={s} type="button" aria-pressed={s === sort} onClick={() => go(category, s)} className={`min-h-11 px-2 ${s === sort ? 'font-bold underline decoration-2 underline-offset-4' : 'text-[#c6d7de]'}`}>{s === 'new' ? t.newest : t.top}</button>
-            ))}
+          {/* On a phone this is a line of its own, with the button at one end and the order at the other. */}
+          <div className="flex items-center justify-between gap-x-4 max-sm:w-full">
+            <button type="button" aria-expanded={writing} data-on={writing || undefined} onClick={() => setWriting(!writing)} className="btn-gold my-1.5 min-h-11 rounded-[10px] px-4 text-[15px] font-bold whitespace-nowrap data-on:px-[13px]">{t.newPost}</button>
+            <div role="group" className="flex text-[15px] whitespace-nowrap">
+              {(['new', 'top'] as const).map((s) => (
+                <button key={s} type="button" aria-pressed={s === sort} onClick={() => go(category, s)} className={`min-h-11 px-2 ${s === sort ? 'font-bold underline decoration-2 underline-offset-4' : 'text-[#c6d7de]'}`}>{s === 'new' ? t.newest : t.top}</button>
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* The height is kept while it is unknown who is signed in, so the list does not jump. */}
-        <div className="flex min-h-40 flex-col justify-center py-6">
-          <Gate me={me} unknown={unknown} retry={reload}>
-            {writing ? (
+        {writing && (
+          <div className="py-5">
+            <Gate me={me} unknown={unknown} retry={reload}>
               <PostForm account={me?.account!} about={about} from={category} onRenamed={saved} onPosted={posted} onClose={() => setWriting(false)} />
-            ) : (
-              <button type="button" onClick={() => setWriting(true)} className="group mx-auto flex flex-col items-center gap-2 px-4 font-bold">
-                <span aria-hidden className="grid size-16 place-items-center rounded-full btn-gold transition group-hover:scale-105">
-                  <svg viewBox="0 0 24 24" className="size-8 fill-none stroke-current stroke-[2.6] [stroke-linecap:round]"><path d="M12 4.5v15M4.5 12h15" /></svg>
-                </span>
-                <span className="pt-1">{t.post}</span>
-              </button>
-            )}
-          </Gate>
-        </div>
+            </Gate>
+          </div>
+        )}
 
         {posts?.map((p) => (
           <PostRow key={p.id} post={p} onLike={(like) => setPosts((all) => all && all.map((x) => (x.id === p.id ? { ...x, ...like } : x)))} onFail={note.fail} />
