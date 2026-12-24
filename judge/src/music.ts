@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { dropFile, keepFile, makeLoop, MAX_BYTES, readFile, type Loop } from './music-file.ts';
 import { audioContext, onTalking, unlockSound } from './speaker.ts';
 
@@ -8,6 +8,8 @@ const DUCKED = 0.5;
 const OWN = '/music/night.mp3';
 /** Full volume here is still quieter than the judge. */
 const LOUDEST = 0.8;
+/** Long enough to hear how loud it is. */
+const SAMPLE_MS = 10_000;
 
 let knobs: { level: GainNode; duck: GainNode } | null = null;
 interface Playing { source?: AudioBufferSourceNode; fade: GainNode }
@@ -105,7 +107,7 @@ export interface Music {
   setVolume: (v: number) => void;
   /** Loads the music ahead of the night. Call it after a tap has allowed sound. */
   prepare: () => void;
-  /** Plays outside the night, to hear how loud it is. */
+  /** Plays a short piece outside the night, or ends it. Asking again while it plays makes it last longer. */
   setTrying: (on: boolean) => void;
 }
 
@@ -124,9 +126,10 @@ export function useMusic(night: boolean): Music {
   const [choice, setChoice] = useState(saved);
   const [name, setName] = useState<string | null>(null);
   const [state, setState] = useState<'ready' | 'busy' | 'failed'>('ready');
-  const [trying, setTrying] = useState(false);
+  const [triedAt, setTriedAt] = useState(0);
+  const setTrying = useCallback((next: boolean) => setTriedAt(next ? Date.now() : 0), []);
   const { on, volume } = choice;
-  const now = on && (night || trying);
+  const now = on && (night || triedAt > 0);
 
   useEffect(() => {
     readFile().then((file) => setName((picked) => picked ?? file?.name ?? null), () => undefined);
@@ -137,6 +140,11 @@ export function useMusic(night: boolean): Music {
     else stop();
   }, [now, name, state]);
   useEffect(() => stop, []);
+  useEffect(() => {
+    if (!triedAt) return;
+    const end = window.setTimeout(() => setTriedAt(0), SAMPLE_MS);
+    return () => window.clearTimeout(end);
+  }, [triedAt]);
   // A phone call or a locked screen stops the sound; it may go on once the page is back.
   useEffect(() => {
     const wake = () => {

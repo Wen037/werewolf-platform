@@ -62,9 +62,17 @@ test('the site’s music or the host’s own plays only at night, and a file sta
   await page.reload();
   await page.getByRole('button', { name: '打开声音' }).click();
   await expect(sheet.getByText('我的音乐.mp3')).toBeVisible();
-  // It can be tried before the voice is on.
-  await sheet.getByRole('button', { name: '试听音乐' }).click();
+  // Turning it on plays a short piece, also before the voice is on.
+  const use = sheet.getByRole('button', { name: '使用BGM' });
+  await expect(use).toHaveAttribute('aria-pressed', 'true');
+  await use.click();
+  await expect(use).toHaveAttribute('aria-pressed', 'false');
+  await expect(sheet.getByLabel('音乐音量')).toHaveCount(0);
+  expect((await sound()).rounds).toEqual([]);
+  await use.click();
+  await expect(use).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(async () => (await sound()).rounds.length).toBe(1);
+  await expect.poll(async () => (await sound()).stopped, { timeout: 15_000 }).toBe(1);
   await sheet.getByRole('button', { name: '打开声音' }).click();
   await sheet.getByRole('button', { name: '关闭' }).last().click();
 
@@ -88,6 +96,8 @@ test('the site’s music or the host’s own plays only at night, and a file sta
   await page.getByRole('button', { name: '打开声音' }).click();
   await sheet.getByRole('button', { name: '用回网站自带的音乐' }).click();
   await expect(sheet.getByText('网站自带的音乐', { exact: true })).toBeVisible();
-  await sheet.getByRole('button', { name: '试听音乐' }).click();
+  // A new volume is heard at once.
+  await sheet.getByLabel('音乐音量').fill('70');
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/music-use.png` });
   await expect.poll(async () => Math.round((await sound()).rounds[0] ?? 0)).toBe(89);
 });
