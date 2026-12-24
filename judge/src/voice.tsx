@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Lang } from '../shared/boards.ts';
 import type { ClientMessage, GameView, Stage } from '../shared/protocol.ts';
-import { COUNTDOWN, COUNTED_BY_DAY, steps } from '../shared/steps.ts';
+import { COUNTED_BY_DAY, DAWN_COUNTDOWN, steps } from '../shared/steps.ts';
 import { dayTexts } from './day-text.ts';
 import { Tick } from './feedback.tsx';
 import { useLang } from './i18n.tsx';
@@ -16,6 +16,7 @@ export function lineFor(stage: Stage, t: Texts, lang: Lang): string {
   if (stage.kind === 'cards') return t.say.cards;
   if (stage.kind !== 'night') return dayTexts[lang].say(stage);
   if (stage.part === 'fall') return t.say.fall;
+  if (stage.part === 'dawn') return t.say.dawn;
   const step = steps[stage.step]!;
   if (stage.step === 'luckyNotice') return stage.part === 'act' ? t.say.notice : t.say.noticeClose;
   return stage.part === 'act' ? t.say.open(step.name[lang]) : t.say.close(step.name[lang]);
@@ -25,6 +26,7 @@ export function lineFor(stage: Stage, t: Texts, lang: Lang): string {
 export const nightLines = (t: Texts, lang: Lang): string[] => [
   ...Object.keys(steps).flatMap((step) => (['act', 'close'] as const).map((part) => lineFor({ kind: 'night', night: 1, part, step }, t, lang))),
   lineFor({ kind: 'night', night: 1, part: 'fall' }, t, lang),
+  lineFor({ kind: 'night', night: 1, part: 'dawn' }, t, lang),
   ...t.say.count,
 ];
 
@@ -77,18 +79,20 @@ export function useVoice(code: string, game: GameView | null | undefined, live: 
     if (on && key && stage) speak(lineFor(stage, t, lang), lang, volume);
   }, [key, on, stage, t, lang, volume]);
 
-  // Counts down the last seconds of a step, one number at a time so that it keeps to the clock.
-  const counted = stage && (stage.kind === 'night' ? stage.part === 'act' : COUNTED_BY_DAY.includes(stage.kind));
+  // Counts down the last seconds of a step and of the night, one number at a time so that it keeps to the clock.
+  const counted = stage && (stage.kind === 'night' ? stage.part === 'act' || stage.part === 'dawn' : COUNTED_BY_DAY.includes(stage.kind));
+  const dawn = stage?.kind === 'night' && stage.part === 'dawn';
   const endsAt = counted ? (game?.endsAt ?? null) : null;
   useEffect(() => {
     if (!on || endsAt === null) return;
     const end = endsAt - clockGap - Date.now();
-    const timers = t.say.count.flatMap((word, i) => {
-      const wait = end - (COUNTDOWN - i) * 1000;
+    const words = dawn ? t.say.count.slice(-DAWN_COUNTDOWN) : t.say.count;
+    const timers = words.flatMap((word, i) => {
+      const wait = end - (words.length - i) * 1000;
       return wait > 0 ? [window.setTimeout(() => speak(word, lang, volume), wait)] : [];
     });
     return () => timers.forEach(window.clearTimeout);
-  }, [on, endsAt, clockGap, t, lang, volume]);
+  }, [on, endsAt, dawn, clockGap, t, lang, volume]);
 
   const turnOn = () => {
     unlockSound();

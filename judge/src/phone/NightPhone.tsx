@@ -57,7 +57,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
 }) {
   const { lang, t } = useLang();
   const me = room.me.seat!;
-  const step = stage.part === 'fall' ? null : stage.step;
+  const step = 'step' in stage ? stage.step : null;
   const acting = stage.part === 'act';
   const most = step ? room.seconds[timerOf(step, stage.night)]! : 0;
   const left = useSeconds(acting ? game.endsAt : null, clockGap, most);
@@ -163,7 +163,8 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   const who = step ? steps[step]!.name[lang] : '';
   // Whom the Hidden Wolf mimicked, as long as the game lasts.
   const learned = turn && turn.lucky === undefined ? learnedFrom(game.me?.past ?? []) : null;
-  const head = useHead(turn, active, me, learned, choice.skip, step, acting, who);
+  const mine = useHead(turn, active, me, learned, choice.skip, step, acting, who);
+  const head = stage.part === 'dawn' ? t.compose : mine;
   const marks = marksOf(turn, me);
   const { marks: guesses } = useMarks(game.at, me);
   /** Seats that can be picked blink until enough are, only on the phone of who acts. */

@@ -5,6 +5,6 @@ import type { Lang } from '../../shared/boards.ts';
  * The test lets only these lines go without a recording, and fails if one stays here after it is recorded.
  */
 export const pendingLines: Record<Lang, string[]> = {
-  zh: [],
-  en: [],
+  zh: ['请所有玩家整理表情。'],
+  en: ['Everyone, compose your faces.'],
 };
