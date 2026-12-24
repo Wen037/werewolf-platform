@@ -27,6 +27,8 @@ export function PublicRecord({ game, day, me, fresh }: {
   const list = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState(() => (reading?.key === key ? reading : null));
   const follow = useRef(!place);
+  /** Where the record was last scrolled to. */
+  const top = useRef(0);
 
   useLayoutEffect(() => {
     const el = box.current!;
@@ -40,7 +42,12 @@ export function PublicRecord({ game, day, me, fresh }: {
 
   const scrolled = () => {
     const el = box.current!;
-    follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR;
+    const up = el.scrollTop < top.current;
+    top.current = el.scrollTop;
+    const near = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR;
+    // The list grew or the box shrank before this was called. Only scrolling up is leaving the end.
+    if (follow.current && !near && !up) return toNewest();
+    follow.current = near;
     reading = follow.current ? null : { key, top: el.scrollTop, count: place?.count ?? record.length };
     if (follow.current !== !place) setPlace(reading);
   };

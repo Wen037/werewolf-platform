@@ -506,6 +506,14 @@ test('the pack’s chat, who is out, the last call and who voted for whom', asyn
   await expect(newest).toBeHidden();
   // The smaller screen first takes the record to its end again.
   await expect.poll(() => record.evaluate((el) => el.scrollTop > 0 && el.scrollHeight - el.scrollTop - el.clientHeight < 2)).toBe(true);
+  // News that comes just as buttons appear under the record is not somebody scrolling up.
+  await record.evaluate((el) => {
+    (el.firstElementChild as HTMLElement).style.paddingBottom = '60px';
+    el.scrollTop = el.scrollHeight;
+    el.parentElement!.style.maxHeight = '6rem';
+  });
+  await expect.poll(() => record.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThan(2);
+  await expect(newest).toBeHidden();
   await record.evaluate((el) => { el.scrollTop = 0; });
   await expect(newest).toBeVisible();
   await reach(page.getByRole('heading', { name: '是否发动技能？' }));
