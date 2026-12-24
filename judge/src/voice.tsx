@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Lang } from '../shared/boards.ts';
 import type { ClientMessage, GameView, PublicEvent, Stage } from '../shared/protocol.ts';
 import { COUNTED_BY_DAY, DAWN_COUNTDOWN, steps } from '../shared/steps.ts';
 import { dayTexts, type DayStage } from './day-text.ts';
 import { Tick } from './feedback.tsx';
 import { useLang } from './i18n.tsx';
-import { useMusic, type Music } from './music.ts';
+import { TRACKS, useMusic, type Music } from './music.ts';
 import { hush, prepare, speak, unlockSound } from './speaker.ts';
 import { Sheet } from './ui.tsx';
 
@@ -169,7 +169,7 @@ export function VoiceSheet({ voice, onClose }: { voice: Voice; onClose: () => vo
   );
 }
 
-/** Turning the music on, or changing its volume, plays a short piece of it. */
+/** Turning the music on, picking another or changing its volume plays a short piece of it. */
 function MusicSettings({ music }: { music: Music }) {
   const { t } = useLang();
   const { setTrying } = music;
@@ -178,18 +178,28 @@ function MusicSettings({ music }: { music: Music }) {
     <fieldset className="flex flex-col gap-3">
       <legend className="mb-1 text-lg font-bold">{t.music}</legend>
       <p className="text-sm text-muted">{t.musicSub}</p>
-      <p className="font-bold break-all">{music.name ?? t.musicOwn}</p>
       <button type="button" aria-pressed={music.on} onClick={() => { music.setOn(!music.on); setTrying(!music.on); }} className={`btn ${music.on ? 'btn-gold' : 'btn-line'}`}>{t.musicUse}{music.on && <Tick />}</button>
-      {music.on && <VolumeSlider label={t.musicVolume} volume={music.volume} setVolume={(v) => { music.setVolume(v); setTrying(true); }} />}
-      {/* Tapping the picker is also the tap that allows sound. */}
-      <label className="btn btn-line flex cursor-pointer items-center justify-center focus-within:outline-3">
-        {music.busy ? t.musicLoading : t.musicPick}
-        <input type="file" accept="audio/*,.mp3,.m4a,.wav,.weba" disabled={music.busy} className="sr-only" onClick={unlockSound} onChange={(e) => { const file = e.target.files?.[0]; if (file) music.choose(file); e.target.value = ''; }} />
-      </label>
-      {music.failed && <p role="alert" className="font-bold text-wolf">{t.musicFailed}</p>}
-      {music.name && <button type="button" onClick={music.remove} className="min-h-11 text-sm font-bold underline">{t.musicRemove}</button>}
+      {music.on && (
+        <>
+          <VolumeSlider label={t.musicVolume} volume={music.volume} setVolume={(v) => { music.setVolume(v); setTrying(true); }} />
+          <div role="group" aria-label={t.musicWhich} className="grid grid-cols-2 gap-2">
+            {TRACKS.map((x) => <TrackButton key={x} on={music.track === x} onClick={() => music.setTrack(x)}>{t.musicTracks[x]}</TrackButton>)}
+            {music.name && <TrackButton wide on={music.track === 'own'} onClick={() => music.setTrack('own')}>{music.name}</TrackButton>}
+          </div>
+          {/* Tapping the picker is also the tap that allows sound. */}
+          <label className="btn btn-line flex cursor-pointer items-center justify-center focus-within:outline-3">
+            {music.busy ? t.musicLoading : music.name ? t.musicOther : t.musicPick}
+            <input type="file" accept="audio/*,.mp3,.m4a,.wav,.weba" disabled={music.busy} className="sr-only" onClick={unlockSound} onChange={(e) => { const file = e.target.files?.[0]; if (file) music.choose(file); e.target.value = ''; }} />
+          </label>
+          {music.failed && <p role="alert" className="font-bold text-wolf">{t.musicFailed}</p>}
+        </>
+      )}
     </fieldset>
   );
+}
+
+function TrackButton({ on, wide, onClick, children }: { on: boolean; wide?: boolean; onClick: () => void; children: ReactNode }) {
+  return <button type="button" aria-pressed={on} onClick={onClick} className={`min-h-12 rounded-lg border-[1.5px] px-2 py-1 font-bold break-all ${on ? 'border-gold text-gold' : 'border-white/30'} ${wide ? 'col-span-2' : ''}`}>{children}{on && <Tick />}</button>;
 }
 
 function VolumeSlider({ label, volume, setVolume }: { label: string; volume: number; setVolume: (v: number) => void }) {
