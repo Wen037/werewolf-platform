@@ -43,6 +43,7 @@ test('the device reads the line itself when a recording cannot be loaded', async
 });
 
 test('by day the countdown starts as soon as the question has been asked, on every screen', async ({ page }) => {
+  test.setTimeout(60_000);
   const sounds = await countSounds(page);
   const step = await stepper(page);
   await page.goto('/test');
@@ -52,8 +53,10 @@ test('by day the countdown starts as soon as the question has been asked, on eve
   await page.getByRole('dialog').getByRole('button', { name: '关闭' }).last().click();
   await page.getByRole('button', { name: '开始游戏' }).click();
   const question = page.getByRole('heading', { name: '是否发动技能？' });
-  for (let i = 0; i < 40 && !(await question.isVisible()); i++) await step();
-  await expect(question).toBeVisible();
+  // A sheriff who is out gets ten seconds more for the badge, so that question does not count.
+  const fiveLeft = async () => (await question.isVisible()) && (await page.getByRole('timer', { name: '剩 5 秒' }).isVisible());
+  for (let i = 0; i < 60 && !(await fiveLeft()); i++) await step();
+  expect(await fiveLeft()).toBe(true);
   // The question, then five, four, three, two, one.
   const before = (await sounds()).recorded - 1;
   await expect.poll(async () => (await sounds()).recorded, { timeout: 12_000 }).toBeGreaterThanOrEqual(before + 6);
@@ -74,13 +77,16 @@ test('the pause before daybreak is heard and seen in full, however fast the test
   await page.getByRole('dialog').getByRole('button', { name: '关闭' }).last().click();
   await page.getByRole('button', { name: '开始游戏' }).click();
   const pause = page.getByRole('heading', { name: '请整理表情' });
-  for (let i = 0; i < 40 && !(await pause.isVisible()); i++) await step();
+  let before = 0;
+  for (let i = 0; i < 40 && !(await pause.isVisible()); i++) {
+    before = (await sounds()).recorded;
+    await step();
+  }
   await expect(pause).toBeVisible();
   await expect(page.getByRole('button', { name: '下一步' })).toBeDisabled();
-  expect((await sounds()).readAloud).toContain('请所有玩家整理表情。');
-  const before = (await sounds()).recorded;
   for (const n of [5, 4, 3, 2, 1]) await expect(page.getByRole('timer', { name: `剩 ${n} 秒` })).toBeVisible({ timeout: 7_000 });
   await expect(pause).toHaveCount(0);
-  // Five numbers, and the line of the day.
-  expect((await sounds()).recorded).toBeGreaterThanOrEqual(before + 5);
+  // "请所有玩家整理表情。" and five numbers.
+  expect((await sounds()).recorded).toBeGreaterThanOrEqual(before + 6);
+  expect((await sounds()).readAloud).toEqual([]);
 });

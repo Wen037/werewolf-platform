@@ -45,4 +45,4 @@ CLAUDE.md
 *.suo
 *.ntvs*
 *.njsproj
-*.sln
+*.sln__pycache__/
