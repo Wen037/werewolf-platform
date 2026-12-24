@@ -1,7 +1,8 @@
 import { findBoard, roles } from '../../shared/boards.ts';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { artOf } from '../art.ts';
+import type { SeatView } from '../../shared/protocol.ts';
+import { Avatar } from '../Avatar.tsx';
 import { dayTexts, type DayStage } from '../day-text.ts';
 import { isWaiting, Label } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
@@ -29,7 +30,7 @@ export function OverPhone({ room, live, waiting, error, send, stage, review }: P
           <h1 className={`text-[44px] leading-tight ${stage.winner === 'wolf' ? 'text-[#ff8ba3]' : 'text-gold'}`}>{title}</h1>
           <p className="text-sm">{sub}</p>
         </div>
-        <RoleGrid players={stage.players} mine={room.me.seat!} />
+        <RoleGrid players={withFaces(stage.players, room.seats)} mine={room.me.seat!} />
         <section className="glass flex flex-col gap-2 p-4">
           {stage.mvp.length === 1 && (
             <strong className="flex items-center gap-2 border-b border-white/15 pb-2 wrap-anywhere">
@@ -68,8 +69,10 @@ export function OverPhone({ room, live, waiting, error, send, stage, review }: P
   );
 }
 
-/** Everyone's role. The game is over, so nothing is secret any more. */
-export function RoleGrid({ players, big = false, mine }: { players: { seat: number; roles: string[] }[]; big?: boolean; mine?: number }) {
+export const withFaces = (players: OverStage['players'], seats: SeatView[]) => players.map((p) => ({ ...p, avatar: seats[p.seat - 1]!.avatar }));
+
+/** Everyone's own picture and their role. The game is over, so nothing is secret any more. */
+export function RoleGrid({ players, big = false, mine }: { players: { seat: number; roles: string[]; avatar: string }[]; big?: boolean; mine?: number }) {
   const { lang, t } = useLang();
   return (
     <ul className={`grid gap-x-1 gap-y-3 p-4 text-center glass ${big ? 'grid-cols-6 text-lg' : `grid-cols-4 ${lang === 'zh' ? 'text-[13px]' : 'text-[11px]'}`}`}>
@@ -77,7 +80,7 @@ export function RoleGrid({ players, big = false, mine }: { players: { seat: numb
         const wolf = p.roles.some((r) => roles[r]!.camp === 'wolf');
         return (
           <li key={p.seat} className="min-w-0">
-            <span className={`mx-auto block rounded-full bg-contain bg-center bg-no-repeat ${wolf ? 'bg-[#f3bccb]' : 'bg-[#dcd5ea]'} ring-[2.5px] ${wolf ? 'ring-[#ff5c7a]' : 'ring-[#8f86b3]'} ${big ? 'size-20' : 'size-13'}`} style={{ backgroundImage: `url(${artOf(p.roles.at(-1)!)})` }} />
+            <Avatar seed={p.avatar} className={`mx-auto block ring-[2.5px] ${wolf ? 'ring-[#ff5c7a]' : 'ring-[#8f86b3]'} ${big ? 'size-20' : 'size-13'}`} />
             <strong className={p.seat === mine ? 'text-[#4fd08f]' : ''}>{t.seatNo(p.seat)}</strong> <span className={`break-keep ${wolf ? 'text-wolf' : ''}`}>{p.roles.map((r) => roles[r]!.name[lang]).join(' + ')}</span>
           </li>
         );

@@ -9,7 +9,7 @@ import { dayTexts } from '../day-text.ts';
 import { Fireflies } from '../Fireflies.tsx';
 import { useLang } from '../i18n.tsx';
 import { Lightning } from '../Lightning.tsx';
-import { RoleGrid } from '../phone/OverPhone.tsx';
+import { RoleGrid, withFaces } from '../phone/OverPhone.tsx';
 import { faceOf } from '../Face.tsx';
 import { Brand, JoinQr, LangButton, Loading, Notice, Rose, SeatColumns, useNamedSeats, type SeatLook } from '../ui.tsx';
 import { useRoom } from '../useRoom.ts';
@@ -136,7 +136,7 @@ function Judge({ room, game, clockGap }: { room: RoomView; game: GameView; clock
       <span className="text-xl">{words.top}</span>
       <h1 className="text-4xl lg:text-6xl">{words.title}</h1>
       {(stage.kind === 'night' || step) && <strong className={`h-44 text-[11rem] leading-none tabular-nums ${stage.kind === 'night' && left > 0 && left <= COUNTDOWN ? 'text-[#f0a9bc]' : 'text-[#b9aedb]'}`}>{step || (dawn && left <= DAWN_COUNTDOWN) ? left : ''}</strong>}
-      {stage.kind === 'over' ? <RoleGrid players={stage.players} big /> : (
+      {stage.kind === 'over' ? <RoleGrid players={withFaces(stage.players, room.seats)} big /> : (
         <p className="max-w-2xl rounded-xl border-[1.5px] border-[#4a3f70] bg-[#1a1433] px-6 py-3 text-xl">{waiting ? t.voiceGoneScreen : lineFor(stage, t, lang)}</p>
       )}
       {stage.kind === 'news' && stage.events.map((e, i) => 'votes' in e && <p key={i} className="text-xl"><VoteList votes={e.votes} /></p>)}
