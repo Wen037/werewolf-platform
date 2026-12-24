@@ -32,7 +32,7 @@ import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { app } from '../../../app';
 import { UserModel } from '../../users/DBSchemas/UserSchema';
-import { NotificationModel } from '../DBSchemas/NotificationSchema';
+import { NotificationModel, type INotificationDocument } from '../DBSchemas/NotificationSchema';
 
 const SECRET = 'notif-route-test-secret';
 
@@ -59,7 +59,7 @@ async function seedUser() {
   return { user, token };
 }
 
-async function seedNotification(userId: string, overrides: { isRead?: boolean; type?: string } = {}) {
+async function seedNotification(userId: string, overrides: { isRead?: boolean; type?: INotificationDocument['type'] } = {}) {
   return NotificationModel.create({
     recipientId: userId,
     type: overrides.type ?? 'MatchJoined',
