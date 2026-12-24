@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react';
-import { roles } from '../../shared/boards.ts';
 import { stageSeconds } from '../../shared/steps.ts';
 import type { GameView, SkillView } from '../../shared/protocol.ts';
 import { daySeats } from '../day-seats.ts';
@@ -11,7 +10,7 @@ import { useMarks } from '../useMarks.ts';
 import { useSeconds } from '../useSeconds.ts';
 import { VoteList } from '../VoteList.tsx';
 import { EndGame, PeekButton } from './CardsPhone.tsx';
-import { MarkSheet, markName } from './MarkSheet.tsx';
+import { guessLook, MarkSheet } from './MarkSheet.tsx';
 import { StatusLine } from './StatusLine.tsx';
 import type { Mine, PhoneProps } from './types.ts';
 
@@ -46,16 +45,18 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   const task = taskNow();
   const looks = daySeats(game, stage, lang).map((look) => ({
     ...look,
-    // A role that was shown to all and the judge's news come before a player's own guess.
-    ...(marks[look.seat] && stage.kind !== 'news' && !game.seats[look.seat - 1]!.role ? { tag: markName(marks[look.seat]!, lang), ...(look.tone === 'normal' && roles[marks[look.seat]!]?.camp === 'wolf' ? { tone: 'marked' as const } : {}) } : {}),
+    // A role that everyone was shown needs no guess.
+    ...(game.seats[look.seat - 1]!.role ? {} : guessLook(marks[look.seat], lang)),
     mine: look.seat === mySeat,
+    open: !!task && can && pick === undefined && task.seats.includes(look.seat),
     ...(look.seat === mySeat && me.turned ? { label: t.turned } : {}),
     ...(pick === look.seat && task ? { tone: 'picked' as const, tag: t.picked } : look.seat === mySeat && !look.tag ? { tag: t.you } : {}),
   }));
   const { title } = t.heading(stage);
-  /** An answer that was sent, or has arrived. */
-  const sending = isWaiting(waiting, 'signup') || isWaiting(waiting, 'vote') || isWaiting(waiting, 'move') || isWaiting(waiting, 'badge') || isWaiting(waiting, 'direction');
-  const answered = (stage.kind === 'signup' && day.signedUp !== undefined) || day.vote !== undefined;
+  /** An answer that is on its way. */
+  const sending = isWaiting(waiting, 'vote') || isWaiting(waiting, 'move') || isWaiting(waiting, 'badge') || isWaiting(waiting, 'direction');
+  /** Shown on the button itself, before the server has it. */
+  const signedUp = waiting.findLast((m) => m.type === 'signup')?.join ?? day.signedUp;
   /** In a test room every seat is the host's own. */
   const leads = isHost || !!room.tester;
 
@@ -117,7 +118,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
             <>
               <span className="text-sm">{task.label}</span>
               <strong className="text-2xl leading-tight">{pick === undefined ? common.notPicked : pick === null ? task.none : common.seatNo(pick)}</strong>
-              {task.none && <Choice small on={pick === null} onClick={() => choose(null)}>{task.none}</Choice>}
+              {task.none && <Choice on={pick === null} onClick={() => choose(null)}>{task.none}</Choice>}
             </>
           ) : middle()}
           {TALKS.includes(stage.kind) && <span className="text-sm">{t.markHint}</span>}
@@ -157,9 +158,9 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         <button type="button" disabled={!can || pick === undefined} data-on={busy || undefined} data-ready={(can && pick !== undefined && !busy) || undefined} onClick={() => task.go(pick!)} className="btn-seat btn-small btn-gold"><Label sending={busy}>{task.confirm}</Label></button>
       );
     }
-    if (!sending && !answered) return null;
-    const text = stage.kind === 'signup' ? t.runDone : day.vote !== undefined ? t.voted : common.confirmed;
-    return <button type="button" disabled data-on className="btn-seat btn-small btn-gold"><Label sending={sending} done={answered} doneText={text}>{null}</Label></button>;
+    const voted = day.vote !== undefined;
+    if (!sending && !voted) return null;
+    return <button type="button" disabled data-on className="btn-seat btn-small btn-gold"><Label sending={sending} done={voted} doneText={t.voted}>{null}</Label></button>;
   }
 
   function middle() {
@@ -176,8 +177,8 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         return (
           <>
             <span className="text-sm">{t.runAsk}</span>
-            <Choice on={day.signedUp === true} onClick={() => can && send({ type: 'signup', join: true })}>{t.run}</Choice>
-            <Choice on={day.signedUp === false} onClick={() => can && send({ type: 'signup', join: false })}>{t.notRun}</Choice>
+            <Choice on={signedUp === true} onClick={() => can && send({ type: 'signup', join: true })}>{t.run}</Choice>
+            <Choice on={signedUp === false} onClick={() => can && send({ type: 'signup', join: false })}>{t.notRun}</Choice>
           </>
         );
       case 'campaign':
@@ -204,8 +205,8 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         if (stage.sheriff !== mySeat) return <span>{t.wait}</span>;
         return (
           <>
-            <Choice on={false} onClick={() => can && send({ type: 'direction', clockwise: true })}>{t.left}</Choice>
-            <Choice on={false} onClick={() => can && send({ type: 'direction', clockwise: false })}>{t.right}</Choice>
+            <Choice on={false} onClick={() => can && send({ type: 'direction', clockwise: true })}>{t.firstWay(true, stage.first.clockwise)}</Choice>
+            <Choice on={false} onClick={() => can && send({ type: 'direction', clockwise: false })}>{t.firstWay(false, stage.first.counter)}</Choice>
           </>
         );
       case 'exit':
@@ -217,15 +218,15 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
           </>
         );
       case 'news':
-        return <div role="status" className="flex flex-col gap-2 rounded-xl bg-night/80 p-3">{stage.events.map((e, i) => <div key={i}><strong>{t.news(e)}</strong>{'votes' in e && <div className="text-sm"><VoteList votes={e.votes} /></div>}</div>)}</div>;
+        return <div role="status" className="flex flex-col gap-2 rounded-xl bg-night/80 p-3">{stage.events.map((e, i) => <div key={i}>{t.newsShown(e) && <strong>{t.newsShown(e)}</strong>}{'votes' in e && <div className="text-[15px]"><VoteList votes={e.votes} /></div>}</div>)}</div>;
       default:
         return <span>{t.wait}</span>;
     }
   }
 }
 
-function Choice({ on, small = false, onClick, children }: { on: boolean; small?: boolean; onClick: () => void; children: ReactNode }) {
-  return <button type="button" aria-pressed={on} onClick={onClick} className={`btn ${small ? 'btn-small' : 'w-full'} ${on ? 'bg-gold text-ink' : 'bg-panel text-ink'}`}>{children}{on && <Tick />}</button>;
+function Choice({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return <button type="button" aria-pressed={on} onClick={onClick} className={`btn btn-small ${on ? 'bg-gold text-ink' : 'bg-panel text-ink'}`}>{children}{on && <Tick />}</button>;
 }
 
 function SkillSheet({ skills, onClose, onUse }: { skills: SkillView[]; onClose: () => void; onUse: (k: SkillView, target: number | null) => void }) {

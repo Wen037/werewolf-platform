@@ -89,7 +89,7 @@ export function ErrorText({ error }: { error: Failure | null }) {
   );
 }
 
-export type SeatTone = 'empty' | 'normal' | 'away' | 'marked' | 'picked' | 'dim' | 'leaving' | 'night' | 'nightPicked' | 'nightWolf' | 'nightGood' | 'nightGold' | 'nightHit' | 'nightOut';
+export type SeatTone = 'empty' | 'normal' | 'away' | 'picked' | 'dim' | 'leaving' | 'night' | 'nightPicked' | 'nightWolf' | 'nightGood' | 'nightGold' | 'nightHit' | 'nightOut';
 export interface SeatLook {
   seat: number;
   tag: string;
@@ -101,10 +101,14 @@ export interface SeatLook {
   mark?: ReactNode;
   /** A second picture, on the other side: whose role this player took over. */
   badge?: ReactNode;
+  /** Can be picked, and nothing is picked yet: a ring blinks around the seat. */
+  open?: boolean;
   /** Cannot be picked right now. */
   dim?: boolean;
   /** A red note under the seat, whatever else it shows. */
   label?: string;
+  /** Who this player thinks it is, in the lower outer corner. The middle is for what is known. */
+  guess?: { text: string; wolf: boolean };
   /** What a screen reader says, when it is more than the tag. */
   spoken?: string;
   /** Set only when faces are shown, never at night. */
@@ -113,23 +117,25 @@ export interface SeatLook {
   sheriff?: boolean;
 }
 
-/** `ring` is the border of your own seat. At night everything stays dark, so nobody's face lights up. */
-const tones: Record<SeatTone, { fill: string; edge: string; ring: string }> = {
-  empty: { fill: 'bg-night/70 text-panel', edge: 'border-dashed border-soft', ring: 'border-gold' },
-  normal: { fill: 'bg-panel text-ink', edge: 'border-panel', ring: 'border-gold' },
-  marked: { fill: 'bg-[#f6bfcd] text-ink', edge: 'border-[#f6bfcd]', ring: 'border-gold' },
-  away: { fill: 'bg-[#686475] text-white', edge: 'border-panel', ring: 'border-gold' },
-  picked: { fill: 'bg-gold text-ink', edge: 'border-gold', ring: 'border-panel' },
-  dim: { fill: 'bg-[#2a2150] text-soft', edge: 'border-[#4a3f70]', ring: 'border-gold' },
-  leaving: { fill: 'bg-wolf text-white', edge: 'border-wolf', ring: 'border-gold' },
-  night: { fill: 'bg-[#1d1638] text-[#cdc6df]', edge: 'border-[#5b5085]', ring: 'border-[#a89eca]' },
-  nightPicked: { fill: 'bg-[#4e4478] text-white', edge: 'border-[#a89eca]', ring: 'border-[#a89eca]' },
-  nightWolf: { fill: 'bg-[#42132b] text-[#f0a9bc]', edge: 'border-[#8e3355]', ring: 'border-[#a89eca]' },
-  nightGood: { fill: 'bg-[#1e3148] text-[#bfdcf2]', edge: 'border-[#4e7596]', ring: 'border-[#a89eca]' },
-  nightGold: { fill: 'bg-[#4a3a10] text-[#f0d79a]', edge: 'border-[#a07c26]', ring: 'border-[#a89eca]' },
-  nightOut: { fill: 'bg-[#686475]/60 text-[#d9d5e3]', edge: 'border-[#686475]', ring: 'border-[#a89eca]' },
+/** `ring` replaces the green border on your own seat. At night everything stays dark, so nobody's face lights up. */
+const tones: Record<SeatTone, { fill: string; edge: string; ring?: string }> = {
+  empty: { fill: 'bg-night/70 text-panel', edge: 'border-dashed border-soft' },
+  normal: { fill: 'bg-panel text-ink', edge: 'border-panel' },
+  away: { fill: 'bg-[#686475] text-white', edge: 'border-panel' },
+  picked: { fill: 'bg-gold text-ink', edge: 'border-gold' },
+  dim: { fill: 'bg-[#2a2150] text-soft', edge: 'border-[#4a3f70]' },
+  leaving: { fill: 'bg-wolf text-white', edge: 'border-wolf' },
+  night: { fill: 'bg-[#1d1638] text-[#cdc6df]', edge: 'border-[#5b5085]' },
+  nightPicked: { fill: 'bg-[#4e4478] text-white', edge: 'border-[#a89eca]' },
+  nightWolf: { fill: 'bg-[#42132b] text-[#f0a9bc]', edge: 'border-[#8e3355]' },
+  nightGood: { fill: 'bg-[#1e3148] text-[#bfdcf2]', edge: 'border-[#4e7596]' },
+  nightGold: { fill: 'bg-[#4a3a10] text-[#f0d79a]', edge: 'border-[#a07c26]' },
+  nightOut: { fill: 'bg-[#686475]/60 text-[#d9d5e3]', edge: 'border-[#686475]' },
   nightHit: { fill: 'bg-[#1d1638] text-[#cdc6df]', edge: 'border-[3px] border-[#c0426a]', ring: 'border-[#c0426a]' },
 };
+/** Your own seat is green, by day and at night, unless something more important colours it. */
+const MINE = 'border-[#4fd08f]';
+const mineFill: Partial<Record<SeatTone, string>> = { normal: 'bg-[#4fd08f] text-ink', night: 'bg-[#1c5c3e] text-white' };
 
 /** Too wide for a small seat at the usual size, such as 掉一张牌 or Detective. */
 const isLong = (tag: string) => [...tag].reduce((n, c) => n + (c > '\u2e80' ? 1 : 0.55), 0) > 3.5;
@@ -150,13 +156,13 @@ export function SeatColumns({ seats, big = false, onPick, foot, children }: {
   const half = Math.ceil(seats.length / 2);
   /** More than six on a side leave less room for each. */
   const tight = big && half > 6;
-  const column = (list: SeatLook[]) => (
+  const column = (list: SeatLook[], side: 'left' | 'right') => (
     <div className={`flex flex-none flex-col ${big ? 'gap-[min(1.25rem,2dvh)]' : 'justify-between gap-[clamp(0.375rem,1.4dvh,0.75rem)]'}`} style={{ '--rows': Math.max(6, half) } as CSSProperties}>
       {list.map((s) => {
-        const tone = tones[s.tone];
+        const tone = { ...tones[s.tone], ...(s.mine && mineFill[s.tone] ? { fill: mineFill[s.tone]! } : {}) };
         const className = `relative flex flex-none flex-col items-center justify-center rounded-full leading-tight ${big ? BIG_SEAT : 'size-(--seat,3.25rem)'} ${tone.fill} ${
-          s.mine || s.tone === 'nightPicked' ? `border-[3px] ${tone.ring}` : `border-[1.5px] ${tone.edge}`
-        } ${s.dim ? 'opacity-40' : s.out ? 'opacity-60' : ''}`;
+          s.mine ? `border-[3px] ${tone.ring ?? MINE}` : s.tone === 'nightPicked' ? `border-[3px] ${tone.edge}` : `border-[1.5px] ${tone.edge}`
+        } ${s.dim ? (s.mine ? 'opacity-70' : 'opacity-40') : s.out ? 'opacity-60' : ''}`;
         const face = s.avatar !== undefined ? (
           <>
             <Avatar seed={s.avatar} className={`size-full ${s.tone === 'away' ? 'opacity-40' : ''}`} />
@@ -172,9 +178,9 @@ export function SeatColumns({ seats, big = false, onPick, foot, children }: {
             {s.tag && <span className={big && !tight ? 'max-w-[92%] truncate text-base' : isLong(s.tag) ? 'max-w-[108%] truncate text-[10px] tracking-tighter' : 'max-w-[92%] truncate text-[length:calc(var(--seat,3.25rem)*0.23)]'}>{s.tag}</span>}
           </>
         );
-        const inside = <>{face}{s.sheriff && <Badge big={big} />}{s.label && <span className="absolute -bottom-3 rounded-full bg-[#c81e4a] px-1.5 text-[11px] leading-4 font-bold whitespace-nowrap text-white">{s.label}</span>}</>;
+        const inside = <>{s.open && <span aria-hidden="true" data-open className={`seat-ring ${s.tone.startsWith('night') ? 'border-[#a89eca]' : 'border-gold'}`} />}{face}{s.sheriff && <Badge big={big} />}{s.guess && <span className={`absolute -bottom-2 ${side === 'left' ? '-left-3' : '-right-3'} rounded-full border px-1.5 text-[10px] leading-3.5 font-bold whitespace-nowrap ${s.guess.wolf ? 'border-[#d9688c] bg-[#7a1c40] text-white' : 'border-[#8f83b8] bg-[#2a2150] text-white'}`}>{s.guess.text}</span>}{s.label && <span className="absolute -bottom-3 rounded-full bg-[#c81e4a] px-1.5 text-[11px] leading-4 font-bold whitespace-nowrap text-white">{s.label}</span>}</>;
         return onPick ? (
-          <button key={s.seat} type="button" onClick={() => onPick(s.seat)} aria-label={s.tag || s.label ? t.seatLabel(s.seat, [s.spoken ?? s.tag, s.label].filter(Boolean).join(t.list)) : t.seatNo(s.seat)} className={className}>
+          <button key={s.seat} type="button" onClick={() => onPick(s.seat)} aria-label={s.tag || s.label || s.guess ? t.seatLabel(s.seat, [s.spoken ?? s.tag, s.guess?.text, s.label].filter(Boolean).join(t.list)) : t.seatNo(s.seat)} className={className}>
             {inside}
           </button>
         ) : (
@@ -187,12 +193,12 @@ export function SeatColumns({ seats, big = false, onPick, foot, children }: {
   );
   return (
     <div className={`flex justify-between gap-3 ${big ? 'items-center' : 'items-stretch'}`}>
-      {column(seats.slice(0, half))}
+      {column(seats.slice(0, half), 'left')}
       <div className="flex min-w-0 flex-1 flex-col text-center">
         <div className="flex flex-1 flex-col items-center justify-center gap-3">{children}</div>
         {foot && <div className="sticky bottom-3 z-5 flex min-h-(--seat,3.25rem) flex-none items-center justify-center pt-2">{foot}</div>}
       </div>
-      {column(seats.slice(half))}
+      {column(seats.slice(half), 'right')}
     </div>
   );
 }

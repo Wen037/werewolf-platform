@@ -72,12 +72,12 @@ test('one person plays a test room from any seat, with the big screen open', asy
   const title = page.getByRole('heading', { level: 1 });
   await goTo('天亮了，竞选警长');
   await page.getByRole('button', { name: '上警', exact: true }).click();
-  await expect(page.getByRole('button', { name: '已选好，等其他人' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '上警', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: '技能' }).click();
   await expect(page.getByRole('heading', { name: '现在没有可以用的技能' })).toBeVisible();
   await page.getByRole('button', { name: '关闭' }).click();
   await goTo('法官公布');
-  await expect(page.getByRole('status').getByText(/。$/).first()).toBeVisible();
+  await expect(page.getByRole('status').getByText(/。$|号投 \d+ 号$/).first()).toBeVisible();
   await expect(async () => {
     // The game can end just before this tap, and then the button never opens again: look again instead of waiting for it.
     if (!(await next.isDisabled())) await next.click({ timeout: 1000 });
@@ -128,7 +128,6 @@ test('the Hidden Wolf sees whom it became, at once and on its card later', async
   await expect(page.locator('[data-mark=mimic]')).toBeVisible();
   await page.getByRole('button', { name: '确定' }).click();
   await expect(page.getByRole('heading', { name: `${guard} 号是守卫，你学会了` })).toBeVisible();
-  await expect(page.getByRole('paragraph').filter({ hasText: '下一晚起每晚守一人，狼刀和毒药都能挡。' })).toBeVisible();
   await expect(page.locator('[data-learned=guard]')).toBeVisible();
   await expect(page.getByRole('button', { name: `${guard} 号，守卫`, exact: true })).toBeVisible();
   await shot(page, 'mimic-done');
@@ -338,7 +337,7 @@ test('by day the tester runs for sheriff, votes and exiles from any seat', async
       if (!(await main.getByRole('button', { name: '弃票', exact: true }).isVisible())) continue;
       await seat.click();
       await main.getByRole('button', { name: '确认投票' }).click();
-      await expect(main.getByRole('button', { name: '已投票，等其他人' })).toBeVisible();
+      await expect(main.getByRole('button', { name: '已投票' })).toBeVisible();
       return;
     }
     throw new Error('nobody could vote');
@@ -409,13 +408,8 @@ test('a player marks what the others might be, and only their own phone shows it
   await sheet.getByRole('button', { name: '清除标记' }).click();
   await expect(seat(5)).not.toContainText('狼人');
   await expect(seat(6)).toContainText('好人');
-  // A mark hides how a player left, and seat 6 may be the one who dies.
-  await seat(6).click();
-  await sheet.getByRole('button', { name: '清除标记' }).click();
-  await expect(seat(6)).not.toContainText('好人');
-
   // A player who is out can be marked too, also while voting.
-  const gone = main.getByRole('button', { name: /^\d+ 号，(夜间|放逐)$/ }).first();
+  const gone = main.getByRole('button', { name: /^\d+ 号，(夜间|放逐)/ }).first();
   const voting = main.getByRole('button', { name: '弃票', exact: true });
   await expect(async () => {
     if (!(await gone.isVisible())) await next.click();
@@ -441,6 +435,11 @@ test('a player marks what the others might be, and only their own phone shows it
   await sheet.getByRole('button', { name: '女巫', exact: true }).click();
   await expect(seat(out)).toContainText('女巫');
   await shot(page, 'mark-out');
+
+  // It is still there at night, next to how the player left.
+  for (let i = 0; i < 80 && !(await page.getByText(/^第 2 夜$/).isVisible()); i++) await step();
+  await expect(seat(out)).toHaveAccessibleName(/^\d+ 号，(夜间|放逐)、女巫$/);
+  await shot(page, 'mark-night');
 });
 
 test('the pack’s chat, who is out, the last call and who voted for whom', async ({ page }) => {

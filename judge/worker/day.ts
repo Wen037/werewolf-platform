@@ -69,6 +69,8 @@ export function skipExit(s: GameState): GameState {
   return engine.apply(s, { type: 'next' });
 }
 
+const firstAfter = (s: GameState, sheriff: Seat, clockwise: boolean) => new Match(content, s).speaking.after(sheriff, clockwise)[0] ?? sheriff;
+
 /** The stage that shows the engine's current phase of the day. */
 export function dayStage(s: GameState): DayStage {
   const day = s.round;
@@ -88,7 +90,7 @@ export function dayStage(s: GameState): DayStage {
       return { kind: 'exit', day, badge: phase.entries.find((e) => e.hasBadge)?.seat ?? null, keeps: phase.entries.some((e) => e.hasBadge && !s.players[e.seat - 1]!.out), asks: engine.exitAsked(s) };
     case 'speech':
       return speaking!.chosenBy !== null
-        ? { kind: 'direction', day, sheriff: speaking!.chosenBy }
+        ? { kind: 'direction', day, sheriff: speaking!.chosenBy, first: { clockwise: firstAfter(s, speaking!.chosenBy, true), counter: firstAfter(s, speaking!.chosenBy, false) } }
         : { kind: 'speech', day, order: order(), clockwise: speaking!.clockwise, start: s.sheriff === null ? 'random' : s.players[s.sheriff - 1]!.absent ? 'absent' : 'chosen' };
     case 'verdict':
       return { kind: 'verdict', day, seat: phase.seat };

@@ -35,7 +35,7 @@ for (const board of ['觉醒隐狼', '双身份']) {
       await next();
       if (!(await acting.count())) continue;
       await acting.first().click();
-      await expect(page.getByRole('main')).not.toContainText('正在行动，请等待');
+      await expect(page.getByRole('main')).not.toContainText('天黑请闭眼');
       const main = /^(确定|请等待|已确定)$/;
       if (await page.getByRole('main').getByRole('button', { name: main }).count()) await expectMainButton(page, main);
       steps.add((await title.textContent())!);

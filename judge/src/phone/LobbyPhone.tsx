@@ -51,7 +51,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice }: Ph
   };
   const boardName = findBoard(room.board)!.name[lang];
   if (me.claim !== null || (open === 'newPhone' && me.seat === null)) return <NewPhone room={room} live={live} waiting={waiting} done={done} error={error} send={send} onBack={shut} />;
-  const quiet = 'btn w-full bg-panel text-ink';
+  const quiet = 'btn min-w-[60%] bg-panel text-ink';
 
   return (
     <PhoneFrame
@@ -73,7 +73,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice }: Ph
       <main className="flex flex-1 flex-col gap-4 px-5">
         <div>
           <h1 className="text-[26px]">{room.test ? t.testLobby : isHost ? t.invite : t.findSeat}</h1>
-          <p className="mt-1 text-sm text-soft">{room.test ? t.testLobbySub : isHost ? t.inviteSub : t.findSeatSub}</p>
+          {!room.test && <p className="mt-1 text-sm text-soft">{isHost ? t.inviteSub : t.findSeatSub}</p>}
           {isCustom(room.board) && <p className="mt-1 text-sm"><strong>{t.players(seats.length)}{t.colon}</strong>{castText(findBoard(room.board)!, lang)}</p>}
         </div>
         <SeatColumns seats={looks} onPick={pick}>

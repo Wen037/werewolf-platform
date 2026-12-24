@@ -34,8 +34,12 @@ export class SpeakingService implements Speaking {
 
   /** 从警长的邻座开始，警长最后发言 */
   private fromSheriff(sheriff: Seat, clockwise: boolean, chosenBy: Seat | null) {
+    this.set({ for: 'speech', order: this.after(sheriff, clockwise), clockwise, chosenBy });
+  }
+
+  after(sheriff: Seat, clockwise: boolean): Seat[] {
     const [, ...rest] = circle(this.m.present(), sheriff, clockwise);
-    this.set({ for: 'speech', order: [...rest, sheriff].filter((x) => !this.m.muted(x)), clockwise, chosenBy });
+    return [...rest, sheriff].filter((x) => !this.m.muted(x));
   }
 
   private roll(kind: 'campaign' | 'speech', seats: Seat[]) {

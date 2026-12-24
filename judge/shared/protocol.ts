@@ -156,7 +156,7 @@ export type Stage =
   | { kind: 'news'; day: number; dawn: boolean; events: PublicEvent[] }
   /** Time for exit skills and the badge. The same for every exit, so nobody can tell who had a skill. */
   | { kind: 'exit'; day: number; badge: number | null; /** The sheriff only lost a card, so may keep the badge. */ keeps: boolean; /** False when everyone knows that nobody can use a skill, and only the badge is left. */ asks: boolean }
-  | { kind: 'direction'; day: number; sheriff: number }
+  | { kind: 'direction'; day: number; sheriff: number; /** Who speaks first either way. */ first: { clockwise: number; counter: number } }
   | { kind: 'speech'; day: number; order: number[]; clockwise: boolean; start: SpeechStart }
   /** The detective names a player instead of a vote. */
   | { kind: 'verdict'; day: number; seat: number }
