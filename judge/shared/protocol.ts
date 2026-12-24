@@ -286,12 +286,23 @@ export interface GameView {
   ready: number;
   seats: SeatStatus[];
   sheriff: number | null;
+  /** What the judge has told the whole table so far, in order. Public. */
+  record: RecordEntry[];
   /** Every vote that has been counted, in order. Public. */
   votes: VoteNote[];
   /** The id of the review page, once the finished game is stored. */
   review: string | null;
   me: { cards: CardView[]; combos: string[]; mimic: string | null; /** First or second Seer to wake, on boards with two. */ order: number | null; /** This wolf now kills alone: the seats of the pack, which is gone. */ armed: number[] | null; /** Was turned into a wolf, and has been told so. */ turned: boolean; ready: boolean; /** What this player did and was told on earlier turns. */ past: PastNote[]; turn: TurnView | null; day: DayView | null } | null;
 }
+
+/** One line of the public record. Only ever holds what has been announced. */
+export type RecordEntry = { day: number } & (
+  | { event: PublicEvent }
+  /** Who speaks first. `still`: those still running, when yesterday's election goes on. */
+  | { order: { first: number; clockwise: boolean; start: SpeechStart; still?: number[] } }
+  /** They speak again before the next vote. */
+  | { tied: number[] }
+);
 
 export interface VoteNote { day: number; type: 'sheriffVote' | 'exileVote'; round: 1 | 2; votes: Record<number, number | null>; /** With the sheriff's extra half. */ rows: VoteRow[]; /** Who wore the badge while voting. */ sheriff: number | null }
 

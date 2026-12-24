@@ -18,7 +18,7 @@ export const noteOf = (game: GameView, day: number, e: Extract<PublicEvent, { vo
   game.votes.findLast((v) => v.day === day && v.type === e.type && v.round === e.round) ?? { ...e, day, sheriff: game.sheriff };
 
 /** Who voted for whom, the most votes first and nobody last. */
-export function VoteList({ note, big = false }: { note: VoteNote; big?: boolean }) {
+export function VoteList({ note, me, big = false }: { note: VoteNote; me?: number; big?: boolean }) {
   const { lang } = useLang();
   const t = dayTexts[lang];
   // The sheriff's vote counts for more, so the order comes from the score.
@@ -27,7 +27,7 @@ export function VoteList({ note, big = false }: { note: VoteNote; big?: boolean 
   const rows = grouped(note.votes)
     .sort(([a], [b]) => Number(a === null) - Number(b === null) || score(b) - score(a) || a! - b!)
     .map(([target, by]) => ({ target, by, top: target !== null && score(target) === most, spoken: t.voteLine(target, by) }));
-  return <Rows rows={rows} win={t.voteWon[note.type]} none={t.abstained} sheriff={note.sheriff} big={big} />;
+  return <Rows rows={rows} win={t.voteWon[note.type]} none={t.abstained} sheriff={note.sheriff} me={me} big={big} />;
 }
 
 /** Whom each wolf wants to kill. Only the pack is sent this. */

@@ -6,6 +6,7 @@ import type { SeatView } from '../shared/protocol.ts';
 import { COUNTDOWN } from '../shared/steps.ts';
 import type { Failure } from './api.ts';
 import type { Guess, Known, Side } from './known.ts';
+import { dayTexts } from './day-text.ts';
 import { useLang } from './i18n.tsx';
 import { Lightning } from './Lightning.tsx';
 
@@ -121,6 +122,8 @@ export interface SeatLook {
   face?: SeatFace;
   /** Wears the sheriff's badge. */
   sheriff?: boolean;
+  /** Runs for sheriff: a raised hand at the seat. */
+  runs?: boolean;
 }
 
 /** `ring` replaces the green border on your own seat. At night everything stays dark, so nobody's face lights up. */
@@ -158,7 +161,7 @@ export function SeatColumns({ seats, big = false, onPick, foot, children }: {
   foot?: ReactNode;
   children: ReactNode;
 }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const half = Math.ceil(seats.length / 2);
   /** More than six on a side leave less room for each. */
   const tight = big && half > 6;
@@ -171,7 +174,7 @@ export function SeatColumns({ seats, big = false, onPick, foot, children }: {
         } ${s.dim ? (s.mine ? 'opacity-70' : 'opacity-40') : s.out ? 'opacity-60' : ''}`;
         const dark = s.tone.startsWith('night');
         // Your own seat says so in its corner.
-        const under = s.mine && s.tag === t.you ? '' : s.tag;
+        const under = (s.mine && s.tag === t.you) || (s.runs && s.tag === dayTexts[lang].running) ? '' : s.tag;
         const face = s.face && !big ? (
           <>
             <Face {...s.face} dark={(dark && !s.lit) || s.tone === 'dim'} />
@@ -200,7 +203,7 @@ export function SeatColumns({ seats, big = false, onPick, foot, children }: {
             {s.tag && <span className={big && !tight ? 'max-w-[92%] truncate text-base' : isLong(s.tag) ? 'max-w-[108%] truncate text-[10px] tracking-tighter' : 'max-w-[92%] truncate text-[length:calc(var(--seat,3.25rem)*0.23)]'}>{s.tag}</span>}
           </>
         );
-        const inside = <>{s.open && <span aria-hidden="true" data-open className="seat-ring" />}{face}{s.sheriff && <Badge big={big} outer={!big && s.face ? side : null} />}{s.known && <KnownLabel known={s.known} big={big} side={side} dark={dark} />}{s.guess && <GuessBadge guess={s.guess} side={side} dark={dark} />}{s.label && (big || !s.face) && <span className="absolute -bottom-3 rounded-full bg-[#c81e4a] px-1.5 text-[11px] leading-4 font-bold whitespace-nowrap text-white">{s.label}</span>}</>;
+        const inside = <>{s.open && <span aria-hidden="true" data-open className="seat-ring" />}{face}{s.sheriff && <Badge big={big} outer={!big && s.face ? side : null} />}{s.runs && <Hand big={big} side={side} />}{s.known && <KnownLabel known={s.known} big={big} side={side} dark={dark} />}{s.guess && <GuessBadge guess={s.guess} side={side} dark={dark} />}{s.label && (big || !s.face) && <span className="absolute -bottom-3 rounded-full bg-[#c81e4a] px-1.5 text-[11px] leading-4 font-bold whitespace-nowrap text-white">{s.label}</span>}</>;
         return onPick ? (
           <button key={s.seat} type="button" onClick={() => onPick(s.seat)} aria-label={s.tag || s.label || s.known || s.guess ? t.seatLabel(s.seat, [s.spoken ?? s.tag, s.known?.full, s.guess?.text, s.label].filter(Boolean).join(t.list)) : t.seatNo(s.seat)} className={className}>
             {inside}
@@ -278,6 +281,18 @@ function Badge({ big, outer }: { big: boolean; outer: 'left' | 'right' | null })
     <span className={`absolute ${outer ? `top-1/2 z-1 -translate-y-1/2 ${outer === 'left' ? '-left-3' : '-right-3'}` : '-top-1 -right-1.5'} grid place-content-center rounded-full border-[1.5px] border-night bg-gold ${big ? 'size-8' : 'size-5.5'}`}>
       <svg viewBox="0 0 24 24" aria-hidden className={`fill-ink ${big ? 'size-5' : 'size-3.5'}`}><path d="M12 2l3 6.6 7.2.8-5.3 4.9 1.5 7.1L12 17.8 5.6 21.4l1.5-7.1L1.8 9.4 9 8.6z" /></svg>
     </span>
+  );
+}
+
+/** A raised hand on the inner side, towards the table. */
+function Hand({ big, side }: { big: boolean; side: 'left' | 'right' }) {
+  const lines = 'M7.6 13.5V6.4M11 12V3.6M14.4 12V4.4M17.6 13.5V7.2M7.8 17 4.2 13.2';
+  const palm = 'M7.6 12.5h10v3.6a5 5 0 0 1-10 0z';
+  return (
+    <svg viewBox="0 0 22 24" data-hand aria-hidden="true" className={`absolute z-1 ${big ? 'top-1/4 h-10' : 'top-1/2 h-[calc(var(--seat)*0.4)] -translate-y-1/2'} ${side === 'left' ? (big ? '-right-5' : '-right-3') : `-scale-x-100 ${big ? '-left-5' : '-left-3'}`}`} fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <g stroke="#3a2140" strokeWidth="5.4"><path d={lines} /><path d={palm} /></g>
+      <g stroke="#ffe3bd" strokeWidth="2.6"><path d={palm} fill="#ffe3bd" /><path d={lines} /></g>
+    </svg>
   );
 }
 

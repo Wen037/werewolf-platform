@@ -1,5 +1,5 @@
 import { engine, isFlowAction, RuleError, type Action, type GameState, type Seat } from '../engine/src/index.ts';
-import { CHAT_MAX, type CardView, type GameView, type Move, type PublicEvent, type Stage, type TurnView } from '../shared/protocol.ts';
+import { CHAT_MAX, type CardView, type GameView, type Move, type PublicEvent, type RecordEntry, type Stage, type TurnView } from '../shared/protocol.ts';
 import { COUNTDOWN, daySteps, defaultSeconds, happens, stageSeconds, timerOf } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
 import { afterTalk, dayStage, dayView, isDayStage, lastCall, lastWordsSince, leftSince, newsSince, silentNight, skipExit, statuses, toDayAction, votesOf, type DayAction, type DayStage } from './day.ts';
@@ -45,6 +45,8 @@ export interface Game {
   picks?: Record<Seat, Move[]>;
   /** How much of the engine's log has been announced. */
   told: number;
+  /** What the whole table has been told. Missing in games from before there was a record. */
+  record?: RecordEntry[];
   /** How much of the engine's log has been looked at for last words. */
   heard: number;
   /** What each player was shown on earlier turns. */
@@ -189,7 +191,9 @@ export function timeUp(before: Game, seconds: Seconds, now: number, voice: boole
     case 'direction': {
       // The sheriff did not choose, so the order drawn at random stands.
       const drawn = settle(g, engine.apply(state, { type: 'direction', seat: stage.sheriff, clockwise: state.speaking!.clockwise }), seconds, now);
-      return drawn.stage.kind === 'speech' ? { ...drawn, stage: { ...drawn.stage, start: 'silent' } } : drawn;
+      if (drawn.stage.kind !== 'speech') return drawn;
+      const record = drawn.record?.map((e, i, all) => (i === all.length - 1 && 'order' in e ? { ...e, order: { ...e.order, start: 'silent' as const } } : e));
+      return { ...drawn, record, stage: { ...drawn.stage, start: 'silent' } };
     }
     case 'sheriffVote':
     case 'exileVote':
@@ -261,6 +265,7 @@ export function dayAction(g: Game, seat: Seat, a: DayAction, seconds: Seconds, n
   if (g.endsAt !== null && now >= g.endsAt) throw new RoomError('tooLate');
   if (a.type === 'vote') return vote(g, seat, a.target, now);
   const state = apply(g.state, toDayAction(seat, a));
+  if (a.type === 'withdraw') g = record(g, { day: state.round, event: { type: 'withdraw', seat } });
   // Passing the badge must not cut short the time others have for their exit skills. It is announced at the end.
   const news = newsSince(state, g.told).filter((e) => !(g.stage.kind === 'exit' && g.stage.asks && (e.type === 'badgePassed' || e.type === 'badgeTorn')));
   if (news.length || state.phase.kind === 'night') return settle(g, state, seconds, now);
@@ -277,10 +282,11 @@ function settle(g: Game, before: GameState, seconds: Seconds, now: number): Game
   const after = withState(g, state);
   const events = newsSince(state, g.told);
   const dawn = g.stage.kind === 'night';
+  const write = (list: PublicEvent[]) => record(after, ...list.filter((e) => e.type !== 'gameOver').map((event) => ({ day: dayOf(state), event })));
   // The result comes at once, together with what ended the game.
   if (state.phase.kind === 'ended') {
     const last = events.filter((e) => e.type !== 'gameOver' && !('votes' in e));
-    return open({ ...after, told: state.log.length }, { ...dayStage(state), events: last, dawn } as DayStage, seconds, now);
+    return open({ ...write(events), told: state.log.length }, { ...dayStage(state), events: last, dawn } as DayStage, seconds, now);
   }
   // From the second night on nobody who left at night has last words, and the judge says so with the news.
   if (silentNight(state, g.told)) events.splice(events.findLastIndex((e) => e.type === 'nightDeaths' || e.type === 'followed') + 1, 0, { type: 'noLastWords' });
@@ -289,8 +295,8 @@ function settle(g: Game, before: GameState, seconds: Seconds, now: number): Game
   if (settled && !silentNight(state, g.heard) && leftSince(state, g.heard) && !lastWordsSince(state, g.heard).length) events.push({ type: 'noLastWords' });
   // Who runs is said together with who speaks first.
   const quiet = !events.length || (state.phase.kind === 'campaign' && events.every((e) => e.type === 'signup'));
-  if (quiet) return enter({ ...after, told: state.log.length }, seconds, now);
-  return { ...after, opened: g.opened + 1, told: state.log.length, stage: { kind: 'news', day: dayOf(state), dawn, events }, endsAt: now + NEWS_MS + events.reduce((sum, e) => sum + NEWS_EACH_MS + longer(e, !!g.aloud), 0) };
+  if (quiet) return enter({ ...write(events), told: state.log.length }, seconds, now);
+  return { ...write(events), opened: g.opened + 1, told: state.log.length, stage: { kind: 'news', day: dayOf(state), dawn, events }, endsAt: now + NEWS_MS + events.reduce((sum, e) => sum + NEWS_EACH_MS + longer(e, !!g.aloud), 0) };
 }
 
 /** What some news takes to say beyond the usual, measured on the recorded voice. */
@@ -302,7 +308,20 @@ function longer(e: PublicEvent, aloud: boolean): number {
 function open(g: Game, stage: DayStage, seconds: Seconds, now: number): Game {
   // The first call to vote reads out every candidate.
   const voice = stage.kind === 'sheriffVote' ? Math.max(VOICE_VOTE_MS, 5_500 + 1_100 * stage.candidates.length) : VOICE_MS;
-  return { ...g, stage, ballots: undefined, opened: g.opened + 1, endsAt: stage.kind in daySteps ? now + voice + stageSeconds(stage, seconds) * 1000 : null };
+  return { ...record(g, ...opening(g, stage)), stage, ballots: undefined, opened: g.opened + 1, endsAt: stage.kind in daySteps ? now + voice + stageSeconds(stage, seconds) * 1000 : null };
+}
+
+const record = (g: Game, ...entries: RecordEntry[]): Game => ({ ...g, record: [...(g.record ?? []), ...entries] });
+
+/** What a stage tells everyone by opening. A stage that goes on after a break tells nothing new. */
+function opening(g: Game, stage: DayStage): RecordEntry[] {
+  const { day } = stage;
+  if (stage.kind === 'exilePk') return [{ day, tied: stage.tied }];
+  if (stage.kind === 'speech') return stage.start === 'again' ? [] : [{ day, order: { first: stage.order[0]!, clockwise: stage.clockwise, start: stage.start } }];
+  if (stage.kind !== 'campaign') return [];
+  if (stage.round === 2) return [{ day, tied: stage.candidates }];
+  if (g.record?.some((e) => e.day === day && 'order' in e)) return [];
+  return [{ day, order: { first: stage.order[0]!, clockwise: stage.clockwise, start: 'random', ...(stage.resumed && { still: stage.candidates }) } }];
 }
 
 function enter(g: Game, seconds: Seconds, now: number): Game {
@@ -372,6 +391,7 @@ export function gameView(g: Game, seat: number | null, board: string): GameView 
     ready: g.ready.length,
     seats: statuses(g.state, board),
     sheriff: g.state.sheriff,
+    record: g.record ?? [],
     votes: votesOf(g.state),
     review: g.kept ? g.id : null,
     me: seat === null ? null : ownView(g, seat),

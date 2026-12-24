@@ -82,7 +82,7 @@ test('one person plays a test room from any seat, with the big screen open', asy
   await expect(page.getByRole('heading', { name: '现在没有可以用的技能' })).toBeVisible();
   await page.getByRole('button', { name: '关闭' }).click();
   await goTo('法官公布');
-  await expect(page.getByRole('status').getByText(/。$|号投 \d+ 号$/).first()).toBeVisible();
+  await expect(page.getByRole('log').getByText(/。$|号投 \d+ 号$/).first()).toBeVisible();
   await expect(async () => {
     // The game can end just before this tap, and then the button never opens again: look again instead of waiting for it.
     if (!(await next.isDisabled())) await next.click({ timeout: 1000 });
@@ -489,9 +489,25 @@ test('the pack’s chat, who is out, the last call and who voted for whom', asyn
   }
   await reach(page.getByRole('heading', { name: '退水自爆环节' }));
   await expect(main.getByRole('button', { name: '退水' })).toBeVisible();
+  const record = main.getByRole('log', { name: '公共记录' });
+  // Simulated players may run too.
+  const ran = record.getByText(/^1、2、3( 号)?（你）.*上警。$/);
+  await expect(ran).toBeVisible();
+  for (const n of [1, 2, 3]) await expect(main.getByRole('button', { name: new RegExp(`^${n} 号，警上`) }).locator('[data-hand]')).toBeVisible();
   await shot(page, 'last-call');
   await reach(main.getByText(/号投 \d+ 号$/).first());
   await shot(page, 'vote-news');
+  // Whoever reads further up keeps the place, also when the next stage opens, and can go back to the newest.
+  await page.setViewportSize({ width: 320, height: 568 });
+  const newest = main.getByRole('button', { name: /^(有新消息|回到最新)/ });
+  await expect(newest).toBeHidden();
+  await record.evaluate((el) => { el.scrollTop = 0; });
+  await expect(newest).toBeVisible();
+  await reach(page.getByRole('heading', { name: '是否发动技能？' }));
+  await expect(ran).toBeInViewport();
+  await newest.click();
+  await expect(newest).toBeHidden();
+  expect(await record.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThan(2);
   await reach(page.getByRole('heading', { name: '是否发动技能？' }));
   await shot(page, 'exit');
   await main.getByRole('button', { name: '投票记录' }).click();
