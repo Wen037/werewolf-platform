@@ -17,8 +17,8 @@
     },
     "camp": "wolf",
     "text": {
-      "zh": "和狼队一起刀人。出局时可以带走一人，被毒时不能。",
-      "en": "Kills with the pack. Takes one player along when out, unless poisoned."
+      "zh": "和狼队一起刀人。出局时可以带走一人，被毒或自爆时不能。",
+      "en": "Kills with the pack. Takes one player along when out, unless poisoned or self-destructed."
     }
   },
   "wolfBeauty": {
@@ -50,8 +50,8 @@
     },
     "camp": "wolf",
     "text": {
-      "zh": "自爆后，当晚所有好人的技能都失效。",
-      "en": "Self-destruct to silence every good skill that night."
+      "zh": "自爆后，当晚好人的技能都失效，狼人刀完人就天亮。最后一个狼人是你时，被放逐还能多刀一晚。",
+      "en": "Self-destruct to silence every good skill that night: only the wolves act. Exiled as the last wolf, you get one more night to kill."
     }
   },
   "phantomKing": {
@@ -94,8 +94,8 @@
     },
     "camp": "wolf",
     "text": {
-      "zh": "不和狼队见面。可以模仿一人，学会他的技能。",
-      "en": "Never meets the pack. May mimic one player and learn that skill."
+      "zh": "不和狼队见面。一局一次，可以模仿一人，学会他的技能。狼队友都出局后才能刀人。",
+      "en": "Never meets the pack. Once a game, may mimic one player and learn that skill. Kills once the pack is gone."
     }
   },
   "masker": {
@@ -105,8 +105,8 @@
     },
     "camp": "wolf",
     "text": {
-      "zh": "不和狼队见面。第二夜起给一人戴面具，让他在舞池里换阵营。",
-      "en": "Never meets the pack. From night 2, a mask flips a dancer's side."
+      "zh": "不和狼队见面。第二夜起给一人戴面具，让他在舞池里换阵营。狼队友都出局后才能刀人。",
+      "en": "Never meets the pack. From night 2, a mask flips a dancer's side. Kills once the pack is gone."
     }
   },
   "seer": {
@@ -149,8 +149,8 @@
     },
     "camp": "god",
     "text": {
-      "zh": "被放逐时翻牌免死，之后不能投票。",
-      "en": "Survives an exile by revealing, then loses the vote."
+      "zh": "被放逐时翻牌免死，之后不能投票，也不能被投。",
+      "en": "Survives an exile by revealing, then can neither vote nor be voted for."
     }
   },
   "guard": {
@@ -204,8 +204,8 @@
     },
     "camp": "god",
     "text": {
-      "zh": "每晚得知昨天被放逐的人是好人还是狼人。",
-      "en": "Learns if yesterday's exile was good or a wolf."
+      "zh": "第二夜起，每晚得知昨天被放逐的人是好人还是狼人。",
+      "en": "From night 2, learns if yesterday's exile was good or a wolf."
     }
   },
   "witcher": {
@@ -226,8 +226,8 @@
     },
     "camp": "god",
     "text": {
-      "zh": "白天可以翻牌拿警徽，发言结束后必须指定一人出局，超时算违规，自己出局。",
-      "en": "Reveals by day to take the badge, then must remove one player. Running out of time is a foul, and the Detective leaves."
+      "zh": "白天可以翻牌拿警徽，发言结束后必须指定一人出局。超时算违规离场，当天没人出局。",
+      "en": "Reveals by day to take the badge, then must remove one player. Out of time is a foul: the Detective leaves the table and nobody is removed."
     }
   },
   "dog": {
@@ -237,8 +237,8 @@
     },
     "camp": "god",
     "text": {
-      "zh": "侦探翻牌后的那一夜，可以查验或撕咬一人。",
-      "en": "The night after the Detective reveals, sniffs or bites one player."
+      "zh": "侦探指定的人出局后，当晚可以用一次技能：他是狼人，你查验一人；他是好人，你咬死一人。",
+      "en": "The night after the Detective removes someone, you act once. If it was a wolf, check one player. If good, bite one player to death."
     }
   },
   "dancer": {
@@ -259,8 +259,8 @@
     },
     "camp": "god",
     "text": {
-      "zh": "把查验、毒药或守护送给一人。送到狼人手里，你出局。",
-      "en": "Gives one player a check, poison or guard. If it goes to a wolf, you leave."
+      "zh": "第一夜把查验、毒药或守护送给一人。送到狼人手里，你出局。",
+      "en": "On night 1, gives one player a check, poison or guard. If it goes to a wolf, you leave."
     }
   },
   "villager": {
