@@ -28,11 +28,11 @@ test('writes a post and a reply', async ({ page }) => {
   const sent = await server(page);
   await page.goto('/');
   await page.getByRole('link', { name: '留言板' }).click();
-  await page.getByRole('button', { name: '发帖' }).click();
-  await page.getByRole('button', { name: '发帖' }).click();
+  await page.getByRole('button', { name: '我要发帖' }).click();
+  await page.getByRole('button', { name: '发帖', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('先写标题再发');
   await page.getByLabel('标题').fill('新帖');
-  await page.getByRole('button', { name: '发帖' }).click();
+  await page.getByRole('button', { name: '发帖', exact: true }).click();
   await expect(page.getByText('已发出 ✓')).toBeVisible();
 
   await page.getByRole('link', { name: post.title }).click();
@@ -50,11 +50,12 @@ test('keeps an unsent post through a reload, and starts with the game it came fr
   await page.reload();
   await expect(page.getByLabel('标题')).toHaveValue('没发完');
   await expect(page.getByRole('combobox')).toHaveValue('g1');
-  await page.getByRole('button', { name: '发帖' }).click();
+  await page.getByRole('button', { name: '发帖', exact: true }).click();
   await expect(page.getByText('已发出 ✓')).toBeVisible();
   expect(sent).toEqual([{ category: 'chat', title: '没发完', body: '', game: 'g1' }]);
   await page.reload();
-  await expect(page.getByRole('button', { name: '发帖' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '我要发帖' })).toBeVisible();
+  await expect(page.getByLabel('标题')).toHaveCount(0);
 });
 
 test('goes back to the same place in a long list', async ({ page }) => {
@@ -75,11 +76,12 @@ test('says so when it cannot tell who is signed in', async ({ page }) => {
   await server(page);
   await page.route('**/api/me', (r) => r.abort());
   await page.goto('/board');
+  await page.getByRole('button', { name: '我要发帖' }).click();
   await expect(page.getByRole('alert')).toContainText('连不上');
   await page.unroute('**/api/me');
   await page.route('**/api/me', (r) => r.fulfill({ json: { signIn: true, account: { name: '小满', avatar: 'b' } } }));
   await page.getByRole('button', { name: '再试一次' }).click();
-  await expect(page.getByRole('button', { name: '发帖' })).toBeVisible();
+  await expect(page.getByLabel('标题')).toBeVisible();
 });
 
 test('a bug report starts from its own category', async ({ page }) => {
@@ -87,10 +89,10 @@ test('a bug report starts from its own category', async ({ page }) => {
   await page.goto('/board');
   await expect(page.getByRole('group', { name: '分类' }).getByRole('button')).toHaveText(['全部', '约狼', '闲聊', 'Bug 反馈']);
   await page.getByRole('button', { name: 'Bug 反馈' }).click();
-  await page.getByRole('button', { name: '发帖' }).click();
+  await page.getByRole('button', { name: '我要发帖' }).click();
   await expect(page.getByPlaceholder(/在哪一页/)).toBeVisible();
   await page.getByLabel('标题').fill('按钮没反应');
-  await page.getByRole('button', { name: '发帖' }).click();
+  await page.getByRole('button', { name: '发帖', exact: true }).click();
   await expect(page.getByText('已发出 ✓')).toBeVisible();
   expect(sent).toEqual([{ category: 'bug', title: '按钮没反应', body: '', game: null }]);
 });
@@ -105,6 +107,9 @@ test('takes a like back and says why when the server refuses it', async ({ page 
 
 test('is read-only without a sign-in', async ({ page }) => {
   await server(page, { signedIn: false });
+  await page.goto('/board');
+  await page.getByRole('button', { name: '我要发帖' }).click();
+  await expect(page.getByText('发帖、留言和点赞要登录')).toBeVisible();
   await page.goto('/board/1');
   await expect(page.getByRole('link', { name: '登录或注册' })).toHaveAttribute('href', /to=.*%2Fboard%2F1/);
   await expect(page.getByLabel('写留言')).toHaveCount(0);
