@@ -7,7 +7,7 @@ import { faceOf } from '../Face.tsx';
 import { isWaiting, Label, Tick } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
 import { guessLook, knownTo } from '../known.ts';
-import { Clock, Confirm, DAY_AROUND, PhoneFrame, SeatColumns, seatSize, Sheet } from '../ui.tsx';
+import { Clock, Confirm, DAY_AROUND, PhoneFrame, robotSeat, SeatColumns, seatSize, Sheet } from '../ui.tsx';
 import { useMarks } from '../useMarks.ts';
 import { useSeconds } from '../useSeconds.ts';
 import { skillLine } from '../review-text.ts';
@@ -133,7 +133,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
           {!task && leads && game.next && <button type="button" disabled={!live || busy} onClick={() => setSheet('next')} className="btn-gold min-h-11 flex-none rounded-xl px-4 text-[15px] font-bold whitespace-nowrap">{t.nextStage}</button>}
         </div>
         <StatusLine live={live} waiting={waiting} error={error} note={note()} />
-        <SeatColumns seats={looks} onPick={choose} foot={foot()}>
+        <SeatColumns seats={looks} robot={robotSeat(room.seats)} onPick={choose} foot={foot()}>
           <PublicRecord game={game} day={stage.day} me={mySeat} fresh={stage.kind === 'news' ? stage.events.length : 0} />
           {most > 0 && <Clock left={left} most={most} />}
           {task ? (

@@ -8,7 +8,7 @@ import { dayTexts } from '../day-text.ts';
 import { faceOf } from '../Face.tsx';
 import { useLang } from '../i18n.tsx';
 import { shownRole } from '../known.ts';
-import { Clock, DAY_AROUND, PhoneFrame, SeatColumns, seatSize, type SeatLook } from '../ui.tsx';
+import { Clock, DAY_AROUND, PhoneFrame, robotSeat, SeatColumns, seatSize, type SeatLook } from '../ui.tsx';
 import { useSeconds } from '../useSeconds.ts';
 import { NewPhone } from './NewPhone.tsx';
 import { OverPhone } from './OverPhone.tsx';
@@ -55,7 +55,7 @@ export function WatchPhone({ game, clockGap, ...phone }: PhoneProps & { game: Ga
       <main className="over-rose flex flex-1 flex-col gap-2 px-5" style={seatSize(room.seats.length, DAY_AROUND)}>
         <h1 className="flex min-h-11 items-center text-[26px]">{title}</h1>
         <StatusLine live={live} waiting={waiting} error={error} />
-        <SeatColumns seats={seats}>
+        <SeatColumns seats={seats} robot={robotSeat(room.seats)}>
           {stage.kind !== 'cards' && !night && <PublicRecord game={game} day={stage.day} me={0} fresh={stage.kind === 'news' ? stage.events.length : 0} />}
           {most > 0 && (!dawn || left <= COUNTDOWN) && <Clock left={left} most={most} night={night} />}
           {stage.kind === 'cards' && <span className="text-xl">{t.readyCount(game.ready, room.seats.length)}</span>}

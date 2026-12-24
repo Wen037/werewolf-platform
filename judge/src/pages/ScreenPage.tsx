@@ -12,7 +12,7 @@ import { useLang } from '../i18n.tsx';
 import { Lightning } from '../Lightning.tsx';
 import { RoleGrid, withFaces } from '../phone/OverPhone.tsx';
 import { faceOf } from '../Face.tsx';
-import { Brand, JoinQr, LangButton, Loading, Notice, Rose, SeatColumns, useNamedSeats, type SeatLook } from '../ui.tsx';
+import { Brand, JoinQr, LangButton, Loading, Notice, Rose, robotSeat, SeatColumns, useNamedSeats, type SeatLook } from '../ui.tsx';
 import { useRoom } from '../useRoom.ts';
 import { useSeconds } from '../useSeconds.ts';
 import { useWakeLock } from '../useWakeLock.ts';
@@ -92,7 +92,7 @@ function Table({ room, night, children }: { room: RoomView; night: boolean; chil
     const known = shownRole(room.game.seats[i]!, lang);
     return gone ? { ...plain, face, known, tone: 'nightOut', tag: gone } : { ...plain, face, known };
   });
-  return <SeatColumns seats={seats} big>{children}</SeatColumns>;
+  return <SeatColumns seats={seats} robot={robotSeat(room.seats)} big>{children}</SeatColumns>;
 }
 
 function Invite({ room }: { room: RoomView }) {

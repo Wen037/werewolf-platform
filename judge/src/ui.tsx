@@ -9,6 +9,7 @@ import type { Guess, Known, Side } from './known.ts';
 import { dayTexts } from './day-text.ts';
 import { useLang } from './i18n.tsx';
 import { Lightning } from './Lightning.tsx';
+import { useHold } from './useHold.ts';
 
 export function LangButton() {
   const { t, toggle } = useLang();
@@ -152,9 +153,13 @@ const isLong = (tag: string) => [...tag].reduce((n, c) => n + (c > '\u2e80' ? 1 
 /** A whole column fits above the footer of a laptop screen, where the sound button is. */
 const BIG_SEAT = 'size-[clamp(2.25rem,(102dvh-10.5rem)/var(--rows)-2dvh,6rem)]';
 
+export const robotSeat = (seats: SeatView[]) => seats.find((s) => s.robot)?.seat;
+
 /** Seats 1 to N/2 on the left, the rest on the right, as people sit around the table. */
-export function SeatColumns({ seats, big = false, onPick, foot, children }: {
+export function SeatColumns({ seats, robot, big = false, onPick, foot, children }: {
   seats: SeatLook[];
+  /** The seat of the robot, which says what it is while its picture is held. */
+  robot?: number;
   big?: boolean;
   onPick?: (seat: number) => void;
   /** Goes between the last seat on the left and the last on the right, and stays on screen when they do not. */
@@ -162,6 +167,7 @@ export function SeatColumns({ seats, big = false, onPick, foot, children }: {
   children: ReactNode;
 }) {
   const { lang, t } = useLang();
+  const { held, hold } = useHold();
   const half = Math.ceil(seats.length / 2);
   /** More than six on a side leave less room for each. */
   const tight = big && half > 6;
@@ -171,7 +177,7 @@ export function SeatColumns({ seats, big = false, onPick, foot, children }: {
         const tone = { ...tones[s.tone], ...(s.mine && mineFill[s.tone] ? { fill: mineFill[s.tone]! } : {}) };
         const className = `relative flex flex-none flex-col items-center justify-center rounded-full leading-tight ${big ? BIG_SEAT : 'size-(--seat,3.25rem)'} ${tone.fill} ${
           s.mine ? `border-[3px] ${tone.ring ?? MINE}` : s.tone === 'nightPicked' ? `border-[3px] ${tone.edge}` : `border-[1.5px] ${tone.edge}`
-        } ${s.dim ? (s.mine ? 'opacity-70' : 'opacity-40') : s.out ? 'opacity-60' : ''}`;
+        } ${s.seat === robot ? 'select-none [-webkit-touch-callout:none]' : ''} ${s.dim ? (s.mine ? 'opacity-70' : 'opacity-40') : s.out ? 'opacity-60' : ''}`;
         const dark = s.tone.startsWith('night');
         // Your own seat says so in its corner.
         const under = (s.mine && s.tag === t.you) || (s.runs && s.tag === dayTexts[lang].running) ? '' : s.tag;
@@ -203,13 +209,14 @@ export function SeatColumns({ seats, big = false, onPick, foot, children }: {
             {s.tag && <span className={big && !tight ? 'max-w-[92%] truncate text-base' : isLong(s.tag) ? 'max-w-[108%] truncate text-[10px] tracking-tighter' : 'max-w-[92%] truncate text-[length:calc(var(--seat,3.25rem)*0.23)]'}>{s.tag}</span>}
           </>
         );
-        const inside = <>{s.open && <span aria-hidden="true" data-open className="seat-ring" />}{face}{s.sheriff && <Badge big={big} outer={!big && s.face ? side : null} />}{s.runs && <Hand big={big} side={side} />}{s.known && <KnownLabel known={s.known} big={big} side={side} dark={dark} />}{s.guess && <GuessBadge guess={s.guess} side={side} dark={dark} />}{s.label && (big || !s.face) && <span className="absolute -bottom-3 rounded-full bg-[#c81e4a] px-1.5 text-[11px] leading-4 font-bold whitespace-nowrap text-white">{s.label}</span>}</>;
+        const about = s.seat === robot;
+        const inside = <>{about && held && <span role="status" className={`absolute top-0 z-20 w-44 rounded-xl border-[1.5px] border-[#4a3f70] bg-[#1a1433] p-3 text-left text-[15px] leading-snug font-normal text-white shadow-lg [text-shadow:none] ${side === 'left' ? 'left-full ml-2' : 'right-full mr-2'}`}>{t.robotAbout}</span>}{s.open && <span aria-hidden="true" data-open className="seat-ring" />}{face}{s.sheriff && <Badge big={big} outer={!big && s.face ? side : null} />}{s.runs && <Hand big={big} side={side} />}{s.known && <KnownLabel known={s.known} big={big} side={side} dark={dark} />}{s.guess && <GuessBadge guess={s.guess} side={side} dark={dark} />}{s.label && (big || !s.face) && <span className="absolute -bottom-3 rounded-full bg-[#c81e4a] px-1.5 text-[11px] leading-4 font-bold whitespace-nowrap text-white">{s.label}</span>}</>;
         return onPick ? (
-          <button key={s.seat} type="button" onClick={() => onPick(s.seat)} aria-label={s.tag || s.label || s.known || s.guess ? t.seatLabel(s.seat, [s.spoken ?? s.tag, s.known?.full, s.guess?.text, s.label].filter(Boolean).join(t.list)) : t.seatNo(s.seat)} className={className}>
+          <button key={s.seat} type="button" {...(about && hold)} aria-description={about ? t.robotAbout : undefined} onClick={() => onPick(s.seat)} aria-label={s.tag || s.label || s.known || s.guess ? t.seatLabel(s.seat, [s.spoken ?? s.tag, s.known?.full, s.guess?.text, s.label].filter(Boolean).join(t.list)) : t.seatNo(s.seat)} className={className}>
             {inside}
           </button>
         ) : (
-          <div key={s.seat} className={className}>{inside}</div>
+          <div key={s.seat} {...(about && hold)} className={className}>{inside}</div>
         );
       })}
       {/* Keeps the rows level when one side has a seat less. */}

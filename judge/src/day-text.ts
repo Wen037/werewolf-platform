@@ -113,7 +113,7 @@ const zh = {
       case 'speech': return { title: '白天发言', sub: arrows(s.order) };
       case 'verdict': return { title: `${s.seat} 号侦探指定一人`, sub: '今天不投票，由侦探指定一人出局。' };
       case 'exileVote': return { title: s.round === 1 ? '放逐投票' : '平票，再投一次', sub: s.round === 1 ? '投完前别人看不到你的票。可以投自己。' : '只能投平票的人，他们自己不能投。' };
-      case 'exilePk': return { title: `${seatsZh(s.tied)}平票`, sub: '平票的人再发言，然后其他人再投一次。' };
+      case 'exilePk': return { title: `${seatsZh(s.tied)}平票`, sub: `平票的人再发言，然后其他人再投一次。${s.silent ? `${s.silent} 号机器人不发言。` : ''}` };
       case 'lastWords': return { title: `${seatsZh(s.seats)}留遗言`, sub: s.seats.length > 1 ? '一个一个说。' : '在桌上说。' };
       case 'over': return { title: zh.won[s.winner] ?? zh.wonOther, sub: `第 ${s.day} 天。${(s.events ?? []).map(zh.news).join('')}` };
     }
@@ -300,7 +300,7 @@ const en: typeof zh = {
       case 'speech': return { title: 'Open talk', sub: arrows(s.order) };
       case 'verdict': return { title: `Detective ${s.seat} names a player`, sub: 'No vote today. The Detective removes one player.' };
       case 'exileVote': return { title: s.round === 1 ? 'Exile vote' : 'Tied. Vote again', sub: s.round === 1 ? 'Votes stay hidden until all are in. You may vote for yourself.' : 'Only the tied players can be chosen, and they do not vote.' };
-      case 'exilePk': return { title: `${seatsEn(s.tied)} tied`, sub: 'They speak again, then the others vote again.' };
+      case 'exilePk': return { title: `${seatsEn(s.tied)} tied`, sub: `They speak again, then the others vote again.${s.silent ? ` The robot, seat ${s.silent}, does not talk.` : ''}` };
       case 'lastWords': return { title: `Last words: ${seatsEn(s.seats).toLowerCase()}`, sub: s.seats.length > 1 ? 'One at a time.' : 'At the table.' };
       case 'over': return { title: en.won[s.winner] ?? en.wonOther, sub: [`Day ${s.day}.`, ...(s.events ?? []).map(en.news)].join(' ') };
     }

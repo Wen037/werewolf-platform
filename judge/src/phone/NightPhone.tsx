@@ -1,15 +1,15 @@
 import { useEffect, useState, type FormEvent, type RefObject } from 'react';
 import { roles } from '../../shared/boards.ts';
-import { CHAT_MAX, type ClientMessage, type GameView, type Move, type SkillView, type Stage, type TurnView } from '../../shared/protocol.ts';
+import { CHAT_MAX, type ChatText, type ClientMessage, type GameView, type Move, type SkillView, type Stage, type TurnView } from '../../shared/protocol.ts';
 import { COUNTDOWN, steps, timerOf } from '../../shared/steps.ts';
 import { goneTag } from '../day-seats.ts';
 import { dayTexts } from '../day-text.ts';
 import { Label, Tick } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
 import { guessLook, knownTo } from '../known.ts';
-import { learnedFrom } from '../past-text.ts';
+import { chatText, learnedFrom } from '../past-text.ts';
 import { faceOf } from '../Face.tsx';
-import { Clock, PhoneFrame, SeatColumns, seatSize, type SeatLook } from '../ui.tsx';
+import { Clock, PhoneFrame, robotSeat, SeatColumns, seatSize, type SeatLook } from '../ui.tsx';
 import { skillLine } from '../review-text.ts';
 import { useMarks } from '../useMarks.ts';
 import { PackVotes } from '../VoteList.tsx';
@@ -207,7 +207,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
     <PhoneFrame night rose title={t.night(stage.night)} sub={step ? t.phase(who) : t.closeEyes}>
       <main className="flex flex-1 flex-col gap-2 px-5 pb-3" style={seatSize(room.seats.length, '11.5rem')}>
         <StatusLine live={live} waiting={waiting} error={error} note={note()} />
-        <SeatColumns seats={looks} onPick={tap} foot={foot}>
+        <SeatColumns seats={looks} robot={robotSeat(room.seats)} onPick={tap} foot={foot}>
           {/* The same on every phone, whoever is acting. */}
           <div className={counting ? '' : 'invisible'}><Clock night left={left} most={dawn ? COUNTDOWN : most} /></div>
           <h1 className="text-[22px]">{head}</h1>
@@ -347,8 +347,8 @@ function NightButton({ on, disabled, onClick, children }: { on: boolean; disable
 }
 
 /** What the pack or the Golden Babies wrote tonight, newest at the bottom and always in view. */
-function ChatLines({ lines, unsent, me }: { lines: { seat: number; text: string }[]; unsent: string[]; me: number }) {
-  const { t } = useLang();
+function ChatLines({ lines, unsent, me }: { lines: ChatText[]; unsent: string[]; me: number }) {
+  const { lang, t } = useLang();
   // A line can show up in the chat a moment before the server confirms it, and must not be there twice.
   const arrived = lines.findLast((c) => c.seat === me)?.text;
   const pending = unsent[0]?.trim() === arrived ? unsent.slice(1) : unsent;
@@ -357,7 +357,7 @@ function ChatLines({ lines, unsent, me }: { lines: { seat: number; text: string 
     <div className="flex max-h-32 w-full flex-col-reverse overflow-y-auto rounded-xl bg-[#0b0a18]/75 px-3 py-2 text-left text-[15px] leading-snug">
       <div>
         {lines.map((c, i) => (
-          <p key={i} className="wrap-anywhere"><strong className="text-[#f0a9bc]">{c.seat === me ? t.you : t.seatNo(c.seat)}</strong> {c.text}</p>
+          <p key={i} className="wrap-anywhere"><strong className="text-[#f0a9bc]">{c.seat === me ? t.you : t.seatNo(c.seat)}</strong> {chatText(c, lang)}</p>
         ))}
         {pending.map((text, i) => <p key={`unsent${i}`} className="wrap-anywhere text-[#a89eca]">{t.sending} {text}</p>)}
       </div>

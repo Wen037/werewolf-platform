@@ -5,6 +5,7 @@ import type { RoomState } from './room-state.ts';
 /** The engine's version, see README.md. Stored with each game, because later rules may read its log differently. */
 const ENGINE_VERSION = '0.15.2';
 
+type RoomGame = NonNullable<RoomState['game']>;
 interface Card { seat: number; no: number; role: string; copied: number }
 interface Item { seat: number; no: number; key: string; points: number; target?: number; night?: number; day?: number }
 interface Player { seat: number; account: number | null; name: string; avatar: string; won: number; score: number; mvp: number }
@@ -50,9 +51,16 @@ export function finishedGame(s: RoomState): FinishedGame | null {
     }),
     cards: state.players.flatMap(({ seat, lost, cards }) => [...lost, ...cards].map((c, i) => ({ seat, no: i + 1, role: c.role, copied: Number('copied' in c && c.copied) }))),
     items: stage.players.flatMap(({ seat, items }) => items.map((x, i) => ({ ...x, seat, no: i + 1 }))),
-    events: state.log,
+    events: withRobot(state.log, game.robot),
   };
 }
+
+/** Adds whose vote the robot followed, which the engine knows nothing about. */
+const withRobot = (log: RoomGame['state']['log'], robot: RoomGame['robot']): unknown[] =>
+  log.flatMap((e): unknown[] => {
+    const followed = e.type === 'exileVote' && robot?.follows.find((f) => f.day === e.day && f.round === e.round);
+    return followed ? [e, { type: 'robotFollow', public: true, day: e.day, by: robot!.seat, target: followed.seat }] : [e];
+  });
 
 /** Without an account behind them, anyone could fill the database, so only the newest of these games stay. */
 const GUEST_KEEP = 5_000;

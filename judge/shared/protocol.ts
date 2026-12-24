@@ -85,6 +85,8 @@ export type RoomAction =
   | { type: 'leave' }
   /** The host moves a player to the spectators, or sends a simulated player away. */
   | { type: 'clearSeat'; seat: number }
+  /** The host lets a robot play in an empty seat. It is named in the host's language. */
+  | { type: 'addRobot'; seat: number; lang: 'zh' | 'en' }
   | { type: 'setBoard'; board: string }
   | { type: 'setSeconds'; step: string; seconds: number }
   | { type: 'start' }
@@ -148,6 +150,8 @@ export interface SeatView {
   avatar: string;
   /** Always true at night: a phone that wakes up for its turn would give the role away. */
   online: boolean;
+  /** A robot plays here. */
+  robot?: true;
 }
 
 /** Where the game is. Public: the big screen and every phone get the same. */
@@ -176,7 +180,7 @@ export type Stage =
   /** The detective names a player instead of a vote. */
   | { kind: 'verdict'; day: number; seat: number }
   | { kind: 'exileVote'; day: number; round: 1 | 2; candidates: number[]; voters: number[] }
-  | { kind: 'exilePk'; day: number; tied: number[] }
+  | { kind: 'exilePk'; day: number; tied: number[]; /** The robot is among them, and does not talk. */ silent?: number }
   | { kind: 'lastWords'; day: number; seats: number[] }
   | { kind: 'over'; day: number; winner: string; winners: number[]; players: Revealed[]; mvp: number[]; /** What ended the game. Missing in games stored before it was added. */ events?: PublicEvent[]; dawn?: boolean };
 
@@ -264,7 +268,7 @@ export interface TurnView {
   /** Skills already used in this step. */
   used: { skill: string; targets: number[]; /** What was given, for a gift. */ choice?: string }[];
   sealed: boolean;
-  chat: { seat: number; text: string }[] | null;
+  chat: ChatText[] | null;
   teammates?: number[];
   /** Which wolf each of the pack is, this player too, by seat. */
   packRoles?: Record<number, string>;
@@ -303,6 +307,11 @@ export interface GameView {
   me: { cards: CardView[]; combos: string[]; mimic: string | null; /** First or second Seer to wake, on boards with two. */ order: number | null; /** This wolf now kills alone: the seats of the pack, which is gone. */ armed: number[] | null; /** Was turned into a wolf, and has been told so. */ turned: boolean; ready: boolean; /** What chance picked last night, because this player had not. Only for as long as it is shown. */ drawn: DrawnPick[]; /** What this player did and was told on earlier turns. */ past: PastNote[]; turn: TurnView | null; day: DayView | null } | null;
 }
 
+/** What the robot answers the pack. */
+export interface RobotReply { say: 'hello' | 'boomAtCall' | 'boomAtTalk' | 'noBoom' | 'follow' | 'noFollow' | 'cannotFollow'; target?: number }
+/** `text` is empty when the robot wrote it. */
+export interface ChatText { seat: number; text: string; robot?: RobotReply }
+
 /** One line of the public record. Only ever holds what has been announced. */
 export type RecordEntry = { day: number } & (
   | { event: PublicEvent }
@@ -321,7 +330,7 @@ export type PastNote = { night: number } & (
   | { kind: 'skill'; skill: string; targets: number[]; result?: string | boolean; choice?: string }
   | { kind: 'babies' | 'hit'; seats: number[] }
   /** What the pack or the Golden Babies wrote to each other. */
-  | { kind: 'chat'; pack: boolean; lines: { seat: number; text: string }[] }
+  | { kind: 'chat'; pack: boolean; lines: ChatText[] }
   | { kind: 'pack'; mates: number[]; /** By seat. Missing in games from before it was told. */ roles?: Record<number, string>; votes: Record<number, number | null> }
   | { kind: 'gun'; works: boolean }
   | { kind: 'lucky'; gift: string }
