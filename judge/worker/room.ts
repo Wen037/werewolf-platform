@@ -152,7 +152,9 @@ export class Room extends DurableObject<Env> {
       return;
     }
     if (m.type === 'said') {
-      if (device.sound) await this.save(lineRead(before, m.at, Date.now()));
+      const next = device.sound ? lineRead(before, m.at, Date.now()) : before;
+      if (next !== before) await this.save(next);
+      this.sendChanges(before, presence);
       return;
     }
     if (m.type === 'close') {
