@@ -133,7 +133,7 @@ function Stage({ voice, clockGap, ...phone }: PhoneProps & { voice: Voice; clock
   const flash = game?.stage.kind === 'over' || (game?.stage.kind === 'news' && game.stage.events.some((e) => e.type === 'exiled'));
   const draft = useRef('');
   const page = () => {
-    if (!game) return <LobbyPhone {...phone} voice={voice} />;
+    if (!game) return <LobbyPhone {...phone} voice={voice} clockGap={clockGap} />;
     if (!game.me && room.me.kind === 'player' && !room.test) return <WatchPhone {...phone} game={game} clockGap={clockGap} />;
     if (!game.me) return <Notice text={t.gameOnTitle}><HomeLink /></Notice>;
     if (game.stage.kind === 'cards') return <CardsPhone key={room.me.seat} {...phone} game={game} me={game.me} />;
