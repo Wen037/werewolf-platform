@@ -1,5 +1,5 @@
 import { roles, type Lang } from '../shared/boards.ts';
-import type { PublicEvent, SpeechStart, Stage, VoteNote, VoteRow, WayOut } from '../shared/protocol.ts';
+import type { PublicEvent, Stage, VoteNote, VoteRow, WayOut } from '../shared/protocol.ts';
 import { stepName } from '../shared/steps.ts';
 
 type Night = Extract<Stage, { kind: 'cards' | 'night' }>;
@@ -36,6 +36,8 @@ const zh = {
   runAsk: '你要上警吗？',
   withdraw: '退水',
   onStage: '警上的人',
+  /** Empty when there is no sheriff, or the talk goes on after a break. */
+  whoChose: (s: DayStage) => (s.kind === 'speech' ? orderZh(s) : ''),
   firstThen: (clockwise: boolean) => `先发言，${turnZh(clockwise)}`,
   youVoted: (n: number | null) => (n === null ? '你已弃票' : `你已投给 ${n} 号`),
   abstain: '弃票',
@@ -97,7 +99,7 @@ const zh = {
       case 'news': return { title: s.dawn ? '天亮了' : '法官公布', sub: '' };
       case 'exit': return s.asks === false ? { title: '警长移交警徽', sub: `${s.badge} 号警长选一人，${s.keeps ? '也可以留给自己' : '或者撕掉'}。` } : { title: `${s.named ? `${s.named} 号` : ''}是否发动技能？`, sub: '不管有没有人发动，都会等同样长的时间。' };
       case 'direction': return { title: `${s.sheriff} 号警长选发言顺序`, sub: `顺时针 ${s.first.clockwise} 号先发言，逆时针 ${s.first.counter} 号先发言，警长最后。不选就随机。` };
-      case 'speech': return { title: '白天发言', sub: `${drawnZh(s)}${arrows(s.order)}` };
+      case 'speech': return { title: '白天发言', sub: arrows(s.order) };
       case 'verdict': return { title: `${s.seat} 号侦探指定一人`, sub: '今天不投票，由侦探指定一人出局。' };
       case 'exileVote': return { title: s.round === 1 ? '放逐投票' : '平票，再投一次', sub: s.round === 1 ? '投完前别人看不到你的票。可以投自己。' : '只能投平票的人，他们自己不能投。' };
       case 'exilePk': return { title: `${seatsZh(s.tied)}平票`, sub: '平票的人再发言，然后其他人再投一次。' };
@@ -122,7 +124,7 @@ const zh = {
       case 'news': return dawnZh(s) + s.events.map(zh.news).join('');
       case 'exit': return `${s.asks === false ? '' : `${s.named ? `${s.named} 号` : ''}是否发动技能？`}${s.badge === null ? '' : `请 ${s.badge} 号警长移交警徽，${s.keeps ? '也可以留给自己' : '或者撕掉'}。`}`;
       case 'direction': return `请 ${s.sheriff} 号警长选择，顺时针 ${s.first.clockwise} 号，逆时针 ${s.first.counter} 号玩家发言。`;
-      case 'speech': return s.start === 'again' ? '请继续发言。' : s.start === 'random' ? `请 ${s.order[0]} 号先发言，${turnZh(s.clockwise)}。` : `${startZh[s.start](turnZh(s.clockwise))}请 ${s.order[0]} 号先发言。`;
+      case 'speech': return s.start === 'again' ? '请继续发言。' : orderZh(s) || `请 ${s.order[0]} 号先发言，${turnZh(s.clockwise)}。`;
       case 'verdict': return `发言结束，请 ${s.seat} 号侦探指定一人出局。超时算违规。`;
       case 'exileVote': return s.round === 1 ? '发言结束，请投放逐票。' : `请除 ${eachZh(s.candidates)}以外的玩家投放逐票。`;
       case 'exilePk': return `${eachZh(s.tied)}平票，请上 PK 台，每人发言一次。`;
@@ -165,14 +167,10 @@ const zh = {
 };
 const turnZh = (clockwise: boolean) => (clockwise ? '顺时针' : '逆时针');
 const dawnZh = (s: { dawn: boolean }) => (s.dawn ? '天亮了，请睁眼。' : '');
-const startZh: Record<Exclude<SpeechStart, 'again' | 'random'>, (way: string) => string> = {
-  chosen: (way) => `警长选择${way}发言。`,
-  silent: (way) => `警长没有选择，随机由${way}发言。`,
-  absent: (way) => `警长已离场，随机由${way}发言。`,
-};
 type Speech = Extract<DayStage, { kind: 'speech' }>;
-/** Said once, and written on the screen for as long as the talk lasts. */
-const drawnZh = (s: Speech) => (s.start === 'silent' || s.start === 'absent' ? startZh[s.start](turnZh(s.clockwise)) : '');
+/** Who decided where the talk starts when there is a sheriff. Said by the judge, and written on every screen for as long as the talk lasts. */
+const whoZh = { chosen: '警长选择', silent: '警长未选择，随机由', absent: '警长已离场，随机由' };
+const orderZh = ({ start, clockwise, order }: Speech) => (start in whoZh ? `${whoZh[start as keyof typeof whoZh]}${turnZh(clockwise)} ${order[0]} 号开始发言。` : '');
 /** A tie in the second vote settles the matter: nobody is chosen. */
 const tiedAgain = (e: { round: 1 | 2; rows: VoteRow[] }) => {
   const top = Math.max(...e.rows.map((r) => r.score));
@@ -185,12 +183,8 @@ const arrows = (order: number[]) => order.join(' → ');
 const seatsEn = (list: number[]) => `${list.length > 1 ? 'Seats' : 'Seat'} ${list.join(', ')}`;
 const way = (clockwise: boolean) => (clockwise ? 'clockwise' : 'counterclockwise');
 const dawnEn = (s: { dawn: boolean }) => (s.dawn ? 'Daybreak. Open your eyes. ' : '');
-const startEn: typeof startZh = {
-  chosen: (way) => `The sheriff chose ${way}. `,
-  silent: (way) => `The sheriff did not choose. Drawn at random: ${way}. `,
-  absent: (way) => `The sheriff has left. Drawn at random: ${way}. `,
-};
-const drawnEn = (s: Speech) => (s.start === 'silent' || s.start === 'absent' ? startEn[s.start](way(s.clockwise)) : '');
+const whoEn: typeof whoZh = { chosen: 'The sheriff chose', silent: 'The sheriff did not choose. Drawn at random:', absent: 'The sheriff has left. Drawn at random:' };
+const orderEn = ({ start, clockwise, order }: Speech) => (start in whoEn ? `${whoEn[start as keyof typeof whoEn]} ${way(clockwise)}, seat ${order[0]} speaks first.` : '');
 const en: typeof zh = {
   day: (n) => `Day ${n}`,
   peek: 'Hold for role',
@@ -221,6 +215,7 @@ const en: typeof zh = {
   runAsk: 'Run for sheriff?',
   withdraw: 'Withdraw',
   onStage: 'Running',
+  whoChose: (s) => (s.kind === 'speech' ? orderEn(s) : ''),
   firstThen: (clockwise) => `speaks first, ${way(clockwise)}`,
   youVoted: (n) => (n === null ? 'You abstain' : `You voted for seat ${n}`),
   abstain: 'Abstain',
@@ -282,7 +277,7 @@ const en: typeof zh = {
       case 'news': return { title: s.dawn ? 'Daybreak' : 'The judge announces', sub: '' };
       case 'exit': return s.asks === false ? { title: 'Pass on the badge', sub: `Sheriff ${s.badge}, pick a player or ${s.keeps ? 'keep it' : 'tear it up'}.` } : { title: s.named ? `Seat ${s.named}: use a skill?` : 'Use a skill?', sub: 'It always takes the same time, used or not.' };
       case 'direction': return { title: `Sheriff ${s.sheriff} picks the order`, sub: `Clockwise seat ${s.first.clockwise} starts, counterclockwise seat ${s.first.counter}. The sheriff speaks last. No pick means random.` };
-      case 'speech': return { title: 'Open talk', sub: `${drawnEn(s)}${arrows(s.order)}` };
+      case 'speech': return { title: 'Open talk', sub: arrows(s.order) };
       case 'verdict': return { title: `Detective ${s.seat} names a player`, sub: 'No vote today. The Detective removes one player.' };
       case 'exileVote': return { title: s.round === 1 ? 'Exile vote' : 'Tied. Vote again', sub: s.round === 1 ? 'Votes stay hidden until all are in. You may vote for yourself.' : 'Only the tied players can be chosen, and they do not vote.' };
       case 'exilePk': return { title: `${seatsEn(s.tied)} tied`, sub: 'They speak again, then the others vote again.' };
@@ -307,7 +302,7 @@ const en: typeof zh = {
       case 'news': return dawnEn(s) + s.events.map(en.news).join(' ');
       case 'exit': return [s.asks === false ? '' : s.named ? `Seat ${s.named}, use a skill?` : 'Use a skill?', s.badge === null ? '' : `Sheriff, seat ${s.badge}, pass the badge or ${s.keeps ? 'keep it' : 'tear it up'}.`].filter(Boolean).join(' ');
       case 'direction': return `Seat ${s.sheriff}, choose who speaks first: clockwise seat ${s.first.clockwise}, counterclockwise seat ${s.first.counter}.`;
-      case 'speech': return s.start === 'again' ? 'Please go on talking.' : s.start === 'random' ? `Seat ${s.order[0]} speaks first, ${way(s.clockwise)}.` : `${startEn[s.start](way(s.clockwise))}Seat ${s.order[0]} speaks first.`;
+      case 'speech': return s.start === 'again' ? 'Please go on talking.' : orderEn(s) || `Seat ${s.order[0]} speaks first, ${way(s.clockwise)}.`;
       case 'verdict': return `Talk is over. Detective, seat ${s.seat}, name one player to remove. Running out of time is a foul.`;
       case 'exileVote': return s.round === 1 ? 'Talk is over. Vote for who to exile.' : `Everyone except ${seatsEn(s.candidates).toLowerCase()}, vote for who to exile.`;
       case 'exilePk': return `${seatsEn(s.tied)} tie. Each of you speaks once.`;
