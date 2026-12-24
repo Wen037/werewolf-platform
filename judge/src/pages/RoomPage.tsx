@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import type { Ticket } from '../../shared/protocol.ts';
+import type { MyAccount, Ticket } from '../../shared/protocol.ts';
 import { dropTicket, fetchMe, joinRoom, loadProfile, loadTicket, saveProfile, saveTicket, type Failure } from '../api.ts';
 import { Toast, useDone } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
@@ -40,19 +40,24 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (ticket: Ticket)
   const [error, setError] = useState<Failure | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const [me, setMe] = useState<MyAccount | null>(null);
   const touched = useRef(false);
   useEffect(() => {
     // People who are signed in sit down with their own name and picture.
-    void fetchMe().then((me) => me?.account && !touched.current && setProfile(me.account));
+    void fetchMe().then((found) => {
+      setMe(found?.account ?? null);
+      if (found?.account && !touched.current) setProfile(found.account);
+    });
   }, []);
+  const name = me?.named ? me.name : profile.name;
   const join = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const result = await joinRoom(code, password, profile.name, profile.avatar);
+    const result = await joinRoom(code, password, name, profile.avatar);
     setBusy(false);
     if ('error' in result) return setError(result.error);
-    saveProfile(profile);
+    saveProfile({ ...profile, name });
     saveTicket('phone', result.ticket);
     onJoined(result.ticket);
   };
@@ -61,7 +66,7 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (ticket: Ticket)
     <PhoneFrame title={`${t.room} ${code}`} action={<HomeLink />}>
       <form onSubmit={join} className="m-5 flex flex-col gap-4 rounded-2xl bg-panel p-5 text-ink">
         <h1 className="text-2xl">{t.join}</h1>
-        <ProfileField value={profile} onChange={(p) => { touched.current = true; setProfile(p); }} />
+        <ProfileField value={profile} me={me?.named ? me : null} onChange={(p) => { touched.current = true; setProfile(p); }} />
         <label className="block text-sm font-bold">
           {t.password}
           <input
@@ -74,7 +79,7 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (ticket: Ticket)
             onChange={(e) => { setPassword(e.target.value.replace(/\D/g, '').slice(0, 3)); setError(null); }}
           />
         </label>
-        <button disabled={busy || !profile.name.trim() || password.length !== 3} className="btn btn-gold">
+        <button disabled={busy || !name.trim() || password.length !== 3} className="btn btn-gold">
           {busy ? t.joining : t.join}
         </button>
         <ErrorText error={error} />

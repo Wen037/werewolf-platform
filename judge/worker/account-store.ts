@@ -1,3 +1,4 @@
+import type { Player } from '../shared/protocol.ts';
 import { sha256 } from './hash.ts';
 import { randomToken } from './random.ts';
 
@@ -11,7 +12,13 @@ export interface Account {
   /** 1 when this account can sign in with Google. */
   google: number;
   googleAvatar: string | null;
+  /** 1 once the person has picked a name. From then on only an admin can change it. */
+  named: number;
+  admin: number;
 }
+
+/** How many people the admin page loads at a time. */
+export const PLAYERS_PAGE = 50;
 
 /** Accounts and sign-ins in the D1 database. The tables are in migrations/. */
 export class AccountStore {
@@ -22,7 +29,7 @@ export class AccountStore {
    * `googleAvatar` then takes over, and follows the Google picture until the person picks something else. An uploaded picture always stays.
    * `email` is null unless Google vouches for it. It then joins the account already made with that address.
    */
-  async signInWithGoogle(googleId: string, email: string | null, name: string, avatar: string, googleAvatar: string | null = null, now = Date.now()): Promise<string> {
+  async signInWithGoogle(googleId: string, email: string | null, name: string, avatar: string, googleAvatar: string | null = null, now = Date.now()): Promise<{ session: string; named: boolean }> {
     const session = randomToken();
     await this.db.batch([
       this.db.prepare('UPDATE accounts SET google_id = ? WHERE email = ? AND google_id IS NULL AND NOT EXISTS (SELECT 1 FROM accounts WHERE google_id = ?)').bind(googleId, email, googleId),
@@ -35,15 +42,21 @@ export class AccountStore {
         .bind(googleAvatar, googleId),
       ...(await this.newSession(session, 'google_id', googleId, now)),
     ]);
-    return session;
+    return { session, named: await this.isNamed('google_id', googleId) };
   }
 
   /** Only call this once the person has proved that the address is theirs. */
-  async signInWithEmail(email: string, name: string, avatar: string, now = Date.now()): Promise<{ session: string; isNew: boolean }> {
+  async signInWithEmail(email: string, name: string, avatar: string, now = Date.now()): Promise<{ session: string; named: boolean }> {
     const session = randomToken();
-    const made = await this.db.prepare('INSERT INTO accounts (email, name, avatar, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (email) DO NOTHING RETURNING id').bind(email, name, avatar, now).first();
-    await this.db.batch(await this.newSession(session, 'email', email, now));
-    return { session, isNew: made !== null };
+    await this.db.batch([
+      this.db.prepare('INSERT INTO accounts (email, name, avatar, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (email) DO NOTHING').bind(email, name, avatar, now),
+      ...(await this.newSession(session, 'email', email, now)),
+    ]);
+    return { session, named: await this.isNamed('email', email) };
+  }
+
+  private async isNamed(column: 'google_id' | 'email', value: string): Promise<boolean> {
+    return !!(await this.db.prepare(`SELECT named FROM accounts WHERE ${column} = ?`).bind(value).first<{ named: number }>())?.named;
   }
 
   /** Only the hash is stored, so a leaked database cannot be used to sign in. */
@@ -56,13 +69,28 @@ export class AccountStore {
 
   async find(session: string, now = Date.now()): Promise<Account | null> {
     return this.db
-      .prepare('SELECT a.id, a.name, a.avatar, a.google_id IS NOT NULL AS google, a.google_avatar AS googleAvatar FROM sessions s JOIN accounts a ON a.id = s.account_id WHERE s.hash = ? AND s.expires_at > ?')
+      .prepare('SELECT a.id, a.name, a.avatar, a.google_id IS NOT NULL AS google, a.google_avatar AS googleAvatar, a.named, a.is_admin AS admin FROM sessions s JOIN accounts a ON a.id = s.account_id WHERE s.hash = ? AND s.expires_at > ?')
       .bind(await sha256(session), now)
       .first<Account>();
   }
 
-  async rename(id: number, name: string, avatar: string) {
-    await this.db.prepare('UPDATE accounts SET name = ?, avatar = ? WHERE id = ?').bind(name, avatar, id).run();
+  /** What people change about themselves. The name only counts the first time, or for an admin. */
+  async saveProfile(id: number, name: string, avatar: string) {
+    await this.db.prepare('UPDATE accounts SET name = CASE WHEN named = 0 OR is_admin = 1 THEN ? ELSE name END, named = 1, avatar = ? WHERE id = ?').bind(name, avatar, id).run();
+  }
+
+  /** For admins only. */
+  async rename(id: number, name: string): Promise<boolean> {
+    return (await this.db.prepare('UPDATE accounts SET name = ?, named = 1 WHERE id = ? RETURNING id').bind(name, id).first()) !== null;
+  }
+
+  /** For admins only. Newest first, after the person with number `before`. */
+  async players(search: string, before: number | null): Promise<{ players: Player[]; more: boolean }> {
+    const { results } = await this.db
+      .prepare('SELECT id, name, avatar, is_admin AS admin, created_at AS at FROM accounts WHERE instr(lower(name), lower(?)) > 0 AND id < ? ORDER BY id DESC LIMIT ?')
+      .bind(search, before ?? Number.MAX_SAFE_INTEGER, PLAYERS_PAGE + 1)
+      .all<Omit<Player, 'admin'> & { admin: number }>();
+    return { players: results.slice(0, PLAYERS_PAGE).map((p) => ({ ...p, admin: p.admin === 1 })), more: results.length > PLAYERS_PAGE };
   }
 
   async signOut(session: string) {

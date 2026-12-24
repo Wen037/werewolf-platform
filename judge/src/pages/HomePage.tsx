@@ -1,8 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { joinAsScreen, loadTicket, saveTicket, type Failure } from '../api.ts';
+import type { MyAccount } from '../../shared/protocol.ts';
+import { fetchMe, joinAsScreen, loadTicket, saveTicket, type Failure } from '../api.ts';
 import { Castle } from '../Castle.tsx';
 import { useLang } from '../i18n.tsx';
+import { AccountButton } from '../ProfileSheet.tsx';
 import { Brand, ErrorText, LangButton } from '../ui.tsx';
 
 export function HomePage() {
@@ -12,6 +14,9 @@ export function HomePage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<Failure | null>(null);
   const [busy, setBusy] = useState(false);
+  const [account, setAccount] = useState<MyAccount | null>(null);
+  const load = () => void fetchMe().then((me) => me && setAccount(me.account));
+  useEffect(load, []);
   const current = loadTicket('phone');
   const ready = code.length === 4 && password.length === 3;
 
@@ -35,6 +40,7 @@ export function HomePage() {
         <Brand />
         <div className="flex items-center gap-1 whitespace-nowrap sm:gap-3">
           <Link to="/board" className="flex min-h-11 items-center px-2 text-center font-bold">{t.board}</Link>
+          {account && <AccountButton account={account} onSaved={load} />}
           <LangButton />
         </div>
       </header>
