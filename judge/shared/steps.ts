@@ -13,7 +13,7 @@ const DEFAULT_SECONDS = 15;
 
 /** Stages of the day that have a countdown. The talk has none. */
 export const daySteps = {
-  turnCheck: day('看有没有被转化', 'Check if turned'),
+  turnCheck: day('天亮看手机', 'Phone check at dawn', 10),
   signup: day('上警报名', 'Sheriff sign-up', 10),
   lastCall: day('退水自爆环节', 'Last call', 5),
   sheriffVote: day('警长投票', 'Sheriff vote', 5),

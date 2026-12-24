@@ -115,7 +115,7 @@ function playSkills(s: RoomState, free: number[], { seed }: Outside): RoomState 
       const choice = k.choices.length ? pickOne(k.choices, seed) : undefined;
       const next = tryMove(s.game!, seat, k, targets, choice, now);
       if (!next) break;
-      s = note({ ...s, game: next }, s.game, { seat, skill: k.skill, targets, choice, you: false });
+      s = note({ ...s, game: k.required ? play.draw(next, seat, { skill: k.skill, targets, choice }) : next }, s.game, { seat, skill: k.skill, targets, choice, you: false });
     }
   }
   return s;

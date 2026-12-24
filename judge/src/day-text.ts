@@ -29,9 +29,9 @@ const zh = {
 
   turned: '转化',
   turnedYes: '你是转化者，已加入狼人阵营',
-  turnedYesText: '跟着狼人一起赢。',
+  /** After the pick itself. */
+  drawn: (did: string) => `你没有选，随机${did}`,
   turnedNo: '你没有被转化',
-  turnedNoText: '你的阵营没有变。',
   run: '上警',
   notRun: '不上警',
   runAsk: '你要上警吗？',
@@ -100,7 +100,7 @@ const zh = {
 
   heading(s: DayStage): Heading {
     switch (s.kind) {
-      case 'turnCheck': return { title: '天亮了，先看手机', sub: '看看自己有没有被转化。每个人都要看。' };
+      case 'turnCheck': return s.turns === false ? { title: '天亮了', sub: '' } : { title: '天亮了，先看手机', sub: '看看自己有没有被转化。每个人都要看。' };
       case 'signup': return { title: s.dawn ? '天亮了，竞选警长' : '竞选警长', sub: '自己悄悄选。时间到以前，看不到别人选了什么。' };
       case 'campaign': return s.round === 2
         ? { title: `${seatsZh(s.candidates)}平票`, sub: '平票的人再发言，然后再投一次。' }
@@ -120,7 +120,7 @@ const zh = {
   },
   say(s: DayStage): string {
     switch (s.kind) {
-      case 'turnCheck': return '天亮了，请看自己的手机，有没有被转化。';
+      case 'turnCheck': return s.turns === false ? '天亮了，请睁眼。' : '天亮了，请看自己的手机，有没有被转化。';
       case 'signup': return `${s.dawn ? '天亮了，' : ''}请上警玩家点击上警。`;
       case 'campaign': {
         if (s.withdrawn.length) return `${s.withdrawn.at(-1)} 号退水。`;
@@ -218,9 +218,8 @@ const en: typeof zh = {
 
   turned: 'Turned',
   turnedYes: 'You were turned. You are on the wolf side now',
-  turnedYesText: 'You win with the wolves.',
+  drawn: (did) => `You did not choose. Drawn at random: ${did}`,
   turnedNo: 'You were not turned',
-  turnedNoText: 'Your side has not changed.',
   run: 'Run',
   notRun: 'Do not run',
   runAsk: 'Run for sheriff?',
@@ -288,7 +287,7 @@ const en: typeof zh = {
 
   heading(s) {
     switch (s.kind) {
-      case 'turnCheck': return { title: 'Daybreak. Check your phone', sub: 'See whether you were turned. Everyone has to look.' };
+      case 'turnCheck': return s.turns === false ? { title: 'Daybreak', sub: '' } : { title: 'Daybreak. Check your phone', sub: 'See whether you were turned. Everyone has to look.' };
       case 'signup': return { title: 'Who runs for sheriff?', sub: 'Choose in secret. Nobody sees it until time is up.' };
       case 'campaign': return s.round === 2
         ? { title: `${seatsEn(s.candidates)} tied`, sub: 'They speak again, then the others vote again.' }
@@ -308,7 +307,7 @@ const en: typeof zh = {
   },
   say(s) {
     switch (s.kind) {
-      case 'turnCheck': return 'Daybreak. Look at your own phone to see whether you were turned.';
+      case 'turnCheck': return s.turns === false ? 'Daybreak. Open your eyes.' : 'Daybreak. Look at your own phone to see whether you were turned.';
       case 'signup': return `${s.dawn ? 'Daybreak. ' : ''}To run for sheriff, tap Run.`;
       case 'campaign': {
         if (s.withdrawn.length) return `Seat ${s.withdrawn.at(-1)} withdraws.`;

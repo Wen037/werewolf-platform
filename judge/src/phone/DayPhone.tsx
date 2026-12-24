@@ -10,6 +10,7 @@ import { guessLook, knownTo } from '../known.ts';
 import { Clock, Confirm, DAY_AROUND, PhoneFrame, SeatColumns, seatSize, Sheet } from '../ui.tsx';
 import { useMarks } from '../useMarks.ts';
 import { useSeconds } from '../useSeconds.ts';
+import { skillLine } from '../review-text.ts';
 import { VoteList } from '../VoteList.tsx';
 import { EndGame, PeekButton } from './CardsPhone.tsx';
 import { MarkSheet } from './MarkSheet.tsx';
@@ -65,7 +66,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
     ...(game.seats[look.seat - 1]!.role ? {} : guessLook(marks[look.seat], look.known, lang)),
     mine: look.seat === mySeat,
     open: chosen === undefined && seats.includes(look.seat),
-    ...(look.seat === mySeat && me.turned ? { label: t.turned } : {}),
+    ...(look.seat === mySeat && me.turned && peeking ? { label: t.turned } : {}),
     ...(chosen === look.seat ? { tone: 'picked' as const, tag: t.picked } : look.seat === mySeat && !look.tag ? { tag: t.you } : {}),
   }));
   const { title } = t.heading(stage);
@@ -128,14 +129,13 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
     }>
       <main className="over-rose flex flex-1 flex-col gap-2 px-5 [&_button]:[text-shadow:none]" style={seatSize(room.seats.length, DAY_AROUND)}>
         <div className={`flex min-h-11 flex-none items-center justify-between gap-3 ${peeking ? 'invisible' : ''}`}>
-          <h1 className="min-w-0 text-[26px]">{task?.title ?? title}</h1>
+          <h1 className="min-w-0 text-[26px]">{stage.kind === 'exit' && stage.asks ? title : task?.title ?? title}</h1>
           {!task && leads && game.next && <button type="button" disabled={!live || busy} onClick={() => setSheet('next')} className="btn-gold min-h-11 flex-none rounded-xl px-4 text-[15px] font-bold whitespace-nowrap">{t.nextStage}</button>}
         </div>
         <StatusLine live={live} waiting={waiting} error={error} note={note()} />
         <SeatColumns seats={looks} onPick={choose} foot={foot()}>
           <PublicRecord game={game} day={stage.day} me={mySeat} fresh={stage.kind === 'news' ? stage.events.length : 0} />
           {most > 0 && <Clock left={left} most={most} />}
-          {me.armed && !task && <strong className="rounded-xl text-balance bg-night/85 px-3 py-2 text-[#ff8ba3]">{common.armed}</strong>}
           {task ? (
             <>
               <span className="text-sm">{task.label}</span>
@@ -187,9 +187,11 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
     switch (stage.kind) {
       case 'turnCheck':
         return (
-          <div role="status" className="rounded-xl bg-night/85 p-3">
-            <strong className={`block text-xl leading-snug ${me.turned ? 'text-[#ff5c7a]' : ''}`}>{me.turned ? t.turnedYes : t.turnedNo}</strong>
-            <span className="text-sm">{me.turned ? t.turnedYesText : t.turnedNoText}</span>
+          <div role="status" className="flex flex-col gap-1 text-[13px] leading-snug">
+            {/* Small on purpose, so that nobody reads it in passing. */}
+            {me.drawn.map((d, i) => <span key={i}>{t.drawn(skillLine(d, lang))}</span>)}
+            {stage.turns !== false && <span className={me.turned ? 'text-[#ff8ba3]' : ''}>{me.turned ? t.turnedYes : t.turnedNo}</span>}
+            {stage.turns === false && !me.drawn.length && <span>{t.wait}</span>}
           </div>
         );
       case 'signup':
@@ -227,7 +229,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         if (!day.blocked) return <span>{t.wait}</span>;
         return (
           <>
-            <strong className="text-xl">{t.blockedTitle}</strong>
+            <span className="text-sm">{t.blockedTitle}</span>
             <span className="text-sm">{[...new Set(day.blocked.map((cause) => t.blocked[cause] ?? t.blockedOther))].join(common.list)}</span>
           </>
         );

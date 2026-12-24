@@ -1,8 +1,9 @@
 import { content, engine, isFlowAction, RuleError, type Action, type GameState, type Seat } from '../engine/src/index.ts';
-import { CHAT_MAX, type CardView, type GameView, type Move, type PublicEvent, type RecordEntry, type Stage, type TurnView } from '../shared/protocol.ts';
+import { CHAT_MAX, type CardView, type DrawnPick, type GameView, type Move, type PublicEvent, type RecordEntry, type Stage, type TurnView } from '../shared/protocol.ts';
 import { COUNTDOWN, daySteps, defaultSeconds, happens, stageSeconds, timerOf } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
 import { afterTalk, dayStage, dayView, isDayStage, lastCall, lastWordsSince, leftSince, newsSince, silentNight, skipExit, statuses, toDayAction, votesOf, type DayAction, type DayStage } from './day.ts';
+import { drawnAtEnd, mayDraw, type Drawn } from './chance.ts';
 import { RoomError } from './errors.ts';
 import { toAction, turnOf, type ChatLine } from './night.ts';
 import { pastOf, remember, type Seen } from './past.ts';
@@ -49,6 +50,10 @@ export interface Game {
   record?: RecordEntry[];
   /** How much of the engine's log has been looked at for last words. */
   heard: number;
+  /** What chance picked for players who did not choose. */
+  drawn?: Drawn[];
+  /** Who was turned in the night that is ending, for them alone. */
+  woke?: Seat[];
   /** What each player was shown on earlier turns. */
   seen?: Seen;
   /** The last day on which the open talk has begun. */
@@ -180,10 +185,11 @@ export function timeUp(before: Game, seconds: Seconds, now: number, voice: boole
       const endsAt = voice || g.quiet ? now + (stage.part === 'act' ? CLOSE_MS : PAUSE_MS) : null;
       if (stage.part !== 'act') return endsAt === null ? { ...g, endsAt } : openStep(g, seconds, now);
       const used = usePicks(g);
-      return { ...used, seen: remember(g.seen ?? {}, used.state, g.chat), stage: { ...stage, part: 'close' }, endsAt };
+      return { ...used, drawn: [...(used.drawn ?? []), ...drawnAtEnd(used.state)], seen: remember(g.seen ?? {}, used.state, g.chat), stage: { ...stage, part: 'close' }, endsAt };
     }
-    case 'news':
     case 'turnCheck':
+      return settle(g, endNight(state, stage.day), seconds, now);
+    case 'news':
     case 'lastWords':
       return enter(g, seconds, now);
     case 'campaign':
@@ -332,7 +338,6 @@ function enter(g: Game, seconds: Seconds, now: number): Game {
     if (seats.length) return open(g, { kind: 'lastWords', day: dayOf(state), seats }, seconds, now);
   }
   if (state.phase.kind === 'night') return fall(g, now);
-  if (state.phase.kind === 'signup' && g.stage.kind !== 'turnCheck' && state.steps.includes('awakened')) return open(g, { kind: 'turnCheck', day: state.round }, seconds, now);
   const stage = dayStage(state);
   if (stage.kind === 'signup' || stage.kind === 'campaign') return open(g, { ...stage, dawn: g.stage.kind === 'night' }, seconds, now);
   if (stage.kind !== 'speech') return open(g, stage, seconds, now);
@@ -389,9 +394,27 @@ function openStep(g: Game, seconds: Seconds, now: number): Game {
 
 function daybreak(g: Game, seconds: Seconds, now: number): Game {
   const { night } = g.stage as NightStage;
-  let { state } = g;
+  const state = endNight(g.state, night);
+  if (state.phase.kind === 'ended' || !mayDraw(state, night)) return settle(g, state, seconds, now);
+  // The game itself stays in the night until this is over, or the phones would show the deaths too early.
+  const woke = state.players.map((p) => p.seat).filter((x) => engine.turnedTo(state, x) !== null);
+  return open({ ...g, woke }, { kind: 'turnCheck', day: night, turns: night === 1 && state.steps.includes('awakened') }, seconds, now);
+}
+
+function endNight(state: GameState, night: number): GameState {
   while (state.phase.kind === 'night' && state.round === night) state = engine.apply(state, { type: 'next' });
-  return settle(g, state, seconds, now);
+  return state;
+}
+
+/** Writes down what was picked at random for somebody in a test room. */
+export const draw = (g: Game, seat: Seat, { skill, targets, choice }: Move): Game =>
+  ({ ...g, drawn: [...(g.drawn ?? []), { seat, night: g.state.round, skill, targets, ...(choice === undefined ? {} : { choice }) }] });
+
+/** In the morning, before anything is announced, each player may see what chance picked for them. Who was turned is shown to the one who did it all night. */
+function drawnFor({ stage, drawn = [] }: Game, seat: Seat): DrawnPick[] {
+  const night = stage.kind === 'night' ? stage.night : stage.kind === 'turnCheck' ? stage.day : null;
+  return drawn.filter((d) => d.seat === seat && d.night === night && (stage.kind !== 'night' || d.skill === 'convert'))
+    .map(({ skill, targets, choice }) => ({ skill, targets, ...(choice === undefined ? {} : { choice }) }));
 }
 
 export function gameView(g: Game, seat: number | null, board: string): GameView {
@@ -421,6 +444,7 @@ export function ownView(g: Game, seat: number): NonNullable<GameView['me']> {
     order: engine.myTurn(g.state, seat)?.number ?? null,
     armed: engine.armed(g.state, seat)?.team ?? null,
     turned: knowsTurned(g, seat),
+    drawn: drawnFor(g, seat),
     ready: g.ready.includes(seat),
     past: pastOf(g.state, g.seen ?? {}, seat),
     turn: turnView(g, seat),
@@ -429,7 +453,8 @@ export function ownView(g: Game, seat: number): NonNullable<GameView['me']> {
 }
 
 /** Turned into a wolf, once that night is over. During the night nobody may see it, not even that player. */
-function knowsTurned({ state, stage }: Game, seat: Seat): boolean {
+function knowsTurned({ state, stage, woke }: Game, seat: Seat): boolean {
+  if (stage.kind === 'turnCheck' && woke?.includes(seat)) return true;
   if (engine.turnedTo(state, seat) === null) return false;
   const when = state.log.find((e) => e.type === 'converted' && e.target === seat)?.night ?? 1;
   return stage.kind !== 'night' || stage.night > when;

@@ -153,8 +153,9 @@ export type Stage =
   | { kind: 'night'; night: number; part: 'act' | 'close'; step: string }
   /** After the last step, everyone gets a moment to close their eyes and look the same as the others. */
   | { kind: 'night'; night: number; part: 'dawn' }
-  /** Everyone checks whether they were turned into a wolf overnight. */
-  | { kind: 'turnCheck'; day: number }
+  /** Before anything is announced: time to see on the own phone what chance picked for a player, and who was turned. */
+  /** `turns`: somebody may have been turned last night. Follows from the board. Missing in games from before it was told. */
+  | { kind: 'turnCheck'; day: number; turns?: boolean }
   | { kind: 'signup'; day: number; dawn: boolean }
   /** Round 2 is after a tie. `resumed` goes on with yesterday's election. `withdrawn` counts from the start of this talk. */
   | { kind: 'campaign'; day: number; dawn: boolean; round: 1 | 2; resumed: boolean; order: number[]; clockwise: boolean; candidates: number[]; withdrawn: number[] }
@@ -294,7 +295,7 @@ export interface GameView {
   votes: VoteNote[];
   /** The id of the review page, once the finished game is stored. */
   review: string | null;
-  me: { cards: CardView[]; combos: string[]; mimic: string | null; /** First or second Seer to wake, on boards with two. */ order: number | null; /** This wolf now kills alone: the seats of the pack, which is gone. */ armed: number[] | null; /** Was turned into a wolf, and has been told so. */ turned: boolean; ready: boolean; /** What this player did and was told on earlier turns. */ past: PastNote[]; turn: TurnView | null; day: DayView | null } | null;
+  me: { cards: CardView[]; combos: string[]; mimic: string | null; /** First or second Seer to wake, on boards with two. */ order: number | null; /** This wolf now kills alone: the seats of the pack, which is gone. */ armed: number[] | null; /** Was turned into a wolf, and has been told so. */ turned: boolean; ready: boolean; /** What chance picked last night, because this player had not. Only for as long as it is shown. */ drawn: DrawnPick[]; /** What this player did and was told on earlier turns. */ past: PastNote[]; turn: TurnView | null; day: DayView | null } | null;
 }
 
 /** One line of the public record. Only ever holds what has been announced. */
@@ -305,6 +306,9 @@ export type RecordEntry = { day: number } & (
   /** They speak again before the next vote. */
   | { tied: number[] }
 );
+
+/** A skill that has to be used, and was used at random because its owner did not choose. */
+export interface DrawnPick { skill: string; targets: number[]; choice?: string }
 
 export interface VoteNote { day: number; type: 'sheriffVote' | 'exileVote'; round: 1 | 2; votes: Record<number, number | null>; /** With the sheriff's extra half. */ rows: VoteRow[]; /** Who wore the badge while voting. */ sheriff: number | null }
 
