@@ -1,10 +1,11 @@
 import type { ErrorCode } from '../shared/protocol.ts';
 import { REVIEW_ID } from '../shared/review.ts';
-import { AccountStore } from './account-store.ts';
+import { AccountStore, type Account } from './account-store.ts';
 import { accountOf, authRoute, canSignIn, signInWays } from './auth.ts';
 import { EmailCodes } from './email-codes.ts';
 import { PictureStore } from './picture-store.ts';
 import { pictureRoute } from './pictures.ts';
+import { playerRoute } from './players.ts';
 import { PostStore } from './post-store.ts';
 import { postRoute } from './posts.ts';
 import { randomBelow } from './random.ts';
@@ -49,13 +50,16 @@ export default {
       return pictureRoute(request, url, account?.id ?? null, new PictureStore(env.DB));
     }
 
+    if (/^\/api\/players(\/|$)/.test(url.pathname)) return playerRoute(request, url, open ? await accountOf(request, accounts) : null, accounts, readBody);
+
     if (url.pathname === '/api/rooms' && request.method === 'POST') {
       const body = await readBody(request);
       if (!body) return fail('badRequest');
       const account = open ? await accountOf(request, accounts) : null;
-      const made = await createRoom(rooms, body, account?.id);
+      const name = nameIn(body, account);
+      const made = await createRoom(rooms, { ...body, name }, account?.id);
       // The room has checked both, so they are safe to keep for next time.
-      if (made.ok && account) await accounts.rename(account.id, String(body.name).trim(), String(body.avatar));
+      if (made.ok && account) await accounts.saveProfile(account.id, String(name).trim(), String(body.avatar));
       return reply(made);
     }
 
@@ -76,7 +80,7 @@ export default {
       if (!body) return fail('badRequest');
       const account = open ? await accountOf(request, accounts) : null;
       const kind = body.screen === true ? 'screen' : 'player';
-      return reply(await room.join(body.password, kind, body.name, body.avatar, request.headers.get('CF-Connecting-IP') ?? 'local', account?.id));
+      return reply(await room.join(body.password, kind, nameIn(body, account), body.avatar, request.headers.get('CF-Connecting-IP') ?? 'local', account?.id));
     }
     if (match[2] === 'ws' && request.headers.get('Upgrade') === 'websocket') {
       if (request.headers.get('Origin') !== url.origin) return new Response(null, { status: 403 });
@@ -85,6 +89,9 @@ export default {
     return new Response(null, { status: 405 });
   },
 } satisfies ExportedHandler<Env>;
+
+/** Someone with an account plays under its name. */
+const nameIn = (body: Record<string, unknown>, account: Account | null) => (account?.named ? account.name : body.name);
 
 async function createRoom(rooms: Rooms, body: Record<string, unknown>, account?: number) {
   for (let i = 0; i < CREATE_ATTEMPTS; i++) {

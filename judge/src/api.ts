@@ -1,4 +1,4 @@
-import type { EmailError, ErrorCode, Me, Ticket } from '../shared/protocol.ts';
+import type { EmailError, ErrorCode, Me, Player, Ticket } from '../shared/protocol.ts';
 import type { Review } from '../shared/review.ts';
 import { HOME_ORIGIN, JUDGE_ORIGIN } from '../shared/site.ts';
 
@@ -75,7 +75,8 @@ export async function fetchReview(id: string): Promise<Review | null | 'offline'
     return 'offline';
   }
 }
-export const signOut = () => fetch('/api/auth/logout', { method: 'POST' });
+/** False when it did not work, so the person is still signed in. */
+export const signOut = () => fetch('/api/auth/logout', { method: 'POST' }).then((r) => r.ok, () => false);
 /** Google only knows the judge address, so signing in always goes through it. */
 export const signInUrl = (to: string) => {
   const page = `/sign-in?to=${encodeURIComponent(location.origin + to)}`;
@@ -95,5 +96,25 @@ async function emailCall<T>(path: string, body: object): Promise<{ value: T } | 
 }
 export const sendCode = (email: string, lang: string) => emailCall<undefined>('/api/auth/email', { email, lang });
 /** `to` in the answer has been checked by the server, so it is safe to open. */
-export const checkCode = (code: string, to: string) => emailCall<{ to: string; isNew: boolean }>('/api/auth/email/verify', { code, to });
+export const checkCode = (code: string, to: string) => emailCall<{ to: string; named: boolean }>('/api/auth/email/verify', { code, to });
 export const isFrontPage = () => location.origin === HOME_ORIGIN;
+
+/** For admins. */
+export async function fetchPlayers(search: string, before?: number): Promise<{ players: Player[]; more: boolean } | 'notAdmin' | 'offline'> {
+  try {
+    const res = await fetch(`/api/players?${new URLSearchParams({ search, ...(before && { before: String(before) }) })}`);
+    return res.ok ? await res.json() : res.status === 403 ? 'notAdmin' : 'offline';
+  } catch {
+    return 'offline';
+  }
+}
+/** Returns the name as the server keeps it. */
+export async function renamePlayer(id: number, name: string): Promise<{ name: string } | { error: Failure }> {
+  try {
+    const res = await fetch(`/api/players/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+    if (res.ok) return await res.json();
+    return { error: res.status === 400 ? (await res.json()).error : 'offline' };
+  } catch {
+    return { error: 'offline' };
+  }
+}

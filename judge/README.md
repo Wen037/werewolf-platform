@@ -131,7 +131,7 @@ python scripts/voice/record.py missing.json <模型文件夹>
 
 - **对局中只能看**：房间开局时把已登录、已入座的人写进 `players_in_game`，打完或关房时删掉（`worker/room.ts` 的 `lockPosts`）。没登录就入座的人认不出来，拦不住。
 - **删除**：自己删自己的，管理员能删任何人的。只是不再显示，数据还在，把 `deleted_at` 改回空就能恢复。
-- **管理员**：把 `accounts.is_admin` 改成 1。禁言：把 `banned_at` 填上时间。
+- **管理员**：把 `accounts.is_admin` 改成 1。只有管理员能改玩家的名字，点自己的头像，再点「管理玩家」（`/players`）。禁言：把 `banned_at` 填上时间。
 - **附上对局**：只能附自己打过的局，附上后谁都能看那局的复盘。
 - **限制**：每人每小时 10 帖、每分钟 6 条留言，每帖最多 500 条留言。
 
@@ -143,6 +143,8 @@ python scripts/voice/record.py missing.json <模型文件夹>
 - **邮箱**：`RESEND_API_KEY`。用 [Resend](https://resend.com) 发信，要先在那里验证 `werewolf.sg` 这个域名，发件人是 `login@werewolf.sg`。免费版每天 100 封。
 
 邮箱登录不用密码：填邮箱，收 6 位登录码，第一次用就自动注册。登录码 10 分钟内有效，只能在当初填邮箱的浏览器里用，错 5 次作废。每个邮箱和每个网络能发多少次，在 `worker/email-codes.ts` 的 `LIMITS`。
+
+**名字**在注册时取一次，记在 `accounts.named`，之后自己不能改，头像可以。登录的人开房、加入都用账号的名字。点自己的头像可以退出登录。
 
 **同一个邮箱两种方式都用，是同一个账号。** 只有 Google 能担保的地址（Gmail 和 Google Workspace）才会合并。用别的邮箱注册的 Google 账号，会和邮箱登录分成两个账号，因为那个地址可能已经换了主人。邮箱不会显示给任何人。
 

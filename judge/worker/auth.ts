@@ -1,9 +1,9 @@
 import { characters } from '../shared/avatar.ts';
 import { NAME_MAX, type EmailError, type Me } from '../shared/protocol.ts';
-import { DOMAIN } from '../shared/site.ts';
+import { DOMAIN, safePath } from '../shared/site.ts';
 import { SESSION_DAYS, type Account, type AccountStore } from './account-store.ts';
 import { cleanEmail, CODE_MINUTES, type EmailCodes } from './email-codes.ts';
-import { fetchPicture, finish, safePath, start, type Attempt, type GoogleKeys } from './google.ts';
+import { fetchPicture, finish, start, type Attempt, type GoogleKeys } from './google.ts';
 import { sendCode } from './mail.ts';
 import type { PictureStore } from './picture-store.ts';
 import { randomBelow } from './random.ts';
@@ -42,7 +42,7 @@ export async function authRoute(request: Request, url: URL, ways: SignInWays, ac
   switch (`${request.method} ${url.pathname}`) {
     case 'GET /api/me': {
       const account = open ? await accountOf(request, accounts) : null;
-      const me: Me = { signIn: open, google: keys !== null, email: mailKey !== null, account: account && { name: account.name, avatar: account.avatar, google: account.google === 1, googleAvatar: account.googleAvatar } };
+      const me: Me = { signIn: open, google: keys !== null, email: mailKey !== null, account: account && { name: account.name, avatar: account.avatar, google: account.google === 1, googleAvatar: account.googleAvatar, named: account.named === 1, admin: account.admin === 1 } };
       return Response.json(me, { headers: { 'Cache-Control': 'no-store' } });
     }
     case 'PUT /api/me': {
@@ -51,7 +51,7 @@ export async function authRoute(request: Request, url: URL, ways: SignInWays, ac
       if (!account) return Response.json({ error: 'signInFirst' }, { status: 401 });
       try {
         const body = await readBody(request);
-        await accounts.rename(account.id, cleanName(body?.name), cleanAvatar(body?.avatar));
+        await accounts.saveProfile(account.id, cleanName(body?.name), cleanAvatar(body?.avatar));
         return new Response(null, { status: 204 });
       } catch (e) {
         if (e instanceof RoomError) return Response.json({ error: e.code }, { status: 400 });
@@ -71,8 +71,9 @@ export async function authRoute(request: Request, url: URL, ways: SignInWays, ac
       const name = [...who.name.replace(/[\p{C}\s]+/gu, ' ').trim()].slice(0, NAME_MAX).join('').trim();
       const picture = await fetchPicture(who.picture);
       const avatar = picture && (await pictures.add(picture, null));
-      const session = await accounts.signInWithGoogle(who.id, who.email, name, randomCharacter(), avatar);
-      return redirect(attempt!.to, cookie(ATTEMPT, '', 0), sessionCookie(url, session, SESSION_DAYS * 24 * 60 * 60));
+      const { session, named } = await accounts.signInWithGoogle(who.id, who.email, name, randomCharacter(), avatar);
+      // Google gives a real name, so people first pick the one that others will see.
+      return redirect(named ? attempt!.to : `/sign-in?name=1&to=${encodeURIComponent(attempt!.to)}`, cookie(ATTEMPT, '', 0), sessionCookie(url, session, SESSION_DAYS * 24 * 60 * 60));
     }
     case 'POST /api/auth/email': {
       if (!mailKey) break;
@@ -96,11 +97,11 @@ export async function authRoute(request: Request, url: URL, ways: SignInWays, ac
       const proved = token ? await codes.check(token, String(body?.code)) : 'codeGone';
       if (typeof proved === 'string') return emailFail(proved);
       // The name is public, so it never comes from the address.
-      const { session, isNew } = await accounts.signInWithEmail(proved.email, `玩家${1000 + randomBelow(9000)}`, randomCharacter());
+      const { session, named } = await accounts.signInWithEmail(proved.email, `玩家${1000 + randomBelow(9000)}`, randomCharacter());
       const headers = new Headers({ 'Cache-Control': 'no-store' });
       headers.append('Set-Cookie', cookie(EMAIL_ATTEMPT, '', 0));
       headers.append('Set-Cookie', sessionCookie(url, session, SESSION_DAYS * 24 * 60 * 60));
-      return Response.json({ to: safePath(String(body?.to ?? '/'), url.origin), isNew }, { headers });
+      return Response.json({ to: safePath(String(body?.to ?? '/'), url.origin), named }, { headers });
     }
     case 'POST /api/auth/logout': {
       if (!open) break;

@@ -1,4 +1,4 @@
-import { HOME_ORIGIN } from '../shared/site.ts';
+import { safePath } from '../shared/site.ts';
 import { cleanEmail } from './email-codes.ts';
 import { pictureType, type Picture } from './picture-store.ts';
 import { randomToken } from './random.ts';
@@ -79,12 +79,6 @@ export async function fetchPicture(address: unknown): Promise<Picture | null> {
     // Signing in matters more than the picture.
     return null;
   }
-}
-
-/** Only pages of this site and the front page, so a crafted link cannot send people elsewhere after signing in. */
-export function safePath(to: string, origin: string): string {
-  const url = URL.canParse(to, origin) ? new URL(to, origin) : null;
-  return url && [origin, HOME_ORIGIN].includes(url.origin) ? url.href : `${origin}/`;
 }
 
 const base64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
