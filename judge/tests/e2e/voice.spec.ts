@@ -62,3 +62,25 @@ test('by day the countdown starts as soon as the question has been asked, on eve
   expect(count[0]! - asked!).toBeLessThan(3_600);
   for (const [i, at] of count.slice(1).entries()) expect(at - count[i]!).toBeGreaterThan(700);
 });
+
+test('the pause before daybreak is heard and seen in full, however fast the tester goes on', async ({ page }) => {
+  test.setTimeout(60_000);
+  const sounds = await countSounds(page);
+  const step = await stepper(page);
+  await page.goto('/test');
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  await turnOnVoice(page);
+  await page.getByRole('dialog').getByRole('button', { name: '关闭' }).last().click();
+  await page.getByRole('button', { name: '开始游戏' }).click();
+  const pause = page.getByRole('heading', { name: '请整理表情' });
+  for (let i = 0; i < 40 && !(await pause.isVisible()); i++) await step();
+  await expect(pause).toBeVisible();
+  await expect(page.getByRole('button', { name: '下一步' })).toBeDisabled();
+  expect((await sounds()).readAloud).toContain('请所有玩家整理表情。');
+  const before = (await sounds()).recorded;
+  for (const n of [5, 4, 3, 2, 1]) await expect(page.getByRole('timer', { name: `剩 ${n} 秒` })).toBeVisible({ timeout: 7_000 });
+  await expect(pause).toHaveCount(0);
+  // Five numbers, and the line of the day.
+  expect((await sounds()).recorded).toBeGreaterThanOrEqual(before + 5);
+});

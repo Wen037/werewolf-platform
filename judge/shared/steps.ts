@@ -54,8 +54,6 @@ export const SECONDS_MAX = 90;
 export const SECONDS_STEP = 5;
 /** The judge counts down the last seconds of every step of the night, and of these stages of the day. */
 export const COUNTDOWN = 5;
-/** The judge counts these seconds before saying that it is daybreak. */
-export const DAWN_COUNTDOWN = 3;
 export const COUNTED_BY_DAY = ['signup', 'lastCall', 'sheriffVote', 'exit', 'exileVote'];
 
 /** Night steps, named as in the engine. */

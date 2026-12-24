@@ -60,8 +60,10 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   const me = room.me.seat!;
   const step = 'step' in stage ? stage.step : null;
   const acting = stage.part === 'act';
-  const most = step ? room.seconds[timerOf(step, stage.night)]! : 0;
-  const left = useSeconds(acting ? game.endsAt : null, clockGap, most);
+  const dawn = stage.part === 'dawn';
+  const most = step ? room.seconds[timerOf(step, stage.night)]! : dawn ? COUNTDOWN + 1 : 0;
+  const left = useSeconds(acting || dawn ? game.endsAt : null, clockGap, most);
+  const counting = acting || (dawn && left <= COUNTDOWN);
   const [choice, setChoice] = useState<Choice>(() => {
     // What was picked before the page was opened again.
     const last = known?.picks.at(-1);
@@ -165,7 +167,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   // Whom the Hidden Wolf mimicked, as long as the game lasts.
   const learned = turn && turn.lucky === undefined ? learnedFrom(game.me?.past ?? []) : null;
   const mine = useHead(turn, active, me, learned, choice.skip, step, acting, who);
-  const head = stage.part === 'dawn' ? t.compose : mine;
+  const head = dawn ? t.compose : mine;
   const marks = marksOf(turn, me);
   const { marks: guesses } = useMarks(game.at, me);
   /** Seats that can be picked, only on the phone of who acts. */
@@ -203,7 +205,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
         <StatusLine live={live} waiting={waiting} error={error} note={note()} />
         <SeatColumns seats={looks} onPick={tap} foot={foot}>
           {/* The same on every phone, whoever is acting. */}
-          <div className={acting ? '' : 'invisible'}><Clock night left={left} most={most} /></div>
+          <div className={counting ? '' : 'invisible'}><Clock night left={left} most={dawn ? COUNTDOWN : most} /></div>
           <h1 className="text-[22px]">{head}</h1>
           {game.me?.armed && !turn && <strong className="text-[17px] leading-snug text-balance text-[#f0708f]">{t.armed}</strong>}
           {turn && <Middle turn={turn} team={team} solo={solo} single={single} active={active} me={me} vote={vote} choice={choice} used={turn.used} act={act} />}
