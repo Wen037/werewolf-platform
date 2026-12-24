@@ -17,10 +17,7 @@ export function ProfileField({ value, me = null, onChange }: { value: Profile; m
           {t.newAvatar}
         </button>
         {me?.named ? (
-          <p className="min-w-0 flex-1 text-sm">
-            <strong className="block truncate text-lg">{me.name}</strong>
-            {t.nameFixed}
-          </p>
+          <strong className="min-w-0 flex-1 self-center truncate text-lg">{me.name}</strong>
         ) : (
           <label className="block min-w-0 flex-1 text-sm font-bold">
             {t.name}

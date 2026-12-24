@@ -72,7 +72,7 @@ test('a new Google account picks a name before going on, and only within this si
   await page.route('**/api/auth/logout', (r) => { out = true; return r.fulfill({ status: 204 }); });
   await page.route('**/api/me', (r) => r.fulfill({ json: { signIn: true, google: true, email: true, account: out ? null : account } }));
   await page.goto('/new');
-  await expect(page.getByText('要改名字，请找管理员。')).toBeVisible();
+  await expect(page.locator('form').getByText('小满', { exact: true })).toBeVisible();
   await expect(page.getByLabel('你的名字')).toHaveCount(0);
   await page.goto('/');
   await page.getByRole('banner').getByRole('button', { name: '小满' }).click();
