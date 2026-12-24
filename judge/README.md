@@ -72,6 +72,8 @@ python scripts/voice/record.py missing.json <模型文件夹>
 
 安全响应头在 `public/_headers`，只对部署后的网页有效，`npm run dev` 看不到；用 `npm run build` 加 `npx vite preview` 可以在本地试。以后网页要加载别的网站的脚本、字体或图片，要先加进那里的 `Content-Security-Policy`，否则浏览器会拦下。Cloudflare 会自己在网页里加访问统计脚本（Web Analytics），所以那里也放行了它的两个地址。
 
+发现漏洞的人从 `/.well-known/security.txt` 找到联系邮箱，内容在 `worker/security-txt.ts`。到期日总是从当天往后算 180 天，不会过期；邮箱不用了要记得改。
+
 ## 断线重连
 
 - **回来**：每台设备的凭证存在浏览器里，刷新、重开网页都回到原座位。亮屏、切回网页或网络恢复时马上重连。

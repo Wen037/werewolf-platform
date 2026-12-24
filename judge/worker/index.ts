@@ -13,6 +13,7 @@ import { randomBelow } from './random.ts';
 import { ReviewStore } from './review-store.ts';
 import { cleanName } from './room-state.ts';
 import type { Outcome, Room } from './room.ts';
+import { securityTxt } from './security-txt.ts';
 
 export { Room } from './room.ts';
 
@@ -36,6 +37,8 @@ const STATUS: Partial<Record<ErrorCode, number>> = {
 export default {
   async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === '/.well-known/security.txt') return securityTxt(Date.now());
+
     const rooms = ctx.exports.Room;
     const ways = signInWays(env);
     const open = canSignIn(ways);
