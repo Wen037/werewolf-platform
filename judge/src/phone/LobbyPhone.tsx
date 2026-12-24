@@ -51,7 +51,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice }: Ph
   };
   const boardName = findBoard(room.board)!.name[lang];
   if (me.claim !== null || (open === 'newPhone' && me.seat === null)) return <NewPhone room={room} live={live} waiting={waiting} done={done} error={error} send={send} onBack={shut} />;
-  const quiet = 'btn min-w-[60%] bg-panel text-ink';
+  const quiet = 'btn min-w-[60%] btn-dark';
 
   return (
     <PhoneFrame
@@ -95,8 +95,8 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice }: Ph
         <div className="mt-auto flex flex-col gap-2">
           {isHost && (
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" className="btn btn-line text-[15px]" onClick={() => setOpen('board')}>{t.changeBoard}</button>
-              <button type="button" className="btn btn-line text-[15px]" onClick={() => setOpen('seconds')}>{t.settings}</button>
+              <button type="button" className="btn btn-dark text-[15px]" onClick={() => setOpen('board')}>{t.changeBoard}</button>
+              <button type="button" className="btn btn-dark text-[15px]" onClick={() => setOpen('seconds')}>{t.settings}</button>
             </div>
           )}
           <div className="grid auto-cols-fr grid-flow-col gap-2 text-sm">
@@ -166,7 +166,7 @@ function BoardSheet({ room, waiting, onClose, onPick }: { room: PhoneProps['room
   return (
     <Sheet onClose={onClose}>
       <BoardList value={board} onPick={setBoard} />
-      <div className="sticky -bottom-5 -mx-5 -mb-5 flex flex-col gap-2 border-t-[1.5px] border-ink bg-panel p-5">
+      <div className="sticky -bottom-5 -mx-5 -mb-5 flex flex-col gap-2 glass-bar p-5">
         <ProblemText board={board} />
         {losing.length > 0 && <p role="status" className="font-bold text-wolf">{t.losingSeats(losing)}</p>}
         <div className="grid grid-cols-2 gap-3">
@@ -206,7 +206,7 @@ function Stepper({ name, value, busy, onChange }: { name: string; value: number;
   const wrong = typed !== null && typed !== '' && (Number(typed) < SECONDS_MIN || Number(typed) > SECONDS_MAX);
   const button = 'size-11 text-2xl disabled:opacity-30';
   return (
-    <div className="flex min-h-13 items-center justify-between border-b-[1.5px] border-rule">
+    <div className="flex min-h-13 items-center justify-between border-b border-rule">
       <span>{name}{wrong && <span role="status" className="block text-sm font-bold text-wolf">{t.outOfRange(SECONDS_MIN, SECONDS_MAX)}</span>}</span>
       <span className="flex flex-none items-center">
         <button type="button" aria-label={t.less(name)} disabled={shown <= SECONDS_MIN} onClick={() => ask(shown - SECONDS_STEP)} className={button}>−</button>

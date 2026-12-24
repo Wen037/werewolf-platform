@@ -34,7 +34,7 @@ export function PlayersPage() {
 
   return (
     <PhoneFrame title={t.playersPage} action={<Link to="/" className="flex min-h-11 items-center px-2 font-bold text-gold">{t.back}</Link>}>
-      <main className="mt-2 flex flex-1 flex-col gap-4 rounded-t-2xl bg-panel px-5 pt-6 pb-8 text-ink">
+      <main className="mt-2 flex flex-1 flex-col gap-4 frost rounded-b-none px-5 pt-6 pb-8">
         {problem === 'notAdmin' ? <p role="alert">{t.playersAdminOnly}</p> : (
           <>
             <p className="text-sm">{t.playersNote}</p>

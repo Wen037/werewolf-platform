@@ -60,9 +60,19 @@ describe('the election', () => {
     t.do('t3', { type: 'vote', target: 2 });
     expect(day(t, 't3').vote).toBe(2);
     expect(JSON.stringify(t.view('t4'))).toBe(before);
-    expect(() => t.do('t3', { type: 'vote', target: 1 })).toThrow('refused');
+    // The latest vote counts.
+    t.do('t3', { type: 'vote', target: null });
+    expect(day(t, 't3').vote).toBeNull();
+    t.do('t3', { type: 'vote', target: 1 });
+    t.do('t3', { type: 'vote', target: 2 });
+    expect(() => t.do('t3', { type: 'vote', target: 5 })).toThrow('refused');
     expect(() => t.do('t1', { type: 'vote', target: 2 })).toThrow('refused');
     for (let n = 4; n <= 12; n++) t.do(`t${n}`, { type: 'vote', target: 2 });
+    // The last voter has a moment to change it too.
+    expect(t.s.game!.endsAt! - t.now).toBe(3_000);
+    t.do('t12', { type: 'vote', target: 1 });
+    t.wait();
+    expect(news(t)[0]).toMatchObject({ votes: { 3: 2, 12: 1 } });
     expect(news(t).map((e) => e.type)).toEqual(['sheriffVote', 'sheriffElected', 'nightDeaths']);
     expect(news(t)[2]).toEqual({ type: 'nightDeaths', seats: [t.seat(victim)] });
     expect(t.view(rest[0]!).game).toMatchObject({ sheriff: 2 });
@@ -84,6 +94,7 @@ describe('the election', () => {
 const allVote = (t: Table, target: (voter: number) => number | null) => {
   const { voters } = t.stage as { voters: number[] };
   for (const seat of voters) t.do(`t${seat}`, { type: 'vote', target: target(seat) });
+  t.wait();
 };
 const words = (t: Table, lang: 'zh' | 'en' = 'zh') => dayTexts[lang].say(t.stage as DayStage);
 
@@ -265,6 +276,7 @@ describe('the talk and the exile', () => {
     until(t, 'exileVote');
     const target = t.seat(wolves[0]!);
     for (const x of t.tokens) if ((t.stage as { voters?: number[] }).voters?.includes(t.seat(x))) t.do(x, { type: 'vote', target });
+    t.wait();
     expect(news(t).map((e) => e.type)).toEqual(['exileVote', 'exiled']);
     t.wait();
     expect(t.stage.kind).toBe('exit');

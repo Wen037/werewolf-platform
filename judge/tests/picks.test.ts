@@ -204,6 +204,7 @@ describe('the end', () => {
     for (const w of wolves) {
       until(t, 'exileVote');
       for (const seat of (t.stage as { voters: number[] }).voters) t.do(`t${seat}`, { type: 'vote', target: t.seat(w) });
+      t.wait();
       if (w !== wolves.at(-1)) until(t, 'night');
     }
     const last = t.seat(wolves.at(-1)!);

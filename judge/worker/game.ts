@@ -20,6 +20,8 @@ const SHORTEST_STEP_MS = 12_000;
 /** Time for the judge to read out the news: some for opening, and more for each event. */
 const NEWS_MS = 5_000;
 const NEWS_EACH_MS = 3_000;
+/** After the last vote, so that also the last voter can still change a wrong tap. */
+const LAST_CHANGE_MS = 3_000;
 /** More for a vote, to see who voted for whom. */
 const NEWS_VOTE_MS = 4_000;
 const CHAT_KEEP = 100;
@@ -48,6 +50,8 @@ export interface Game {
    * announced; otherwise a player's own phone would give it away while they run for sheriff.
    */
   hands: Record<Seat, Hand>;
+  /** Votes of the current stage of the day. They can change until it ends, so the engine gets them only then. */
+  ballots?: Record<Seat, Seat | null>;
   /** Counts the stages of the day, so that an action meant for one vote never counts for the next. */
   opened: number;
   /** Cannot be guessed, because it becomes the link to the review. */
@@ -176,6 +180,9 @@ export function timeUp(before: Game, seconds: Seconds, now: number, voice: boole
       const drawn = settle(g, engine.apply(state, { type: 'direction', seat: stage.sheriff, clockwise: state.speaking!.clockwise }), seconds, now);
       return drawn.stage.kind === 'speech' ? { ...drawn, stage: { ...drawn.stage, start: 'silent' } } : drawn;
     }
+    case 'sheriffVote':
+    case 'exileVote':
+      return settle(g, count(g), seconds, now);
     default:
       return settle(g, engine.apply(state, { type: 'next' }), seconds, now);
   }
@@ -204,10 +211,36 @@ export function momentOf(g: Game | null): string {
   return [g.deal, stage.kind, g.opened].join(':');
 }
 
+/** The latest vote counts. Once everyone has voted, only a moment is left to change it. */
+function vote(g: Game, seat: Seat, target: Seat | null, now: number): Game {
+  const { stage } = g;
+  if (stage.kind !== 'sheriffVote' && stage.kind !== 'exileVote') throw new RoomError('notNow');
+  if (!stage.voters.includes(seat) || (target !== null && !stage.candidates.includes(target))) throw new RoomError('refused');
+  const ballots = { ...g.ballots, [seat]: target };
+  const complete = stage.voters.every((x) => x in ballots);
+  return { ...g, ballots, endsAt: complete ? Math.min(g.endsAt!, now + LAST_CHANGE_MS) : g.endsAt };
+}
+
+/** Closes a vote. The engine counts by itself as soon as it has every vote. */
+function count(g: Game): GameState {
+  const { phase } = g.state;
+  let { state } = g;
+  for (const [seat, target] of Object.entries(g.ballots ?? {})) {
+    try {
+      state = apply(state, { type: 'vote', seat: Number(seat), target });
+    } catch (e) {
+      // Someone who may no longer vote or be voted for, because of what happened since.
+      if (!(e instanceof RoomError)) throw e;
+    }
+  }
+  return state.log.length === g.state.log.length && state.phase.kind === phase.kind ? engine.apply(state, { type: 'next' }) : state;
+}
+
 const NO_ACTIONS: Stage['kind'][] = ['turnCheck', 'news', 'lastWords', 'over'];
 export function dayAction(g: Game, seat: Seat, a: DayAction, seconds: Seconds, now: number): Game {
   if (!isDayStage(g.stage) || NO_ACTIONS.includes(g.stage.kind)) throw new RoomError('notNow');
   if (g.endsAt !== null && now >= g.endsAt) throw new RoomError('tooLate');
+  if (a.type === 'vote') return vote(g, seat, a.target, now);
   const state = apply(g.state, toDayAction(seat, a));
   // Passing the badge must not cut short the time others have for their exit skills. It is announced at the end.
   const news = newsSince(state, g.told).filter((e) => !(g.stage.kind === 'exit' && g.stage.asks && (e.type === 'badgePassed' || e.type === 'badgeTorn')));
@@ -248,7 +281,7 @@ function longer(e: PublicEvent): number {
 function open(g: Game, stage: DayStage, seconds: Seconds, now: number): Game {
   // The first call to vote reads out every candidate.
   const voice = stage.kind === 'sheriffVote' ? Math.max(VOICE_VOTE_MS, 5_500 + 1_100 * stage.candidates.length) : VOICE_MS;
-  return { ...g, stage, opened: g.opened + 1, endsAt: stage.kind in daySteps ? now + voice + stageSeconds(stage, seconds) * 1000 : null };
+  return { ...g, stage, ballots: undefined, opened: g.opened + 1, endsAt: stage.kind in daySteps ? now + voice + stageSeconds(stage, seconds) * 1000 : null };
 }
 
 function enter(g: Game, seconds: Seconds, now: number): Game {
@@ -317,7 +350,7 @@ export function gameView(g: Game, seat: number | null): GameView {
       ready: g.ready.includes(seat),
       past: pastOf(g.state, g.seen ?? {}, seat),
       turn: turnView(g, seat),
-      day: isDayStage(stage) ? dayView(g.state, stage, seat) : null,
+      day: isDayStage(stage) ? dayView(g.state, stage, seat, g.ballots) : null,
     },
   };
 }

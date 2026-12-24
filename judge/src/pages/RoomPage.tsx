@@ -64,7 +64,7 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (ticket: Ticket)
 
   return (
     <PhoneFrame title={`${t.room} ${code}`} action={<HomeLink />}>
-      <form onSubmit={join} className="m-5 flex flex-col gap-4 rounded-2xl bg-panel p-5 text-ink">
+      <form onSubmit={join} className="m-5 flex flex-col gap-4 frost p-5">
         <h1 className="text-2xl">{t.join}</h1>
         <ProfileField value={profile} me={me?.named ? me : null} onChange={(p) => { touched.current = true; setProfile(p); }} />
         <label className="block text-sm font-bold">

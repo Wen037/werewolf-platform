@@ -42,7 +42,7 @@ export function Label({ sending, done, doneText, children }: { sending: boolean;
 /** A short message over the page that goes away by itself. */
 export function Toast({ text }: { text: string | null }) {
   return (
-    <span role="status" className={text ? 'fixed inset-x-0 top-17 z-20 mx-auto w-fit max-w-[90vw] rounded-lg bg-panel px-4 py-2 font-bold text-ink' : 'sr-only'}>
+    <span role="status" className={text ? 'fixed inset-x-0 top-17 z-20 mx-auto w-fit max-w-[90vw] frost px-4 py-2 font-bold' : 'sr-only'}>
       {text}
     </span>
   );

@@ -42,19 +42,27 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   const busy = waiting.length > 0;
   const can = live && !busy && (game.endsAt === null || left > 0);
 
+  /** A vote is sent with the tap on a seat, and can change until time is up. */
+  const ballot = (stage.kind === 'sheriffVote' || stage.kind === 'exileVote') && stage.voters.includes(mySeat) ? stage : null;
+  const onWay = waiting.findLast((m) => m.type === 'vote');
+  const vote = onWay ? onWay.target : day.vote;
+  const canVote = live && left > 0;
+
   const task = taskNow();
+  const chosen = ballot ? vote : task ? pick : undefined;
+  const seats = ballot && canVote ? ballot.candidates : task && can ? task.seats : [];
   const looks = daySeats(game, stage, lang).map((look) => ({
     ...look,
     // A role that everyone was shown needs no guess.
     ...(game.seats[look.seat - 1]!.role ? {} : guessLook(marks[look.seat], lang)),
     mine: look.seat === mySeat,
-    open: !!task && can && pick === undefined && task.seats.includes(look.seat),
+    open: chosen === undefined && seats.includes(look.seat),
     ...(look.seat === mySeat && me.turned ? { label: t.turned } : {}),
-    ...(pick === look.seat && task ? { tone: 'picked' as const, tag: t.picked } : look.seat === mySeat && !look.tag ? { tag: t.you } : {}),
+    ...(chosen === look.seat ? { tone: 'picked' as const, tag: t.picked } : look.seat === mySeat && !look.tag ? { tag: t.you } : {}),
   }));
   const { title } = t.heading(stage);
   /** An answer that is on its way. */
-  const sending = isWaiting(waiting, 'vote') || isWaiting(waiting, 'move') || isWaiting(waiting, 'badge') || isWaiting(waiting, 'direction');
+  const sending = isWaiting(waiting, 'move') || isWaiting(waiting, 'badge') || isWaiting(waiting, 'direction');
   /** Shown on the button itself, before the server has it. */
   const signedUp = waiting.findLast((m) => m.type === 'signup')?.join ?? day.signedUp;
   /** In a test room every seat is the host's own. */
@@ -62,9 +70,6 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
 
   /** Choosing one player, when this player has to. */
   function taskNow(): { title?: string; label: string; none: string | null; seats: number[]; confirm: string; go: (target: number | null) => void } | null {
-    if ((stage.kind === 'sheriffVote' || stage.kind === 'exileVote') && stage.voters.includes(mySeat) && day.vote === undefined) {
-      return { label: t.youVote, none: t.abstain, seats: stage.candidates, confirm: t.confirmVote, go: (target) => send({ type: 'vote', target }) };
-    }
     const [skill] = day.skills;
     if ((stage.kind === 'exit' || stage.kind === 'verdict') && skill) {
       return {
@@ -85,16 +90,23 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   const [refused, setRefused] = useState<number | null>(null);
   const choose = (target: number | null) => {
     // Nobody can choose a player who is out, so that tap is for a mark.
-    if (target !== null && target !== mySeat && (!task || game.seats[target - 1]!.out)) return setMarking(target);
+    if (target !== null && target !== mySeat && (!(task || ballot) || game.seats[target - 1]!.out)) return setMarking(target);
+    if (ballot) {
+      if (!canVote) return;
+      const allowed = target === null || ballot.candidates.includes(target);
+      setRefused(allowed ? null : target);
+      if (allowed && target !== vote) send({ type: 'vote', target });
+      return;
+    }
     if (!can || !task) return;
     const ok = target === null || task.seats.includes(target);
     setRefused(ok ? null : target);
     if (ok) setPick(target);
   };
   const note = () => {
-    if (!task) return undefined;
+    if (!task && !ballot) return undefined;
     if (refused !== null) return common.cannotPick(refused);
-    if (stage.kind in room.seconds && left <= HURRY_SECONDS && (left > 0 || pick !== undefined)) return common.notSentSoon(left);
+    if (stage.kind in room.seconds && left <= HURRY_SECONDS && (ballot ? left > 0 && vote === undefined : left > 0 || pick !== undefined)) return common.notSentSoon(left);
     return undefined;
   };
 
@@ -137,12 +149,12 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         <Sheet onClose={() => setSheet(null)}>
           <h2 className="text-xl">{t.voteRecord}</h2>
           {game.votes.toReversed().map((v, i) => (
-            <section key={i} className="border-t-[1.5px] border-rule pt-2">
+            <section key={i} className="border-t border-rule pt-2">
               <h3 className="font-bold">{t.voteTitle(v)}</h3>
               <VoteList votes={v.votes} />
             </section>
           ))}
-          <button type="button" onClick={() => setSheet(null)} className="btn bg-rule text-ink">{common.close}</button>
+          <button type="button" onClick={() => setSheet(null)} className="btn btn-line">{common.close}</button>
         </Sheet>
       )}
       {sheet === 'end' && <EndGame busy={busy} onNo={() => setSheet(null)} send={send} />}
@@ -158,9 +170,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         <button type="button" disabled={!can || pick === undefined} data-on={busy || undefined} data-ready={(can && pick !== undefined && !busy) || undefined} onClick={() => task.go(pick!)} className="btn-seat btn-small btn-gold"><Label sending={busy}>{task.confirm}</Label></button>
       );
     }
-    const voted = day.vote !== undefined;
-    if (!sending && !voted) return null;
-    return <button type="button" disabled data-on className="btn-seat btn-small btn-gold"><Label sending={sending} done={voted} doneText={t.voted}>{null}</Label></button>;
+    return sending && <button type="button" disabled data-on className="btn-seat btn-small btn-gold">{common.sending}</button>;
   }
 
   function middle() {
@@ -194,11 +204,11 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         return stage.candidates.includes(mySeat) ? <Choice on={false} onClick={() => can && setSheet('withdraw')}>{t.withdraw}</Choice> : <span>{t.wait}</span>;
       case 'sheriffVote':
       case 'exileVote':
-        if (day.vote === undefined) return <span>{t.cannotVote}</span>;
+        if (!ballot) return <span>{t.cannotVote}</span>;
         return (
           <>
-            <span className="text-sm">{t.youVote}</span>
-            <strong className="text-3xl">{day.vote === null ? t.abstain : common.seatNo(day.vote)}</strong>
+            <strong role="status" className="text-2xl leading-tight">{vote === undefined ? common.notPicked : onWay ? common.sending : t.youVoted(vote)}</strong>
+            {vote !== null && canVote && <Choice on={false} onClick={() => choose(null)}>{vote === undefined ? t.abstain : common.cancel}</Choice>}
           </>
         );
       case 'direction':
@@ -226,7 +236,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
 }
 
 function Choice({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
-  return <button type="button" aria-pressed={on} onClick={onClick} className={`btn btn-small ${on ? 'bg-gold text-ink' : 'bg-panel text-ink'}`}>{children}{on && <Tick />}</button>;
+  return <button type="button" aria-pressed={on} onClick={onClick} className={`btn btn-small ${on ? 'btn-gold' : 'btn-dark'}`}>{children}{on && <Tick />}</button>;
 }
 
 function SkillSheet({ skills, onClose, onUse }: { skills: SkillView[]; onClose: () => void; onUse: (k: SkillView, target: number | null) => void }) {
@@ -243,14 +253,14 @@ function SkillSheet({ skills, onClose, onUse }: { skills: SkillView[]; onClose: 
           {k.pick > 0 && (
             <div className="grid grid-cols-6 gap-2">
               {k.seats.map((x) => (
-                <button key={x} type="button" aria-label={common.seatNo(x)} aria-pressed={target === x} onClick={() => setTarget(x)} className={`min-h-11 rounded-lg border-[1.5px] font-bold tabular-nums ${target === x ? 'border-gold bg-gold' : 'border-rule'}`}>{x}</button>
+                <button key={x} type="button" aria-label={common.seatNo(x)} aria-pressed={target === x} onClick={() => setTarget(x)} className={`min-h-11 rounded-lg border-[1.5px] font-bold tabular-nums ${target === x ? 'border-gold bg-gold text-ink' : 'border-rule bg-white/6'}`}>{x}</button>
               ))}
             </div>
           )}
-          <button type="button" disabled={k.pick > 0 && target === null} onClick={() => onUse(k, k.pick ? target : null)} className="btn bg-wolf text-white disabled:opacity-50">{t.skills[k.skill]!.button}</button>
+          <button type="button" disabled={k.pick > 0 && target === null} onClick={() => onUse(k, k.pick ? target : null)} className="btn btn-red disabled:opacity-50">{t.skills[k.skill]!.button}</button>
         </section>
       ))}
-      <button type="button" onClick={onClose} className="btn bg-rule text-ink">{common.close}</button>
+      <button type="button" onClick={onClose} className="btn btn-line">{common.close}</button>
     </Sheet>
   );
 }

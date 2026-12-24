@@ -70,14 +70,14 @@ export function PostPage() {
   const post = page?.post;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#eff5f6] text-[17px] leading-relaxed text-[#0e1b2b]">
+    <div className="flex min-h-dvh flex-col dark-page text-[17px] leading-relaxed text-[#eff5f6]">
       <title>{`${post?.title ?? t.board} · ${common.brand}`}</title>
       {note.view}
       <div className="bg-[#081a33]"><BoardNav me={me} onSaved={saved} /></div>
       <div className={`${WIDE} flex flex-1 flex-wrap items-start gap-x-16 gap-y-12 pt-5 pb-20`}>
         <main className="min-w-0 flex-[3_1_540px] max-md:basis-full">
-          <Link to="/board" className={`${SMALL} text-[#0f5f78] underline`}>{t.back}</Link>
-          {!page && !error && <p role="status" className="py-10 text-center text-[#42596b]">{t.loading}</p>}
+          <Link to="/board" className={`${SMALL} text-[#7fd0e6] underline`}>{t.back}</Link>
+          {!page && !error && <p role="status" className="py-10 text-center text-[#a9c0cb]">{t.loading}</p>}
           {!page && error && (
             <div role="alert" className="flex flex-col items-center gap-4 py-12 text-center">
               <h1 className="text-3xl">{error === 'gone' ? t.gone : common.offlineError}</h1>
@@ -91,7 +91,7 @@ export function PostPage() {
                 <Avatar seed={post.avatar} className="size-13 flex-none" />
                 <div>
                   <strong>{post.name}</strong>
-                  <p className="text-sm text-[#42596b]">{[t.categories[post.category], seatText(post.played), whenText(post.at, lang)].filter(Boolean).join(' · ')}</p>
+                  <p className="text-sm text-[#a9c0cb]">{[t.categories[post.category], seatText(post.played), whenText(post.at, lang)].filter(Boolean).join(' · ')}</p>
                 </div>
               </div>
               {post.body && <p className="mt-5 max-w-[38em] wrap-anywhere whitespace-pre-wrap">{post.body}</p>}
@@ -100,19 +100,19 @@ export function PostPage() {
                 {post.canDelete && <DeleteButton kind="posts" id={post.id} onDone={() => navigate('/board', { replace: true, state: { deleted: true } })} onFail={note.fail} />}
               </div>
 
-              <h2 className="mt-12 text-[28px]">{t.talk} <span className="font-sans text-[17px] font-normal text-[#42596b]">{page.comments.length ? t.count(page.comments.length) : ''}</span></h2>
-              {!page.comments.length && <p className="py-4 text-[#42596b]">{t.firstReply}</p>}
+              <h2 className="mt-12 text-[28px]">{t.talk} <span className="font-sans text-[17px] font-normal text-[#a9c0cb]">{page.comments.length ? t.count(page.comments.length) : ''}</span></h2>
+              {!page.comments.length && <p className="py-4 text-[#a9c0cb]">{t.firstReply}</p>}
               {page.comments.map((c) => (
-                <article key={c.id} className="flex gap-4 border-b-[1.5px] border-[#c2d3d9] py-5">
+                <article key={c.id} className="flex gap-4 border-b-[1.5px] border-white/15 py-5">
                   <Avatar seed={c.avatar} className="size-11 flex-none" />
                   <div className="min-w-0 flex-1">
-                    <p className="flex flex-wrap items-baseline gap-x-3"><strong>{c.name}</strong><span className={`text-sm ${c.op ? 'text-wolf' : 'text-[#42596b]'}`}>{[c.op && t.op, seatText(c.played)].filter(Boolean).join(' · ')}</span></p>
-                    {c.quote && <p className="mt-2 line-clamp-3 rounded-lg bg-[#dce8eb] px-3.5 py-2 text-[15px] wrap-anywhere text-[#33495b]">{c.quote.name}{lang === 'zh' ? '：' : ': '}{c.quote.body ?? t.quoteGone}</p>}
+                    <p className="flex flex-wrap items-baseline gap-x-3"><strong>{c.name}</strong><span className={`text-sm ${c.op ? 'text-wolf' : 'text-[#a9c0cb]'}`}>{[c.op && t.op, seatText(c.played)].filter(Boolean).join(' · ')}</span></p>
+                    {c.quote && <p className="mt-2 line-clamp-3 rounded-lg bg-white/8 px-3.5 py-2 text-[15px] wrap-anywhere text-[#c6d7de]">{c.quote.name}{lang === 'zh' ? '：' : ': '}{c.quote.body ?? t.quoteGone}</p>}
                     <p className="mt-1 max-w-[38em] wrap-anywhere whitespace-pre-wrap">{c.body}</p>
-                    <div className="flex flex-wrap items-center gap-x-4 text-sm text-[#42596b]">
+                    <div className="flex flex-wrap items-center gap-x-4 text-sm text-[#a9c0cb]">
                       <span>{whenText(c.at, lang)}</span>
                       <LikeButton kind="comments" item={c} onChange={(like) => setPage((p) => p && { ...p, comments: p.comments.map((x) => (x.id === c.id ? { ...x, ...like } : x)) })} onFail={note.fail} />
-                      {me?.account && <button type="button" onClick={() => reply(c)} className={`${SMALL} text-[#0e1b2b]`}>{t.reply}</button>}
+                      {me?.account && <button type="button" onClick={() => reply(c)} className={`${SMALL} text-[#eff5f6]`}>{t.reply}</button>}
                       {c.canDelete && <DeleteButton kind="comments" id={c.id} onDone={() => { if (replyTo?.id === c.id) setReplyTo(null); note.say(t.deleted); void load(); }} onFail={note.fail} />}
                     </div>
                   </div>
@@ -121,7 +121,7 @@ export function PostPage() {
 
               <div className="mt-7">
                 <Gate me={me} unknown={unknown} retry={reload}>
-                  <form onSubmit={send} className="flex flex-col gap-3 rounded-[10px] border-2 border-[#0e1b2b] bg-white p-5">
+                  <form onSubmit={send} className="flex flex-col gap-3 glass p-5">
                     {me?.account && <PostingAs account={me.account} onSaved={saved} />}
                     <label className="font-bold">
                       {replyTo ? t.replyTo(replyTo.name) : t.write}
@@ -152,7 +152,7 @@ function GameBeside({ id }: { id: string }) {
   if (!review) return null;
   const words = dayTexts[lang];
   return (
-    <aside aria-label={t.gameReview} className="flex min-w-0 flex-[2_1_340px] flex-col gap-4 rounded-xl bg-[#081a33] p-5 text-base text-[#eff5f6] max-md:basis-full">
+    <aside aria-label={t.gameReview} className="flex min-w-0 flex-[2_1_340px] flex-col gap-4 glass bg-[#081a33] p-5 text-base text-[#eff5f6] max-md:basis-full">
       <div>
         <p className="text-[15px] text-[#bcd3dc]">{common.room} {review.code} · {findBoard(review.board)?.name[lang]}</p>
         <h2 className="text-3xl">{words.won[review.winner] ?? words.wonOther}</h2>

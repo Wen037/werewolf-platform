@@ -46,11 +46,11 @@ export function NewRoomPage({ test = false }: { test?: boolean }) {
     <PhoneFrame stormy title={test ? t.testMode : t.create} action={<Link to="/" className="flex min-h-11 items-center px-2 font-bold text-gold">{t.back}</Link>}>
       <h1 className="px-5 pt-2 pb-4 text-[32px]">{t.setup}</h1>
       {test && <p className="px-5 pb-4 text-soft">{t.testIntro}</p>}
-      <form onSubmit={open} className="flex flex-1 flex-col rounded-t-2xl bg-panel text-ink">
+      <form onSubmit={open} className="flex flex-1 flex-col frost rounded-b-none">
         <div className="flex-1 px-5 pt-2">
           <BoardList value={board} onPick={setBoard} />
         </div>
-        <div className="sticky bottom-0 flex flex-col gap-3 border-t-[1.5px] border-ink bg-panel px-5 pt-3 pb-5">
+        <div className="sticky bottom-0 flex flex-col gap-3 glass-bar px-5 pt-3 pb-5">
           <ProfileField value={profile} me={me?.account} onChange={setProfile} />
           <ProblemText board={board} />
           {error && <ErrorText error={error} />}

@@ -77,7 +77,7 @@ export function useNote(me: Me | null) {
   const say = useCallback((text: string) => setNote({ text, bad: false }), []);
   const fail = (error: BoardFailure) => setNote({ text: error === 'signInFirst' && me && !me.signIn ? t.signInOff : t.errors[error], bad: true });
   const view = (
-    <p role="status" className={note ? `fixed inset-x-4 top-4 z-30 mx-auto w-fit max-w-md rounded-lg px-5 py-3 text-center font-bold text-white shadow-lg ${note.bad ? 'bg-wolf' : 'bg-[#0e1b2b]'}` : 'sr-only'}>
+    <p role="status" className={note ? `fixed inset-x-4 top-4 z-30 mx-auto w-fit max-w-md rounded-lg px-5 py-3 text-center font-bold text-white shadow-lg ${note.bad ? 'bg-[#a30f3a]' : 'bg-[#1d3a52]'}` : 'sr-only'}>
       {note && <>{note.bad && <span aria-hidden>✕ </span>}{note.text}</>}
     </p>
   );
@@ -128,10 +128,10 @@ export function PostingAs({ account, onSaved }: { account: MyAccount; onSaved: (
   const { common, t } = useBoardText();
   const [open, setOpen] = useState(false);
   return (
-    <div className="flex flex-wrap items-center gap-x-3 text-sm text-[#42596b]">
+    <div className="flex flex-wrap items-center gap-x-3 text-sm text-[#a9c0cb]">
       <Avatar seed={account.avatar} className="size-7" />
       <span>{t.as(account.name)}</span>
-      <button type="button" onClick={() => setOpen(true)} className={`${SMALL} text-[#0f5f78] underline`}>{account.named && !account.admin ? common.newAvatar : t.rename}</button>
+      <button type="button" onClick={() => setOpen(true)} className={`${SMALL} text-[#7fd0e6] underline`}>{account.named && !account.admin ? common.newAvatar : t.rename}</button>
       {open && <ProfileSheet account={account} onClose={() => setOpen(false)} onSaved={onSaved} />}
     </div>
   );
@@ -159,8 +159,8 @@ export function LikeButton({ kind, item, onChange, onFail, big = false }: {
     onFail(done.error);
   };
   const look = big
-    ? `btn border-2 ${liked ? 'border-wolf bg-wolf text-white' : 'border-[#0e1b2b] bg-white'}`
-    : `${SMALL} whitespace-nowrap ${liked ? 'text-wolf underline' : 'text-[#42596b]'}`;
+    ? `btn border-2 ${liked ? 'btn-red' : 'btn-line'}`
+    : `${SMALL} whitespace-nowrap ${liked ? 'text-wolf underline' : 'text-[#a9c0cb]'}`;
   return <button type="button" aria-pressed={liked} aria-busy={busy} onClick={flip} className={look}>{liked ? `${t.liked} ✓` : t.like} {likes}</button>;
 }
 
@@ -178,7 +178,7 @@ export function DeleteButton({ kind, id, onDone, onFail }: { kind: Kind; id: num
   };
   return (
     <>
-      <button type="button" onClick={() => setAsking(true)} className={`${SMALL} text-[#42596b]`}>{t.delete}</button>
+      <button type="button" onClick={() => setAsking(true)} className={`${SMALL} text-[#a9c0cb]`}>{t.delete}</button>
       {asking && <Confirm title={kind === 'posts' ? t.deletePost : t.deleteComment} text={kind === 'posts' ? t.deletePostText : t.deleteCommentText} yes={t.delete} no={t.keep} busy={busy} onYes={yes} onNo={close} />}
     </>
   );

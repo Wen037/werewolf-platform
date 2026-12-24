@@ -25,7 +25,7 @@ export function BoardList({ value, onPick }: { value: string; onPick: (id: strin
   const corner = 'absolute top-1 -right-5 px-5 text-[13px] text-wolf underline';
   return (
     <div role="radiogroup" aria-label={t.setup}>
-      <div className="relative border-b-[1.5px] border-rule">
+      <div className="relative border-b border-rule">
         <label className={row}>
           <span className="min-w-0 flex-1 self-center">
             <strong className={name}>{t.custom}</strong>
@@ -39,7 +39,7 @@ export function BoardList({ value, onPick }: { value: string; onPick: (id: strin
       {boards.map((b) => {
         const c = campCounts(b);
         return (
-          <div key={b.id} className="relative border-b-[1.5px] border-rule">
+          <div key={b.id} className="relative border-b border-rule">
             <label className={row}>
               <span className="min-w-0 flex-1">
                 <strong className={name}>{b.name[lang]}</strong>

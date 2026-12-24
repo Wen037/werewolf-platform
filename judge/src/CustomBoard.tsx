@@ -46,8 +46,8 @@ export function CustomBoard({ board, onChange }: { board: Board; onChange: (id: 
               const on = have(role) > 0;
               return (
                 <button key={role} type="button" aria-pressed={on} disabled={!on && !have(swapsWith(camp))} onClick={() => toggle(role, camp)}
-                  className={`flex min-h-11 items-center gap-2 rounded-lg border-[1.5px] px-2 py-1 text-left text-sm font-bold disabled:opacity-40 ${on ? 'border-gold bg-gold' : 'border-rule'}`}>
-                  <span aria-hidden="true" className="size-8 flex-none rounded-full bg-white bg-size-[170%] bg-top bg-no-repeat" style={{ backgroundImage: `url(${artOf(role)})` }} />
+                  className={`flex min-h-11 items-center gap-2 rounded-lg border-[1.5px] px-2 py-1 text-left text-sm font-bold disabled:opacity-40 ${on ? 'border-gold bg-gold text-ink' : 'border-rule bg-white/6'}`}>
+                  <span aria-hidden="true" className="size-8 flex-none rounded-full bg-[#dcd5ea] bg-size-[170%] bg-top bg-no-repeat" style={{ backgroundImage: `url(${artOf(role)})` }} />
                   {nameOf(role)}
                 </button>
               );

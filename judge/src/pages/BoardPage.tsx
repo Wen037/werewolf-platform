@@ -84,7 +84,7 @@ export function BoardPage() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#eff5f6] text-[#0e1b2b]">
+    <div className="flex min-h-dvh flex-col dark-page">
       <title>{`${t.board} · ${common.brand}`}</title>
       {note.view}
       <Castle className="flex-none">
@@ -101,15 +101,15 @@ export function BoardPage() {
       </Castle>
 
       <main className={`${WIDE} flex-1 pt-8 pb-20`}>
-        <div className="flex flex-wrap items-center justify-between gap-x-5 border-b-2 border-[#0e1b2b]">
+        <div className="flex flex-wrap items-center justify-between gap-x-5 border-b-2 border-white/30">
           <div role="group" aria-label={t.category} className="flex flex-wrap">
             {[null, ...CATEGORIES].map((c) => (
-              <button key={c ?? 'all'} type="button" aria-pressed={c === category} onClick={() => go(c, sort)} className={`min-h-12 border-b-4 px-2.5 ${c === category ? 'border-gold font-bold' : 'border-transparent text-[#33495b]'}`}>{c ? t.categories[c] : t.all}</button>
+              <button key={c ?? 'all'} type="button" aria-pressed={c === category} onClick={() => go(c, sort)} className={`min-h-12 border-b-4 px-2.5 ${c === category ? 'border-gold font-bold' : 'border-transparent text-[#c6d7de]'}`}>{c ? t.categories[c] : t.all}</button>
             ))}
           </div>
           <div role="group" className="flex text-[15px]">
             {(['new', 'top'] as const).map((s) => (
-              <button key={s} type="button" aria-pressed={s === sort} onClick={() => go(category, s)} className={`min-h-11 px-2 ${s === sort ? 'font-bold underline decoration-2 underline-offset-4' : 'text-[#33495b]'}`}>{s === 'new' ? t.newest : t.top}</button>
+              <button key={s} type="button" aria-pressed={s === sort} onClick={() => go(category, s)} className={`min-h-11 px-2 ${s === sort ? 'font-bold underline decoration-2 underline-offset-4' : 'text-[#c6d7de]'}`}>{s === 'new' ? t.newest : t.top}</button>
             ))}
           </div>
         </div>
@@ -121,7 +121,7 @@ export function BoardPage() {
               <PostForm account={me?.account!} about={about} from={category} onRenamed={saved} onPosted={posted} onClose={() => setWriting(false)} />
             ) : (
               <button type="button" onClick={() => setWriting(true)} className="group mx-auto flex flex-col items-center gap-2 px-4 font-bold">
-                <span aria-hidden className="grid size-16 place-items-center rounded-full bg-gold text-[#0e1b2b] shadow-[0_6px_18px_rgb(14_27_43/0.28)] ring-6 ring-gold/25 transition group-hover:scale-105 group-hover:ring-gold/45">
+                <span aria-hidden className="grid size-16 place-items-center rounded-full btn-gold transition group-hover:scale-105">
                   <svg viewBox="0 0 24 24" className="size-8 fill-none stroke-current stroke-[2.6] [stroke-linecap:round]"><path d="M12 4.5v15M4.5 12h15" /></svg>
                 </span>
                 <span className="pt-1">{t.post}</span>
@@ -133,7 +133,7 @@ export function BoardPage() {
         {posts?.map((p) => (
           <PostRow key={p.id} post={p} onLike={(like) => setPosts((all) => all && all.map((x) => (x.id === p.id ? { ...x, ...like } : x)))} onFail={note.fail} />
         ))}
-        {!posts && busy && <p role="status" className="py-10 text-center text-[#42596b]">{t.loading}</p>}
+        {!posts && busy && <p role="status" className="py-10 text-center text-[#a9c0cb]">{t.loading}</p>}
         {failed && (
           <div role="alert" className="flex flex-col items-center gap-4 py-8 text-center">
             <p className="font-bold text-wolf">✕ {common.offlineError}</p>
@@ -150,15 +150,15 @@ export function BoardPage() {
 function PostRow({ post: p, onLike, onFail }: { post: PostSummary; onLike: (like: { likes: number; liked: boolean }) => void; onFail: Parameters<typeof LikeButton>[0]['onFail'] }) {
   const { lang, t } = useBoardText();
   return (
-    <article className="flex gap-4 border-b-[1.5px] border-[#c2d3d9] py-5">
+    <article className="flex gap-4 border-b-[1.5px] border-white/15 py-5">
       <Avatar seed={p.avatar} className="size-11 flex-none sm:size-14" />
       <div className="min-w-0 flex-1">
         <h2 className="font-sans text-xl leading-snug font-bold wrap-anywhere"><Link to={`/board/${p.id}`}>{p.title}</Link></h2>
-        {p.body && <p className="mt-1 line-clamp-3 wrap-anywhere text-[#33495b]">{p.body}</p>}
-        <p className="mt-2 flex flex-wrap gap-x-4 text-sm text-[#42596b]"><strong className="text-wolf">{t.categories[p.category]}</strong><span>{p.name}</span><span>{whenText(p.at, lang)}</span></p>
+        {p.body && <p className="mt-1 line-clamp-3 wrap-anywhere text-[#c6d7de]">{p.body}</p>}
+        <p className="mt-2 flex flex-wrap gap-x-4 text-sm text-[#a9c0cb]"><strong className="text-wolf">{t.categories[p.category]}</strong><span>{p.name}</span><span>{whenText(p.at, lang)}</span></p>
       </div>
       <div className="flex flex-none flex-col items-end justify-between">
-        <span className="text-sm whitespace-nowrap text-[#42596b]"><strong className="text-[22px] text-[#0e1b2b] tabular-nums">{p.comments}</strong> {t.repliesUnit(p.comments)}</span>
+        <span className="text-sm whitespace-nowrap text-[#a9c0cb]"><strong className="text-[22px] text-[#eff5f6] tabular-nums">{p.comments}</strong> {t.repliesUnit(p.comments)}</span>
         <LikeButton kind="posts" item={p} onChange={onLike} onFail={onFail} />
       </div>
     </article>

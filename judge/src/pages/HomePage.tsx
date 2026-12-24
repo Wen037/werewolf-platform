@@ -48,7 +48,7 @@ export function HomePage() {
         <div>
           <h1 className="text-5xl break-keep md:text-7xl">{t.slogan}</h1>
         </div>
-        <div className="flex flex-col gap-4 rounded-2xl bg-panel p-5 text-ink">
+        <div className="flex flex-col gap-4 frost p-5">
           {current && (
             <Link to={`/r/${current.code}`} className="btn btn-line flex items-center justify-center">
               {t.backTo(current.code)}
