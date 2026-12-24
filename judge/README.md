@@ -184,6 +184,8 @@ python scripts/voice/record.py missing.json <模型文件夹>
 
 推到 `main` 后，GitHub Actions 会先测试，再部署到 judge.werewolf.sg 和 werewolf.sg。仓库要先有两个 Secrets：`CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID`。没有的话只测试，不部署。
 
+外部代码的几条规矩：GitHub Actions 写死完整的 commit 编号，不写 `@v4`，因为标签能被改指向别的代码；打包那一步只知道每个密钥有没有，拿不到内容；`.npmrc` 让 npm（11 以上）只装发布满 7 天的版本，急着装安全修复就加 `--min-release-age=0`。
+
 ## 图片
 
 `public/art/` 是项目作者自己设计的立绘和背景，只放压缩后的图。角色和图片的对应在 `src/art.ts`，没有图的角色只显示文字。头像由 DiceBear Pixel Art（CC0）在浏览器里画出来。
