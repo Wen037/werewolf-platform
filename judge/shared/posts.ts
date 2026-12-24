@@ -46,8 +46,12 @@ export interface Comment extends Entry {
   /** Wrote the post. */
   op: boolean;
   played: Played | null;
-  /** The reply it answers. `body` is null once that one is deleted. */
-  quote: { name: string; body: string | null } | null;
+  /** The post itself is floor 1. A reply inside a floor has that floor's number. Numbers of deleted floors are not used again. */
+  floor: number;
+  /** False for a reply inside a floor. */
+  top: boolean;
+  /** Whom a reply inside a floor answers, unless it answers the floor itself. */
+  to: string | null;
 }
 export interface PostList {
   posts: PostSummary[];
@@ -55,6 +59,7 @@ export interface PostList {
 }
 export interface PostPage {
   post: Post;
+  /** Each floor, followed by the replies inside it. */
   comments: Comment[];
 }
 export interface MyGame {

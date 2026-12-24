@@ -14,7 +14,7 @@ async function server(page: Page, { signedIn = true } = {}) {
     const body = r.request().postDataJSON();
     if (body) sent.push(body);
     if (pathname.endsWith('/comments')) {
-      comments.push({ id: 5, name: '小满', avatar: 'b', body: body.body, likes: 0, liked: false, at: Date.now(), mine: true, canDelete: true, op: false, played: null, quote: null });
+      comments.push({ id: 5 + comments.length, name: '小满', avatar: 'b', body: body.body, likes: 0, liked: false, at: Date.now(), mine: true, canDelete: true, op: false, played: null, floor: 2, top: body.replyTo === null, to: null });
       return r.fulfill({ json: { id: 5 } });
     }
     if (pathname.endsWith('/like')) return r.fulfill({ status: 429, json: { error: 'tooFast' } });
@@ -40,6 +40,40 @@ test('writes a post and a reply', async ({ page }) => {
   await page.getByRole('button', { name: '留言', exact: true }).click();
   await expect(page.getByRole('article')).toContainText('也这么判');
   expect(sent).toEqual([{ category: 'chat', title: '新帖', body: '', game: null }, { body: '也这么判', replyTo: null }]);
+});
+
+test('the writer of a post answers inside a floor, and removes someone else’s floor', async ({ page }) => {
+  await server(page);
+  const said = { id: 5, name: '阿坤', avatar: 'a', body: '约在哪？', likes: 0, liked: false, at: 0, mine: false, canDelete: true, op: false, played: null, floor: 2, top: true, to: null };
+  let comments: Comment[] = [said, { ...said, id: 6, body: '不去了', floor: 4 }];
+  const sent: unknown[] = [];
+  await page.route('**/api/posts/1', (r) => r.fulfill({ json: { post: { ...post, mine: true, canDelete: true, game: null, played: null }, comments } as PostPage }));
+  await page.route('**/api/posts/1/comments', (r) => {
+    sent.push(r.request().postDataJSON());
+    comments = [said, { ...said, id: 7, name: '小满', body: '老地方', op: true, mine: true, top: false }, comments[1]!];
+    return r.fulfill({ json: { id: 7 } });
+  });
+  await page.route('**/api/comments/6', (r) => {
+    comments = comments.filter((c) => c.id !== 6);
+    return r.fulfill({ json: {} });
+  });
+  await page.goto('/board/1');
+  const floor = page.getByRole('article', { name: '2 楼' });
+  await floor.getByRole('button', { name: '回复' }).click();
+  await floor.getByLabel('回复 阿坤').fill('老地方');
+  await floor.getByRole('button', { name: '留言', exact: true }).click();
+  await expect(floor.getByRole('listitem')).toContainText('老地方');
+  await expect(floor.getByRole('textbox')).toHaveCount(0);
+  expect(sent).toEqual([{ body: '老地方', replyTo: 5 }]);
+
+  await page.getByRole('article', { name: '4 楼' }).getByRole('button', { name: '删除' }).click();
+  await expect(page.getByRole('dialog')).toContainText('删除 4 楼？');
+  await page.getByRole('dialog').getByRole('button', { name: '删除' }).click();
+  await expect(page.getByText('已删除 ✓')).toBeVisible();
+  await expect(page.getByRole('article')).toHaveCount(1);
+
+  await page.getByRole('link', { name: '我要发帖' }).click();
+  await expect(page.getByLabel('标题')).toBeVisible();
 });
 
 test('keeps an unsent post through a reload, and starts with the game it came from', async ({ page }) => {
