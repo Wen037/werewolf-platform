@@ -47,6 +47,11 @@ test('one person plays a test room from any seat, with the big screen open', asy
   const heading = screen.getByRole('heading', { level: 1 });
   const goTo = async (name: string) => {
     for (let i = 0; i < 20 && (await heading.textContent()) !== name; i++) {
+      // The pause before daybreak cannot be skipped, it ends by itself.
+      if (await next.isDisabled()) {
+        await expect(next).toBeEnabled({ timeout: 10_000 });
+        continue;
+      }
       const before = await screen.locator('main').textContent();
       await next.click();
       await expect.poll(async () => (await screen.locator('main').textContent()) !== before).toBe(true);
@@ -81,9 +86,9 @@ test('one person plays a test room from any seat, with the big screen open', asy
   await expect(async () => {
     // The game can end just before this tap, and then the button never opens again: look again instead of waiting for it.
     if (!(await next.isDisabled())) await next.click({ timeout: 1000 });
-    await expect(next).toBeDisabled({ timeout: 100 });
+    await expect(title).toHaveText(/胜利$/, { timeout: 100 });
   }).toPass({ timeout: 60_000, intervals: [50] });
-  await expect(title).toHaveText(/胜利$/);
+  await expect(next).toBeDisabled();
   await expect(page.getByText('你的得分')).toBeVisible();
   await shot(page, 'test-over');
   await page.getByRole('button', { name: '重新发身份' }).click();

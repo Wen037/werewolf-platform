@@ -10,6 +10,8 @@ let playing: AudioBufferSourceNode[] = [];
 /** Counts the lines, so that a line whose recording loads too late does not talk over the next one. */
 let latest = 0;
 let talking = false;
+/** What the device reads out. Chrome never tells the end of a line that nothing holds on to. */
+const reading = new Set<SpeechSynthesisUtterance>();
 const listeners = new Set<(talking: boolean) => void>();
 /** Recordings the server does not have. Asking again would only delay the device's own voice. */
 const missing = new Set<string>();
@@ -80,12 +82,15 @@ export function hush() {
   latest += 1;
   for (const source of playing) source.stop();
   playing = [];
-  window.speechSynthesis?.cancel();
+  // Some browsers lose a line that starts right after a cancel, so only cancel what is there.
+  const device = window.speechSynthesis;
+  if (device?.speaking || device?.pending) device.cancel();
   setTalking(false);
 }
 
 const finish = (turn: number, done?: () => void) => {
   if (turn !== latest) return;
+  reading.clear();
   setTalking(false);
   done?.();
 };
@@ -118,6 +123,8 @@ async function say(line: string, lang: Lang, volume: number, turn: number, done?
 function readAloud(line: string, lang: Lang, volume: number, turn: number, done?: () => void) {
   if (!('speechSynthesis' in window)) return;
   const words = new SpeechSynthesisUtterance(line);
+  reading.clear();
+  reading.add(words);
   words.lang = lang === 'zh' ? 'zh-CN' : 'en-US';
   words.rate = 0.9;
   words.volume = volume / 100;

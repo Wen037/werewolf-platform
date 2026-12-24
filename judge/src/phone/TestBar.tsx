@@ -39,6 +39,7 @@ export function TestBar({ room, live, send }: { room: RoomView; live: boolean; s
     }
     if (tab) tab.location.href = `/screen/${room.code}`;
   };
+  const dawn = game?.stage.kind === 'night' && game.stage.part === 'dawn';
   const link = 'min-h-11 px-2 text-sm font-bold underline disabled:opacity-55';
 
   return (
@@ -49,7 +50,8 @@ export function TestBar({ room, live, send }: { room: RoomView; live: boolean; s
         <span className="flex">
           {game && (
             <>
-              <button type="button" className={link} disabled={!live || game.stage.kind === 'over'} onClick={() => send({ type: 'skipStage' })}>{t.testNext}</button>
+              {/* The pause before daybreak always runs in full. Going on fast through the night would skip it unseen. */}
+              <button type="button" className={link} disabled={!live || game.stage.kind === 'over' || dawn} onClick={() => send({ type: 'skipStage' })}>{t.testNext}</button>
               <button type="button" className={link} disabled={!live} onClick={() => { asked.current = true; send({ type: 'redeal' }); }}>{dealt.on ? <>{t.testRedealt}<Tick /></> : t.testRedeal}</button>
             </>
           )}
