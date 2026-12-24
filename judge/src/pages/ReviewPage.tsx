@@ -1,13 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { findBoard } from '../../shared/boards.ts';
 import { GUEST_DAYS, type Review } from '../../shared/review.ts';
 import { fetchReview } from '../api.ts';
 import { Avatar } from '../Avatar.tsx';
 import { dayTexts } from '../day-text.ts';
 import { useLang } from '../i18n.tsx';
-import { RoleGrid, signed } from '../phone/OverPhone.tsx';
-import { linesOf, reviewTexts, type Line } from '../review-text.ts';
+import { RoleGrid } from '../phone/OverPhone.tsx';
+import { daysOf, headOfReview, linesOf, pointsText, ranking, reviewTexts, signed, type Line } from '../review-text.ts';
+import { SaveReview } from '../SaveReview.tsx';
 import { reviewLink, ShareButton } from '../ShareButton.tsx';
 import { Loading, Notice, PhoneFrame } from '../ui.tsx';
 
@@ -33,11 +33,7 @@ function Game({ id, review }: { id: string; review: Review }) {
   const t = reviewTexts[lang];
   const day = dayTexts[lang];
   const [manual, setManual] = useState(false);
-  const board = findBoard(review.board)!.name[lang];
-  // Games from before this rule can have several.
-  const oneMvp = review.players.filter((p) => p.mvp).length === 1;
-  const result = day.won[review.winner] ?? day.wonOther;
-  const date = new Date(review.endedAt).toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-SG', { year: 'numeric', month: 'long', day: 'numeric' });
+  const { board, result, date } = headOfReview(review, lang);
   return (
     <PhoneFrame
       rose
@@ -62,17 +58,18 @@ function Game({ id, review }: { id: string; review: Review }) {
 
         <h2 className="text-xl">{t.scores}</h2>
         <ul className="frost px-4">
-          {[...review.players].sort((a, b) => b.score - a.score || a.seat - b.seat).map((p) => (
+          {ranking(review).map((p) => (
             <li key={p.seat} className="flex items-center gap-3 border-b border-rule py-3 last:border-0">
               <Avatar seed={p.avatar} className="size-10 flex-none" />
               <div className="min-w-0 flex-1">
-                <strong className="block truncate">{common.seatNo(p.seat)} {p.name}{p.mvp && oneMvp && <span className="ml-2 rounded bg-gold px-1.5 text-xs text-ink">{day.mvp}</span>}</strong>
-                <span className="block text-sm text-muted">{p.items.map((x) => `${day.points[x.key] ?? x.key} ${signed(x.points)}`).join(lang === 'zh' ? '，' : ', ')}</span>
+                <strong className="block truncate">{common.seatNo(p.seat)} {p.name}{p.mvp && <span className="ml-2 rounded bg-gold px-1.5 text-xs text-ink">{day.mvp}</span>}</strong>
+                <span className="block text-sm text-muted">{pointsText(p.items, lang)}</span>
               </div>
               <strong className="flex-none text-xl tabular-nums">{signed(p.score)}</strong>
             </li>
           ))}
         </ul>
+        <SaveReview id={id} review={review} />
         {review.guest
           ? <p className="text-sm text-soft">{t.guest(GUEST_DAYS)}</p>
           : <Link to={`/board?game=${id}`} className="btn btn-line flex items-center justify-center">{t.discuss}</Link>}
@@ -87,7 +84,7 @@ export function GameLog({ review }: { review: Review }) {
   const { lang } = useLang();
   const t = reviewTexts[lang];
   const [shown, setShown] = useState(1);
-  const days = Array.from({ length: Math.max(...review.events.map((e) => e.night ?? e.day ?? 1)) }, (_, i) => i + 1);
+  const days = daysOf(review);
   const night = linesOf(review, { night: shown }, lang);
   const light = linesOf(review, { day: shown }, lang);
 

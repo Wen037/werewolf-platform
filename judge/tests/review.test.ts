@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { boards } from '../shared/boards.ts';
-import { linesOf } from '../src/review-text.ts';
+import { fileName, reviewHtml, reviewTxt } from '../src/review-file.ts';
+import { daysOf, linesOf } from '../src/review-text.ts';
 import type { Review } from '../shared/review.ts';
 import { finishedGame, ReviewStore } from '../worker/review-store.ts';
 import { newTestRoom, testAction } from '../worker/test-room.ts';
@@ -106,6 +107,51 @@ describe('storing a finished game', () => {
 
   it('finds nothing for a wrong link', async () => {
     expect(await store().reviews.find(ID)).toBeNull();
+  });
+});
+
+describe('saving a review as a file', () => {
+  const info = { lang: 'zh', brand: '坡の狼人杀', room: '房间 4821', link: `https://judge.werewolf.sg/g/${ID}` } as const;
+  const saved = async (board = 'classic') => {
+    const { reviews } = store();
+    await reviews.add(finishedGame(played(board, 3))!, Date.UTC(2026, 11, 24, 4));
+    return (await reviews.find(ID))!;
+  };
+  const escaped = (text: string) => text.replaceAll('&', '&amp;').replaceAll("'", '&#39;');
+
+  it.each(['zh', 'en'] as const)('both files have every line, player and score of the game (%s)', async (lang) => {
+    for (const board of ['classic', 'dualIdentity', customBoards(1)[0]!.id]) {
+      const review = await saved(board);
+      const txt = reviewTxt(review, { ...info, lang });
+      const html = reviewHtml(review, new Map(), { ...info, lang });
+      const lines = daysOf(review).flatMap((n) => [...linesOf(review, { night: n }, lang), ...linesOf(review, { day: n }, lang)]);
+      expect(lines.length).toBeGreaterThan(5);
+      for (const text of [...lines.flatMap((l) => [l.who, l.text]), ...review.players.map((p) => p.name), info.link]) {
+        expect(txt).toContain(text);
+        expect(html).toContain(escaped(text));
+      }
+      for (const file of [txt, html]) expect(file).not.toMatch(/undefined|null|NaN|\[object/);
+    }
+  });
+
+  it('a name cannot put code into the page', async () => {
+    const review = await saved();
+    review.players[1]!.name = '<img src=x onerror="alert(1)">';
+    const html = reviewHtml(review, new Map([['a1', '"><script>']]), info);
+    expect(html).not.toMatch(/<img src=x|<script/);
+    expect(html).toContain('&lt;img src=x onerror=&quot;alert(1)&quot;&gt;');
+  });
+
+  it('leaves out the link when the review is only kept for a while', async () => {
+    const review = await saved();
+    expect(reviewTxt(review, { ...info, link: null })).not.toContain('在线复盘');
+    expect(reviewHtml(review, new Map(), { ...info, link: null })).not.toContain('<a ');
+  });
+
+  it('the file name says which game it is', async () => {
+    const name = fileName(await saved(), info, 'txt');
+    expect(name).toMatch(/^复盘 .+ 2026-12-24 房间 4821\.txt$/);
+    expect(name).not.toMatch(/[\\/:*?"<>|]/);
   });
 });
 

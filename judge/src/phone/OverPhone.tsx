@@ -1,4 +1,4 @@
-import { findBoard, roles } from '../../shared/boards.ts';
+import { findBoard } from '../../shared/boards.ts';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { SeatView } from '../../shared/protocol.ts';
@@ -6,7 +6,7 @@ import { Avatar } from '../Avatar.tsx';
 import { dayTexts, type DayStage } from '../day-text.ts';
 import { isWaiting, Label } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
-import { reviewTexts } from '../review-text.ts';
+import { isWolf, pointsText, reviewTexts, roleNames, signed } from '../review-text.ts';
 import { reviewLink, ShareButton } from '../ShareButton.tsx';
 import { PhoneFrame } from '../ui.tsx';
 import { BottomBar } from './BottomBar.tsx';
@@ -14,7 +14,6 @@ import { StatusLine } from './StatusLine.tsx';
 import type { PhoneProps } from './types.ts';
 
 export type OverStage = Extract<DayStage, { kind: 'over' }>;
-export const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
 export function OverPhone({ room, live, waiting, error, send, stage, review }: PhoneProps & { stage: OverStage; review: string | null }) {
   const { lang, t: common } = useLang();
@@ -41,7 +40,7 @@ export function OverPhone({ room, live, waiting, error, send, stage, review }: P
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
               <strong className="block text-[15px]">{t.yourScore}</strong>
-              <span className="text-[13px] text-soft">{mine.items.map((x) => `${t.points[x.key]} ${signed(x.points)}`).join(lang === 'zh' ? '，' : ', ')}</span>
+              <span className="text-[13px] text-soft">{pointsText(mine.items, lang)}</span>
             </div>
             <strong className="flex-none font-serif text-[40px] leading-none text-gold tabular-nums">{signed(mine.score)}</strong>
           </div>
@@ -77,11 +76,11 @@ export function RoleGrid({ players, big = false, mine }: { players: { seat: numb
   return (
     <ul className={`grid gap-x-1 gap-y-3 p-4 text-center glass ${big ? 'grid-cols-6 text-lg' : `grid-cols-4 ${lang === 'zh' ? 'text-[13px]' : 'text-[11px]'}`}`}>
       {players.map((p) => {
-        const wolf = p.roles.some((r) => roles[r]!.camp === 'wolf');
+        const wolf = isWolf(p.roles);
         return (
           <li key={p.seat} className="min-w-0">
             <Avatar seed={p.avatar} className={`mx-auto block ring-[2.5px] ${wolf ? 'ring-[#ff5c7a]' : 'ring-[#8f86b3]'} ${big ? 'size-20' : 'size-13'}`} />
-            <strong className={p.seat === mine ? 'text-[#4fd08f]' : ''}>{t.seatNo(p.seat)}</strong> <span className={`break-keep ${wolf ? 'text-wolf' : ''}`}>{p.roles.map((r) => roles[r]!.name[lang]).join(' + ')}</span>
+            <strong className={p.seat === mine ? 'text-[#4fd08f]' : ''}>{t.seatNo(p.seat)}</strong> <span className={`break-keep ${wolf ? 'text-wolf' : ''}`}>{roleNames(p.roles, lang)}</span>
           </li>
         );
       })}
