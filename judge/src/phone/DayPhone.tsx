@@ -10,9 +10,10 @@ import { guessLook, knownTo } from '../known.ts';
 import { Clock, Confirm, DAY_AROUND, PhoneFrame, SeatColumns, seatSize, Sheet } from '../ui.tsx';
 import { useMarks } from '../useMarks.ts';
 import { useSeconds } from '../useSeconds.ts';
-import { noteOf, VoteList } from '../VoteList.tsx';
+import { VoteList } from '../VoteList.tsx';
 import { EndGame, PeekButton } from './CardsPhone.tsx';
 import { MarkSheet } from './MarkSheet.tsx';
+import { PublicRecord } from './PublicRecord.tsx';
 import { StatusLine } from './StatusLine.tsx';
 import type { Mine, PhoneProps } from './types.ts';
 
@@ -130,6 +131,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         </div>
         <StatusLine live={live} waiting={waiting} error={error} note={note()} />
         <SeatColumns seats={looks} onPick={choose} foot={foot()}>
+          <PublicRecord game={game} day={stage.day} me={mySeat} fresh={stage.kind === 'news' ? stage.events.length : 0} />
           {most > 0 && <Clock left={left} most={most} />}
           {me.armed && !task && <strong className="rounded-xl text-balance bg-night/85 px-3 py-2 text-[#ff8ba3]">{common.armed}</strong>}
           {task ? (
@@ -157,7 +159,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
           {game.votes.toReversed().map((v, i) => (
             <section key={i} className="border-t border-rule pt-2">
               <h3 className="font-bold">{t.voteTitle(v)}</h3>
-              <VoteList note={v} />
+              <VoteList note={v} me={mySeat} />
             </section>
           ))}
           <button type="button" onClick={() => setSheet(null)} className="btn btn-line">{common.close}</button>
@@ -199,13 +201,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         );
       case 'campaign':
       case 'speech':
-        return (
-          <>
-            <strong className="text-3xl">{common.seatNo(stage.order[0]!)}</strong>
-            <span className="text-sm">{t.whoChose(stage) || t.firstThen(stage.clockwise)}</span>
-            {stage.kind === 'campaign' && stage.candidates.includes(mySeat) && <Choice on={false} onClick={() => can && setSheet('withdraw')}>{t.withdraw}</Choice>}
-          </>
-        );
+        return stage.kind === 'campaign' && stage.candidates.includes(mySeat) && <Choice on={false} onClick={() => can && setSheet('withdraw')}>{t.withdraw}</Choice>;
       case 'lastCall':
         return stage.candidates.includes(mySeat) ? <Choice on={false} onClick={() => can && setSheet('withdraw')}>{t.withdraw}</Choice> : <span>{t.wait}</span>;
       case 'sheriffVote':
@@ -234,7 +230,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
           </>
         );
       case 'news':
-        return <div role="status" className="flex flex-col gap-2 w-full rounded-xl bg-night/80 p-2">{stage.events.map((e, i) => <div key={i} className="flex flex-col gap-1.5 empty:hidden">{'votes' in e && <VoteList note={noteOf(game, stage.day, e)} />}{t.newsShown(e) && <strong>{t.newsShown(e)}</strong>}</div>)}</div>;
+        return null;
       default:
         return <span>{t.wait}</span>;
     }

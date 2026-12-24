@@ -32,7 +32,7 @@ test('signs up with an email code, through a reload, and picks a name', async ({
 
   // Reading the email in another app can make the phone reload the page.
   await page.reload();
-  await expect(page.getByRole('button', { name: /^(2\d|30) 秒后可重发$/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /^(5\d|60) 秒后可重发$/ })).toBeDisabled();
   await page.getByLabel('6 位登录码').fill('000000');
   await page.getByRole('button', { name: '登录', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('登录码不对');
@@ -44,7 +44,7 @@ test('signs up with an email code, through a reload, and picks a name', async ({
   await expect(page.getByRole('banner')).toContainText('小明');
 });
 
-test('a code can be sent again after half a minute, and going back does not get past that', async ({ page }) => {
+test('a code can be sent again after a minute, and going back does not get past that', async ({ page }) => {
   await page.clock.install();
   let asked = 0;
   let wait = 0;
@@ -68,7 +68,7 @@ test('a code can be sent again after half a minute, and going back does not get 
   await page.getByLabel('邮箱').fill('hong@example.com');
   await expect(send).toBeEnabled();
   await page.getByLabel('邮箱').fill('ming@example.com');
-  await page.clock.runFor(31_000);
+  await page.clock.runFor(61_000);
   expect(asked).toBe(1);
   // Sent from another phone just now: the server says how long is left.
   wait = 12;
@@ -79,7 +79,7 @@ test('a code can be sent again after half a minute, and going back does not get 
   await page.clock.runFor(13_000);
   await send.click();
   await expect(page.getByText('登录码发到了 ming@example.com')).toBeVisible();
-  await page.clock.runFor(31_000);
+  await page.clock.runFor(61_000);
   await page.getByRole('button', { name: '重新发送' }).click();
   await expect(held).toBeDisabled();
   expect(asked).toBe(4);

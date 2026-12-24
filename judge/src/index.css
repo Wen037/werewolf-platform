@@ -194,6 +194,23 @@
     inset: -7px 0;
   }
 }
+/* The public record between the seats: smoked glass, with a lighter pane for every message. */
+@utility record {
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgb(24 20 50 / 0.78), rgb(16 13 36 / 0.86));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 6px 20px rgb(0 0 0 / 0.35);
+  scrollbar-width: thin;
+}
+@utility record-entry {
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.09);
+  &[data-fresh] {
+    border-color: rgb(244 181 68 / 0.65);
+    background: rgb(244 181 68 / 0.13);
+  }
+}
 /* Two rings around a seat that can be picked, 1.1 and 1.2 times its size. They flash half a second apart, like a ripple. Only what the graphics chip can move by itself, so old phones keep up. */
 @utility seat-ring {
   position: absolute;
