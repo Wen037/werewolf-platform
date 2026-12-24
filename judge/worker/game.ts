@@ -1,6 +1,6 @@
 import { engine, RuleError, type Action, type GameState, type Seat } from '../engine/src/index.ts';
 import { CHAT_MAX, type CardView, type GameView, type Move, type PublicEvent, type Stage, type TurnView } from '../shared/protocol.ts';
-import { daySteps, defaultSeconds, happens, stageSeconds, timerOf } from '../shared/steps.ts';
+import { DAWN_COUNTDOWN, daySteps, defaultSeconds, happens, stageSeconds, timerOf } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
 import { afterTalk, dayStage, dayView, isDayStage, lastCall, lastWordsSince, leftSince, newsSince, skipExit, statuses, toDayAction, votesOf, type DayAction, type DayStage } from './day.ts';
 import { RoomError } from './errors.ts';
@@ -11,6 +11,8 @@ import { pastOf, remember, type Seen } from './past.ts';
 const PAUSE_MS = 6_000;
 /** The judge says who closes their eyes, then two quiet seconds. */
 const CLOSE_MS = 4_000;
+/** The judge asks everyone to compose their faces, then counts three seconds. */
+const DAWN_MS = 5_000 + DAWN_COUNTDOWN * 1000;
 /** Time for the judge to finish asking before the countdown reaches the set number of seconds. */
 const VOICE_MS = 4_000;
 /** The names of the candidates take longer, and the time to vote is short. */
@@ -164,10 +166,11 @@ export function timeUp(before: Game, seconds: Seconds, now: number, voice: boole
       return g;
     case 'night': {
       if (waiting(g)) return g;
+      if (stage.part === 'dawn') return daybreak(g, seconds, now);
       const endsAt = voice || g.quiet ? now + (stage.part === 'act' ? CLOSE_MS : PAUSE_MS) : null;
       if (stage.part !== 'act') return endsAt === null ? { ...g, endsAt } : openStep(g, seconds, now);
       const used = usePicks(g);
-      return { ...used, seen: remember(g.seen ?? {}, used.state, g.chat), state: engine.apply(used.state, { type: 'next' }), stage: { ...stage, part: 'close' }, endsAt };
+      return { ...used, seen: remember(g.seen ?? {}, used.state, g.chat), stage: { ...stage, part: 'close' }, endsAt };
     }
     case 'news':
     case 'turnCheck':
@@ -207,7 +210,7 @@ export function carryOn(g: Game, now: number, quiet: boolean): Game {
 export function momentOf(g: Game | null): string {
   if (!g) return '';
   const { stage } = g;
-  if (stage.kind === 'night') return [g.deal, stage.kind, stage.night, stage.part, stage.part === 'fall' ? '' : stage.step].join(':');
+  if (stage.kind === 'night') return [g.deal, stage.kind, stage.night, stage.part, 'step' in stage ? stage.step : ''].join(':');
   return [g.deal, stage.kind, g.opened].join(':');
 }
 
@@ -314,9 +317,14 @@ function withState(g: Game, state: GameState): Game {
   return { ...g, state, hands };
 }
 
+type NightStage = Extract<Stage, { kind: 'night' }>;
+
+/** Opens the next step of the night. The step that just ended is only left here, because after the last one the engine knows who died. */
 function openStep(g: Game, seconds: Seconds, now: number): Game {
-  const { night } = g.stage as { night: number };
+  const stage = g.stage as NightStage;
+  const { night } = stage;
   let { state } = g;
+  if (stage.part === 'close' && state.phase.kind === 'night' && state.steps[state.phase.step] === stage.step) state = engine.apply(state, { type: 'next' });
   while (state.phase.kind === 'night' && state.round === night) {
     const step = state.steps[state.phase.step]!;
     if (happens(step, night)) {
@@ -325,6 +333,14 @@ function openStep(g: Game, seconds: Seconds, now: number): Game {
     }
     state = engine.apply(state, { type: 'next' });
   }
+  // The deaths stay out of the game until daybreak, or the phones would show them too early.
+  return { ...g, stage: { kind: 'night', night, part: 'dawn' }, endsAt: now + DAWN_MS };
+}
+
+function daybreak(g: Game, seconds: Seconds, now: number): Game {
+  const { night } = g.stage as NightStage;
+  let { state } = g;
+  while (state.phase.kind === 'night' && state.round === night) state = engine.apply(state, { type: 'next' });
   return settle(g, state, seconds, now);
 }
 

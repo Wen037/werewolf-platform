@@ -272,6 +272,7 @@ const zh = {
   nothingTonight: '今晚不用操作',
   whoClose: (who: string) => `${who}请闭眼`,
   allClose: '所有人请闭眼',
+  compose: '请整理表情',
   pastTitle: '夜里的记录，只有你看得到。按住上下滑，可以看更多',
   outOfRange: (min: number, max: number) => `请输入 ${min} 到 ${max}`,
   mimicNothing: '没有技能可以学。',
@@ -338,6 +339,7 @@ const zh = {
   say: {
     cards: '身份已经发好了。请在自己的手机上按住看，看完点记住了。',
     fall: '天黑请闭眼。',
+    dawn: '请所有玩家整理表情。',
     open: (who: string) => `${who}请睁眼。`,
     close: (who: string) => `${who}请闭眼。`,
     notice: '所有人请睁眼，看自己的手机。',
@@ -677,6 +679,7 @@ const en: typeof zh = {
   nothingTonight: 'Nothing to do tonight',
   whoClose: (who) => `${who}, close your eyes`,
   allClose: 'Everyone, close your eyes',
+  compose: 'Compose your faces',
   pastTitle: 'Your nights. Only you see this. Slide up for more',
   outOfRange: (min, max) => `Enter ${min} to ${max}`,
   mimicNothing: 'There is no skill to learn.',
@@ -741,6 +744,7 @@ const en: typeof zh = {
   say: {
     cards: 'The roles are dealt. Hold the card on your own phone, then tap Got it.',
     fall: 'Night falls. Close your eyes.',
+    dawn: 'Everyone, compose your faces.',
     open: (who) => `${who}, open your eyes.`,
     close: (who) => `${who}, close your eyes.`,
     notice: 'Everyone, open your eyes and look at your own phone.',

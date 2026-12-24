@@ -144,6 +144,8 @@ export type Stage =
   | { kind: 'cards' }
   | { kind: 'night'; night: number; part: 'fall' }
   | { kind: 'night'; night: number; part: 'act' | 'close'; step: string }
+  /** After the last step, everyone gets a moment to close their eyes and look the same as the others. */
+  | { kind: 'night'; night: number; part: 'dawn' }
   /** Everyone checks whether they were turned into a wolf overnight. */
   | { kind: 'turnCheck'; day: number }
   | { kind: 'signup'; day: number; dawn: boolean }
