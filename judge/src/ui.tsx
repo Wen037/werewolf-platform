@@ -104,6 +104,8 @@ export interface SeatLook {
   badge?: ReactNode;
   /** Can be picked, and nothing is picked yet: a ring blinks around the seat. */
   open?: boolean;
+  /** Can be picked at night, so the picture is not dark. */
+  lit?: boolean;
   /** Cannot be picked right now. */
   dim?: boolean;
   /** A red note under the seat, whatever else it shows. */
@@ -121,20 +123,20 @@ export interface SeatLook {
 }
 
 /** `ring` replaces the green border on your own seat. At night everything stays dark, so nobody's face lights up. */
-const tones: Record<SeatTone, { fill: string; edge: string; ring?: string }> = {
+const tones: Record<SeatTone, { fill: string; edge: string; ring?: string; /** Of the small line under a picture. */ text?: string }> = {
   empty: { fill: 'bg-night/70 text-panel', edge: 'border-dashed border-soft' },
   normal: { fill: 'bg-panel text-ink', edge: 'border-panel' },
   away: { fill: 'bg-[#686475] text-white', edge: 'border-panel' },
-  picked: { fill: 'bg-gold text-ink', edge: 'border-gold' },
+  picked: { fill: 'bg-gold text-ink', edge: 'border-gold', text: 'text-gold' },
   dim: { fill: 'bg-[#2a2150] text-soft', edge: 'border-[#4a3f70]' },
-  leaving: { fill: 'bg-wolf text-white', edge: 'border-wolf' },
+  leaving: { fill: 'bg-wolf text-white', edge: 'border-wolf', text: 'text-[#ff8ba3]' },
   night: { fill: 'bg-[#1d1638] text-[#cdc6df]', edge: 'border-[#5b5085]' },
   nightPicked: { fill: 'bg-[#4e4478] text-white', edge: 'border-[#a89eca]' },
-  nightWolf: { fill: 'bg-[#42132b] text-[#f0a9bc]', edge: 'border-[#8e3355]' },
-  nightGood: { fill: 'bg-[#1e3148] text-[#bfdcf2]', edge: 'border-[#4e7596]' },
-  nightGold: { fill: 'bg-[#4a3a10] text-[#f0d79a]', edge: 'border-[#a07c26]' },
+  nightWolf: { fill: 'bg-[#42132b] text-[#f0a9bc]', edge: 'border-[#8e3355]', text: 'text-[#f0a9bc]' },
+  nightGood: { fill: 'bg-[#1e3148] text-[#bfdcf2]', edge: 'border-[#4e7596]', text: 'text-[#bfdcf2]' },
+  nightGold: { fill: 'bg-[#4a3a10] text-[#f0d79a]', edge: 'border-[#a07c26]', text: 'text-[#f0d79a]' },
   nightOut: { fill: 'bg-[#686475]/60 text-[#d9d5e3]', edge: 'border-[#686475]' },
-  nightHit: { fill: 'bg-[#1d1638] text-[#cdc6df]', edge: 'border-[3px] border-[#c0426a]', ring: 'border-[#c0426a]' },
+  nightHit: { fill: 'bg-[#1d1638] text-[#cdc6df]', edge: 'border-[3px] border-[#c0426a]', ring: 'border-[#c0426a]', text: 'text-[#f0a9bc]' },
 };
 /** Your own seat is green, by day and at night, unless something more important colours it. */
 const MINE = 'border-[#4fd08f]';
@@ -160,18 +162,26 @@ export function SeatColumns({ seats, big = false, onPick, foot, children }: {
   /** More than six on a side leave less room for each. */
   const tight = big && half > 6;
   const column = (list: SeatLook[], side: 'left' | 'right') => (
-    <div data-side={side} className={`flex flex-none flex-col ${big ? 'gap-[min(1.25rem,2dvh)]' : 'justify-between gap-[clamp(0.375rem,1.4dvh,0.75rem)]'}`} style={{ '--rows': Math.max(6, half) } as CSSProperties}>
+    <div data-side={side} className={`flex flex-none flex-col ${big ? 'gap-[min(1.25rem,2dvh)]' : `justify-between ${list.some((s) => s.face) ? 'gap-(--gap)' : 'gap-[clamp(0.375rem,1.4dvh,0.75rem)]'}`}`} style={{ '--rows': Math.max(6, half) } as CSSProperties}>
       {list.map((s) => {
         const tone = { ...tones[s.tone], ...(s.mine && mineFill[s.tone] ? { fill: mineFill[s.tone]! } : {}) };
         const className = `relative flex flex-none flex-col items-center justify-center rounded-full leading-tight ${big ? BIG_SEAT : 'size-(--seat,3.25rem)'} ${tone.fill} ${
           s.mine ? `border-[3px] ${tone.ring ?? MINE}` : s.tone === 'nightPicked' ? `border-[3px] ${tone.edge}` : `border-[1.5px] ${tone.edge}`
         } ${s.dim ? (s.mine ? 'opacity-70' : 'opacity-40') : s.out ? 'opacity-60' : ''}`;
         const dark = s.tone.startsWith('night');
+        // Your own seat says so in its corner.
+        const under = s.mine && s.tag === t.you ? '' : s.tag;
         const face = s.face && !big ? (
           <>
-            <Face {...s.face} dark={dark} dim={s.tone === 'dim'} />
+            <Face {...s.face} dark={(dark && !s.lit) || s.tone === 'dim'} />
             {s.mark}{s.badge}
-            {s.tag && <span className="absolute inset-0 overflow-hidden rounded-full"><span className={`absolute inset-x-0 top-[60%] truncate text-center font-bold ${isLong(s.tag) ? 'text-[9.5px] leading-3.5 tracking-tighter' : 'text-[length:calc(var(--seat,3.25rem)*0.22)] leading-[1.3]'} ${tone.fill}`}>{s.tag}</span></span>}
+            {s.mine && <span className={`absolute -bottom-0.5 ${side === 'left' ? '-right-1.5' : '-left-1.5'} rounded-full border border-night bg-[#4fd08f] px-1.5 text-[10px] leading-3.5 font-bold text-ink ${dark ? 'brightness-75' : ''}`}>{t.you}</span>}
+            {(under || s.label) && (
+              <span className={`absolute top-full mt-px flex max-w-24 items-center gap-1 text-[length:clamp(11px,calc(var(--seat)*0.2),13px)] leading-3.5 font-bold whitespace-nowrap over-rose ${tone.text ?? (dark ? 'text-[#cdc6df]' : 'text-white')}`}>
+                {under && <span className="truncate">{under}</span>}
+                {s.label && <span className="rounded-full bg-[#c81e4a] px-1.5 text-white [text-shadow:none]">{s.label}</span>}
+              </span>
+            )}
             <strong className={`absolute -top-1.5 ${side === 'left' ? '-right-1.5' : '-left-1.5'} grid h-5.5 min-w-5.5 place-content-center rounded-full border-[1.5px] px-1 text-[15px] leading-none tabular-nums ${dark ? 'border-[#0b0a18]' : 'border-night'} ${tone.fill}`}>{s.seat}</strong>
           </>
         ) : s.avatar !== undefined || s.face ? (
@@ -189,7 +199,7 @@ export function SeatColumns({ seats, big = false, onPick, foot, children }: {
             {s.tag && <span className={big && !tight ? 'max-w-[92%] truncate text-base' : isLong(s.tag) ? 'max-w-[108%] truncate text-[10px] tracking-tighter' : 'max-w-[92%] truncate text-[length:calc(var(--seat,3.25rem)*0.23)]'}>{s.tag}</span>}
           </>
         );
-        const inside = <>{s.open && <span aria-hidden="true" data-open className="seat-ring" />}{face}{s.sheriff && <Badge big={big} left={!big && !!s.face && side === 'left'} />}{s.guess && <span className={`absolute -bottom-2 ${side === 'left' ? '-left-3' : '-right-3'} rounded-full border px-1.5 text-[10px] leading-3.5 font-bold whitespace-nowrap ${s.guess.wolf ? 'border-[#d9688c] bg-[#7a1c40] text-white' : 'border-[#8f83b8] bg-[#2a2150] text-white'}`}>{s.guess.text}</span>}{s.label && <span className="absolute -bottom-3 rounded-full bg-[#c81e4a] px-1.5 text-[11px] leading-4 font-bold whitespace-nowrap text-white">{s.label}</span>}</>;
+        const inside = <>{s.open && <span aria-hidden="true" data-open className="seat-ring" />}{face}{s.sheriff && <Badge big={big} left={!big && !!s.face && side === 'left'} />}{s.guess && <span className={`absolute ${s.face && !big ? '-bottom-0.5' : '-bottom-2'} ${side === 'left' ? '-left-3' : '-right-3'} rounded-full border px-1.5 text-[10px] leading-3.5 font-bold whitespace-nowrap ${s.guess.wolf ? 'border-[#d9688c] bg-[#7a1c40] text-white' : 'border-[#8f83b8] bg-[#2a2150] text-white'}`}>{s.guess.text}</span>}{s.label && (big || !s.face) && <span className="absolute -bottom-3 rounded-full bg-[#c81e4a] px-1.5 text-[11px] leading-4 font-bold whitespace-nowrap text-white">{s.label}</span>}</>;
         return onPick ? (
           <button key={s.seat} type="button" onClick={() => onPick(s.seat)} aria-label={s.tag || s.label || s.guess ? t.seatLabel(s.seat, [s.spoken ?? s.tag, s.guess?.text, s.label].filter(Boolean).join(t.list)) : t.seatNo(s.seat)} className={className}>
             {inside}
@@ -203,7 +213,7 @@ export function SeatColumns({ seats, big = false, onPick, foot, children }: {
     </div>
   );
   return (
-    <div className={`flex justify-between gap-3 ${big ? 'items-center' : 'items-stretch'}`}>
+    <div className={`flex justify-between gap-3 ${big ? 'items-center' : 'items-stretch'} ${!big && seats.some((s) => s.face) ? 'pb-4' : ''}`}>
       {column(seats.slice(0, half), 'left')}
       <div className="flex min-w-0 flex-1 flex-col text-center">
         <div className="flex flex-1 flex-col items-center justify-center gap-3">{children}</div>
@@ -214,9 +224,11 @@ export function SeatColumns({ seats, big = false, onPick, foot, children }: {
   );
 }
 
-/** Seats on a phone during a game get smaller, down to 40 pixels, when all of them would not fit. `around` is the height of everything else. */
+/** Seats on a phone during a game fill the height of the screen, with room for a line of text under each. `around` is the height of everything else. */
 export const seatSize = (seats: number, around: string) => ({
-  '--seat': `clamp(2.5rem, calc((var(--phone-height) - ${around}) / ${Math.ceil(seats / 2)} - 0.75rem), 3.25rem)`,
+  '--room': `calc((var(--phone-height) - ${around}) / ${Math.ceil(seats / 2)})`,
+  '--seat': 'clamp(2.5rem, calc(var(--room) * 0.74), min(4.75rem, 17.5vw))',
+  '--gap': 'clamp(1.125rem, calc(var(--room) - var(--seat)), 2.5rem)',
 }) as CSSProperties;
 
 const RING = 2 * Math.PI * 34;
