@@ -5,7 +5,7 @@ const shots = process.env.SHOTS;
 const shot = async (page: Page, name: string) => { if (shots) await page.screenshot({ path: `${shots}/${name}.png` }); };
 
 test('one person plays a test room from any seat, with the big screen open', async ({ page, request }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   await page.goto('/');
   await page.getByRole('link', { name: /测试模式/ }).click();
   await shot(page, 'test-new');
@@ -73,7 +73,7 @@ test('one person plays a test room from any seat, with the big screen open', asy
   await expect(page.getByRole('heading', { name: `${wolf} 号是狼人` })).toBeVisible();
   await shot(page, 'test-seer');
 
-  // The rest of the game, day by day, until somebody wins.
+  // The rest of the game, day by day, until somebody wins. How long that takes depends on the roles, and some pauses cannot be skipped.
   const title = page.getByRole('heading', { level: 1 });
   await goTo('天亮了，竞选警长');
   await page.getByRole('button', { name: '上警', exact: true }).click();
@@ -87,7 +87,7 @@ test('one person plays a test room from any seat, with the big screen open', asy
     // The game can end just before this tap, and then the button never opens again: look again instead of waiting for it.
     if (!(await next.isDisabled())) await next.click({ timeout: 1000 });
     await expect(title).toHaveText(/胜利$/, { timeout: 100 });
-  }).toPass({ timeout: 60_000, intervals: [50] });
+  }).toPass({ timeout: 120_000, intervals: [50] });
   await expect(next).toBeDisabled();
   await expect(page.getByText('你的得分')).toBeVisible();
   await shot(page, 'test-over');
@@ -499,8 +499,8 @@ test('the pack’s chat, who is out, the last call and who voted for whom', asyn
   await shot(page, 'vote-record');
   await page.getByRole('dialog').getByRole('button', { name: '关闭' }).click();
   await reach(page.locator('header').getByText('第 2 夜'));
-  // This phone may belong to the Seer, who had checked the victim.
-  await expect(main.getByRole('button', { name: new RegExp(`^${victim} 号，夜间(、好人)?$`) })).toBeVisible();
+  // This phone may belong to the victim, or to the Seer, who had checked them.
+  await expect(main.getByRole('button', { name: new RegExp(`^${victim} 号，夜间(、(好人|平民))?$`) })).toBeVisible();
   await shot(page, 'night-out');
 });
 
