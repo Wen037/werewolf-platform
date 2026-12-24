@@ -3,6 +3,8 @@ import type { RoomState } from './room-state.ts';
 
 const MINUTE = 60_000;
 const ROOM_MS = 180 * MINUTE;
+/** There are only 9000 room numbers, so a room that nobody uses gives its number back soon. */
+const EMPTY_MS = 15 * MINUTE;
 /** Longer than any stage takes, even the talk of a full table. Without this, a game nobody finishes would keep its room forever. */
 const STUCK_MS = 60 * MINUTE;
 /** Time to look at the roles and open the review when a game ends late. */
@@ -14,9 +16,12 @@ export function stamp(before: RoomState | null, next: RoomState, now: number): R
   return { ...next, opened: before?.opened ?? next.opened ?? now, moved: moved ?? now };
 }
 
-/** Every room closes after three hours, but a game that is being played may finish first. */
-export function closesAt({ opened = 0, moved = 0, game }: RoomState): number {
+/**
+ * Every room closes after three hours, but a game that is being played may finish first.
+ * `empty` is since when nobody is connected.
+ */
+export function closesAt({ opened = 0, moved = 0, game }: RoomState, empty: number | null = null): number {
   const end = opened + ROOM_MS;
-  if (!game) return end;
+  if (!game) return empty === null ? end : Math.min(end, empty + EMPTY_MS);
   return Math.max(end, moved + (game.stage.kind === 'over' ? RESULT_MS : STUCK_MS));
 }

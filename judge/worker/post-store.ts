@@ -1,7 +1,8 @@
 import { BODY_MAX, COMMENT_MAX, COMMENTS_PER_POST, PAGE_SIZE, TITLE_MAX, type BoardError, type Category, type Comment, type MyGame, type Played, type Post, type PostList, type PostPage, type PostSummary, type Sort } from '../shared/posts.ts';
 
 const EXCERPT = 140;
-const HOUR_MS = 60 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
 /** The same words again within this time are one post whose answer got lost on the way, not a second one. */
 const RESEND_MS = 5 * 60 * 1000;
 const POSTS_PER_HOUR = 10;
@@ -28,6 +29,9 @@ interface Row {
 type PostRow = Row & Pick<Post, 'category' | 'title' | 'body' | 'comments' | 'game'>;
 /** `body` is null once it is deleted. */
 type CommentRow = Row & { body: string | null; answers: number | null };
+
+/** Deleted ones count too. Part of the statement that adds the row, so sending many at once does not get past the limit. */
+const FEWER = (table: 'posts' | 'comments') => `(SELECT count(*) FROM ${table} WHERE account_id = ? AND created_at > ?) < ?`;
 
 /** The message board in the D1 database. The tables are in migrations/. `viewer` is the reader's account, or null. */
 export class PostStore {
@@ -91,13 +95,13 @@ export class PostStore {
       .bind(account, now - RESEND_MS, category, title, body, game)
       .first<{ id: number }>();
     if (sent) return sent.id;
-    await this.notTooFast('posts', account, now - HOUR_MS, POSTS_PER_HOUR);
     if (game !== null && !(await this.db.prepare(`SELECT id FROM games WHERE ${TOOK_PART} AND id = ?2`).bind(account, game).first())) throw new BoardRefusal('badRequest');
     const made = await this.db
-      .prepare('INSERT INTO posts (account_id, category, title, body, game_id, created_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id')
-      .bind(account, category, title, body, game, now)
+      .prepare(`INSERT INTO posts (account_id, category, title, body, game_id, created_at) SELECT ?, ?, ?, ?, ?, ? WHERE ${FEWER('posts')} RETURNING id`)
+      .bind(account, category, title, body, game, now, account, now - HOUR_MS, POSTS_PER_HOUR)
       .first<{ id: number }>();
-    return made!.id;
+    if (!made) throw new BoardRefusal('tooFast');
+    return made.id;
   }
 
   async addComment(account: number, post: number, body: string, replyTo: number | null, now = Date.now()): Promise<number> {
@@ -110,17 +114,17 @@ export class PostStore {
       await this.recount(post);
       return sent.id;
     }
-    await this.notTooFast('comments', account, now - 60_000, COMMENTS_PER_MINUTE);
     const found = await this.db.prepare('SELECT comment_count AS n FROM posts WHERE id = ? AND deleted_at IS NULL').bind(post).first<{ n: number }>();
     if (!found) throw new BoardRefusal('gone');
     if (found.n >= COMMENTS_PER_POST) throw new BoardRefusal('full');
     if (replyTo !== null && !(await this.db.prepare('SELECT id FROM comments WHERE id = ? AND post_id = ? AND deleted_at IS NULL').bind(replyTo, post).first())) throw new BoardRefusal('gone');
     const made = await this.db
-      .prepare('INSERT INTO comments (post_id, account_id, reply_to_id, body, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id')
-      .bind(post, account, replyTo, body, now)
+      .prepare(`INSERT INTO comments (post_id, account_id, reply_to_id, body, created_at) SELECT ?, ?, ?, ?, ? WHERE ${FEWER('comments')} RETURNING id`)
+      .bind(post, account, replyTo, body, now, account, now - MINUTE_MS, COMMENTS_PER_MINUTE)
       .first<{ id: number }>();
+    if (!made) throw new BoardRefusal('tooFast');
     await this.recount(post);
-    return made!.id;
+    return made.id;
   }
 
   /** Liking twice, or taking back a like that is not there, changes nothing. */
@@ -171,12 +175,6 @@ export class PostStore {
   private async mayWrite(account: number) {
     const { banned } = await this.standing(account);
     if (banned) throw new BoardRefusal('banned');
-  }
-
-  /** Deleted ones count too. */
-  private async notTooFast(table: 'posts' | 'comments', account: number, since: number, limit: number) {
-    const row = await this.db.prepare(`SELECT count(*) AS n FROM ${table} WHERE account_id = ? AND created_at > ?`).bind(account, since).first<{ n: number }>();
-    if (row!.n >= limit) throw new BoardRefusal('tooFast');
   }
 
   private async recount(post: number) {

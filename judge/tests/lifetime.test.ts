@@ -35,6 +35,14 @@ describe('how long a room stays open', () => {
     expect(closesAt(s)).toBe(180 * MINUTE);
   });
 
+  it('takes back the number of a room that nobody uses', () => {
+    const s = stamp(null, room(), 0);
+    expect(closesAt(s, 5 * MINUTE)).toBe(20 * MINUTE);
+    expect(closesAt(s, 170 * MINUTE)).toBe(180 * MINUTE);
+    // During a game everyone's phone may be locked.
+    expect(closesAt(stamp(null, Table.start('classic', 12, 7).s, 0), 0)).toBeGreaterThanOrEqual(180 * MINUTE);
+  });
+
   it('gives a room saved before the limit its three hours from now', () => {
     expect(closesAt(stamp(null, room(), 500 * MINUTE))).toBe(680 * MINUTE);
   });
