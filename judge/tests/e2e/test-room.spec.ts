@@ -496,6 +496,8 @@ test('the pack’s chat, who is out, the last call and who voted for whom', asyn
   await expect(ran).toBeVisible();
   for (const n of [1, 2, 3]) await expect(main.getByRole('button', { name: new RegExp(`^${n} 号，警上`) }).locator('[data-hand]')).toBeVisible();
   await shot(page, 'last-call');
+  // The votes are random, and few of them leave the record too short to scroll. A lower box always scrolls.
+  await page.addStyleTag({ content: '.record { max-height: 9rem }' });
   await reach(main.getByText(/号投 \d+ 号$/).first());
   await shot(page, 'vote-news');
   // Whoever reads further up keeps the place, also when the next stage opens, and can go back to the newest.
