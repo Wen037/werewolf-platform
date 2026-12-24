@@ -132,7 +132,7 @@ function Shown({ me, seat, board, record }: { me: Mine; seat: number; board: str
   return (
     <span className="flex min-h-0 flex-1 flex-col items-center gap-3 pb-3">
       <span className="flex h-[min(224px,40dvh-110px)] flex-none justify-center gap-3">
-        {me.cards.map((c, i) => <SmallCard key={i} card={c} order={two ? (i ? t.secondCard : t.firstCard) : null} />)}
+        {me.cards.map((c, i) => <SmallCard key={i} card={c} order={two ? (i ? t.secondCard : t.firstCard) : null} number={c.role === 'seer' ? me.order : null} />)}
         {learned && <SmallCard card={{ role: learned.role, copied: false }} order={t.mimicFrom(learned.seat)} />}
       </span>
       <span ref={record} className={`block w-full max-w-72 overflow-y-auto ${two ? 'min-h-36' : 'min-h-27'} rounded-xl bg-[#13112a]/85 px-3 py-2 text-left text-[13px] leading-snug text-soft`}>
@@ -157,14 +157,18 @@ function Shown({ me, seat, board, record }: { me: Mine; seat: number; board: str
   );
 }
 
-function SmallCard({ card, order }: { card: CardView; order: string | null }) {
+/** `number` tells two Seers apart: the judge calls them one after the other. */
+function SmallCard({ card, order, number = null }: { card: CardView; order: string | null; number?: number | null }) {
   const { lang, t } = useLang();
   const art = artOf(card.role);
   return (
     <span className={`flex h-full flex-col glass p-2 text-center ${order ? 'w-28' : 'w-[140px]'}`}>
       <span className="min-h-0 flex-1 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: art ? `url(${art})` : undefined }} />
       {order && <span className="block text-xs text-muted">{order}{card.copied && ` · ${t.copied}`}</span>}
-      <strong className={`block font-serif leading-tight font-black ${order ? 'text-base' : 'text-xl'}`}>{roles[card.role]!.name[lang]}</strong>
+      <strong className={`block font-serif leading-tight font-black ${order ? 'text-base' : 'text-xl'}`}>
+        {roles[card.role]!.name[lang]}
+        {number && <> <span className="align-[-0.12em] text-[1.9em] leading-none text-gold tabular-nums">{number}</span></>}
+      </strong>
     </span>
   );
 }
