@@ -194,6 +194,19 @@
     inset: -7px 0;
   }
 }
+/* The alarm clock for the last seconds of a talk. Two short shakes a second, then it hangs still for a moment. */
+@utility alarm-ring {
+  transform-origin: 50% 60%;
+  animation: alarm-ring 1s linear infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@keyframes alarm-ring {
+  0%, 60%, 100% { transform: rotate(0); }
+  6%, 18%, 30%, 42% { transform: rotate(-14deg) scale(1.08); }
+  12%, 24%, 36%, 48% { transform: rotate(14deg) scale(1.08); }
+}
 /* The public record between the seats: smoked glass, with a lighter pane for every message. */
 @utility record {
   border: 1px solid rgb(255 255 255 / 0.18);

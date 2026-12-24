@@ -15,6 +15,7 @@ import { EndGame, PeekButton } from './CardsPhone.tsx';
 import { MarkSheet } from './MarkSheet.tsx';
 import { PublicRecord } from './PublicRecord.tsx';
 import { StatusLine } from './StatusLine.tsx';
+import { TalkTimer } from './TalkTimer.tsx';
 import type { Mine, PhoneProps } from './types.ts';
 
 /** From here on the player is told that nothing counts yet. */
@@ -121,6 +122,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
     <PhoneFrame rose title={t.day(stage.day)} sub={`${common.seatNo(mySeat)} ${room.me.name}`} action={
       <>
         {!out && SKILL_STAGES.includes(stage.kind) && <button type="button" onClick={() => setSheet('skill')} className="btn-line min-h-11 rounded-lg px-2.5 text-sm font-bold">{t.skill}</button>}
+        <TalkTimer at={game.at} />
         <PeekButton me={me} seat={mySeat} seats={room.seats.length} board={room.board} onHeld={setPeeking} />
       </>
     }>
