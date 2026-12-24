@@ -3,6 +3,8 @@ import { sha256 } from './hash.ts';
 import { randomToken } from './random.ts';
 
 export const SESSION_DAYS = 90;
+/** An admin can do more harm, so a stolen sign-in ends sooner. */
+export const ADMIN_SESSION_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface Account {
@@ -64,7 +66,7 @@ export class AccountStore {
   private async newSession(session: string, column: 'google_id' | 'email', value: string, now: number) {
     return [
       this.db.prepare('DELETE FROM sessions WHERE expires_at <= ?').bind(now),
-      this.db.prepare(`INSERT INTO sessions (hash, account_id, expires_at) SELECT ?, id, ? FROM accounts WHERE ${column} = ?`).bind(await sha256(session), now + SESSION_DAYS * DAY_MS, value),
+      this.db.prepare(`INSERT INTO sessions (hash, account_id, expires_at) SELECT ?, id, iif(is_admin = 1, ?, ?) FROM accounts WHERE ${column} = ?`).bind(await sha256(session), now + ADMIN_SESSION_DAYS * DAY_MS, now + SESSION_DAYS * DAY_MS, value),
     ];
   }
 
@@ -96,5 +98,10 @@ export class AccountStore {
 
   async signOut(session: string) {
     await this.db.prepare('DELETE FROM sessions WHERE hash = ?').bind(await sha256(session)).run();
+  }
+
+  /** For a lost phone, or when someone else may have got in. */
+  async signOutEverywhere(session: string) {
+    await this.db.prepare('DELETE FROM sessions WHERE account_id = (SELECT account_id FROM sessions WHERE hash = ? AND expires_at > ?)').bind(await sha256(session), Date.now()).run();
   }
 }

@@ -62,10 +62,10 @@ export function ProfileSheet({ account, onClose, onSaved }: { account: MyAccount
     setError(null);
     setUndone(undone + 1);
   };
-  const leave = async () => {
+  const leave = async (everywhere: boolean) => {
     setBusy(true);
     setError(null);
-    const left = await signOut();
+    const left = await signOut(everywhere);
     setBusy(false);
     if (!left) return setError('offline');
     onClose();
@@ -92,8 +92,9 @@ export function ProfileSheet({ account, onClose, onSaved }: { account: MyAccount
             <button disabled={busy || !draft.name.trim()} data-on={busy || undefined} className="btn btn-gold">{busy ? common.sending : t.save}</button>
           </div>
         )}
-        <div className="flex justify-between text-sm font-bold">
-          <button type="button" disabled={busy} onClick={leave} className="min-h-11 underline">{common.signOut}</button>
+        <div className="flex flex-wrap justify-between gap-x-4 text-sm font-bold">
+          <button type="button" disabled={busy} onClick={() => void leave(false)} className="min-h-11 underline">{common.signOut}</button>
+          <button type="button" disabled={busy} onClick={() => void leave(true)} className="min-h-11 underline">{common.signOutEverywhere}</button>
           {account.admin && <Link to="/players" onClick={onClose} className="flex min-h-11 items-center underline">{common.playersPage}</Link>}
         </div>
       </form>
