@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { boardProblem, castText, findBoard, isCustom } from '../../shared/boards.ts';
+import { boardProblem, castText, findBoard, isCustom, robotFits } from '../../shared/boards.ts';
 import { SECONDS_MAX, SECONDS_MIN, SECONDS_STEP, timerName } from '../../shared/steps.ts';
 import type { ClientMessage, ErrorCode } from '../../shared/protocol.ts';
 import { dropTicket } from '../api.ts';
@@ -11,13 +11,13 @@ import { isWaiting, Tick, useDone } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
 import { ShareButton } from '../ShareButton.tsx';
 import { ShareRoom, roomLink } from '../ShareRoom.tsx';
-import { Confirm, ErrorText, PhoneFrame, SeatColumns, Sheet, useNamedSeats } from '../ui.tsx';
+import { Confirm, ErrorText, PhoneFrame, robotSeat, SeatColumns, Sheet, useNamedSeats } from '../ui.tsx';
 import { VoiceSheet, type Voice } from '../voice.tsx';
 import { NewPhone } from './NewPhone.tsx';
 import { BottomBar } from './BottomBar.tsx';
 import type { PhoneProps } from './types.ts';
 
-type Open = 'share' | 'board' | 'seconds' | 'voice' | 'close' | 'leave' | 'newPhone' | { clear: number; name: string } | null;
+type Open = 'share' | 'board' | 'seconds' | 'voice' | 'close' | 'leave' | 'newPhone' | 'robot' | { clear: number; name: string } | null;
 
 export function LobbyPhone({ room, live, waiting, done, error, send, voice }: PhoneProps & { voice: Voice }) {
   const { lang, t } = useLang();
@@ -78,7 +78,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice }: Ph
           {!room.test && <p className="mt-1 text-sm text-soft">{isHost ? t.inviteSub : watches ? t.watchFullSub : t.findSeatSub}</p>}
           {isCustom(room.board) && <p className="mt-1 text-sm"><strong>{t.players(seats.length)}{t.colon}</strong>{castText(findBoard(room.board)!, lang)}</p>}
         </div>
-        <SeatColumns seats={looks} onPick={pick}>
+        <SeatColumns seats={looks} robot={robotSeat(room.seats)} onPick={pick}>
           <span className="text-sm">{t.seated}</span>
           <strong className="text-3xl tabular-nums">
             {t.seatedCount(seats.length - empty.length, seats.length)}
@@ -87,6 +87,9 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice }: Ph
           {!room.test && <button type="button" className={quiet} onClick={() => setOpen('share')}>{t.qr}</button>}
           {isHost && (
             <button type="button" className={quiet} onClick={() => setOpen('voice')}>{voice.on ? <>{t.voiceOn}<Tick /></> : t.voiceOff}</button>
+          )}
+          {isHost && !room.test && empty.length > 0 && !seats.some((s) => s.robot) && (
+            <button type="button" className={quiet} onClick={() => setOpen('robot')}>{t.addRobot}</button>
           )}
           {me.seat !== null && (
             <button type="button" className="min-h-11 px-3 text-sm font-bold underline" onClick={() => send({ type: 'stand' })}>
@@ -142,6 +145,18 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice }: Ph
           <button type="button" className="btn btn-gold" onClick={shut}>{t.done}</button>
         </Sheet>
       )}
+      {open === 'robot' && (
+        <Sheet onClose={shut}>
+          <h2 className="text-xl">{t.addRobot}</h2>
+          <p>{robotFits(findBoard(room.board)!) ? t.robotText : t.robotNoFit}</p>
+          {robotFits(findBoard(room.board)!) && (
+            <div role="group" aria-label={t.robotSeat} className="grid grid-cols-4 gap-2">
+              {empty.map((seat) => <button key={seat} type="button" disabled={!live || busy} className="btn btn-gold px-1" onClick={() => { send({ type: 'addRobot', seat, lang }); shut(); }}>{t.seatNo(seat)}</button>)}
+            </div>
+          )}
+          <button type="button" className="btn btn-line" onClick={shut}>{t.close}</button>
+        </Sheet>
+      )}
       {open === 'voice' && <VoiceSheet voice={voice} onClose={shut} />}
       {open === 'close' && (
         <Confirm title={t.closeRoom} text={t.closeRoomAsk} yes={t.closeRoom} onNo={shut} onYes={() => { send({ type: 'close' }); shut(); }} />
@@ -170,6 +185,7 @@ function BoardSheet({ room, waiting, onClose, onPick }: { room: PhoneProps['room
       <BoardList value={board} onPick={setBoard} />
       <div className="sticky -bottom-5 -mx-5 -mb-5 flex flex-col gap-2 glass-bar p-5">
         <ProblemText board={board} />
+        {room.seats.some((s) => s.robot) && !robotFits(findBoard(board)!) && <p role="status" className="font-bold text-wolf">{t.robotLeaves}</p>}
         {losing.length > 0 && <p role="status" className="font-bold text-wolf">{t.losingSeats(losing)}</p>}
         <div className="grid grid-cols-2 gap-3">
           <button type="button" className="btn btn-line" onClick={onClose}>{t.cancel}</button>

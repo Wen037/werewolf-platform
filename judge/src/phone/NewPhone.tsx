@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { HOST_SEAT, type ClaimView } from '../../shared/protocol.ts';
 import { isWaiting, Tick } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
-import { PhoneFrame, SeatColumns, Sheet, useNamedSeats } from '../ui.tsx';
+import { PhoneFrame, robotSeat, SeatColumns, Sheet, useNamedSeats } from '../ui.tsx';
 import { HomeLink } from './LobbyPhone.tsx';
 import { StatusLine } from './StatusLine.tsx';
 import type { PhoneProps } from './types.ts';
@@ -23,7 +23,7 @@ export function NewPhone({ room, live, waiting, error, send, onBack }: PhoneProp
           <h1 className="text-[26px]">{claim === null ? t.claimPick : t.claimSent(claim)}</h1>
           <p className="mt-1 text-sm text-soft">{claim === null ? t.claimPickText : claim === HOST_SEAT ? t.claimSentHost : t.claimSentText}</p>
         </div>
-        <SeatColumns seats={looks} onPick={(n) => claim === null && room.seats[n - 1]!.name !== null && setSeat(n)}>
+        <SeatColumns seats={looks} robot={robotSeat(room.seats)} onPick={(n) => claim === null && room.seats[n - 1]!.name !== null && setSeat(n)}>
           {claim === null
             ? <button type="button" aria-pressed={seat === HOST_SEAT} className={link} onClick={() => setSeat(HOST_SEAT)}>{t.claimHost}{seat === HOST_SEAT && <Tick />}</button>
             : <button type="button" disabled={!live || busy} className={link} onClick={() => { setSeat(null); ask(null); }}>{busy ? t.sending : t.claimCancel}</button>}

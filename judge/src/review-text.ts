@@ -46,6 +46,7 @@ interface Words {
   gifts: Record<string, string>;
   /** What a skill did, by its name in the engine. */
   did: Record<string, (seats: string, gift: string) => string>;
+  followed: (by: string, seat: string) => string;
 }
 
 const zh: Words = {
@@ -107,6 +108,7 @@ const zh: Words = {
     mask: (s) => `给 ${s}戴面具`,
     gift: (s, gift) => `送 ${s}${gift || '礼物'}`,
   },
+  followed: (by, seat) => `机器人 ${by}跟了 ${seat}的票。`,
 };
 
 const en: Words = {
@@ -168,6 +170,7 @@ const en: Words = {
     mask: (s) => `masked ${s}`,
     gift: (s, gift) => `gave ${s} ${gift || 'a gift'}`,
   },
+  followed: (by, seat) => `The robot, ${by}, followed the vote of ${seat}.`,
 };
 
 export const reviewTexts: Record<Lang, Words> = { zh, en };
@@ -217,6 +220,7 @@ export function skillLine({ skill, targets, result, choice }: { skill: string; t
 
 function dayLine(e: ReviewEvent, lang: Lang): Line {
   const t = reviewTexts[lang];
+  if (e.type === 'robotFollow') return { who: '', text: t.followed(t.seats([e.by as number]), t.seats([e.target as number])) };
   if (e.type !== 'sheriffVote' && e.type !== 'exileVote') {
     // The Blood Moon's self-destruct reads like any other.
     const event = e.type === 'bloodMoon' ? { ...e, type: 'selfDestruct' } : e;

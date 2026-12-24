@@ -43,6 +43,9 @@ export const choicesOf = (camp: Camp) => Object.keys(roles).filter((r) => roles[
 /** The same roles always give the same id, in whatever order they were chosen. */
 export const customId = (counts: Record<string, number>) => CUSTOM + Object.keys(roles).filter((r) => counts[r]).map((r) => r + counts[r]).join('-');
 
+/** A robot plays a villager or a plain wolf, so the board needs both. */
+export const robotFits = ({ cardsEach, roles: r }: Board): boolean => cardsEach === 1 && !!r.wolf && !!r.villager;
+
 const count = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 
 function readCustom(id: unknown): Board | undefined {

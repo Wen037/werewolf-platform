@@ -2,12 +2,12 @@ import { content, type GameState, type SkillAction } from '../engine/src/index.t
 import { actionOf, isNightUsable, isTeamUsable, NightSkill, type Skill } from '../engine/src/contract/index.ts';
 import { Match } from '../engine/src/core/match.ts';
 import { engine } from '../engine/src/index.ts';
-import type { Move, SkillView, TurnView } from '../shared/protocol.ts';
+import type { ChatText, Move, SkillView, TurnView } from '../shared/protocol.ts';
 
 /** These tell the player something at once, so they are used when confirmed and cannot be changed. */
 const TELLS = new Set(['check', 'peek', 'mimic']);
 
-export interface ChatLine { step: string; night: number; seat: number; text: string }
+export interface ChatLine extends ChatText { step: string; night: number }
 
 /**
  * Turns the engine's state into what one player may see on their turn.
@@ -30,7 +30,7 @@ export function turnOf(s: GameState, seat: number, chat: ChatLine[]): TurnView |
       return [{ skill: actionOf(k), targets: u.last, ...(typeof choice === 'string' && { choice }) }];
     }),
     sealed: info.sealed === true,
-    chat: 'teammates' in info || 'babies' in info ? chat.filter((c) => c.step === step && c.night === s.round).map(({ seat, text }) => ({ seat, text })) : null,
+    chat: 'teammates' in info || 'babies' in info ? chat.filter((c) => c.step === step && c.night === s.round).map(({ seat, text, robot }) => ({ seat, text, ...(robot && { robot }) })) : null,
   };
   if ('teammates' in info) {
     turn.teammates = info.teammates as number[];

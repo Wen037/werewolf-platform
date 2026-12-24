@@ -1,12 +1,13 @@
 import { engine } from '../engine/src/index.ts';
-import { boardProblem, findBoard, type Board } from '../shared/boards.ts';
-import { isAvatar } from '../shared/avatar.ts';
+import { boardProblem, findBoard, robotFits, type Board } from '../shared/boards.ts';
+import { isAvatar, ROBOT } from '../shared/avatar.ts';
 import { HOST_SEAT, NAME_MAX, type ClaimView, type Envelope, type RoomAction, type RoomView, type TestMove } from '../shared/protocol.ts';
 import { daySteps, timersOf, SECONDS_MAX, SECONDS_MIN, type DayStep } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
 import { drawsOn } from './chance.ts';
 import { RoomError } from './errors.ts';
 import * as play from './game.ts';
+import * as robots from './robot-seat.ts';
 
 /** Raise this when saved rooms change, and teach `migrate` to read the older ones. A new optional field does not need it. */
 export const STATE_VERSION = 4;
@@ -23,7 +24,7 @@ export interface Member {
   name: string;
   avatar: string;
   seat: number | null;
-  /** A simulated player in a test room. */
+  /** Nobody's phone: a simulated player in a test room, or the robot player in any other. */
   bot?: true;
   /** Whose games these are. Missing for someone who is not signed in. */
   account?: number;
@@ -147,7 +148,16 @@ export function once(s: RoomState, { id, at }: Envelope, run: () => RoomState): 
   return id === undefined ? next : { ...next, done: [...(s.done ?? []), id].slice(-DONE_KEEP) };
 }
 
-export function applyAction(s: RoomState, token: string, a: RoomAction, { now, seed, id, online }: Outside): RoomState {
+/** The robot player answers whatever has changed. */
+function withRobot(s: RoomState, now: number): RoomState {
+  return s.game?.robot ? { ...s, game: robots.react(s.game, s.board, s.seconds, now) } : s;
+}
+
+export function applyAction(s: RoomState, token: string, a: RoomAction, outside: Outside): RoomState {
+  return withRobot(act(s, token, a, outside), outside.now);
+}
+
+function act(s: RoomState, token: string, a: RoomAction, { now, seed, id, online }: Outside): RoomState {
   const me = memberOf(s, token);
   switch (a.type) {
     case 'sit': {
@@ -170,11 +180,20 @@ export function applyAction(s: RoomState, token: string, a: RoomAction, { now, s
       requireHost(me);
       lobbyOnly(s);
       return unseat(s, (seat) => seat === a.seat);
+    case 'addRobot': {
+      requireHost(me);
+      lobbyOnly(s);
+      const board = boardOf(s.board);
+      if (s.test || robotOf(s) || !robotFits(board) || !Number.isInteger(a.seat) || a.seat < 1 || a.seat > board.players) throw new RoomError('badRequest');
+      if (Object.values(s.members).some((m) => m.seat === a.seat)) throw new RoomError('seatTaken');
+      return withMember(s, ROBOT, { kind: 'player', name: ROBOT_NAME[a.lang], avatar: ROBOT, seat: a.seat, bot: true });
+    }
     case 'setBoard': {
       requireHost(me);
       lobbyOnly(s);
       const board = boardOf(a.board);
-      return { ...unseat(s, (seat) => seat > board.players), board: board.id };
+      const robot = robotOf(s);
+      return { ...unseat(s, (seat) => seat > board.players || (seat === robot?.seat && !robotFits(board))), board: board.id };
     }
     case 'setSeconds': {
       requireHost(me);
@@ -188,7 +207,9 @@ export function applyAction(s: RoomState, token: string, a: RoomAction, { now, s
       lobbyOnly(s);
       const seated = Object.values(s.members).filter((m) => m.seat !== null).length;
       if (seated !== boardOf(s.board).players) throw new RoomError('notReady');
-      return { ...s, game: play.newGame(s.board, seed(), now, id()) };
+      const robot = robotOf(s)?.seat;
+      if (robot == null) return { ...s, game: play.newGame(s.board, seed(), now, id()) };
+      return { ...s, game: robots.seated(play.newGame(s.board, seed(), now, id(), robots.dealWith(s.board, robot, seed())), robot, seed()) };
     }
     case 'endGame':
       requireHost(me);
@@ -256,7 +277,7 @@ function answerClaim(s: RoomState, token: string, id: number, ok: boolean, onlin
   if (online.has(oldToken)) throw new RoomError('stillOnline');
 
   const agreed = [...new Set([...claim!.agreed, token])];
-  const askable = Object.values(s.members).filter((m) => mayAnswer(m, owner)).length;
+  const askable = Object.values(s.members).filter((m) => !m.bot && mayAnswer(m, owner)).length;
   if (agreed.length < (owner.kind === 'host' ? Math.min(AGREE_ON_HOST, askable) : 1)) return withMember(s, newToken, { ...claimer, claim: { ...claim!, agreed } });
   const { [oldToken]: _old, ...members } = s.members;
   return { ...s, members: { ...members, [newToken]: owner } };
@@ -272,7 +293,13 @@ function claimsFor(s: RoomState, token: string): ClaimView[] {
   });
 }
 
-export const timeUp = (s: RoomState, now: number, voice: boolean): RoomState => ({ ...s, game: s.game && play.timeUp(s.game, s.seconds, now, voice) });
+export function timeUp(s: RoomState, now: number, voice: boolean): RoomState {
+  if (!s.game) return s;
+  const game = robots.finish(s.game, s.board, s.seconds);
+  // What the robot did may have opened the next stage already.
+  const moved = play.momentOf(game) !== play.momentOf(s.game);
+  return withRobot({ ...s, game: moved ? game : play.timeUp(game, s.seconds, now, voice) }, now);
+}
 
 /** Goes on with a night that was waiting for the voice. */
 export const voiceBack = (s: RoomState, now: number): RoomState =>
@@ -299,7 +326,7 @@ export function requireHost(m: Member) {
 export function viewFor(s: RoomState, token: string, { online, voice }: Presence): RoomView {
   const me = memberOf(s, token);
   const steps = stepsOf(s.board);
-  const bySeat = new Map(Object.entries(s.members).map(([t, m]) => [m.seat, { name: m.name, avatar: m.avatar, online: isNight(s) || !!m.bot || online.has(t) }]));
+  const bySeat = new Map(Object.entries(s.members).map(([t, m]) => [m.seat, { name: m.name, avatar: m.avatar, online: isNight(s) || !!m.bot || online.has(t), robot: !!m.bot && !s.test }]));
   return {
     code: s.code,
     password: s.password,
@@ -308,7 +335,7 @@ export function viewFor(s: RoomState, token: string, { online, voice }: Presence
     steps,
     seats: Array.from({ length: boardOf(s.board).players }, (_, i) => {
       const who = bySeat.get(i + 1);
-      return { seat: i + 1, name: who?.name ?? null, avatar: who?.avatar ?? '', online: who?.online ?? false };
+      return { seat: i + 1, name: who?.name ?? null, avatar: who?.avatar ?? '', online: who?.online ?? false, ...(who?.robot && { robot: true }) };
     }),
     voice,
     me: { kind: me.kind, name: me.name, avatar: me.avatar, seat: me.seat, claim: me.seat === null ? (me.claim?.seat ?? null) : null },
@@ -317,6 +344,10 @@ export function viewFor(s: RoomState, token: string, { online, voice }: Presence
     test: !!s.test,
   };
 }
+
+const ROBOT_NAME = { zh: '机器人', en: 'Robot' };
+/** The robot player. Simulated players of a test room are not robots. */
+const robotOf = (s: RoomState): Member | undefined => (s.test ? undefined : Object.values(s.members).find((m) => m.bot));
 
 function gameOf(s: RoomState): play.Game {
   if (!s.game) throw new RoomError('notNow');
@@ -336,7 +367,8 @@ function withSeat(s: RoomState, token: string, seat: number | null): RoomState {
 }
 function unseat(s: RoomState, match: (seat: number) => boolean): RoomState {
   const members = Object.fromEntries(
-    Object.entries(s.members).map(([t, m]) => [t, m.seat !== null && match(m.seat) ? { ...m, seat: null } : m]),
+    // A robot has no reason to stay without a seat.
+    Object.entries(s.members).filter(([, m]) => !(m.bot && m.seat !== null && match(m.seat))).map(([t, m]) => [t, m.seat !== null && match(m.seat) ? { ...m, seat: null } : m]),
   );
   return { ...s, members };
 }

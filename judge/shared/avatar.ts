@@ -6,6 +6,9 @@ export const CHARACTERS = {
 export type Character = keyof typeof CHARACTERS;
 export const characters = Object.keys(CHARACTERS) as Character[];
 
+/** The robot player's own face. */
+export const ROBOT = 'robot';
+
 /** A picture is kept under the start of its own SHA-256 hash. */
 export const PICTURE_ID = /^[0-9a-f]{32}$/;
 /** Any other short text is the seed of a drawn pixel face. */
@@ -19,6 +22,7 @@ export const isAvatar = (raw: unknown): raw is string => typeof raw === 'string'
 
 /** Null for a pixel face, which is drawn in the browser. */
 export function avatarUrl(avatar: string): string | null {
+  if (avatar === ROBOT) return '/avatars/robot.svg';
   const [kind, id = ''] = avatar.split(':', 2);
   if (kind === 'art' && avatar === `art:${id}` && Object.hasOwn(CHARACTERS, id)) return `/avatars/${id}.webp`;
   if (kind === 'pic' && avatar === `pic:${id}` && PICTURE_ID.test(id)) return `/api/pictures/${id}`;

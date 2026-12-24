@@ -21,6 +21,7 @@ const fields: Record<ClientMessage['type'], Record<string, Check>> = {
   stand: {},
   leave: {},
   clearSeat: { seat: number },
+  addRobot: { seat: number, lang: (v) => v === 'zh' || v === 'en' },
   setBoard: { board: text },
   setSeconds: { step: text, seconds: number },
   start: {},

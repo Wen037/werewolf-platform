@@ -87,7 +87,7 @@ function justShot(s: GameState): { named?: number } {
   return s.phase.entries.every((e) => e.seat === seat || shot.includes(e.seat)) ? { named: seat } : {};
 }
 
-const firstAfter = (s: GameState, sheriff: Seat, clockwise: boolean) => new Match(content, s).speaking.after(sheriff, clockwise)[0] ?? sheriff;
+export const firstAfter = (s: GameState, sheriff: Seat, clockwise: boolean) => new Match(content, s).speaking.after(sheriff, clockwise)[0] ?? sheriff;
 
 /** The stage that shows the engine's current phase of the day. */
 export function dayStage(s: GameState): DayStage {

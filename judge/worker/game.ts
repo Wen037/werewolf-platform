@@ -1,12 +1,13 @@
-import { content, engine, isFlowAction, RuleError, type Action, type GameState, type Seat } from '../engine/src/index.ts';
+import { content, engine, isFlowAction, mvp, RuleError, type Action, type GameState, type RoleId, type Seat } from '../engine/src/index.ts';
 import { CHAT_MAX, type CardView, type DrawnPick, type GameView, type Move, type PublicEvent, type RecordEntry, type Stage, type TurnView } from '../shared/protocol.ts';
 import { COUNTDOWN, daySteps, defaultSeconds, happens, stageSeconds, timerOf } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
-import { afterTalk, dayStage, dayView, isDayStage, lastCall, lastWordsSince, leftSince, newsSince, silentNight, skipExit, statuses, toDayAction, votesOf, type DayAction, type DayStage } from './day.ts';
+import { afterTalk, dayStage, dayView, firstAfter, isDayStage, lastCall, lastWordsSince, leftSince, newsSince, silentNight, skipExit, statuses, toDayAction, votesOf, type DayAction, type DayStage } from './day.ts';
 import { drawnAtEnd, mayDraw, type Drawn } from './chance.ts';
 import { RoomError } from './errors.ts';
 import { toAction, turnOf, type ChatLine } from './night.ts';
 import { pastOf, remember, type Seen } from './past.ts';
+import type { Robot } from './robot.ts';
 
 /** Time for the judge to say "Night falls, close your eyes" or "Wolves, close your eyes". */
 const PAUSE_MS = 6_000;
@@ -73,6 +74,8 @@ export interface Game {
   deal: number;
   /** Stored in the database, so there is a review to look at. */
   kept?: true;
+  /** The robot player, if there is one. */
+  robot?: Robot;
   /** The players chose to go on without the voice. */
   quiet?: boolean;
   /** The voice was on when the last stage ended. */
@@ -82,8 +85,9 @@ export interface Game {
 export type Seconds = Record<string, number>;
 export const secondsFor = (id: string, set: Seconds) => set[id] ?? defaultSeconds(id);
 
-export function newGame(board: string, seed: number, now: number, id: string): Game {
-  const state = engine.newGame({ board: engineBoard(board), seed });
+/** `roles`: by seat, when they have been dealt already. */
+export function newGame(board: string, seed: number, now: number, id: string, roles?: RoleId[]): Game {
+  const state = engine.newGame({ board: engineBoard(board), seed, roles });
   return withState({ id, state, stage: { kind: 'cards' }, endsAt: null, ready: [], chat: [], deal: now, opened: 0, told: 0, heard: 0, talked: 0, hands: {} }, state);
 }
 
@@ -246,7 +250,8 @@ function vote(g: Game, seat: Seat, target: Seat | null, now: number): Game {
   if (stage.kind !== 'sheriffVote' && stage.kind !== 'exileVote') throw new RoomError('notNow');
   if (!stage.voters.includes(seat) || (target !== null && !stage.candidates.includes(target))) throw new RoomError('refused');
   const ballots = { ...g.ballots, [seat]: target };
-  const complete = stage.voters.every((x) => x in ballots);
+  // The robot goes by the others, so it votes when the time is up.
+  const complete = stage.voters.every((x) => x in ballots || x === g.robot?.seat);
   return { ...g, ballots, endsAt: complete ? Math.min(g.endsAt!, now + LAST_CHANGE_MS) : g.endsAt };
 }
 
@@ -275,7 +280,7 @@ export function dayAction(g: Game, seat: Seat, a: DayAction, seconds: Seconds, n
   // Passing the badge must not cut short the time others have for their exit skills. It is announced at the end.
   const news = newsSince(state, g.told).filter((e) => !(g.stage.kind === 'exit' && g.stage.asks && (e.type === 'badgePassed' || e.type === 'badgeTorn')));
   if (news.length || state.phase.kind === 'night') return settle(g, state, seconds, now);
-  const stage = g.stage.kind === 'lastCall' && state.phase.kind === 'campaign' ? lastCall(state) : dayStage(state);
+  const stage = g.stage.kind === 'lastCall' && state.phase.kind === 'campaign' ? lastCall(state) : stageOf(g, state);
   if (stage.kind !== g.stage.kind) return settle(g, state, seconds, now);
   // The stage goes on, so it keeps how it began.
   const kept = 'dawn' in g.stage ? { dawn: g.stage.dawn } : 'start' in g.stage ? { start: g.stage.start } : {};
@@ -292,7 +297,7 @@ function settle(g: Game, before: GameState, seconds: Seconds, now: number): Game
   // The result comes at once, together with what ended the game.
   if (state.phase.kind === 'ended') {
     const last = events.filter((e) => e.type !== 'gameOver' && !('votes' in e));
-    return open({ ...write(events), told: state.log.length }, { ...dayStage(state), events: last, dawn } as DayStage, seconds, now);
+    return open({ ...write(events), told: state.log.length }, { ...stageOf(g, state), events: last, dawn } as DayStage, seconds, now);
   }
   // From the second night on nobody who left at night has last words, and the judge says so with the news.
   if (silentNight(state, g.told)) events.splice(events.findLastIndex((e) => e.type === 'nightDeaths' || e.type === 'followed') + 1, 0, { type: 'noLastWords' });
@@ -303,6 +308,25 @@ function settle(g: Game, before: GameState, seconds: Seconds, now: number): Game
   const quiet = !events.length || (state.phase.kind === 'campaign' && events.every((e) => e.type === 'signup'));
   if (quiet) return enter({ ...write(events), told: state.log.length }, seconds, now);
   return { ...write(events), opened: g.opened + 1, told: state.log.length, stage: { kind: 'news', day: dayOf(state), dawn, events }, endsAt: now + NEWS_MS + events.reduce((sum, e) => sum + NEWS_EACH_MS + longer(e, !!g.aloud), 0) };
+}
+
+/** The robot does not talk, so its turn goes to the next player. It has a score, but the MVP is one of the people. */
+function stageOf({ robot }: Game, state: GameState): DayStage {
+  const stage = dayStage(state);
+  if (!robot) return stage;
+  const { seat } = robot;
+  const people = (seats: Seat[]) => seats.filter((x) => x !== seat);
+  switch (stage.kind) {
+    // Someone has to be named even if everyone else is gone.
+    case 'speech': return people(stage.order).length ? { ...stage, order: people(stage.order) } : stage;
+    case 'exilePk': return stage.tied.includes(seat) ? { ...stage, silent: seat } : stage;
+    case 'direction': {
+      const { clockwise, counter } = stage.first;
+      return { ...stage, first: { clockwise: clockwise === seat ? firstAfter(state, seat, true) : clockwise, counter: counter === seat ? firstAfter(state, seat, false) : counter } };
+    }
+    case 'over': return { ...stage, mvp: mvp(people(stage.winners), Object.fromEntries(stage.players.map((p) => [p.seat, p.score]))) };
+    default: return stage;
+  }
 }
 
 /** What some news takes to say beyond the usual, measured on the recorded voice. */
@@ -333,12 +357,12 @@ function opening(g: Game, stage: DayStage): RecordEntry[] {
 function enter(g: Game, seconds: Seconds, now: number): Game {
   const { state } = g;
   if (state.phase.kind === 'night' || state.phase.kind === 'speech') {
-    const seats = lastWordsSince(state, g.heard);
+    const seats = lastWordsSince(state, g.heard).filter((x) => x !== g.robot?.seat);
     g = { ...g, heard: state.log.length };
     if (seats.length) return open(g, { kind: 'lastWords', day: dayOf(state), seats }, seconds, now);
   }
   if (state.phase.kind === 'night') return fall(g, now);
-  const stage = dayStage(state);
+  const stage = stageOf(g, state);
   if (stage.kind === 'signup' || stage.kind === 'campaign') return open(g, { ...stage, dawn: g.stage.kind === 'night' }, seconds, now);
   if (stage.kind !== 'speech') return open(g, stage, seconds, now);
   const again = g.talked === state.round;
