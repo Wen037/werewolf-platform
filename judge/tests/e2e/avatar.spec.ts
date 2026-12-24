@@ -44,10 +44,16 @@ test('changes the picture to a character or an upload', async ({ page }) => {
   await page.locator('input[type=file]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
   await expect(page.getByRole('alert')).toContainText('这张图打不开');
   await page.locator('input[type=file]').setInputFiles(picture);
-  await expect(page.getByRole('dialog').getByRole('img', { name: '你的头像' })).toHaveAttribute('src', `/api/pictures/${'ab'.repeat(16)}`);
-  expect([...uploaded!.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
-  await page.getByRole('button', { name: '保存' }).click();
+  const crop = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: '调整头像' }) }).last();
+  await expect(crop).toContainText('圆框里的部分会变成你的头像');
+  await crop.getByRole('button', { name: '取消' }).click();
+  await expect(page.getByRole('heading', { name: '调整头像' })).toHaveCount(0);
+  expect(uploaded).toBeNull();
+  await page.locator('input[type=file]').setInputFiles(picture);
+  await crop.getByRole('button', { name: '保存' }).click();
+  // That was the only Save it takes.
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect([...uploaded!.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
   expect(account.avatar).toBe(mine);
 });
 
