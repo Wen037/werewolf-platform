@@ -74,7 +74,7 @@ export function WelcomePage() {
       </section>
 
       <footer className={`${wide} flex items-center justify-center gap-3 pb-10 text-[#42596b]`}>
-        <img src="/wolf.webp" alt="" className="size-9" />
+        <img src="/wolf.webp" alt="" className="size-9 animate-[spin_20s_linear_infinite]" />
         {t.brand}
       </footer>
     </div>
