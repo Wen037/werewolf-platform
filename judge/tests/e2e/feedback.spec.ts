@@ -109,7 +109,7 @@ test('a smaller role set asks first and names who loses a seat', async ({ page: 
   await expect(sheet).toHaveCount(0);
 
   // Sliding off a button does not close the sheet.
-  await host.getByRole('button', { name: '每个阶段多少秒' }).click();
+  await host.getByRole('button', { name: '房间设置' }).click();
   await host.getByRole('button', { name: '好了' }).scrollIntoViewIfNeeded();
   const box = (await host.getByRole('button', { name: '好了' }).boundingBox())!;
   await host.mouse.move(box.x + 20, box.y + 20);

@@ -38,13 +38,16 @@ test('12 phones play the first night', async ({ page: host, browser }) => {
 
   // The game cannot start until some device has the voice on.
   await expect(screen.getByRole('heading', { name: '人齐了' })).toBeVisible();
-  await expect(host.getByRole('button', { name: '先打开声音' })).toBeVisible();
+  await expect(host.getByText('开始前要先打开声音')).toBeVisible();
+  await host.getByRole('button', { name: '开始游戏' }).click();
+  await expect(host.getByRole('dialog').getByRole('button', { name: '打开声音' })).toBeVisible();
+  await host.getByRole('button', { name: '关闭' }).last().click();
   await screen.getByRole('button', { name: '打开声音' }).click();
   await screen.getByRole('dialog').getByRole('button', { name: '打开声音' }).click();
   await screen.getByRole('button', { name: '关闭' }).last().click();
-  await expect(host.getByRole('button', { name: '开始游戏' })).toBeEnabled();
+  await expect(host.getByText('开始前要先打开声音')).toHaveCount(0);
 
-  await host.getByRole('button', { name: '每个阶段多少秒' }).click();
+  await host.getByRole('button', { name: '房间设置' }).click();
   await shot(host, 'seconds');
   await host.getByRole('textbox', { name: '狼人（第一夜）' }).fill('20');
   await host.getByRole('textbox', { name: '狼人（第一夜）' }).press('Enter');

@@ -1,0 +1,85 @@
+import { useCallback, useState } from 'react';
+import { campCounts, findBoard, roles, skillText, type Camp } from '../shared/boards.ts';
+import { artOf } from './art.ts';
+import { boardIntros, boardRules, comboGuide, pointsOf } from './guide-text.ts';
+import { useLang } from './i18n.tsx';
+import { Sheet } from './ui.tsx';
+
+/** Opens what the board is about and what each of its roles does. Shows only the public list of roles, never who has which. */
+export function GuideButton({ board, className = '' }: { board: string; className?: string }) {
+  const { lang, t } = useLang();
+  const [open, setOpen] = useState(false);
+  const shut = useCallback(() => setOpen(false), []);
+  return (
+    <>
+      <button type="button" aria-label={t.guideOf(findBoard(board)!.name[lang])} onClick={() => setOpen(true)} className={`min-h-11 flex-none font-bold ${className}`}>
+        {t.guide}
+      </button>
+      {open && <GuideSheet board={board} onClose={shut} />}
+    </>
+  );
+}
+
+function GuideSheet({ board: id, onClose }: { board: string; onClose: () => void }) {
+  const { lang, t } = useLang();
+  const board = findBoard(id)!;
+  const counts = campCounts(board);
+  const intro = boardIntros[id];
+  const titles: Record<Camp, string> = { wolf: t.customWolves, god: t.customGods, villager: t.customVillagers };
+  return (
+    <Sheet onClose={onClose}>
+      <div>
+        <h2 className="text-2xl">{board.name[lang]}</h2>
+        <p className="mt-1 text-[13px] text-muted">
+          {t.players(board.players)}
+          {board.cardsEach === 1 && ` · ${t.camps(counts.wolf, counts.god, counts.villager)}`}
+        </p>
+      </div>
+      {intro && <p className="text-[15px]">{intro[lang]}</p>}
+      <dl className="flex flex-col gap-2 rounded-xl bg-white p-3 text-sm">
+        {boardRules(board).map(({ title, text }) => (
+          <div key={title.en}>
+            <dt className="font-bold">{title[lang]}</dt>
+            <dd>{text[lang]}</dd>
+          </div>
+        ))}
+      </dl>
+      {(['wolf', 'god', 'villager'] as const).filter((camp) => counts[camp]).map((camp) => (
+        <section key={camp}>
+          <h3 className={`border-b-[1.5px] border-rule pb-1 text-lg font-bold ${camp === 'wolf' ? 'text-wolf' : ''}`}>{titles[camp]}</h3>
+          {Object.entries(board.roles).filter(([role]) => roles[role]!.camp === camp).map(([role, n]) => {
+            const points = pointsOf(role, board, lang, t.mimicGives);
+            return (
+              <article key={role} className="flex gap-3 border-b border-rule py-3 last:border-0">
+                <span aria-hidden="true" className="size-14 flex-none rounded-xl bg-white bg-size-[170%] bg-top bg-no-repeat" style={{ backgroundImage: `url(${artOf(role)})` }} />
+                <div className="min-w-0 flex-1">
+                  <h4 className="font-bold">{roles[role]!.name[lang]}{n > 1 && ` ×${n}`}</h4>
+                  <p className="text-[15px]">{skillText(role, id)[lang]}</p>
+                  {points.length > 0 && (
+                    <ul className="mt-1 list-disc pl-4 text-sm text-muted">
+                      {points.map((x) => <li key={x}>{x}</li>)}
+                    </ul>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </section>
+      ))}
+      {board.cardsEach > 1 && (
+        <section>
+          <h3 className="border-b-[1.5px] border-rule pb-1 text-lg font-bold">{t.guideCombos}</h3>
+          {comboGuide.map(({ name, text }) => (
+            <article key={name.en} className="border-b border-rule py-3 last:border-0">
+              <h4 className="font-bold">{name[lang]}</h4>
+              <p className="text-[15px]">{text[lang]}</p>
+            </article>
+          ))}
+        </section>
+      )}
+      <div className="sticky -bottom-5 -mx-5 -mb-5 border-t-[1.5px] border-ink bg-panel p-4">
+        <button type="button" className="btn btn-gold w-full" onClick={onClose}>{t.close}</button>
+      </div>
+    </Sheet>
+  );
+}

@@ -17,7 +17,7 @@ async function countSounds(page: Page) {
   return () => page.evaluate(() => (window as unknown as { sounds: { recorded: number; seconds: number; readAloud: string[] } }).sounds);
 }
 async function turnOnVoice(page: Page) {
-  await page.getByRole('button', { name: '先打开声音' }).click();
+  await page.getByRole('button', { name: '打开声音' }).click();
   await page.getByRole('dialog').getByRole('button', { name: '打开声音' }).click();
   await expect(page.getByText('声音：开着').first()).toBeVisible();
 }
