@@ -1,6 +1,7 @@
-import { roles, type Lang } from '../shared/boards.ts';
+import type { Lang } from '../shared/boards.ts';
 import type { GameView, PublicEvent, SeatStatus } from '../shared/protocol.ts';
 import { dayTexts, type DayStage } from './day-text.ts';
+import { shownRole } from './known.ts';
 import type { SeatLook } from './ui.tsx';
 
 /** What everybody may see on the seats by day. The phones and the big screen use the same. */
@@ -11,28 +12,28 @@ export function daySeats(game: GameView, stage: DayStage, lang: Lang): SeatLook[
 
   return game.seats.map((s): SeatLook => {
     const { seat } = s;
-    const look = (tone: SeatLook['tone'], tag: string): SeatLook => ({ seat, tone, tag, sheriff: game.sheriff === seat });
+    const look = (tone: SeatLook['tone'], tag: string): SeatLook => ({ seat, tone, tag, known: shownRole(s, lang), sheriff: game.sheriff === seat });
     if (leaving.has(seat) && s.out) return look('leaving', t.way[s.out]);
     if (s.out) return look('away', t.way[s.out]);
     if (s.absent) return look('away', t.absent);
     if (votes && seat in votes) return look('normal', votes[seat] === null ? t.abstained : t.votedFor(votes[seat]!));
 
-    const role = s.role ? roles[s.role]!.name[lang] : s.hurt ? t.hurt : '';
+    const hurt = s.hurt ? t.hurt : '';
     switch (stage.kind) {
       case 'campaign':
-        return stage.candidates.includes(seat) ? look('normal', stage.order[0] === seat ? t.first : t.running) : look('dim', stage.withdrawn.includes(seat) ? t.withdraw : role);
+        return stage.candidates.includes(seat) ? look('normal', stage.order[0] === seat ? t.first : t.running) : look('dim', stage.withdrawn.includes(seat) ? t.withdraw : hurt);
       case 'lastCall':
-        return stage.candidates.includes(seat) ? look('normal', t.running) : look('dim', stage.withdrawn.includes(seat) ? t.withdraw : role);
+        return stage.candidates.includes(seat) ? look('normal', t.running) : look('dim', stage.withdrawn.includes(seat) ? t.withdraw : hurt);
       case 'sheriffVote':
-        return stage.candidates.includes(seat) ? look('normal', t.running) : look('dim', role);
+        return stage.candidates.includes(seat) ? look('normal', t.running) : look('dim', hurt);
       case 'speech':
-        return look('normal', stage.order[0] === seat ? t.first : role);
+        return look('normal', stage.order[0] === seat ? t.first : hurt);
       case 'exilePk':
-        return stage.tied.includes(seat) ? look('normal', t.tied) : look('dim', role);
+        return stage.tied.includes(seat) ? look('normal', t.tied) : look('dim', hurt);
       case 'exileVote':
-        return stage.candidates.includes(seat) ? look('normal', stage.round === 2 ? t.tied : role) : look('dim', role);
+        return stage.candidates.includes(seat) ? look('normal', stage.round === 2 ? t.tied : hurt) : look('dim', hurt);
       default:
-        return look('normal', role);
+        return look('normal', hurt);
     }
   }).map((look) => (stage.kind === 'lastWords' && stage.seats.includes(look.seat) ? { ...look, tag: t.words } : look));
 }

@@ -133,7 +133,7 @@ test('the Hidden Wolf sees whom it became, at once and on its card later', async
   await expect(page.locator('[data-mark=mimic]')).toBeVisible();
   await page.getByRole('button', { name: '确定' }).click();
   await expect(page.getByRole('heading', { name: `${guard} 号是守卫，你学会了` })).toBeVisible();
-  await expect(page.locator('[data-learned=guard]')).toBeVisible();
+  await expect(page.locator('[data-known=guard]')).toBeVisible();
   await expect(page.getByRole('button', { name: `${guard} 号，守卫`, exact: true })).toBeVisible();
   await shot(page, 'mimic-done');
 
@@ -168,10 +168,10 @@ test('the Hidden Wolf sees whom it became, at once and on its card later', async
   await seat(exiled).click();
   await expect(main.getByText(`你已投给 ${exiled} 号`)).toBeVisible();
   await reach(page.getByRole('heading', { name: '你学了守卫，今晚要守谁？' }));
-  await expect(page.locator('[data-learned=guard]')).toBeVisible();
+  await expect(page.locator('[data-known=guard]')).toBeVisible();
   await seat(guard).click();
   await expect(page.locator('[data-mark=guard]')).toBeVisible();
-  await expect(page.locator('[data-learned=guard]')).toBeVisible();
+  await expect(page.locator('[data-known=guard]')).toBeVisible();
   await shot(page, 'mimic-guards');
 });
 
@@ -398,24 +398,24 @@ test('a player marks what the others might be, and only their own phone shows it
   await shot(page, 'mark-sheet');
   await sheet.getByRole('button', { name: '狼人', exact: true }).click();
   await expect(sheet).toHaveCount(0);
-  await expect(seat(5)).toContainText('狼人');
+  await expect(seat(5)).toHaveAccessibleName(/狼人$/);
   await seat(6).click();
   await sheet.getByRole('button', { name: '好人', exact: true }).click();
-  await expect(seat(6)).toContainText('好人');
+  await expect(seat(6)).toHaveAccessibleName(/好人$/);
   await shot(page, 'marks');
 
   // Another player sees nothing of it.
   await seats.getByRole('button', { name: /^2 / }).click();
   await expect(page.locator('header').getByText(/^2 号/)).toBeVisible();
-  await expect(seat(5)).not.toContainText('狼人');
+  await expect(seat(5).locator('[data-guess]')).toHaveCount(0);
 
   await page.reload();
   await seats.getByRole('button', { name: /^1 / }).click();
-  await expect(seat(5)).toContainText('狼人');
+  await expect(seat(5)).toHaveAccessibleName(/狼人$/);
   await seat(5).click();
   await sheet.getByRole('button', { name: '清除标记' }).click();
-  await expect(seat(5)).not.toContainText('狼人');
-  await expect(seat(6)).toContainText('好人');
+  await expect(seat(5).locator('[data-guess]')).toHaveCount(0);
+  await expect(seat(6)).toHaveAccessibleName(/好人$/);
   // A player who is out can be marked too, also while voting.
   const gone = main.getByRole('button', { name: /^\d+ 号，(夜间|放逐)/ }).first();
   const voting = main.getByRole('button', { name: '弃票', exact: true });
@@ -441,7 +441,7 @@ test('a player marks what the others might be, and only their own phone shows it
   const out = Number((await gone.getAttribute('aria-label'))!.match(/^\d+/)![0]);
   await seat(out).click();
   await sheet.getByRole('button', { name: '女巫', exact: true }).click();
-  await expect(seat(out)).toContainText('女巫');
+  await expect(seat(out)).toHaveAccessibleName(/女巫$/);
   await shot(page, 'mark-out');
 
   // It is still there at night, next to how the player left.
@@ -499,7 +499,8 @@ test('the pack’s chat, who is out, the last call and who voted for whom', asyn
   await shot(page, 'vote-record');
   await page.getByRole('dialog').getByRole('button', { name: '关闭' }).click();
   await reach(page.locator('header').getByText('第 2 夜'));
-  await expect(main.getByRole('button', { name: `${victim} 号，夜间`, exact: true })).toBeVisible();
+  // This phone may belong to the Seer, who had checked the victim.
+  await expect(main.getByRole('button', { name: new RegExp(`^${victim} 号，夜间(、好人)?$`) })).toBeVisible();
   await shot(page, 'night-out');
 });
 
@@ -591,9 +592,14 @@ test('the wolves see which wolf each of them is, at night and on their own card 
   await shot(page, 'pack-roles');
   const card = page.getByRole('button', { name: '按住看身份' });
   for (let i = 0; i < 40 && !(await card.isVisible()); i++) await step();
+  // Others can look at the phone by day, so nothing on the seats tells who the wolves are until the button is held.
+  await expect(main.locator('[data-known]')).toHaveCount(0);
   await card.hover();
   await page.mouse.down();
   await expect(page.getByText(new RegExp(`狼队：.*${big} 号梦魇`))).toBeVisible();
+  await expect(main.locator('[data-known]')).toHaveCount(4);
+  await expect(main.locator('[data-known=nightmare]')).toBeVisible();
   await shot(page, 'pack-roles-day');
   await page.mouse.up();
+  await expect(main.locator('[data-known]')).toHaveCount(0);
 });

@@ -5,6 +5,7 @@ import { Face, type SeatFace } from './Face.tsx';
 import type { SeatView } from '../shared/protocol.ts';
 import { COUNTDOWN } from '../shared/steps.ts';
 import type { Failure } from './api.ts';
+import type { Guess, Known, Side } from './known.ts';
 import { useLang } from './i18n.tsx';
 import { Lightning } from './Lightning.tsx';
 
@@ -98,10 +99,8 @@ export interface SeatLook {
   /** Out of the game, on a seat that shows something else. */
   out?: boolean;
   mine?: boolean;
-  /** A small picture on top of the seat. */
+  /** A small picture at the side of the seat. */
   mark?: ReactNode;
-  /** A second picture, on the other side: whose role this player took over. */
-  badge?: ReactNode;
   /** Can be picked, and nothing is picked yet: a ring blinks around the seat. */
   open?: boolean;
   /** Can be picked at night, so the picture is not dark. */
@@ -110,8 +109,10 @@ export interface SeatLook {
   dim?: boolean;
   /** A red note under the seat, whatever else it shows. */
   label?: string;
-  /** Who this player thinks it is, in the lower outer corner. The middle is for what is known. */
-  guess?: { text: string; wolf: boolean };
+  /** Who it really is, as far as this player may know: in the upper outer corner. */
+  known?: Known;
+  /** Who this player thinks it is: in the lower outer corner. */
+  guess?: Guess;
   /** What a screen reader says, when it is more than the tag. */
   spoken?: string;
   /** In the lobby. */
@@ -174,7 +175,7 @@ export function SeatColumns({ seats, big = false, onPick, foot, children }: {
         const face = s.face && !big ? (
           <>
             <Face {...s.face} dark={(dark && !s.lit) || s.tone === 'dim'} />
-            {s.mark}{s.badge}
+            {s.mark}
             {s.mine && <span className={`absolute -bottom-0.5 ${side === 'left' ? '-right-1.5' : '-left-1.5'} rounded-full border border-night bg-[#4fd08f] px-1.5 text-[10px] leading-3.5 font-bold text-ink ${dark ? 'brightness-75' : ''}`}>{t.you}</span>}
             {(under || s.label) && (
               <span className={`absolute top-full mt-px flex max-w-24 items-center gap-1 text-[length:clamp(11px,calc(var(--seat)*0.2),13px)] leading-3.5 font-bold whitespace-nowrap over-rose ${tone.text ?? (dark ? 'text-[#cdc6df]' : 'text-white')}`}>
@@ -194,14 +195,14 @@ export function SeatColumns({ seats, big = false, onPick, foot, children }: {
           </>
         ) : (
           <>
-            {s.mark}{s.badge}
+            {s.mark}
             <strong className={`tabular-nums ${tight ? 'text-xl leading-none' : big ? 'text-3xl' : 'text-lg leading-none'}`}>{s.seat}</strong>
             {s.tag && <span className={big && !tight ? 'max-w-[92%] truncate text-base' : isLong(s.tag) ? 'max-w-[108%] truncate text-[10px] tracking-tighter' : 'max-w-[92%] truncate text-[length:calc(var(--seat,3.25rem)*0.23)]'}>{s.tag}</span>}
           </>
         );
-        const inside = <>{s.open && <span aria-hidden="true" data-open className="seat-ring" />}{face}{s.sheriff && <Badge big={big} left={!big && !!s.face && side === 'left'} />}{s.guess && <span className={`absolute ${s.face && !big ? '-bottom-0.5' : '-bottom-2'} ${side === 'left' ? '-left-3' : '-right-3'} rounded-full border px-1.5 text-[10px] leading-3.5 font-bold whitespace-nowrap ${s.guess.wolf ? 'border-[#d9688c] bg-[#7a1c40] text-white' : 'border-[#8f83b8] bg-[#2a2150] text-white'}`}>{s.guess.text}</span>}{s.label && (big || !s.face) && <span className="absolute -bottom-3 rounded-full bg-[#c81e4a] px-1.5 text-[11px] leading-4 font-bold whitespace-nowrap text-white">{s.label}</span>}</>;
+        const inside = <>{s.open && <span aria-hidden="true" data-open className="seat-ring" />}{face}{s.sheriff && <Badge big={big} outer={!big && s.face ? side : null} />}{s.known && <KnownLabel known={s.known} big={big} side={side} dark={dark} />}{s.guess && <GuessBadge guess={s.guess} side={side} dark={dark} />}{s.label && (big || !s.face) && <span className="absolute -bottom-3 rounded-full bg-[#c81e4a] px-1.5 text-[11px] leading-4 font-bold whitespace-nowrap text-white">{s.label}</span>}</>;
         return onPick ? (
-          <button key={s.seat} type="button" onClick={() => onPick(s.seat)} aria-label={s.tag || s.label || s.guess ? t.seatLabel(s.seat, [s.spoken ?? s.tag, s.guess?.text, s.label].filter(Boolean).join(t.list)) : t.seatNo(s.seat)} className={className}>
+          <button key={s.seat} type="button" onClick={() => onPick(s.seat)} aria-label={s.tag || s.label || s.known || s.guess ? t.seatLabel(s.seat, [s.spoken ?? s.tag, s.known?.full, s.guess?.text, s.label].filter(Boolean).join(t.list)) : t.seatNo(s.seat)} className={className}>
             {inside}
           </button>
         ) : (
@@ -224,6 +225,8 @@ export function SeatColumns({ seats, big = false, onPick, foot, children }: {
   );
 }
 
+/** The height of everything but the seats on a phone by day. */
+export const DAY_AROUND = '14.75rem';
 /** Seats on a phone during a game fill the height of the screen, with room for a line of text under each. `around` is the height of everything else. */
 export const seatSize = (seats: number, around: string) => ({
   '--room': `calc((var(--phone-height) - ${around}) / ${Math.ceil(seats / 2)})`,
@@ -248,9 +251,31 @@ export function Clock({ left, most, night = false }: { left: number; most: numbe
   );
 }
 
-function Badge({ big, left }: { big: boolean; left: boolean }) {
+/** Pills on top for what is known, six corners below for a guess, so nobody takes one for the other. */
+const knownFill: Record<Side, string> = { wolf: 'border-[#e58aa5] bg-[#7a1238]', good: 'border-[#8fc4ea] bg-[#1d4f7c]', plain: 'border-[#f0d79a] bg-[#7d5a12]' };
+const guessFill: Record<Side, string> = { wolf: 'bg-[#8a1f45]', good: 'bg-[#2b6f9c]', plain: 'bg-[#b8892b]' };
+
+function KnownLabel({ known, big, side, dark }: { known: Known; big: boolean; side: 'left' | 'right'; dark: boolean }) {
   return (
-    <span className={`absolute -top-1 ${left ? '-left-1.5' : '-right-1.5'} grid place-content-center rounded-full border-[1.5px] border-night bg-gold ${big ? 'size-8' : 'size-5.5'}`}>
+    <span data-known={known.role} className={`absolute z-1 truncate rounded-full border font-bold text-white [text-shadow:none] ${knownFill[known.side]} ${dark ? 'brightness-75' : ''} ${
+      big ? '-top-2 -left-3 px-2 text-base leading-5.5' : `-top-1.5 max-w-[calc(100%-0.125rem)] leading-3.5 ${known.text.length > 4 ? 'px-1 text-[9px]' : 'px-1.5 text-[length:clamp(9px,calc(var(--seat)*0.16),11px)]'} ${side === 'left' ? '-left-3' : '-right-3'}`
+    }`}>{known.text}</span>
+  );
+}
+
+function GuessBadge({ guess, side, dark }: { guess: Guess; side: 'left' | 'right'; dark: boolean }) {
+  const hexagon = '[clip-path:polygon(50%_0,100%_25%,100%_75%,50%_100%,0_75%,0_25%)]';
+  return (
+    <span data-guess className={`absolute -bottom-1 z-1 h-6.5 bg-white/90 p-[1.5px] ${guess.short.length > 2 ? 'w-7.5' : 'w-6'} ${hexagon} ${side === 'left' ? '-left-2.5' : '-right-2.5'} ${dark ? 'brightness-75' : ''}`}>
+      <span className={`grid size-full place-content-center leading-none font-bold text-white [text-shadow:none] ${hexagon} ${guessFill[guess.side]} ${guess.short.length > 1 ? 'text-[9.5px] tracking-tighter' : 'text-[13px]'}`}>{guess.short}</span>
+    </span>
+  );
+}
+
+/** On a phone it is halfway down the outer side, between who the player is and who they are thought to be. */
+function Badge({ big, outer }: { big: boolean; outer: 'left' | 'right' | null }) {
+  return (
+    <span className={`absolute ${outer ? `top-1/2 z-1 -translate-y-1/2 ${outer === 'left' ? '-left-3' : '-right-3'}` : '-top-1 -right-1.5'} grid place-content-center rounded-full border-[1.5px] border-night bg-gold ${big ? 'size-8' : 'size-5.5'}`}>
       <svg viewBox="0 0 24 24" aria-hidden className={`fill-ink ${big ? 'size-5' : 'size-3.5'}`}><path d="M12 2l3 6.6 7.2.8-5.3 4.9 1.5 7.1L12 17.8 5.6 21.4l1.5-7.1L1.8 9.4 9 8.6z" /></svg>
     </span>
   );
