@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { content } from '../engine/src/index.ts';
+import { content, FLOW_ACTIONS } from '../engine/src/index.ts';
 import { boards, roles } from '../shared/boards.ts';
 import { steps } from '../shared/steps.ts';
 import { parseMessage } from '../worker/parse.ts';
@@ -241,6 +241,20 @@ describe('the classic night', () => {
 });
 
 describe('messages from browsers', () => {
+  it.each(FLOW_ACTIONS)('never take "%s" for a skill, so no player can end a step for everyone', (skill) => {
+    const t = classic();
+    const asleep = t.who('villager');
+    const refused = () => {
+      const { s } = t;
+      expect(() => t.do(asleep, { type: 'move', skill, targets: [] })).toThrow('badRequest');
+      expect(t.s).toBe(s);
+    };
+    t.waitFor('wolves');
+    refused();
+    while (t.stage.kind !== 'signup') t.wait();
+    refused();
+  });
+
   it.each([
     'x', 'null', '[]', '{}', '{"type":"toString"}', '{"type":"sit"}', '{"type":"sit","seat":"3"}',
     '{"type":"move","skill":"knife","targets":3}', '{"type":"move","skill":"knife","targets":[1.5]}',

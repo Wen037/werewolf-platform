@@ -1,4 +1,4 @@
-import { engine, RuleError, type Action, type GameState, type Seat } from '../engine/src/index.ts';
+import { engine, isFlowAction, RuleError, type Action, type GameState, type Seat } from '../engine/src/index.ts';
 import { CHAT_MAX, type CardView, type GameView, type Move, type PublicEvent, type Stage, type TurnView } from '../shared/protocol.ts';
 import { COUNTDOWN, daySteps, defaultSeconds, happens, stageSeconds, timerOf } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
@@ -100,6 +100,8 @@ export function nightfall(g: Game, now: number): Game {
 const fall = (g: Game, now: number): Game => ({ ...g, stage: { kind: 'night', night: g.state.round, part: 'fall' }, endsAt: now + PAUSE_MS });
 
 export function move(g: Game, seat: number, m: Move, seconds: Seconds, now: number): Game {
+  // A skill named "next" would otherwise end the step for the whole table, whoever sent it.
+  if (isFlowAction({ type: m.skill, seat })) throw new RoomError('badRequest');
   if (g.stage.kind !== 'night') return dayAction(g, seat, { type: 'move', ...m }, seconds, now);
   inTime(g, now);
   return { ...g, state: apply(g.state, toAction(seat, m)) };

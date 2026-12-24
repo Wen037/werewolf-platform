@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { cable, rawTable, takeOver } from './raw.ts';
+import type { Ticket } from '../../shared/protocol.ts';
+import { cable, RawPhone, rawTable, takeOver } from './raw.ts';
 
 test.describe.configure({ mode: 'parallel' });
 
@@ -125,4 +126,16 @@ test('a phone that went silent shows as offline', async ({ request }) => {
   await expect.poll(() => table.host.room.seats[6]!.online).toBe(true);
   await expect.poll(() => table.host.room.seats[6]!.online, { timeout: 70_000 }).toBe(false);
   expect(table.host.room.seats.filter((s) => !s.online)).toHaveLength(1);
+});
+
+test('silent connections cannot keep a phone out of its room', async ({ request, baseURL }) => {
+  const ticket: Ticket = await (await request.post('/api/rooms', { data: { board: 'classic', name: '房主', avatar: 'a' } })).json();
+  const silent = await Promise.all(Array.from({ length: 100 }, () => new Promise<WebSocket>((done) => {
+    const ws = new WebSocket(`${baseURL!.replace(/^http/, 'ws')}/api/rooms/${ticket.code}/ws`, { headers: { Origin: baseURL! } } as unknown as string[]);
+    ws.onopen = ws.onerror = () => done(ws);
+  })));
+  const host = await new RawPhone(ticket).connect();
+  expect(host.room.me.kind).toBe('host');
+  host.drop();
+  silent.forEach((ws) => ws.close());
 });

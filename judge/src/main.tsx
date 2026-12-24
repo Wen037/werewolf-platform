@@ -30,10 +30,13 @@ function NotFound() {
 document.addEventListener('touchstart', () => {}, { passive: true });
 
 // The front page has one address only: https://werewolf.sg
-const { hostname, origin, pathname, search, hash } = location;
+const { hostname, origin, pathname, protocol, search, hash } = location;
 const atWelcome = pathname === '/welcome';
 if (hostname === `www.${DOMAIN}` || (atWelcome && [HOME_ORIGIN, JUDGE_ORIGIN].includes(origin))) {
   location.replace(HOME_ORIGIN + (atWelcome ? '/' : pathname) + search + hash);
+} else if (protocol === 'http:' && [HOME_ORIGIN, JUDGE_ORIGIN].includes(`https://${hostname}`)) {
+  // Over plain http, others on the same Wi-Fi could read a player's role.
+  location.replace(`https://${hostname}${pathname}${search}${hash}`);
 }
 
 createRoot(document.getElementById('root')!).render(
