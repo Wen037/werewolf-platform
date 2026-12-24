@@ -51,7 +51,7 @@ npm run dev
 - `src/speaker.ts` 负责播放。没有录音、或者 3 秒没下载好，就用设备自带的朗读声音。
 - `scripts/voice/lines.ts` 列出法官会说的每一句。加了新的阶段或公布的事，类型检查会提醒在这里补上。
 
-改了台词以后要补录，否则 `npm test` 不通过：
+改了台词以后要补录，否则 `npm test` 不通过。想晚点一起录，就先把整句写进 `scripts/voice/pending.ts`，这句暂时用设备自带的声音念，录好后从名单里删掉。不录也要跑下面第一行，它会删掉没用的旧录音。补录：
 
 ```bash
 node scripts/voice/list.mjs > missing.json   # 列出缺的，删掉没用的
