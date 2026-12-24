@@ -43,7 +43,7 @@ test('a guest picks a character for a room, and cannot upload', async ({ page })
   await page.goto('/new');
   await page.getByLabel('你的名字').fill('房主');
   await page.getByRole('button', { name: '换头像' }).click();
-  await page.getByRole('button', { name: '骑士' }).click();
+  await page.getByRole('button', { name: '骑士', exact: true }).click();
   await expect(page.getByRole('button', { name: '上传图片' })).toHaveCount(0);
   await page.getByRole('button', { name: '开房' }).click();
   await expect(page).toHaveURL(/\/r\/\d{4}/);

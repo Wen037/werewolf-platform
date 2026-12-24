@@ -4,6 +4,7 @@ import { boardProblem, castText, findBoard, isCustom } from '../../shared/boards
 import { SECONDS_MAX, SECONDS_MIN, SECONDS_STEP, timerName } from '../../shared/steps.ts';
 import type { ClientMessage, ErrorCode } from '../../shared/protocol.ts';
 import { dropTicket } from '../api.ts';
+import { GuideButton } from '../BoardGuide.tsx';
 import { BoardList } from '../BoardList.tsx';
 import { ProblemText } from '../CustomBoard.tsx';
 import { isWaiting, Tick, useDone } from '../feedback.tsx';
@@ -96,14 +97,17 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice }: Ph
               <button type="button" className="btn btn-line text-[15px]" onClick={() => setOpen('seconds')}>{t.settings}</button>
             </div>
           )}
-          {!isHost && me.seat === null && !room.test && (
-            <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setOpen('newPhone')}>{t.newPhone}</button>
-          )}
-          {isHost && (
-            <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setOpen('close')}>
-              {t.closeRoom}
-            </button>
-          )}
+          <div className="grid auto-cols-fr grid-flow-col gap-2 text-sm">
+            <GuideButton board={room.board} className="underline" />
+            {!isHost && me.seat === null && !room.test && (
+              <button type="button" className="min-h-11 font-bold underline" onClick={() => setOpen('newPhone')}>{t.newPhone}</button>
+            )}
+            {isHost && (
+              <button type="button" className="min-h-11 font-bold underline" onClick={() => setOpen('close')}>
+                {t.closeRoom}
+              </button>
+            )}
+          </div>
         </div>
         <BottomBar live={live} waiting={waiting} error={error} note={taken ? t.seatHasSomeone(taken) : undefined}>
           {isHost && !room.voice && !room.test ? (

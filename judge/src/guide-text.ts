@@ -1,0 +1,201 @@
+import { roles, type Board, type Lang, type Text } from '../shared/boards.ts';
+
+/** One line about a role. `with` leaves it out unless one of these roles is on the same board. */
+interface Point extends Text {
+  with?: string[];
+}
+const p = (zh: string, en: string, ...withRoles: string[]): Point => ({ zh, en, ...(withRoles.length ? { with: withRoles } : {}) });
+
+/*
+ * Everything here describes what the engine really does (engine/src/content), not the usual rules of other
+ * tables. When the engine changes a rule, change the line here too.
+ */
+
+/** What makes each preset special. A board without a text here fails `tests/guide.test.ts`. */
+export const boardIntros: Record<string, Text> = {
+  classic: { zh: '最经典的 12 人板子，没有特殊狼人，适合新手和第一次一起玩的人。', en: 'The standard 12-player set. No special wolves, so it is a good first game.' },
+  classicMixed: { zh: '预女猎白里有一个平民换成混血儿。混血儿第一夜选一个榜样，榜样赢，混血儿就赢。', en: 'Classic 12 with one villager replaced by the Half-Blood, who picks an idol on night 1 and wins with that player.' },
+  wolfKing: { zh: '狼王出局能带走一人，好人有守卫挡刀。女巫和守卫要小心，别守到、救到同一个人。', en: 'The Wolf King takes someone along on the way out, and the Guard blocks kills. The Witch and the Guard must not protect the same player.' },
+  magician: { zh: '魔术师每晚可以交换两个人的号码，当晚对他们用的技能都会落到另一个人身上。', en: 'The Magician can swap two seat numbers each night, so skills aimed at one player land on the other.' },
+  beauty: { zh: '狼美人出局会带走被魅惑的人。骑士决斗狼美人，就不会有人殉情。', en: 'When the Wolf Beauty leaves, the charmed player dies too. A Knight\'s duel is the way to stop that.' },
+  gargoyle: { zh: '石像鬼不认识狼队，但能查到每个人的具体身份。守墓人能知道放逐对了没有。', en: 'The Gargoyle does not know the pack but sees exact roles. The Gravekeeper learns whether each exile was right.' },
+  awakenedGargoyle: { zh: '开局只有三狼，第一夜会有一个坐在狼人旁边的好人被变成狼人，所以好人有五个神职。', en: 'Only three wolves at first, but on night 1 a good player sitting beside a wolf is turned. The good side gets five specials.' },
+  mirror: { zh: '没有预言家。魔镜少女能查具体身份，觉醒隐狼能模仿别人的身份来骗她。', en: 'No Seer. The Mirror Girl sees exact roles, and the Hidden Wolf can copy someone\'s role to fool her.' },
+  lampSeer: { zh: '有两个人都以为自己是预言家，其中一个是灯影预言家，查到的结果全是反的。', en: 'Two players believe to be the Seer. One is the Shadow Seer, whose results are all reversed.' },
+  bloodMoon: { zh: '血月使徒自爆，当晚好人的技能全部失效。猎魔人不怕毒药，可以在夜里狩猎狼人。', en: 'When the Blood Moon self-destructs, no good skill works that night. The Demon Hunter is immune to poison and hunts wolves at night.' },
+  nightmare: { zh: '梦魇每晚最先行动，让一个人当晚用不了技能。', en: 'The Nightmare acts first every night and stops one player from using a skill.' },
+  detective: { zh: '没有预言家。侦探可以翻牌，代替大家决定当天谁出局，之后警犬能帮忙。怪盗狼王有一次顶盾。', en: 'No Seer. The Detective can reveal and decide alone who leaves that day, then the Police Dog helps. The Phantom Wolf has one shield.' },
+  dance: { zh: '从第二夜起，舞者每晚选三个人进舞池，人数少的阵营出局。假面用面具把结果反过来。', en: 'From night 2 the Dancer picks three players to dance, and the smaller side leaves. The Masked Wolf uses a mask to twist the result.' },
+  merchant: { zh: '奇迹商人第一夜送出一个技能，收到的人是幸运儿。送到狼人手里，商人自己出局。', en: 'On night 1 the Merchant gives a skill away, and whoever gets it is the Lucky One. If it goes to a wolf, the Merchant leaves.' },
+  dualIdentity: {
+    zh: '9 个人，每人两张牌、两条命。天黑前自己决定先用哪张，掉了第一张就用第二张，两张都掉才出局。夜里掉牌的人，第二天不能发言和投票。',
+    en: '9 players with two cards, so two lives each. Before nightfall you decide which card goes first. Lose it and you play the second; lose both and you are out. Whoever loses a card at night cannot speak or vote the next day.',
+  },
+};
+
+const winNormal: Text = {
+  zh: '狼人全部出局，好人赢。平民全部出局，或者神职全部出局，狼人赢。夜里先算狼刀。',
+  en: 'Good wins when every wolf is out. Wolves win when all villagers or all specials are out. At night the wolves\' kill counts first.',
+};
+const winTwoCards: Text = {
+  zh: '场上没有狼人牌了，好人赢。金宝宝全部出局，狼人赢。',
+  en: 'Good wins when no wolf card is left in play. Wolves win when every Golden Baby is out.',
+};
+/** The badge follows the engine's default for the number of players. */
+const sheriff = (small: boolean): Text => ({
+  zh: `警长放逐投票算 1.5 票。竞选时有狼人自爆${small ? '一次' : '两次'}，警徽就没了。`,
+  en: `The sheriff\'s exile vote counts 1.5. ${small ? 'One self-destruct' : 'Two self-destructs'} during the election destroy${small ? 's' : ''} the badge.`,
+});
+
+/** Win conditions and the badge, each with its heading. */
+export const boardRules = (board: Board): { title: Text; text: Text }[] => [
+  { title: { zh: '怎么赢', en: 'How to win' }, text: board.cardsEach > 1 ? winTwoCards : winNormal },
+  { title: { zh: '警长', en: 'Sheriff' }, text: sheriff(board.players < 12) },
+];
+
+/** What is not on the card itself. The short text on the card comes from `skillText`. */
+export const rolePoints: Record<string, Point[]> = {
+  wolf: [
+    p('狼队选的人不一样时，票多的算，一样多就随机。', 'If the pack disagrees, the most picks decide. A tie is random.'),
+    p('自爆可以在竞选警长或发言时用。之后直接天黑，当天不投票。', 'Self-destruct works during the election or the talk. Night falls at once, without a vote.'),
+  ],
+  wolfKing: [
+    p('自爆时不能带人。', 'No one is taken along after a self-destruct.'),
+    p('被骑士决斗出局时不能带人。', 'Cannot take anyone after losing a Knight\'s duel.', 'knight'),
+    p('被猎魔人狩猎出局时不能带人。', 'Cannot take anyone when the Demon Hunter hunts you.', 'witcher'),
+    p('被侦探指定出局时不能带人。', 'Cannot take anyone when the Detective names you.', 'detective'),
+  ],
+  wolfBeauty: [
+    p('魅惑只管到下一次天黑，每晚要重新选。', 'A charm lasts until the next nightfall, so choose again each night.'),
+    p('不能自爆，狼队也不能刀狼美人。', 'Cannot self-destruct, and the pack cannot kill the Wolf Beauty.'),
+  ],
+  nightmare: [
+    p('不能连续两晚选同一个人。', 'Never the same player twice in a row.'),
+    p('第一夜还不认识队友。恐惧到队友，整个狼队当晚都不能刀人。', 'On night 1 you do not know the pack yet. Block a teammate and the whole pack cannot kill that night.'),
+    p('恐惧对混血儿无效。', 'Does not work on the Half-Blood.', 'lonelyGirl'),
+  ],
+  bloodMoon: [
+    p('自爆时会翻牌，大家都知道你是血月使徒。', 'The self-destruct reveals your role to everyone.'),
+    p('如果你是最后一个狼人，被放逐后还能多活一夜，天亮才出局。', 'If you are the last wolf when exiled, you stay one more night and leave at daybreak.'),
+  ],
+  phantomKing: [
+    p('顶盾后被放逐或被侦探指定，会翻牌，但留在场上。', 'If you are exiled or named by the Detective while shielded, you reveal but stay.'),
+    p('顶盾用过、那一天也过完以后，才可以自爆。', 'You may self-destruct only after the shield has been used and that day is over.'),
+  ],
+  awakenedGargoyle: [
+    p('必须选。时间到了没选，系统随机选。', 'You have to choose. If time runs out, the pick is random.'),
+    p('被转化的人不和狼队见面，原来的技能照用。其他狼人都出局后，他失去原来的技能，改为每晚刀人。', 'The turned player never meets the pack and keeps the old skill. Once all other wolves are out, that skill is replaced by a nightly kill.'),
+    p('好人要赢，被转化的人也要出局。', 'For good to win, the turned player must be out too.'),
+    p('第二夜起，预言家查被转化的人是狼人。', 'From night 2 the Seer sees the turned player as a wolf.', 'seer'),
+  ],
+  gargoyle: [
+    p('不能查自己，也不能重复查同一个人。', 'Cannot check yourself or anyone twice.'),
+    p('不能自爆。', 'Cannot self-destruct.'),
+  ],
+  hiddenWolf: [
+    p('一局只能模仿一次，哪一夜都可以，当场看到对方的身份。', 'Mimic once a game, on any night. You see that player\'s role at once.'),
+    p('模仿以后，魔镜少女查你，看到的是你模仿的身份。', 'After that, the Mirror Girl sees the role you copied.', 'mirror'),
+    p('不能自爆。狼队友都出局后才能刀人。', 'Cannot self-destruct. Kills only once the pack is gone.'),
+  ],
+  masker: [
+    p('每晚先查一个人在不在舞池，再决定给谁戴面具。', 'Each night, first check whether one player is dancing, then choose who wears the mask.'),
+    p('可以给自己戴，不能连续两晚给同一个人。', 'You may wear it yourself, but never the same player twice in a row.'),
+    p('不怕毒药，不能自爆。狼队友都出局后才能刀人。', 'Immune to poison. Cannot self-destruct. Kills only once the pack is gone.'),
+  ],
+  seer: [
+    p('查混血儿永远是好人。', 'The Half-Blood always shows as good.', 'lonelyGirl'),
+    p('你也可能是灯影预言家，自己分不出来。', 'You may be the Shadow Seer instead, and you cannot tell.', 'lampSeer'),
+    p('身份已经公开的人不能查。', 'You cannot check someone whose role is already public.', 'lampSeer'),
+  ],
+  witch: [
+    p('解药用掉以后，就看不到谁中刀了。', 'Once the antidote is used, you no longer see who was attacked.'),
+    p('同一个人又被守护又被解药救，还是会出局。', 'A player who is both guarded and saved with the antidote still dies.', 'guard', 'merchant'),
+    p('魔术师换过号码时，你看到的是狼队选的号码，不一定是真正中刀的人。', 'If the Magician swapped seats, you see the number the pack chose, which may not be who was hit.', 'magician'),
+  ],
+  hunter: [
+    p('每晚会看到自己能不能开枪。', 'Every night you see whether you can shoot.'),
+    p('殉情时不能开枪。', 'Cannot shoot when you die of the Wolf Beauty\'s charm.', 'wolfBeauty'),
+    p('被侦探指定出局时不能开枪。', 'Cannot shoot when the Detective names you.', 'detective'),
+    p('被恐惧的那一夜出局，不能开枪。', 'Cannot shoot if you die on a night you were blocked.', 'nightmare'),
+    p('血月使徒自爆的那一夜出局，不能开枪。', 'Cannot shoot if you die on the night after the Blood Moon self-destructs.', 'bloodMoon'),
+  ],
+  idiot: [
+    p('翻牌后还能发言，但不能被投，也不能当警长。', 'After that you may still talk, but nobody can vote for you and you cannot be sheriff.'),
+    p('只能挡放逐，夜里被刀、被毒一样会出局。', 'Only works against an exile. Kills and poison at night still remove you.'),
+  ],
+  guard: [
+    p('可以守自己，也可以不守。', 'You may guard yourself, or nobody.'),
+    p('只能挡狼刀，挡不住毒药。', 'Stops the wolves\' kill, not poison.', 'witch', 'merchant'),
+    p('守的人又被女巫用解药救，还是会出局。', 'If the Witch also saves the player you guard, that player still dies.', 'witch'),
+  ],
+  knight: [
+    p('一局一次，只能在投票放逐前的发言时用。', 'Once a game, only during the talk before the exile vote.'),
+    p('对方是狼人，马上天黑。对方是好人，大家继续发言。', 'If it was a wolf, night falls at once. If it was a good player, the talk goes on.'),
+    p('灯影预言家是好人，决斗他你会出局。', 'The Shadow Seer is good, so that duel removes you.', 'lampSeer'),
+  ],
+  magician: [
+    p('例如换 3 号和 5 号，狼队刀 3 号，中刀的是 5 号。', 'Swap 3 and 5, and when the pack picks 3, seat 5 is hit.'),
+    p('可以换自己。每个人一局只能被换一次。', 'You may swap yourself. Each player can be swapped only once a game.'),
+  ],
+  mirror: [
+    p('不能查自己。', 'You cannot check yourself.'),
+    p('觉醒隐狼模仿过别人以后，查到的是他模仿的身份。', 'Once the Hidden Wolf has copied someone, you see the copied role.', 'hiddenWolf'),
+  ],
+  gravekeeper: [
+    p('昨天没有人被放逐，就没有结果。', 'If nobody was exiled, there is nothing to learn.'),
+    p('被转化的人算狼人。', 'A turned player counts as a wolf.', 'awakenedGargoyle'),
+  ],
+  witcher: [p('可以不用。结果天亮才公布。', 'You may skip it. The result is announced at daybreak.')],
+  detective: [
+    p('翻牌后，当天狼人不能自爆，也不再投票放逐。', 'After you reveal, wolves cannot self-destruct and there is no exile vote that day.'),
+    p('被指定的人会翻牌。', 'Whoever you name has to reveal.'),
+  ],
+  dog: [
+    p('侦探指定的人是狼人，你当晚可以查一个人是好人还是狼人。', 'If the Detective removed a wolf, you may check one player that night: good or wolf.'),
+    p('侦探指定的人是好人，你当晚可以咬死一个人，守护和解药都挡不住。', 'If it was a good player, you may bite one player to death. Neither guard nor antidote helps.'),
+  ],
+  dancer: [
+    p('每晚必须选满三人，可以选自己。每个人一局只能跳一次。', 'You have to pick three each night, and may pick yourself. Each player dances only once a game.'),
+    p('三个人都是同一阵营，就没有人因为跳舞出局。', 'If all three are on the same side, nobody leaves because of the dance.'),
+    p('你自己在舞池时，三个人当晚都不怕狼刀。', 'While you are dancing, the wolves\' kill cannot hurt any of the three.'),
+    p('戴面具的人算相反的阵营。', 'Whoever wears the mask counts for the other side.', 'masker'),
+  ],
+  merchant: [
+    p('第一夜必须送，时间到了没送，系统随机送。', 'You have to give it on night 1. If time runs out, it is random.'),
+    p('幸运儿当晚就能用，也可以留到以后，一共一次。', 'The Lucky One can use it that night or later, once in all.'),
+    p('狼人收到，得不到技能。', 'A wolf who gets it receives no skill.'),
+  ],
+  lampSeer: [
+    p('手机上显示的身份是预言家，自己不知道。', 'The phone says Seer, so you do not know.'),
+    p('算平民。', 'Counts as a villager.'),
+  ],
+  lonelyGirl: [
+    p('榜样不知道自己被选中了。', 'The idol is not told.'),
+    p('不管跟谁，都算平民，预言家查到的是好人。', 'Whoever the idol is, you count as a villager and the Seer sees you as good.'),
+  ],
+  // Their short text says it all.
+  villager: [],
+  scapegoat: [],
+  copycat: [],
+  lurkingWolf: [],
+};
+
+/** Roles that come from holding two certain cards. */
+export const comboGuide: { name: Text; text: Text }[] = [
+  { name: { zh: '金宝宝', en: 'Golden Baby' }, text: { zh: '两张牌都是平民。每晚睁眼，互相认识。', en: 'Both cards are Villager. Golden Babies wake every night and see each other.' } },
+  {
+    name: { zh: '金刚狼', en: 'Steel Wolf' },
+    text: {
+      zh: '两张牌都是普通狼人。一局一次，可以让狼队这一刀打掉对方所有的牌，守护和解药都挡不住。自己掉过牌就不能用。',
+      en: 'Both cards are plain Werewolf. Once a game the pack\'s kill can take every card the victim has, and neither guard nor antidote helps. Not after losing a card yourself.',
+    },
+  },
+];
+
+/** The lines about a role that matter on this board. `mimicGives` says what the Hidden Wolf learns from each role. */
+export function pointsOf(role: string, board: Board, lang: Lang, mimicGives: Record<string, string>): string[] {
+  const lines = (rolePoints[role] ?? []).filter((x) => !x.with || x.with.some((r) => board.roles[r])).map((x) => x[lang]);
+  if (role !== 'hiddenWolf') return lines;
+  const learns = Object.keys(board.roles).filter((r) => mimicGives[r]);
+  return [...lines, ...learns.map((r) => (lang === 'zh' ? `模仿${roles[r]!.name.zh}：${mimicGives[r]}` : `Mimic the ${roles[r]!.name.en}: ${mimicGives[r]}`))];
+}

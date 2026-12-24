@@ -12,10 +12,10 @@ test('the host puts a board together, and the players see who is in it', async (
   await expect(count('人数')).toHaveText('9');
   await page.getByRole('button', { name: '人数增加' }).click();
   // A special wolf takes the place of a plain one, so the number of wolves stays.
-  await page.getByRole('button', { name: '狼美人' }).click();
+  await page.getByRole('button', { name: '狼美人', exact: true }).click();
   await expect(count('狼人')).toHaveText('3');
   await page.getByRole('button', { name: '猎人' }).click();
-  await page.getByRole('button', { name: '骑士' }).click();
+  await page.getByRole('button', { name: '骑士', exact: true }).click();
   await expect(count('人数')).toHaveText('10');
 
   await page.getByLabel('你的名字').fill('房主');
@@ -38,7 +38,7 @@ test('the host puts a board together, and the players see who is in it', async (
   // The next room starts from the same board.
   await page.goto('/');
   await custom(page, '/new');
-  await expect(page.getByRole('button', { name: '骑士' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: '骑士', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('18 players fit a small phone and a laptop screen', async ({ page }) => {

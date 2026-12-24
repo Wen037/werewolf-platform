@@ -1,4 +1,5 @@
 import { boardProblem, boards, campCounts, castText, customId, findBoard, isCustom } from '../shared/boards.ts';
+import { GuideButton } from './BoardGuide.tsx';
 import { CustomBoard } from './CustomBoard.tsx';
 import { useLang } from './i18n.tsx';
 
@@ -18,32 +19,39 @@ export function BoardList({ value, onPick }: { value: string; onPick: (id: strin
     if (!boardProblem(findBoard(id)!)) localStorage.setItem(SAVED, id);
     onPick(id);
   };
-  const row = 'flex min-h-18 cursor-pointer items-center justify-between gap-3 py-3';
+  /** The guide sits in the top right corner, so the circle to choose a board goes below it. */
+  const row = 'flex min-h-20 cursor-pointer items-end justify-between gap-3 py-3';
+  const name = 'block pr-22 text-lg leading-snug';
+  const corner = 'absolute top-1 -right-5 px-5 text-[13px] text-wolf underline';
   return (
     <div role="radiogroup" aria-label={t.setup}>
-      <div className="border-b-[1.5px] border-rule">
+      <div className="relative border-b-[1.5px] border-rule">
         <label className={row}>
-          <span className="min-w-0">
-            <strong className="block text-lg leading-snug">{t.custom}</strong>
+          <span className="min-w-0 flex-1 self-center">
+            <strong className={name}>{t.custom}</strong>
             <span className="block text-[13px] text-muted">{t.customNote}</span>
           </span>
           <input type="radio" name="board" checked={!!custom} onChange={() => onPick(lastCustom())} className="size-5 flex-none accent-wolf" />
         </label>
+        <GuideButton board={custom ? value : lastCustom()} className={corner} />
         {custom && <CustomBoard board={custom} onChange={change} />}
       </div>
       {boards.map((b) => {
         const c = campCounts(b);
         return (
-          <label key={b.id} className={`${row} border-b-[1.5px] border-rule`}>
-            <span className="min-w-0">
-              <strong className="block text-lg leading-snug">{b.name[lang]}</strong>
-              <span className="block text-[13px] text-muted">
-                {t.players(b.players)} · {t.camps(c.wolf, c.god, c.villager)}
+          <div key={b.id} className="relative border-b-[1.5px] border-rule">
+            <label className={row}>
+              <span className="min-w-0 flex-1">
+                <strong className={name}>{b.name[lang]}</strong>
+                <span className="block text-[13px] text-muted">
+                  {t.players(b.players)} · {t.camps(c.wolf, c.god, c.villager)}
+                </span>
+                <span className="block text-[13px] text-muted">{castText(b, lang)}</span>
               </span>
-              <span className="block text-[13px] text-muted">{castText(b, lang)}</span>
-            </span>
-            <input type="radio" name="board" checked={b.id === value} onChange={() => onPick(b.id)} className="size-5 flex-none accent-wolf" />
-          </label>
+              <input type="radio" name="board" checked={b.id === value} onChange={() => onPick(b.id)} className="size-5 flex-none accent-wolf" />
+            </label>
+            <GuideButton board={b.id} className={corner} />
+          </div>
         );
       })}
     </div>

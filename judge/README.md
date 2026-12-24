@@ -92,6 +92,10 @@ python scripts/voice/record.py missing.json <模型文件夹>
 - `tests/custom-boards.ts` 配出一批板子，每个角色都至少出现一次，测试会把它们从头打到尾。
 - 可以选的角色来自 `roles.json`，加了新角色就会出现在这里。
 
+## 板子说明
+
+选板子时每副右上角、等人时画面下面，都有「板子说明」：板子介绍、怎么赢、每个角色的技能和细节。文字在 `src/guide-text.ts`，以 `engine/` 的实际规则为准，引擎改了规则要跟着改。只跟某个角色同场才有用的句子，写上那个角色，别的板子就不会出现。
+
 ## 换新版引擎
 
 `engine/` 是从结算引擎原样复制过来的，不要在这里改规则。换新版时，用新的 `src` 和 `tests` 整个替换，再跑 `npm run test:engine` 和 `npm test`。如果新版改了板子或加了夜里的阶段，`npm test` 会指出 `shared/` 里哪里要跟着改。
