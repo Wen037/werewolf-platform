@@ -40,6 +40,8 @@ interface Device extends Viewer {
 /** One room. Each room code has its own object, so a room's messages are handled one at a time. */
 export class Room extends DurableObject<Env> {
   private state: RoomState | null = null;
+  /** Since when nobody is connected. */
+  private empty: number | null = null;
   private keeping = false;
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -49,6 +51,7 @@ export class Room extends DurableObject<Env> {
       const saved = await ctx.storage.get<RoomState>('room');
       const state = saved ? migrate(saved) : null;
       // A room from before rooms had a time limit gets its three hours from now.
+      this.empty = (await ctx.storage.get<number | null>('empty')) ?? null;
       this.state = state && state.opened === undefined ? stamp(null, state, Date.now()) : state;
       if (this.state && this.state !== saved) await ctx.storage.put('room', this.state);
       if (saved && !this.state) await ctx.storage.deleteAll();
@@ -124,7 +127,7 @@ export class Room extends DurableObject<Env> {
 
   override async alarm() {
     if (!this.state) return;
-    if (Date.now() >= closesAt(this.state)) {
+    if (Date.now() >= closesAt(this.state, this.devices().length ? null : this.empty)) {
       await this.keepGame();
       return this.destroy();
     }
@@ -214,10 +217,15 @@ export class Room extends DurableObject<Env> {
     return this.state;
   }
 
-  /** An empty room sleeps until it is time to close: everyone's phone may be locked, or a deploy just cut every connection. */
+  /** A room with nobody connected sleeps until it is time to close: everyone's phone may be locked, or a deploy just cut every connection. */
   private async wakeLater() {
-    const end = closesAt(this.current());
-    await this.ctx.storage.setAlarm(this.devices().length ? Math.min(end, Date.now() + SWEEP_MS) : end);
+    const used = this.devices().length > 0;
+    if (used !== (this.empty === null)) {
+      this.empty = used ? null : Date.now();
+      await this.ctx.storage.put('empty', this.empty);
+    }
+    const end = closesAt(this.current(), this.empty);
+    await this.ctx.storage.setAlarm(used ? Math.min(end, Date.now() + SWEEP_MS) : end);
   }
 
   private async save(changed: RoomState) {
@@ -250,6 +258,7 @@ export class Room extends DurableObject<Env> {
 
   private async destroy() {
     this.state = null;
+    this.empty = null;
     for (const ws of this.ctx.getWebSockets()) {
       send(ws, { type: 'closed' });
       ws.close(1000, 'room closed');

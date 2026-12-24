@@ -145,6 +145,17 @@ describe('message board', () => {
     expect((await reply()).body).toEqual({ error: 'banned' });
   });
 
+  it('keeps the limits when everything is sent at once', async () => {
+    const { call, post, sqlite } = setup();
+    const id = await post(ben);
+    const all = (path: string, body: (i: number) => object) => Promise.all(Array.from({ length: 20 }, (_, i) => call(ana, 'POST', path, body(i))));
+    const replies = await all(`/api/posts/${id}/comments`, (i) => ({ body: `${i}` }));
+    expect(replies.filter((r) => r.status === 200)).toHaveLength(6);
+    expect(sqlite.prepare('SELECT comment_count AS n FROM posts').get()!.n).toBe(6);
+    const posts = await all('/api/posts', (i) => ({ category: 'chat', title: `${i}`, body: 'x' }));
+    expect(posts.filter((r) => r.status === 200)).toHaveLength(10);
+  });
+
   it('attaches only a game the writer was in, and says who sat where', async () => {
     const { call, post, page } = setup();
     expect((await call(ana, 'GET', '/api/my-games')).body).toEqual([{ id: GAME, board: 'classic', code: '4821', endedAt: 9 }]);

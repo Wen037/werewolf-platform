@@ -30,7 +30,7 @@ npm run dev
 | `src/` | 网页（React、Vite、Tailwind），文字都在 `i18n.tsx` |
 | `src/feedback.tsx` | 所有画面共用的操作反馈：提交中、已确定、已取消。按钮样式在 `index.css`，要先问一次的事用 `ui.tsx` 的 `Confirm` |
 | `worker/index.ts` | 接口入口（Cloudflare Workers） |
-| `worker/room.ts` | 一个房间一个 Durable Object：连接、密码、保存、开房 3 小时后解散，正在打的局先打完 |
+| `worker/room.ts` | 一个房间一个 Durable Object：连接、密码、保存、开房 3 小时后解散，正在打的局先打完；没开局又没人连着的房间 15 分钟就解散 |
 | `src/useRoom.ts` | 手机和大屏的连接：自动重连、确认、补发 |
 | `worker/room-state.ts` | 房间规则，以及每台设备能看到什么（`viewFor`） |
 | `worker/game.ts` | 一局的流程和计时：看身份、天黑、每个角色行动、天亮 |
@@ -65,7 +65,7 @@ python scripts/voice/record.py missing.json <模型文件夹>
 
 ## 防捣乱
 
-- **开房**：每个网络每分钟最多 10 间，在 `cloudflare.config.ts`。房号只有 9000 个，不限的话会被占光。
+- **开房**：每个网络每分钟最多 10 间，在 `cloudflare.config.ts`。房号只有 9000 个，不限的话会被占光。没人用的房间 15 分钟后收回房号，在 `worker/lifetime.ts`。
 - **密码**：每个网络每分钟最多错 10 次，在 `worker/room.ts`。
 - **连接**：连上房间不用密码，所以不表明身份的连接最多留 20 个，多了就断开最早的，不会把玩家挤在外面。
 - **名额**：一个房间最多 40 人。满了再有人来，就请走最早的旁观者，先请不在线的；房主和有座位的人不会被挤掉。

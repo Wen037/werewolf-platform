@@ -18,8 +18,8 @@ export async function pictureRoute(request: Request, url: URL, account: number |
   const bytes = new Uint8Array(await request.arrayBuffer());
   const type = pictureType(bytes);
   if (!type || bytes.length > PICTURE_MAX) return fail('badPicture', 400);
-  if (!(await pictures.mayAdd(account))) return fail('tooManyPictures', 429);
-  return Response.json({ avatar: await pictures.add({ type, bytes }, account) });
+  const avatar = await pictures.add({ type, bytes }, account);
+  return avatar ? Response.json({ avatar }) : fail('tooManyPictures', 429);
 }
 
 const fail = (error: PictureError, status: number) => Response.json({ error }, { status });
