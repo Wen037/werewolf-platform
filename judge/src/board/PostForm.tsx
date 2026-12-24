@@ -44,11 +44,11 @@ export function PostForm({ account, about, from, onRenamed, onPosted, onClose }:
   };
 
   return (
-    <form onSubmit={send} className="flex flex-col gap-4 rounded-[10px] border-2 border-[#0e1b2b] bg-white p-5">
+    <form onSubmit={send} className="flex flex-col gap-4 glass p-5">
       <PostingAs account={account} onSaved={onRenamed} />
       <div role="group" aria-label={t.category} className="flex flex-wrap gap-2">
         {CATEGORIES.map((c) => (
-          <button key={c} type="button" aria-pressed={c === category} onClick={() => change({ category: c })} className={`min-h-11 rounded-lg border-[1.5px] border-[#0e1b2b] px-4 text-[15px] ${c === category ? 'bg-[#0e1b2b] font-bold text-white' : ''}`}>
+          <button key={c} type="button" aria-pressed={c === category} onClick={() => change({ category: c })} className={`min-h-11 rounded-lg border-[1.5px] border-white/30 px-4 text-[15px] ${c === category ? 'bg-[#1d3a52] font-bold text-white' : ''}`}>
             {t.categories[c]}{c === category && <span aria-hidden> ✓</span>}
           </button>
         ))}

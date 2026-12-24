@@ -161,7 +161,7 @@ function SmallCard({ card, order }: { card: CardView; order: string | null }) {
   const { lang, t } = useLang();
   const art = artOf(card.role);
   return (
-    <span className={`flex h-full flex-col rounded-xl bg-white p-2 text-center text-ink ${order ? 'w-28' : 'w-[140px]'}`}>
+    <span className={`flex h-full flex-col glass p-2 text-center ${order ? 'w-28' : 'w-[140px]'}`}>
       <span className="min-h-0 flex-1 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: art ? `url(${art})` : undefined }} />
       {order && <span className="block text-xs text-muted">{order}{card.copied && ` · ${t.copied}`}</span>}
       <strong className={`block font-serif leading-tight font-black ${order ? 'text-base' : 'text-xl'}`}>{roles[card.role]!.name[lang]}</strong>

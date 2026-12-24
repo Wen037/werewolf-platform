@@ -58,9 +58,9 @@ export function AvatarPicker({ value, onPick }: { value: string; onPick: (avatar
 
 function Face({ avatar, label, on, onClick }: { avatar: string; label: string; on: boolean; onClick: () => void }) {
   return (
-    <button type="button" aria-label={label} aria-pressed={on} onClick={onClick} className={`relative size-13 rounded-full border-[3px] ${on ? 'border-ink' : 'border-transparent'}`}>
+    <button type="button" aria-label={label} aria-pressed={on} onClick={onClick} className={`relative size-13 rounded-full border-[3px] ${on ? 'border-gold' : 'border-transparent'}`}>
       <Avatar seed={avatar} className="size-full" />
-      {on && <span aria-hidden className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full bg-ink text-xs font-bold text-white">✓</span>}
+      {on && <span aria-hidden className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full bg-gold text-xs font-bold text-ink">✓</span>}
     </button>
   );
 }

@@ -22,15 +22,15 @@ export function MarkSheet({ seat, board, mark, onMark, onClose }: { seat: number
         {[...Object.keys(findBoard(board)!.roles), GOOD].map((role) => {
           const art = artOf(role);
           return (
-            <button key={role} type="button" aria-pressed={mark === role} onClick={() => choose(role)} className={`flex min-h-11 items-center gap-2 rounded-lg border-[1.5px] px-2 py-1 text-left text-sm font-bold ${mark === role ? 'border-gold bg-gold' : 'border-rule'} ${roles[role]?.camp === 'wolf' && mark !== role ? 'text-wolf' : ''}`}>
-              {art && <span aria-hidden="true" className="size-8 flex-none rounded-full bg-white bg-size-[170%] bg-top bg-no-repeat" style={{ backgroundImage: `url(${art})` }} />}
+            <button key={role} type="button" aria-pressed={mark === role} onClick={() => choose(role)} className={`flex min-h-11 items-center gap-2 rounded-lg border-[1.5px] px-2 py-1 text-left text-sm font-bold ${mark === role ? 'border-gold bg-gold text-ink' : 'border-rule bg-white/6'} ${roles[role]?.camp === 'wolf' && mark !== role ? 'text-wolf' : ''}`}>
+              {art && <span aria-hidden="true" className="size-8 flex-none rounded-full bg-[#dcd5ea] bg-size-[170%] bg-top bg-no-repeat" style={{ backgroundImage: `url(${art})` }} />}
               {markName(role, lang)}
             </button>
           );
         })}
       </div>
       <button type="button" disabled={!mark} onClick={() => choose(null)} className="btn btn-line">{t.markClear}</button>
-      <button type="button" onClick={onClose} className="btn bg-rule text-ink">{common.close}</button>
+      <button type="button" onClick={onClose} className="btn btn-line">{common.close}</button>
     </Sheet>
   );
 }

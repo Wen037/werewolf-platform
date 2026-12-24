@@ -101,7 +101,7 @@ export function SignInPage() {
   return (
     <PhoneFrame title={t.brand} action={<Link to="/" className="flex min-h-11 items-center px-2 font-bold text-gold">{t.back}</Link>}>
       <h1 className="px-5 pt-2 pb-4 text-[32px]">{fresh ? t.signInNameTitle : t.signIn}</h1>
-      <main className="flex flex-1 flex-col gap-4 rounded-t-2xl bg-panel px-5 pt-6 pb-8 text-ink">
+      <main className="flex flex-1 flex-col gap-4 frost rounded-b-none px-5 pt-6 pb-8">
         {fresh ? (
           <form onSubmit={saveName} className="flex flex-col gap-4">
             <p>{t.signInNameNote}</p>

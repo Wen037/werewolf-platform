@@ -176,12 +176,12 @@ export function statuses(s: GameState): SeatStatus[] {
 }
 
 /** What one player may do now. Add a field here only if that player may know it. */
-export function dayView(s: GameState, stage: DayStage, seat: Seat): DayView {
+export function dayView(s: GameState, stage: DayStage, seat: Seat, ballots: Record<Seat, Seat | null> = {}): DayView {
   const view: DayView = { skills: [] };
   if (stage.kind === 'turnCheck' || stage.kind === 'news' || stage.kind === 'lastWords' || stage.kind === 'over') return view;
   const { phase } = s;
   if (phase.kind === 'signup') view.signedUp = phase.answers[seat];
-  if ((phase.kind === 'sheriffVote' || phase.kind === 'exileVote') && seat in phase.votes) view.vote = phase.votes[seat];
+  if ((stage.kind === 'sheriffVote' || stage.kind === 'exileVote') && seat in ballots) view.vote = ballots[seat];
   if (phase.kind === 'skills' && phase.entries.some((e) => e.seat === seat && e.hasBadge)) {
     const m = new Match(content, s);
     view.badge = m.present().filter((x) => m.can(x, 'badge'));

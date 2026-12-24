@@ -99,7 +99,7 @@ function Invite({ room }: { room: RoomView }) {
         {t.seated} {t.seatedCount(room.seats.length - empty.length, room.seats.length)}
       </span>
       <h1 className="text-4xl lg:text-6xl">{empty.length ? t.missing(empty) : t.full}</h1>
-      <div className="flex flex-wrap items-center justify-center gap-6 rounded-2xl bg-panel p-5 text-ink">
+      <div className="flex flex-wrap items-center justify-center gap-6 frost p-5">
         <div className="w-52"><JoinQr code={room.code} password={room.password} /></div>
         <dl className="grid grid-cols-[auto_auto] items-baseline gap-x-4 text-left">
           <dt className="text-muted">{t.room}</dt>

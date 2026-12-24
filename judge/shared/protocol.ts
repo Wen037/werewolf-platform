@@ -210,7 +210,7 @@ export interface SeatStatus {
 /** What one player may do or know in the current day stage. */
 export interface DayView {
   signedUp?: boolean;
-  /** Missing until this player has voted. */
+  /** Missing until this player has voted. It can change until the stage ends. */
   vote?: number | null;
   /** Behind the "Skill" button that every phone shows. */
   skills: SkillView[];

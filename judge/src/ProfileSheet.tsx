@@ -58,7 +58,7 @@ export function ProfileSheet({ account, onClose, onSaved }: { account: MyAccount
   // Outside the page's own form, because a form cannot hold another one.
   return createPortal(
     <Sheet onClose={onClose}>
-      <form onSubmit={save} className="flex flex-col gap-4 text-ink">
+      <form onSubmit={save} className="flex flex-col gap-4">
         <h2 className="text-xl">{t.renameTitle}</h2>
         <ProfileField value={draft} me={me} onChange={setDraft} />
         {error && <p role="alert" className="text-[15px] font-bold text-wolf">✕ {common.errors[error as keyof typeof common.errors] ?? t.errors[error]}</p>}

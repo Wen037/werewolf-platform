@@ -36,7 +36,7 @@ function GuideSheet({ board: id, onClose }: { board: string; onClose: () => void
         </p>
       </div>
       {intro && <p className="text-[15px]">{intro[lang]}</p>}
-      <dl className="flex flex-col gap-2 rounded-xl bg-white p-3 text-sm">
+      <dl className="flex flex-col gap-2 rounded-xl border border-rule bg-white/6 p-3 text-sm">
         {boardRules(board).map(({ title, text }) => (
           <div key={title.en}>
             <dt className="font-bold">{title[lang]}</dt>
@@ -46,12 +46,12 @@ function GuideSheet({ board: id, onClose }: { board: string; onClose: () => void
       </dl>
       {(['wolf', 'god', 'villager'] as const).filter((camp) => counts[camp]).map((camp) => (
         <section key={camp}>
-          <h3 className={`border-b-[1.5px] border-rule pb-1 text-lg font-bold ${camp === 'wolf' ? 'text-wolf' : ''}`}>{titles[camp]}</h3>
+          <h3 className={`border-b border-rule pb-1 text-lg font-bold ${camp === 'wolf' ? 'text-wolf' : ''}`}>{titles[camp]}</h3>
           {Object.entries(board.roles).filter(([role]) => roles[role]!.camp === camp).map(([role, n]) => {
             const points = pointsOf(role, board, lang, t.mimicGives);
             return (
               <article key={role} className="flex gap-3 border-b border-rule py-3 last:border-0">
-                <span aria-hidden="true" className="size-14 flex-none rounded-xl bg-white bg-size-[170%] bg-top bg-no-repeat" style={{ backgroundImage: `url(${artOf(role)})` }} />
+                <span aria-hidden="true" className="size-14 flex-none rounded-xl bg-[#dcd5ea] bg-size-[170%] bg-top bg-no-repeat" style={{ backgroundImage: `url(${artOf(role)})` }} />
                 <div className="min-w-0 flex-1">
                   <h4 className="font-bold">{roles[role]!.name[lang]}{n > 1 && ` ×${n}`}</h4>
                   <p className="text-[15px]">{skillText(role, id)[lang]}</p>
@@ -68,7 +68,7 @@ function GuideSheet({ board: id, onClose }: { board: string; onClose: () => void
       ))}
       {board.cardsEach > 1 && (
         <section>
-          <h3 className="border-b-[1.5px] border-rule pb-1 text-lg font-bold">{t.guideCombos}</h3>
+          <h3 className="border-b border-rule pb-1 text-lg font-bold">{t.guideCombos}</h3>
           {comboGuide.map(({ name, text }) => (
             <article key={name.en} className="border-b border-rule py-3 last:border-0">
               <h4 className="font-bold">{name[lang]}</h4>
@@ -77,7 +77,7 @@ function GuideSheet({ board: id, onClose }: { board: string; onClose: () => void
           ))}
         </section>
       )}
-      <div className="sticky -bottom-5 -mx-5 -mb-5 border-t-[1.5px] border-ink bg-panel p-4">
+      <div className="sticky -bottom-5 -mx-5 -mb-5 glass-bar p-4">
         <button type="button" className="btn btn-gold w-full" onClick={onClose}>{t.close}</button>
       </div>
     </Sheet>

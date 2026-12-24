@@ -9,6 +9,7 @@ import { reviewTexts } from '../review-text.ts';
 import { reviewLink, ShareButton } from '../ShareButton.tsx';
 import { PhoneFrame } from '../ui.tsx';
 import { BottomBar } from './BottomBar.tsx';
+import { StatusLine } from './StatusLine.tsx';
 import type { PhoneProps } from './types.ts';
 
 export type OverStage = Extract<DayStage, { kind: 'over' }>;
@@ -24,49 +25,60 @@ export function OverPhone({ room, live, waiting, error, send, stage, review }: P
   return (
     <PhoneFrame rose title={`${common.room} ${room.code}`} sub={t.ended}>
       <main className="flex flex-1 flex-col gap-3 px-5">
-        <div>
-          <h1 className="text-4xl">{title}</h1>
-          <p className="mt-1 text-sm text-soft">{sub}</p>
+        <div className="over-rose text-center">
+          <h1 className={`text-[44px] leading-tight ${stage.winner === 'wolf' ? 'text-[#ff8ba3]' : 'text-gold'}`}>{title}</h1>
+          <p className="text-sm">{sub}</p>
         </div>
-        <RoleGrid players={stage.players} />
-        <section className="rounded-2xl bg-panel p-4 text-ink">
-          {stage.mvp.length === 1 && <strong className="mb-1 block wrap-anywhere">{t.mvp} {name(stage.mvp[0]!)}</strong>}
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-sm text-muted">{t.yourScore}</span>
-            <strong className="text-2xl tabular-nums">{signed(mine.score)}</strong>
-          </div>
-          <p className="mt-2 border-t-[1.5px] border-rule pt-2 text-sm text-muted">{mine.items.map((x) => `${t.points[x.key]} ${signed(x.points)}`).join(lang === 'zh' ? '，' : ', ')}</p>
-        </section>
-        <div className="flex-1" />
-        <BottomBar live={live} waiting={waiting} error={error}>
-          {!review && <button type="button" disabled className="btn btn-line">{reviewTexts[lang].saving}</button>}
-          {review && (
-            <>
-              <div className="flex items-center gap-3">
-                <Link to={`/g/${review}`} className="btn btn-line flex flex-1 items-center justify-center">{reviewTexts[lang].open}</Link>
-                <ShareButton label={reviewTexts[lang].share} text={reviewTexts[lang].shareText(findBoard(room.board)!.name[lang], title)} url={reviewLink(review)} onManual={() => setManual(true)} />
-              </div>
-              {manual && <p className="select-all wrap-anywhere text-sm">{reviewLink(review)}</p>}
-            </>
+        <RoleGrid players={stage.players} mine={room.me.seat!} />
+        <section className="glass flex flex-col gap-2 p-4">
+          {stage.mvp.length === 1 && (
+            <strong className="flex items-center gap-2 border-b border-white/15 pb-2 wrap-anywhere">
+              <span className="rounded-full bg-gold px-2.5 py-0.5 text-[13px] text-ink">{t.mvp}</span>
+              {name(stage.mvp[0]!)}
+            </strong>
           )}
-          <button type="button" disabled={!live || waiting.length > 0 || room.me.kind !== 'host'} onClick={() => send({ type: 'endGame' })} className="btn btn-gold">{room.me.kind === 'host' ? <Label sending={isWaiting(waiting, 'endGame')}>{t.again}</Label> : t.waitAgain}</button>
-        </BottomBar>
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <strong className="block text-[15px]">{t.yourScore}</strong>
+              <span className="text-[13px] text-soft">{mine.items.map((x) => `${t.points[x.key]} ${signed(x.points)}`).join(lang === 'zh' ? '，' : ', ')}</span>
+            </div>
+            <strong className="flex-none font-serif text-[40px] leading-none text-gold tabular-nums">{signed(mine.score)}</strong>
+          </div>
+        </section>
+        {review ? (
+          <div className="flex items-center justify-center gap-3">
+            <Link to={`/g/${review}`} className="glass flex min-h-11 min-w-[45%] items-center justify-center rounded-full border-gold! px-6 text-[15px] font-bold text-gold">{reviewTexts[lang].open}</Link>
+            <ShareButton label={reviewTexts[lang].share} text={reviewTexts[lang].shareText(findBoard(room.board)!.name[lang], title)} url={reviewLink(review)} onManual={() => setManual(true)} className="glass rounded-full border-gold! text-gold" />
+          </div>
+        ) : <p className="over-rose flex min-h-11 items-center justify-center text-sm">{reviewTexts[lang].saving}</p>}
+        {review && manual && <p className="over-rose text-center text-sm wrap-anywhere select-all">{reviewLink(review)}</p>}
+        <div className="flex-1" />
+        {room.me.kind === 'host' ? (
+          <BottomBar live={live} waiting={waiting} error={error} clear>
+            <button type="button" disabled={!live || waiting.length > 0} onClick={() => send({ type: 'endGame' })} className="btn btn-gold mx-auto min-w-[60%]"><Label sending={isWaiting(waiting, 'endGame')}>{t.again}</Label></button>
+          </BottomBar>
+        ) : (
+          <div className="over-rose pb-4 text-center text-[15px]">
+            <StatusLine live={live} waiting={waiting} error={error} />
+            <p>{t.waitAgain}</p>
+          </div>
+        )}
       </main>
     </PhoneFrame>
   );
 }
 
 /** Everyone's role. The game is over, so nothing is secret any more. */
-export function RoleGrid({ players, big = false }: { players: { seat: number; roles: string[] }[]; big?: boolean }) {
+export function RoleGrid({ players, big = false, mine }: { players: { seat: number; roles: string[] }[]; big?: boolean; mine?: number }) {
   const { lang, t } = useLang();
   return (
-    <ul className={`grid gap-x-1 gap-y-3 rounded-2xl bg-panel p-4 text-center text-ink ${big ? 'grid-cols-6 text-lg' : `grid-cols-4 ${lang === 'zh' ? 'text-[13px]' : 'text-[11px]'}`}`}>
+    <ul className={`grid gap-x-1 gap-y-3 p-4 text-center glass ${big ? 'grid-cols-6 text-lg' : `grid-cols-4 ${lang === 'zh' ? 'text-[13px]' : 'text-[11px]'}`}`}>
       {players.map((p) => {
         const wolf = p.roles.some((r) => roles[r]!.camp === 'wolf');
         return (
           <li key={p.seat} className="min-w-0">
-            <span className={`mx-auto block rounded-full bg-contain bg-center bg-no-repeat ${wolf ? 'bg-[#f3bccb]' : 'bg-[#dcd5ea]'} ${big ? 'size-20' : 'size-13'}`} style={{ backgroundImage: `url(${artOf(p.roles.at(-1)!)})` }} />
-            <strong>{t.seatNo(p.seat)}</strong> <span className={`break-keep ${wolf ? 'text-wolf' : ''}`}>{p.roles.map((r) => roles[r]!.name[lang]).join(' + ')}</span>
+            <span className={`mx-auto block rounded-full bg-contain bg-center bg-no-repeat ${wolf ? 'bg-[#f3bccb]' : 'bg-[#dcd5ea]'} ring-[2.5px] ${wolf ? 'ring-[#ff5c7a]' : 'ring-[#8f86b3]'} ${big ? 'size-20' : 'size-13'}`} style={{ backgroundImage: `url(${artOf(p.roles.at(-1)!)})` }} />
+            <strong className={p.seat === mine ? 'text-[#4fd08f]' : ''}>{t.seatNo(p.seat)}</strong> <span className={`break-keep ${wolf ? 'text-wolf' : ''}`}>{p.roles.map((r) => roles[r]!.name[lang]).join(' + ')}</span>
           </li>
         );
       })}

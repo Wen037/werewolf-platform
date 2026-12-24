@@ -269,7 +269,7 @@ export function Sheet({ onClose, children }: { onClose: () => void; children: Re
       onClose={onClose}
       onPointerDown={(e) => { outside.current = e.target === e.currentTarget; }}
       onClick={(e) => outside.current && e.target === e.currentTarget && onClose()}
-      className="m-auto w-[min(92vw,380px)] rounded-2xl bg-panel p-0 text-ink backdrop:bg-black/70"
+      className="m-auto w-[min(92vw,380px)] frost p-0 backdrop:bg-black/70"
     >
       <div className="flex max-h-[84dvh] flex-col gap-4 overflow-y-auto p-5">{children}</div>
     </dialog>
@@ -307,7 +307,7 @@ export function Confirm({ title, text, yes, no, busy = false, onYes, onNo }: {
       {text && <p>{text}</p>}
       <div className="grid grid-cols-2 gap-3">
         <button type="button" disabled={asked} className="btn btn-line" onClick={onNo}>{no ?? t.cancel}</button>
-        <button type="button" disabled={asked} className="btn bg-wolf text-white" onClick={() => { onYes(); setAsked(true); }}>{asked ? t.sending : yes ?? t.confirm}</button>
+        <button type="button" disabled={asked} className="btn btn-red" onClick={() => { onYes(); setAsked(true); }}>{asked ? t.sending : yes ?? t.confirm}</button>
       </div>
     </Sheet>
   );

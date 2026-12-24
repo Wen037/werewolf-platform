@@ -161,7 +161,7 @@ test('the Hidden Wolf sees whom it became, at once and on its card later', async
   // On its next turn the seat still shows the guard, and it can guard.
   await reach(page.getByRole('heading', { name: '放逐投票' }));
   await seat(exiled).click();
-  await main.getByRole('button', { name: '确认投票' }).click();
+  await expect(main.getByText(`你已投给 ${exiled} 号`)).toBeVisible();
   await reach(page.getByRole('heading', { name: '你学了守卫，今晚要守谁？' }));
   await expect(page.locator('[data-learned=guard]')).toBeVisible();
   await seat(guard).click();
@@ -336,8 +336,11 @@ test('by day the tester runs for sheriff, votes and exiles from any seat', async
       const seat = main.getByRole('button', { name: new RegExp(`^${target} 号(，|$)`) });
       if (!(await main.getByRole('button', { name: '弃票', exact: true }).isVisible())) continue;
       await seat.click();
-      await main.getByRole('button', { name: '确认投票' }).click();
-      await expect(main.getByRole('button', { name: '已投票' })).toBeVisible();
+      await expect(main.getByText(`你已投给 ${target} 号`)).toBeVisible();
+      await main.getByRole('button', { name: '取消' }).click();
+      await expect(main.getByText('你已弃票')).toBeVisible();
+      await seat.click();
+      await expect(main.getByText(`你已投给 ${target} 号`)).toBeVisible();
       return;
     }
     throw new Error('nobody could vote');
@@ -543,7 +546,7 @@ test('the Masked Wolf reads the answer in the middle, then is asked for the mask
   await seats.getByRole('button', { name: /假面/ }).click();
   await reach(page.getByRole('heading', { name: '放逐投票' }));
   await main.getByRole('button', { name: new RegExp(`^${exiled} 号(，|$)`) }).click();
-  await button('确认投票').click();
+  await expect(main.getByText(`你已投给 ${exiled} 号`)).toBeVisible();
   await reach(button('查舞池'));
 
   await expect(main.getByRole('timer', { name: '还剩 20 秒' })).toBeVisible();
