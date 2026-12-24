@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addLike, mvp, RuleError } from './api.ts';
+import { engine } from './api.ts';
 import { Table } from './helpers.ts';
 
 const day1 = () => new Table('classic').dawn();
@@ -81,10 +82,10 @@ test('MVP：获胜方得分最高的人', () => {
   const [A, B] = [1, 2];
   // 只在获胜的人里选：3 号分再高也不算
   assert.deepEqual(mvp([A, B], { [A]: 1, [B]: 5, 3: 9 }), [B]);
-  // 得分优先；同分比得赞；仍相同就并列
+  // 得分优先；同分比得赞；仍相同就没有 MVP
   assert.deepEqual(mvp([A, B], { [A]: 1, [B]: 5 }, { [A]: 2 }), [B]);
   assert.deepEqual(mvp([A, B], { [A]: 5, [B]: 5 }, { [A]: 2, [B]: 1 }), [A]);
-  assert.deepEqual(mvp([A, B], { [A]: 5, [B]: 5 }, { [A]: 1, [B]: 1 }), [A, B]);
+  assert.deepEqual(mvp([A, B], { [A]: 5, [B]: 5 }, { [A]: 1, [B]: 1 }), []);
 });
 test('TC18、25 不能给自己点赞；出局的人也能点', () => {
   assert.throws(() => addLike([], 1, 1), RuleError);
@@ -171,4 +172,11 @@ test('夜里中毒的狼在公布死讯前自爆：死讯照样列出他，不�
   // 没有中毒的人自爆，不算昨夜出局
   const alive = new Table('classic').dawn().do({ type: 'selfDestruct', seat: 12 });
   assert.deepEqual(alive.last('nightDeaths')!.seats, []);
+});
+
+test('问不问「是否发动技能」只看板子和公开的事：没有猎人、狼王就不问，自爆不问', () => {
+  const out = (board: 'dance' | 'wolfKing', seat: number) => engine.exitAsked(new Table(board).toSpeech().exile(seat).s);
+  assert.deepEqual([out('dance', 5), out('wolfKing', 3), out('wolfKing', 5)], [false, true, true]);
+  const boom = new Table('wolfKing').toSpeech().do({ type: 'selfDestruct', seat: 9 });
+  assert.deepEqual([boom.kind, engine.exitAsked(boom.s)], ['skills', false]);
 });

@@ -7,11 +7,12 @@ export function addLike(likes: [from: number, to: number][], from: number, to: n
   return [...likes, [from, to]];
 }
 
-/** 获胜的人里得分最高的；同分时比得赞数，仍相同则并列。winners 用 GameState.winners；得赞数由外面传入，不传就不比。 */
+/** 获胜的人里得分最高的；同分时比得赞数，仍相同就没有 MVP。返回一个座位或空。winners 用 GameState.winners；得赞数由外面传入，不传就不比。 */
 export function mvp(winners: number[], score: Record<number, number>, likes: Record<number, number> = {}): number[] {
   const best = (list: number[], value: Record<number, number>) => {
     const max = Math.max(...list.map((x) => value[x] ?? 0));
     return list.filter((x) => (value[x] ?? 0) === max);
   };
-  return best(best(winners, score), likes);
+  const top = best(best(winners, score), likes);
+  return top.length === 1 ? top : [];
 }

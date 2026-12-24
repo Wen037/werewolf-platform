@@ -30,12 +30,10 @@ export function OverPhone({ room, live, waiting, error, send, stage, review }: P
         </div>
         <RoleGrid players={stage.players} />
         <section className="rounded-2xl bg-panel p-4 text-ink">
-          <div className="flex items-start justify-between gap-3">
-            <strong>{t.mvp} {stage.mvp.map(name).join(common.list)}</strong>
-            <span className="flex-none text-right text-sm text-muted">
-              {t.yourScore}
-              <strong className="block text-2xl text-ink tabular-nums">{signed(mine.score)}</strong>
-            </span>
+          {stage.mvp.length === 1 && <strong className="mb-1 block wrap-anywhere">{t.mvp} {name(stage.mvp[0]!)}</strong>}
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm text-muted">{t.yourScore}</span>
+            <strong className="text-2xl tabular-nums">{signed(mine.score)}</strong>
           </div>
           <p className="mt-2 border-t-[1.5px] border-rule pt-2 text-sm text-muted">{mine.items.map((x) => `${t.points[x.key]} ${signed(x.points)}`).join(lang === 'zh' ? '，' : ', ')}</p>
         </section>

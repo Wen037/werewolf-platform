@@ -300,9 +300,13 @@ describe('the end', () => {
     }
     until(t, 'over');
     expect(t.stage).toMatchObject({ kind: 'over', winner: 'good' });
-    const { players, mvp } = t.stage as Extract<Stage, { kind: 'over' }>;
+    const { players, winners, mvp } = t.stage as Extract<Stage, { kind: 'over' }>;
     expect(players).toHaveLength(12);
-    expect(mvp.length).toBeGreaterThan(0);
+    // Only one player can have it, and nobody has it when the best are level.
+    const won = players.filter((p) => winners.includes(p.seat));
+    const best = Math.max(...won.map((p) => p.score));
+    const top = won.filter((p) => p.score === best).map((p) => p.seat);
+    expect(mvp).toEqual(top.length === 1 ? top : []);
     t.do('t1', { type: 'endGame' });
     expect(t.view('t1').game).toBeNull();
   });

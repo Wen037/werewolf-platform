@@ -34,6 +34,8 @@ function Game({ id, review }: { id: string; review: Review }) {
   const day = dayTexts[lang];
   const [manual, setManual] = useState(false);
   const board = findBoard(review.board)!.name[lang];
+  // Games from before this rule can have several.
+  const oneMvp = review.players.filter((p) => p.mvp).length === 1;
   const result = day.won[review.winner] ?? day.wonOther;
   const date = new Date(review.endedAt).toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-SG', { year: 'numeric', month: 'long', day: 'numeric' });
   return (
@@ -64,7 +66,7 @@ function Game({ id, review }: { id: string; review: Review }) {
             <li key={p.seat} className="flex items-center gap-3 border-b-[1.5px] border-rule py-3 last:border-0">
               <Avatar seed={p.avatar} className="size-10 flex-none" />
               <div className="min-w-0 flex-1">
-                <strong className="block truncate">{common.seatNo(p.seat)} {p.name}{p.mvp && <span className="ml-2 rounded bg-gold px-1.5 text-xs">{day.mvp}</span>}</strong>
+                <strong className="block truncate">{common.seatNo(p.seat)} {p.name}{p.mvp && oneMvp && <span className="ml-2 rounded bg-gold px-1.5 text-xs">{day.mvp}</span>}</strong>
                 <span className="block text-sm text-muted">{p.items.map((x) => `${day.points[x.key] ?? x.key} ${signed(x.points)}`).join(lang === 'zh' ? '，' : ', ')}</span>
               </div>
               <strong className="flex-none text-xl tabular-nums">{signed(p.score)}</strong>
