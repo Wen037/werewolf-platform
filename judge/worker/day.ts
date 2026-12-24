@@ -1,6 +1,7 @@
-import { engine, isDayUsable, isExitUsable, isVerdictUsable, actionOf, content, mvp, type Action, type GameState, type LogEvent, type Seat, type Skill } from '../engine/src/index.ts';
+import { engine, isDayUsable, isExitUsable, isVerdictUsable, actionOf, content, mvp, type Action, type GameState, type LogEvent, type Role, type RoleName, type Seat, type Skill } from '../engine/src/index.ts';
 import { Match } from '../engine/src/core/match.ts';
 import { phaseOf } from '../engine/src/core/phases/index.ts';
+import { findBoard } from '../shared/boards.ts';
 import type { DayView, PublicEvent, RoomAction, SeatStatus, SkillView, Stage, VoteNote, WayOut } from '../shared/protocol.ts';
 
 export type DayStage = Exclude<Stage, { kind: 'cards' | 'night' }>;
@@ -165,23 +166,50 @@ export function votesOf(s: GameState): VoteNote[] {
     .map((e) => ({ day: e.day!, type: e.type as VoteNote['type'], round: e.round as 1 | 2, votes: e.votes as VoteNote['votes'] }));
 }
 
-/** How each seat left, from public events only. Whoever left with somebody else has no event of their own. */
-export function statuses(s: GameState): SeatStatus[] {
+/** The roles on this board that can shoot. The board is public, so this tells nobody anything about the cards. */
+function shootersOf(board: string): string[] {
+  const all = Object.keys(findBoard(board)!.roles).map((id) => ({ id, role: content.roles[id as RoleName] as Role }));
+  // Who mimics a shooter can shoot too.
+  const copied = all.some(({ role }) => role.mimicGives.some(isExitUsable));
+  const mimics = (role: Role) => copied && Object.values(role.night).flat().some((k) => k.id === 'mimic');
+  return all.filter(({ role }) => role.skills.some(isExitUsable) || mimics(role)).map(({ id }) => id);
+}
+
+/**
+ * How each seat left, and the role that everyone at the table can now tell, both from public events only: never
+ * from the cards. Whoever is exiled or dies at night stays unknown. `wolf` stands for a wolf of whatever kind.
+ */
+export function statuses(s: GameState, board: string): SeatStatus[] {
   const ways: Record<Seat, WayOut> = {};
   const shown: Record<Seat, string> = {};
+  const wolf = (x: Seat) => { shown[x] ??= 'wolf'; };
+  const shooters = shootersOf(board);
   for (const event of s.log) {
     if (!event.public) continue;
     const e = toPublic(event);
     if (e.type === 'nightDeaths') for (const x of e.seats) ways[x] = 'night';
-    else if (e.type === 'followed') for (const x of e.seats) ways[x] = 'love';
-    else if (e.type === 'exiled') ways[e.seat] = 'exile';
-    else if (e.type === 'selfDestruct') ways[e.seat] = 'boom';
-    else if (e.type === 'duel') ways[e.hit ? e.target : e.by] = 'duel';
-    else if (e.type === 'shoot') ways[e.target] = 'shot';
-    else if (e.type === 'accuse') ways[e.target] = 'named';
+    else if (e.type === 'followed') {
+      for (const x of e.seats) ways[x] = 'love';
+      // Only the Wolf Beauty takes somebody along when sent away.
+      const from = s.log.slice(0, s.log.indexOf(event)).findLast((x) => x.public && (x.type === 'exiled' || x.type === 'accuse'));
+      if (from) shown[(from.type === 'exiled' ? from.seat : from.target) as Seat] = 'wolfBeauty';
+    } else if (e.type === 'exiled') ways[e.seat] = 'exile';
+    else if (e.type === 'selfDestruct') { ways[e.seat] = 'boom'; wolf(e.seat); }
+    else if (e.type === 'duel') {
+      ways[e.hit ? e.target : e.by] = 'duel';
+      shown[e.by] = 'knight';
+      if (e.hit) wolf(e.target);
+    } else if (e.type === 'shoot') {
+      ways[e.target] = 'shot';
+      if (shooters.length === 1) shown[e.by] = shooters[0]!;
+    } else if (e.type === 'accuse') { ways[e.target] = 'named'; shown[e.by] = 'detective'; }
     else if (e.type === 'revealed') shown[e.seat] = e.role;
     else if (e.type === 'idiotRevealed') shown[e.seat] = 'idiot';
+    else if (e.type === 'standIn') shown[e.seat] = 'scapegoat';
   }
+  // Nothing in the log says that somebody left with a player who was shot, but everyone sees it.
+  const shots = s.log.filter((x) => x.public && x.type === 'shoot');
+  if (shots.length === 1 && s.players.some((p) => p.out && !ways[p.seat])) shown[shots[0]!.target as Seat] = 'wolfBeauty';
   return s.players.map((p) => ({
     seat: p.seat,
     out: p.out ? ways[p.seat] ?? 'love' : null,
