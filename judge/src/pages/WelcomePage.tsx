@@ -74,7 +74,7 @@ export function WelcomePage() {
       </section>
 
       <footer className={`${wide} flex items-center justify-center gap-3 pb-10 text-[#42596b]`}>
-        <img src="/moon.svg" alt="" className="size-8" />
+        <img src="/wolf.webp" alt="" className="size-9" />
         {t.brand}
       </footer>
     </div>
