@@ -217,11 +217,11 @@ describe('email sign-in', () => {
       return 'wait' in made ? made.wait : null;
     };
     expect(await wait('a@example.com', 'ip0', 0)).toBeNull();
-    // Half a minute between two codes for one address, also from another place.
-    expect(await wait('a@example.com', 'ip0', 1)).toBe(30);
-    expect(await wait('a@example.com', 'ip1', 29_999)).toBe(1);
+    // A minute between two codes for one address, also from another place.
+    expect(await wait('a@example.com', 'ip0', 1)).toBe(60);
+    expect(await wait('a@example.com', 'ip1', minute - 1)).toBe(1);
     expect(await wait('b@example.com', 'ip0', 1)).toBeNull();
-    expect(await wait('a@example.com', 'ip0', 30_000)).toBeNull();
+    expect(await wait('a@example.com', 'ip0', minute)).toBeNull();
     for (let i = 2; i < LIMITS.emailHour; i++) expect(await wait('a@example.com', `ip${i}`, i * minute)).toBeNull();
     expect(await wait('a@example.com', 'ip9', 30 * minute)).toBe(0);
     expect(await wait('a@example.com', 'ip9', 62 * minute)).toBeNull();
@@ -238,7 +238,7 @@ describe('email sign-in', () => {
     expect((await call('POST', '/api/auth/email', '', keys, { email: 'a@example.com' })).status).toBe(204);
     const soon = await call('POST', '/api/auth/email', '', keys, { email: 'A@example.com ' });
     expect(soon.status).toBe(429);
-    expect(await soon.json()).toEqual({ error: 'tooManyCodes', wait: expect.toSatisfy((n: number) => n > 25 && n <= 30) });
+    expect(await soon.json()).toEqual({ error: 'tooManyCodes', wait: expect.toSatisfy((n: number) => n > 55 && n <= 60) });
   });
 
   it.each(['', 'a', 'a@b', 'a b@example.com', 'a@example.com,b@example.com', 'A <a@example.com>', 'a@example.com\nb', 5])('refuses %j as an address', (email) => {

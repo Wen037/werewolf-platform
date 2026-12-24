@@ -32,7 +32,7 @@ export interface Ticket {
 
 /** Why signing in by email did not work. */
 /** How long to wait before another code can go to the same address. */
-export const CODE_WAIT_SECONDS = 30;
+export const CODE_WAIT_SECONDS = 60;
 export type EmailError = 'badEmail' | 'tooManyCodes' | 'notSent' | 'wrongCode' | 'codeGone';
 
 export interface MyAccount {
