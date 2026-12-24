@@ -10,6 +10,7 @@ import { guessLook, knownTo } from '../known.ts';
 import { learnedFrom } from '../past-text.ts';
 import { faceOf } from '../Face.tsx';
 import { Clock, PhoneFrame, SeatColumns, seatSize, type SeatLook } from '../ui.tsx';
+import { skillLine } from '../review-text.ts';
 import { useMarks } from '../useMarks.ts';
 import { PackVotes } from '../VoteList.tsx';
 import { useSeconds } from '../useSeconds.ts';
@@ -211,6 +212,8 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
           <div className={counting ? '' : 'invisible'}><Clock night left={left} most={dawn ? COUNTDOWN : most} /></div>
           <h1 className="text-[22px]">{head}</h1>
           {game.me?.armed && !turn && <strong className="text-[17px] leading-snug text-balance text-[#f0708f]">{t.armed}</strong>}
+          {/* Small on purpose, so that nobody reads it in passing. */}
+          {!turn && game.me?.drawn.map((d, i) => <span key={i} className="text-[13px] text-[#a89eca]">{dayTexts[lang].drawn(skillLine(d, lang))}</span>)}
           {turn && <Middle turn={turn} team={team} solo={solo} single={single} active={active} me={me} vote={vote} sheriff={game.sheriff} choice={choice} used={turn.used} act={act} />}
           <ChatLines lines={lines} unsent={unsentLines} me={me} />
         </SeatColumns>
