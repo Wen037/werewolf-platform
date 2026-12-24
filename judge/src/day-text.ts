@@ -1,9 +1,10 @@
 import { roles, type Lang } from '../shared/boards.ts';
-import type { PublicEvent, Stage, VoteNote, VoteRow, WayOut } from '../shared/protocol.ts';
+import type { PublicEvent, RecordEntry, Stage, VoteNote, VoteRow, WayOut } from '../shared/protocol.ts';
 import { stepName } from '../shared/steps.ts';
 
 type Night = Extract<Stage, { kind: 'cards' | 'night' }>;
 export type DayStage = Exclude<Stage, Night>;
+type StartOrder = Extract<RecordEntry, { order: unknown }>['order'];
 interface Heading { title: string; sub: string }
 
 const zh = {
@@ -36,9 +37,14 @@ const zh = {
   runAsk: '你要上警吗？',
   withdraw: '退水',
   onStage: '警上的人',
-  /** Empty when there is no sheriff, or the talk goes on after a break. */
-  whoChose: (s: DayStage) => (s.kind === 'speech' ? orderZh(s) : ''),
-  firstThen: (clockwise: boolean) => `先发言，${turnZh(clockwise)}`,
+  record: '公共记录',
+  recordEmpty: '还没有公开的消息',
+  newer: '有新消息',
+  toNewest: '回到最新',
+  isYou: '（你）',
+  /** Who speaks first, as the judge says it. */
+  startsWith: ({ first, clockwise, start, still }: StartOrder) => (still ? `继续昨天的竞选，还在警上：${seatsZh(still)}。` : '') + (start === 'random' ? `随机由 ${first} 号${turnZh(clockwise)}开始发言。` : orderZh({ start, clockwise, order: [first] })),
+  tiedTalk: (seats: number[]) => `${eachZh(seats)}平票，再发言一次。`,
   youVoted: (n: number | null) => (n === null ? '你已弃票' : `你已投给 ${n} 号`),
   abstain: '弃票',
   nextStage: '下一阶段',
@@ -57,7 +63,8 @@ const zh = {
   voteRecord: '投票记录',
   voteLine: (target: number | null, by: number[]) => (target === null ? `弃票：${by.join('、')} 号` : `${by.join('、')} 号投 ${target} 号`),
   voteWon: { exileVote: '放逐', sheriffVote: '当选' },
-  voteTitle: (v: VoteNote) => `第 ${v.day} 天${v.type === 'sheriffVote' ? '选警长' : '放逐投票'}${v.round === 2 ? '，平票再投' : ''}`,
+  voteName: (v: Pick<VoteNote, 'type' | 'round'>) => `${v.type === 'sheriffVote' ? '选警长' : '放逐投票'}${v.round === 2 ? '，平票再投' : ''}`,
+  voteTitle: (v: VoteNote): string => `第 ${v.day} 天${zh.voteName(v)}`,
   blockedTitle: '不能发动技能',
   blocked: { poison: '你被毒了', sealed: '你被恐惧了', lovesick: '你是殉情出局' } as Record<string, string>,
   blockedOther: '这样出局，技能不能用',
@@ -171,7 +178,7 @@ const dawnZh = (s: { dawn: boolean }) => (s.dawn ? '天亮了，请睁眼。' : 
 type Speech = Extract<DayStage, { kind: 'speech' }>;
 /** Who decided where the talk starts when there is a sheriff. Said by the judge, and written on every screen for as long as the talk lasts. */
 const whoZh = { chosen: '警长选择', silent: '警长未选择，随机由', absent: '警长已离场，随机由' };
-const orderZh = ({ start, clockwise, order }: Speech) => (start in whoZh ? `${whoZh[start as keyof typeof whoZh]}${turnZh(clockwise)} ${order[0]} 号开始发言。` : '');
+const orderZh = ({ start, clockwise, order }: Pick<Speech, 'start' | 'clockwise' | 'order'>) => (start in whoZh ? `${whoZh[start as keyof typeof whoZh]}${turnZh(clockwise)} ${order[0]} 号开始发言。` : '');
 /** A tie in the second vote settles the matter: nobody is chosen. */
 const tiedAgain = (e: { round: 1 | 2; rows: VoteRow[] }) => {
   const top = Math.max(...e.rows.map((r) => r.score));
@@ -185,7 +192,7 @@ const seatsEn = (list: number[]) => `${list.length > 1 ? 'Seats' : 'Seat'} ${lis
 const way = (clockwise: boolean) => (clockwise ? 'clockwise' : 'counterclockwise');
 const dawnEn = (s: { dawn: boolean }) => (s.dawn ? 'Daybreak. Open your eyes. ' : '');
 const whoEn: typeof whoZh = { chosen: 'The sheriff chose', silent: 'The sheriff did not choose. Drawn at random:', absent: 'The sheriff has left. Drawn at random:' };
-const orderEn = ({ start, clockwise, order }: Speech) => (start in whoEn ? `${whoEn[start as keyof typeof whoEn]} ${way(clockwise)}, seat ${order[0]} speaks first.` : '');
+const orderEn = ({ start, clockwise, order }: Pick<Speech, 'start' | 'clockwise' | 'order'>) => (start in whoEn ? `${whoEn[start as keyof typeof whoEn]} ${way(clockwise)}, seat ${order[0]} speaks first.` : '');
 const en: typeof zh = {
   day: (n) => `Day ${n}`,
   peek: 'Hold for role',
@@ -216,8 +223,13 @@ const en: typeof zh = {
   runAsk: 'Run for sheriff?',
   withdraw: 'Withdraw',
   onStage: 'Running',
-  whoChose: (s) => (s.kind === 'speech' ? orderEn(s) : ''),
-  firstThen: (clockwise) => `speaks first, ${way(clockwise)}`,
+  record: 'Public record',
+  recordEmpty: 'Nothing announced yet',
+  newer: 'New',
+  toNewest: 'Newest',
+  isYou: ' (you)',
+  startsWith: ({ first, clockwise, start, still }) => (still ? `Yesterday’s election continues. Still running: ${seatsEn(still).toLowerCase()}. ` : '') + (start === 'random' ? `Drawn at random: seat ${first} speaks first, ${way(clockwise)}.` : orderEn({ start, clockwise, order: [first] })),
+  tiedTalk: (seats) => `${seatsEn(seats)} tied and speak again.`,
   youVoted: (n) => (n === null ? 'You abstain' : `You voted for seat ${n}`),
   abstain: 'Abstain',
   nextStage: 'Next stage',
@@ -236,7 +248,8 @@ const en: typeof zh = {
   voteRecord: 'Votes so far',
   voteLine: (target, by) => (target === null ? `Abstained: ${by.join(', ')}` : `${by.join(', ')} for seat ${target}`),
   voteWon: { exileVote: 'Exile', sheriffVote: 'Elected' },
-  voteTitle: (v) => `Day ${v.day}: ${v.type === 'sheriffVote' ? 'sheriff' : 'exile'} vote${v.round === 2 ? ', after a tie' : ''}`,
+  voteName: (v) => `${v.type === 'sheriffVote' ? 'Sheriff' : 'Exile'} vote${v.round === 2 ? ', after a tie' : ''}`,
+  voteTitle: (v) => `Day ${v.day}: ${en.voteName(v)}`,
   blockedTitle: 'Your skill cannot be used',
   blocked: { poison: 'You were poisoned', sealed: 'You were blocked by the Nightmare', lovesick: 'You left for love' },
   blockedOther: 'Leaving this way does not allow it',

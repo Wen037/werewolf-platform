@@ -4,6 +4,9 @@ import { dayTexts, type DayStage } from './day-text.ts';
 import { shownRole } from './known.ts';
 import type { SeatLook } from './ui.tsx';
 
+/** While these last, everyone sees who still runs for sheriff. */
+const running = (stage: DayStage) => (stage.kind === 'campaign' || stage.kind === 'lastCall' || stage.kind === 'sheriffVote' ? stage.candidates : []);
+
 /** What everybody may see on the seats by day. The phones and the big screen use the same. */
 export function daySeats(game: GameView, stage: DayStage, lang: Lang): SeatLook[] {
   const t = dayTexts[lang];
@@ -12,7 +15,7 @@ export function daySeats(game: GameView, stage: DayStage, lang: Lang): SeatLook[
 
   return game.seats.map((s): SeatLook => {
     const { seat } = s;
-    const look = (tone: SeatLook['tone'], tag: string): SeatLook => ({ seat, tone, tag, known: shownRole(s, lang), sheriff: game.sheriff === seat });
+    const look = (tone: SeatLook['tone'], tag: string): SeatLook => ({ seat, tone, tag, known: shownRole(s, lang), runs: !s.out && running(stage).includes(seat), sheriff: game.sheriff === seat });
     if (leaving.has(seat) && s.out) return look('leaving', t.way[s.out]);
     if (s.out) return look('away', t.way[s.out]);
     if (s.absent) return look('away', t.absent);
