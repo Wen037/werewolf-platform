@@ -166,7 +166,7 @@ const zh = {
       case 'sheriffVote':
       case 'exileVote': return e.rows.length ? `${e.rows.map((r) => `${seatsZh(r.voters)}投给 ${r.target} 号。`).join('')}${tiedAgain(e) ? '再次平票。' : ''}` : '所有人弃票。';
       case 'cardLost': return `${e.seat} 号掉了一张牌，${e.muted ? '今天不能发言和投票' : '还留在场上'}。`;
-      case 'revealed': return e.shielded ? `${e.seat} 号翻牌为${roles[e.role]!.name.zh}（顶盾）。平安日。` : `${e.seat} 号翻牌，是${roles[e.role]!.name.zh}。`;
+      case 'revealed': return e.shielded ? `${e.seat} 号翻牌为${roles[e.role]!.name.zh}（顶盾）。平安日。` : e.dead ? `${e.seat} 号翻牌为${roles[e.role]!.name.zh}，死亡。` : `${e.seat} 号翻牌，是${roles[e.role]!.name.zh}。`;
       case 'duel': return `${e.by} 号是骑士，决斗 ${e.target} 号。${e.hit ? `${e.target} 号是狼人，出局。今天不投票。` : `${e.target} 号是好人，${e.by} 号出局。`}`;
       case 'shoot': return `${e.by} 号带走了 ${e.target} 号。`;
       case 'accuse': return `${e.by} 号指定 ${e.target} 号出局。`;
@@ -352,7 +352,7 @@ const en: typeof zh = {
       case 'sheriffVote':
       case 'exileVote': return e.rows.length ? `${e.rows.map((r) => `${seatsEn(r.voters)} ${r.voters.length > 1 ? 'vote' : 'votes'} for seat ${r.target}.`).join(' ')}${tiedAgain(e) ? ' Tied again.' : ''}` : 'Everyone abstained.';
       case 'cardLost': return `Seat ${e.seat} loses a card and ${e.muted ? 'cannot speak or vote today' : 'stays in'}.`;
-      case 'revealed': return e.shielded ? `Seat ${e.seat} reveals: ${roles[e.role]!.name.en} (shielded). Nobody is out today.` : `Seat ${e.seat} reveals: ${roles[e.role]!.name.en}.`;
+      case 'revealed': return e.shielded ? `Seat ${e.seat} reveals: ${roles[e.role]!.name.en} (shielded). Nobody is out today.` : e.dead ? `Seat ${e.seat} reveals: ${roles[e.role]!.name.en}. That player is out.` : `Seat ${e.seat} reveals: ${roles[e.role]!.name.en}.`;
       case 'duel': return `Seat ${e.by} is the Knight and duels seat ${e.target}. ${e.hit ? `Seat ${e.target} is a wolf and is out. No vote today.` : `Seat ${e.target} is good, so seat ${e.by} is out.`}`;
       case 'shoot': return `Seat ${e.by} takes seat ${e.target} along.`;
       case 'accuse': return `Seat ${e.by} names seat ${e.target}, who leaves.`;

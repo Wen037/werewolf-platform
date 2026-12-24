@@ -145,7 +145,7 @@ describe('what the judge announces', () => {
     expect(t.stage.kind).toBe('speech');
   });
 
-  it('asks everyone who is shot that morning in turn, then goes on without last words', () => {
+  it('asks everyone who is shot that morning in turn, then lets those who were shot speak', () => {
     const t = Table.start('wolfKing', 12, 7);
     t.do('t1', { type: 'nightfall' });
     const [hunter, king, villager] = [t.who('hunter'), t.who('wolfKing'), t.who('villager')];
@@ -162,7 +162,7 @@ describe('what the judge announces', () => {
     t.wait();
     expect(words(t)).toBe(`${t.seat(villager)} 号是否发动技能？`);
     t.wait();
-    expect(t.stage.kind).toBe('speech');
+    expect(t.stage).toEqual({ kind: 'lastWords', day: 2, seats: [t.seat(king), t.seat(villager)] });
   });
 });
 
@@ -525,7 +525,7 @@ describe('the shield of the Phantom Wolf', () => {
   it('does not save a wolf who never raised it', () => {
     const game = shielded(false);
     accuse(game);
-    expect(news(game.t).map((e) => e.type)).toEqual(['accuse', 'revealed', 'noLastWords']);
+    expect(news(game.t).map((e) => e.type)).toEqual(['revealed']);
     expect(game.t.view('t1').game!.seats[game.seat - 1]!.out).toBe('named');
   });
 });

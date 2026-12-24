@@ -6,6 +6,7 @@ import { afterTalk, dayStage, dayView, firstAfter, isDayStage, lastCall, lastWor
 import { drawnAtEnd, mayDraw, type Drawn } from './chance.ts';
 import { RoomError } from './errors.ts';
 import { toAction, turnOf, type ChatLine } from './night.ts';
+import { decided, endNight, idle, matters } from './short-night.ts';
 import { pastOf, remember, type Seen } from './past.ts';
 import type { Robot } from './robot.ts';
 
@@ -402,9 +403,10 @@ function openStep(g: Game, seconds: Seconds, now: number): Game {
   let { state } = g;
   if (stage.part === 'close' && state.phase.kind === 'night' && state.steps[state.phase.step] === stage.step) state = engine.apply(state, { type: 'next' });
   const short = onlyWolves(state, night);
+  const over = decided(state);
   while (state.phase.kind === 'night' && state.round === night) {
     const step = state.steps[state.phase.step]!;
-    if (happens(step, night) && (!short || WOLF_STEPS.has(step))) {
+    if (happens(step, night) && (!short || WOLF_STEPS.has(step)) && !idle(state, step, night) && (!over || matters(state))) {
       const endsAt = now + Math.max(VOICE_MS + secondsFor(timerOf(step, night), seconds) * 1000, SHORTEST_STEP_MS);
       return { ...g, state, stage: { kind: 'night', night, part: 'act', step }, endsAt };
     }
@@ -412,6 +414,8 @@ function openStep(g: Game, seconds: Seconds, now: number): Game {
     const { step: at } = state.phase;
     state = short && at + 1 < state.steps.length ? { ...state, phase: { kind: 'night', step: at + 1 } } : engine.apply(state, { type: 'next' });
   }
+  // Nobody has to compose their face any more: the judge announces who won.
+  if (state.phase.kind === 'ended') return settle(g, state, seconds, now);
   // The deaths stay out of the game until daybreak, or the phones would show them too early.
   return { ...g, stage: { kind: 'night', night, part: 'dawn' }, endsAt: now + DAWN_MS };
 }
@@ -419,15 +423,10 @@ function openStep(g: Game, seconds: Seconds, now: number): Game {
 function daybreak(g: Game, seconds: Seconds, now: number): Game {
   const { night } = g.stage as NightStage;
   const state = endNight(g.state, night);
-  if (state.phase.kind === 'ended' || !mayDraw(state, night)) return settle(g, state, seconds, now);
+  if (state.phase.kind === 'ended' || !mayDraw(g.state, night)) return settle(g, state, seconds, now);
   // The game itself stays in the night until this is over, or the phones would show the deaths too early.
   const woke = state.players.map((p) => p.seat).filter((x) => engine.turnedTo(state, x) !== null);
   return open({ ...g, woke }, { kind: 'turnCheck', day: night, turns: night === 1 && state.steps.includes('awakened') }, seconds, now);
-}
-
-function endNight(state: GameState, night: number): GameState {
-  while (state.phase.kind === 'night' && state.round === night) state = engine.apply(state, { type: 'next' });
-  return state;
 }
 
 /** Writes down what was picked at random for somebody in a test room. */

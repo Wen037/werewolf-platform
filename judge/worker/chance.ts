@@ -1,6 +1,7 @@
 import { content, engine, type GameState, type Role, type RoleName, type Seat } from '../engine/src/index.ts';
 import { actionOf, isNightUsable, type Skill } from '../engine/src/contract/index.ts';
 import { happens } from '../shared/steps.ts';
+import { idle } from './short-night.ts';
 import type { DrawnPick } from '../shared/protocol.ts';
 
 /** What chance picked for a player who did not choose in time. */
@@ -12,8 +13,8 @@ const actions = new Set(all.flatMap((r) => Object.values(r.night).flat()).filter
 /** Steps of the night in which somebody has to use a skill. */
 const steps = new Set(all.flatMap((r) => Object.entries(r.night).filter(([, skills]) => skills.some(mustUse)).map(([step]) => step)));
 
-/** Chance may have picked something in this night. Depends on the board alone, so it tells nobody that it did. */
-export const mayDraw = (s: GameState, night: number): boolean => s.steps.some((step) => steps.has(step) && happens(step, night));
+/** Chance may have picked something in this night. Depends on what everyone knows, so it tells nobody that it did. */
+export const mayDraw = (s: GameState, night: number): boolean => s.steps.some((step) => steps.has(step) && happens(step, night) && !idle(s, step, night));
 export const drawsOn = (rolesOnBoard: string[]): boolean => rolesOnBoard.some((id) => Object.values(content.roles[id as RoleName].night as Role['night']).flat().some(mustUse));
 
 /** What the engine is going to pick at the end of this step. It uses the seed in the state, so it picks the same when the step really ends. */

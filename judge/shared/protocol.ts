@@ -199,7 +199,8 @@ export type PublicEvent =
   | ({ type: 'sheriffVote' | 'exileVote' } & Votes)
   | { type: 'cardLost'; seat: number; left: number; /** May not talk or vote today. */ muted: boolean }
   /** `shielded`: the Phantom Wolf's shield held, so nobody left today. */
-  | { type: 'revealed'; seat: number; role: string; shielded?: true }
+  /** `dead`: the detective named this player, who is out. */
+  | { type: 'revealed'; seat: number; role: string; shielded?: true; dead?: true }
   | { type: 'duel'; by: number; target: number; hit: boolean }
   | { type: 'shoot' | 'accuse' | 'badgePassed'; by: number; target: number }
   | { type: 'badgeTorn'; by: number }

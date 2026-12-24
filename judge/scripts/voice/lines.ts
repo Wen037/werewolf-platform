@@ -38,7 +38,7 @@ const events: Events = {
   badgeLost: [{}], noExile: [{}], electionPaused: [{}], noLastWords: [{}],
   sheriffVote: votes, exileVote: votes,
   cardLost: SEATS.flatMap((s) => both.map((muted) => ({ seat: s, left: 1, muted }))),
-  revealed: SEATS.flatMap((s) => [...Object.keys(roles).map((role) => ({ seat: s, role })), { seat: s, role: 'phantomKing', shielded: true as const }]),
+  revealed: SEATS.flatMap((s) => [...Object.keys(roles).flatMap((role) => [{ seat: s, role }, { seat: s, role, dead: true as const }]), { seat: s, role: 'phantomKing', shielded: true as const }]),
   duel: pairs.flatMap((p) => both.map((hit) => ({ ...p, hit }))),
   shoot: pairs, accuse: pairs, badgePassed: pairs,
   badgeTorn: SEATS.map((by) => ({ by })),

@@ -89,6 +89,6 @@ it('lets the Blood Moon kill once more after an exile as the last wolf, while go
   const [victim] = t.living('villager');
   t.until('night');
   t.until('over', victim);
-  expect(t.called[2]).toEqual(['guard', 'wolves', 'seer']);
+  expect(t.called[2]).toEqual(['guard', 'wolves']);
   expect([moon, victim!].map(t.isOut)).toEqual([true, true]);
 });

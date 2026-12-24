@@ -174,7 +174,7 @@ export const rolePoints: Record<string, Point[]> = {
     p('觉醒隐狼模仿过别人以后，查到的是他模仿的身份，当晚刚模仿也一样。', 'Once the Hidden Wolf has copied someone, you see the copied role, even on that same night.', 'hiddenWolf'),
   ],
   gravekeeper: [
-    p('昨天没有人被放逐，就没有结果。', 'If nobody was exiled, there is nothing to learn.'),
+    p('昨天没有人被放逐，就没有结果，当晚不叫守墓人。', 'If nobody was exiled, there is nothing to learn and you are not called.'),
     p('只看投票放逐的人。自爆、开枪、决斗出局的都不算。', 'Only the exile vote counts, not a self-destruct, shot or duel.'),
     p('被转化的人算狼人。', 'A turned player counts as a wolf.', 'awakenedGargoyle'),
   ],
@@ -183,16 +183,16 @@ export const rolePoints: Record<string, Point[]> = {
     p('守护和解药都挡不住狩猎。', 'Neither guard nor antidote stops the hunt.'),
   ],
   detective: [
-    p('一局一次，只能在投票放逐前的发言时翻牌。警徽已经没了，也能拿到。', 'Once a game, during the talk before the exile vote. You get the badge even if it was destroyed.'),
+    p('一局一次，只能在投票放逐前的发言时翻牌。有警长时，要等他选完发言顺序；你拿到警徽后，不再重选。警徽已经没了，也能拿到。', 'Once a game, during the talk before the exile vote. If there is a sheriff, wait until they have picked the speaking order, which then stays. You get the badge even if it was destroyed.'),
     p('翻牌后，当天狼人不能自爆，也不再投票放逐。', 'After you reveal, wolves cannot self-destruct and there is no exile vote that day.'),
-    p('被指定的人会翻牌，出局时不能开枪或带人。', 'Whoever you name has to reveal and cannot shoot or take anyone along.'),
+    p('被指定的人会翻牌出局，有遗言，但不能开枪或带人。', 'Whoever you name has to reveal and is out, with last words, but cannot shoot or take anyone along.'),
     p('怪盗狼王顶盾时被指定，只翻牌，不出局。', 'A shielded Phantom Wolf reveals but stays.', 'phantomKing'),
     p('违规离场后不能再发言和投票，但你的身份还算活着，警徽也留着。', 'After the foul you can no longer talk or vote, but your role still counts as alive and keeps the badge.'),
   ],
   dog: [
     p('查验看到的是好人还是狼人。', 'The check shows good or wolf.'),
     p('守护和解药都挡不住撕咬。', 'Neither guard nor antidote stops the bite.'),
-    p('只有当晚能用。侦探没有翻牌，或者指定的人没有出局，你就没有技能。', 'That night only. If the Detective never reveals, or the named player stays, you have no skill.'),
+    p('只有当晚能用。侦探没有翻牌，或者指定的人没有出局，你就没有技能，当晚不叫警犬。', 'That night only. If the Detective never reveals, or the named player stays, you have no skill and are not called.'),
   ],
   dancer: [
     p('每晚必须选满三人，可以选自己。没选就随机。每个人一局只能跳一次，剩下不到三人就不能再跳。', 'You have to pick three each night, and may pick yourself. No pick means random. Each player dances only once a game, and with fewer than three left there is no dance.'),

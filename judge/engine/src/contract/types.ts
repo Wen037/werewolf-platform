@@ -226,7 +226,7 @@ export interface GameState {
   /** 延后出局：下一次夜间结算的最后出局 */
   doomed: { seat: Seat; cause: CauseId }[];
   announced: boolean;
-  /** 胜负一旦产生就不再改变；夜里产生的要等公布死讯才宣布 */
+  /** 胜负一旦产生就不再改变；夜里产生的在天亮公布死讯时宣布，不再竞选 */
   winner: CampId | null;
   /** 获胜的玩家，游戏结束时填写 */
   winners: Seat[];
