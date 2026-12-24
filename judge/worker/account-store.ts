@@ -26,10 +26,11 @@ export class AccountStore {
 
   /**
    * Returns a new session. The name and avatar are only used the first time someone signs in.
-   * `googleAvatar` then takes over, and follows the Google picture until the person picks something else. An uploaded picture always stays.
+   * `googleAvatar` is the face of a new account, and follows the Google picture until the person picks something else.
+   * Someone who has saved a profile keeps the face they have, unless `useGoogleAvatar` says they asked for the Google one.
    * `email` is null unless Google vouches for it. It then joins the account already made with that address.
    */
-  async signInWithGoogle(googleId: string, email: string | null, name: string, avatar: string, googleAvatar: string | null = null, now = Date.now()): Promise<{ session: string; named: boolean }> {
+  async signInWithGoogle(googleId: string, email: string | null, name: string, avatar: string, googleAvatar: string | null = null, now = Date.now(), useGoogleAvatar = false): Promise<{ session: string; named: boolean }> {
     const session = randomToken();
     await this.db.batch([
       this.db.prepare('UPDATE accounts SET google_id = ? WHERE email = ? AND google_id IS NULL AND NOT EXISTS (SELECT 1 FROM accounts WHERE google_id = ?)').bind(googleId, email, googleId),
@@ -37,9 +38,9 @@ export class AccountStore {
       this.db.prepare('UPDATE accounts SET email = ? WHERE google_id = ? AND email IS NULL AND NOT EXISTS (SELECT 1 FROM accounts WHERE email = ?)').bind(email, googleId, email),
       this.db
         .prepare(`UPDATE accounts SET google_avatar = ?1,
-          avatar = CASE WHEN avatar = google_avatar OR (google_avatar IS NULL AND avatar NOT LIKE 'pic:%') THEN ?1 ELSE avatar END
+          avatar = CASE WHEN avatar = google_avatar OR named = 0 OR ?3 THEN ?1 ELSE avatar END
           WHERE google_id = ?2 AND ?1 IS NOT NULL`)
-        .bind(googleAvatar, googleId),
+        .bind(googleAvatar, googleId, useGoogleAvatar ? 1 : 0),
       ...(await this.newSession(session, 'google_id', googleId, now)),
     ]);
     return { session, named: await this.isNamed('google_id', googleId) };

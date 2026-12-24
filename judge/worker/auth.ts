@@ -60,7 +60,7 @@ export async function authRoute(request: Request, url: URL, ways: SignInWays, ac
     }
     case 'GET /api/auth/google': {
       if (!keys) break;
-      const { url: google, attempt } = await start(keys, url.origin, url.searchParams.get('to') ?? '/');
+      const { url: google, attempt } = await start(keys, url.origin, url.searchParams.get('to') ?? '/', url.searchParams.has('face'));
       return redirect(google, cookie(ATTEMPT, encodeURIComponent(JSON.stringify(attempt)), ATTEMPT_SECONDS));
     }
     case 'GET /api/auth/google/callback': {
@@ -71,7 +71,7 @@ export async function authRoute(request: Request, url: URL, ways: SignInWays, ac
       const name = [...who.name.replace(/[\p{C}\s]+/gu, ' ').trim()].slice(0, NAME_MAX).join('').trim();
       const picture = await fetchPicture(who.picture);
       const avatar = picture && (await pictures.add(picture, null));
-      const { session, named } = await accounts.signInWithGoogle(who.id, who.email, name, randomCharacter(), avatar);
+      const { session, named } = await accounts.signInWithGoogle(who.id, who.email, name, randomCharacter(), avatar, Date.now(), attempt!.face === true);
       // Google gives a real name, so people first pick the one that others will see.
       return redirect(named ? attempt!.to : `/sign-in?name=1&to=${encodeURIComponent(attempt!.to)}`, cookie(ATTEMPT, '', 0), sessionCookie(url, session, SESSION_DAYS * 24 * 60 * 60));
     }
