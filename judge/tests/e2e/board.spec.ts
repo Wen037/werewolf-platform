@@ -4,7 +4,7 @@ import type { Comment, PostPage } from '../../shared/posts.ts';
 const post = { id: 1, name: '阿坤', avatar: 'a', category: 'chat', title: '同守同救算奶死吗？', body: '桌上吵了十分钟。', likes: 2, liked: false, comments: 0, at: 0, mine: false, canDelete: false };
 
 /** The real server needs a database and Google, so this answers in its place. */
-async function server(page: Page, { signedIn = true, playing = false } = {}) {
+async function server(page: Page, { signedIn = true } = {}) {
   const comments: Comment[] = [];
   const sent: unknown[] = [];
   await page.route('**/api/me', (r) => r.fulfill({ json: { signIn: true, account: signedIn ? { name: '小满', avatar: 'b' } : null } }));
@@ -18,8 +18,8 @@ async function server(page: Page, { signedIn = true, playing = false } = {}) {
       return r.fulfill({ json: { id: 5 } });
     }
     if (pathname.endsWith('/like')) return r.fulfill({ status: 429, json: { error: 'tooFast' } });
-    if (pathname === '/api/posts') return r.fulfill({ json: body ? { id: 2 } : { posts: [post], more: false, playing } });
-    return r.fulfill({ json: { post: { ...post, game: null, played: null }, comments, playing } as PostPage });
+    if (pathname === '/api/posts') return r.fulfill({ json: body ? { id: 2 } : { posts: [post], more: false } });
+    return r.fulfill({ json: { post: { ...post, game: null, played: null }, comments } as PostPage });
   });
   return sent;
 }
@@ -61,7 +61,7 @@ test('goes back to the same place in a long list', async ({ page }) => {
   await server(page);
   await page.route(/\/api\/posts(\?.*)?$/, (r) => {
     const first = r.request().url().includes('after=') ? 80 : 100;
-    return r.fulfill({ json: { posts: Array.from({ length: 20 }, (_, i) => ({ ...post, id: first - i, title: `第 ${first - i} 帖` })), more: true, playing: false } });
+    return r.fulfill({ json: { posts: Array.from({ length: 20 }, (_, i) => ({ ...post, id: first - i, title: `第 ${first - i} 帖` })), more: true } });
   });
   await page.goto('/board');
   await page.getByRole('button', { name: '看更多' }).click();
@@ -103,15 +103,9 @@ test('takes a like back and says why when the server refuses it', async ({ page 
   await expect(page.getByRole('button', { name: '赞 2' })).toBeVisible();
 });
 
-test('is read-only without a sign-in and during a game', async ({ page }) => {
+test('is read-only without a sign-in', async ({ page }) => {
   await server(page, { signedIn: false });
   await page.goto('/board/1');
   await expect(page.getByRole('link', { name: '登录或注册' })).toHaveAttribute('href', /to=.*%2Fboard%2F1/);
   await expect(page.getByLabel('写留言')).toHaveCount(0);
-
-  await page.unrouteAll();
-  await server(page, { playing: true });
-  await page.goto('/board');
-  await expect(page.getByText('现在只能看，不能发')).toBeVisible();
-  await expect(page.getByRole('button', { name: /想说点什么/ })).toHaveCount(0);
 });

@@ -24,7 +24,6 @@ export function BoardPage() {
   const [kept] = useState(() => (back ? keptList(category, sort) : null));
   const [posts, setPosts] = useState<PostSummary[] | null>(kept?.posts ?? null);
   const [more, setMore] = useState(kept?.more ?? false);
-  const [playing, setPlaying] = useState(kept?.playing ?? false);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [writing, setWriting] = useState(() => about !== null || hasDraft());
@@ -45,7 +44,6 @@ export function BoardPage() {
       return [...old, ...got.value.posts.filter((p) => !old.some((o) => o.id === p.id))];
     });
     setMore(got.value.more);
-    setPlaying(got.value.playing);
   }, [category, sort]);
   const skip = useRef(kept !== null);
   useEffect(() => {
@@ -59,8 +57,8 @@ export function BoardPage() {
   }, []);
   useLayoutEffect(() => { window.scrollTo(0, kept?.scroll ?? 0); }, [kept]);
 
-  const now = useRef({ category, sort, posts, more, playing });
-  useLayoutEffect(() => { now.current = { category, sort, posts, more, playing }; });
+  const now = useRef({ category, sort, posts, more });
+  useLayoutEffect(() => { now.current = { category, sort, posts, more }; });
   useLayoutEffect(() => () => {
     const { posts: shown, ...rest } = now.current;
     if (shown) keepList({ ...rest, posts: shown, scroll: window.scrollY });
@@ -70,7 +68,6 @@ export function BoardPage() {
   useEffect(() => { if (deleted) note.say(t.deleted); }, [deleted, note.say, t]);
   useReturn(() => {
     if (unknown || !me?.account) void reload();
-    if (playing) void fetchPosts(null, 'new').then((got) => got.ok && setPlaying(got.value.playing));
   });
 
   const saved = () => {
@@ -104,7 +101,7 @@ export function BoardPage() {
       </Castle>
 
       <main className={`${WIDE} flex-1 pt-8 pb-20`}>
-        <Gate me={me} unknown={unknown} retry={reload} playing={playing}>
+        <Gate me={me} unknown={unknown} retry={reload}>
           {writing ? (
             <PostForm account={me?.account!} about={about} from={category} onRenamed={saved} onPosted={posted} onClose={() => setWriting(false)} />
           ) : (

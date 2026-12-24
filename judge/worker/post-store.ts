@@ -1,5 +1,4 @@
 import { BODY_MAX, COMMENT_MAX, COMMENTS_PER_POST, PAGE_SIZE, TITLE_MAX, type BoardError, type Category, type Comment, type MyGame, type Played, type Post, type PostList, type PostPage, type PostSummary, type Sort } from '../shared/posts.ts';
-import type { RoomState } from './room-state.ts';
 
 const EXCERPT = 140;
 const HOUR_MS = 60 * 60 * 1000;
@@ -9,7 +8,6 @@ const POSTS_PER_HOUR = 10;
 const COMMENTS_PER_MINUTE = 6;
 const MY_GAMES = 10;
 /** Only matters when a room could not say that its game ended. */
-const LOCK_MS = 12 * HOUR_MS;
 
 export class BoardRefusal extends Error {
   code: BoardError;
@@ -17,17 +15,6 @@ export class BoardRefusal extends Error {
     super(code);
     this.code = code;
   }
-}
-
-/** The people in a running game. They can read the message board but not write on it. */
-export interface Lock {
-  game: string;
-  accounts: number[];
-}
-export function lockOf(s: RoomState | null): Lock | null {
-  if (!s?.game || s.test || s.game.stage.kind === 'over') return null;
-  const accounts = new Set(Object.values(s.members).flatMap((m) => (m.seat !== null && m.account !== undefined ? [m.account] : [])));
-  return accounts.size ? { game: s.game.id, accounts: [...accounts].sort((a, b) => a - b) } : null;
 }
 
 interface Row {
@@ -46,7 +33,7 @@ type CommentRow = Row & { body: string; quoteId: number | null; quoteName: strin
 export class PostStore {
   constructor(private db: D1Database) {}
 
-  async list(viewer: number | null, category: Category | null, sort: Sort, after: number | null, now = Date.now()): Promise<PostList> {
+  async list(viewer: number | null, category: Category | null, sort: Sort, after: number | null): Promise<PostList> {
     const order = sort === 'top' ? 'p.like_count, p.id' : 'p.id';
     const place = sort === 'top' ? '(SELECT like_count, id FROM posts WHERE id = ?3)' : '?3';
     const { results } = await this.db
@@ -55,11 +42,11 @@ export class PostStore {
         ORDER BY ${order.replaceAll(',', ' DESC,')} DESC LIMIT ${PAGE_SIZE + 1}`)
       .bind(viewer, category, after)
       .all<PostRow>();
-    const { admin, playing } = await this.standing(viewer, now);
-    return { posts: results.slice(0, PAGE_SIZE).map((r) => summary(r, viewer, admin)), more: results.length > PAGE_SIZE, playing };
+    const { admin } = await this.standing(viewer);
+    return { posts: results.slice(0, PAGE_SIZE).map((r) => summary(r, viewer, admin)), more: results.length > PAGE_SIZE };
   }
 
-  async find(viewer: number | null, id: number, now = Date.now()): Promise<PostPage | null> {
+  async find(viewer: number | null, id: number): Promise<PostPage | null> {
     const row = await this.db
       .prepare(`SELECT ${POST_FIELDS}, p.body FROM posts p JOIN accounts a ON a.id = p.account_id WHERE p.id = ?2 AND p.deleted_at IS NULL`)
       .bind(viewer, id)
@@ -74,7 +61,7 @@ export class PostStore {
         WHERE c.post_id = ?2 AND c.deleted_at IS NULL ORDER BY c.like_count DESC, c.id`)
       .bind(viewer, id)
       .all<CommentRow>();
-    const { admin, playing } = await this.standing(viewer, now);
+    const { admin } = await this.standing(viewer);
     const seats = await this.seatsIn(row.game);
     return {
       post: { ...summary(row, viewer, admin), game: row.game, played: seats.get(row.accountId) ?? null },
@@ -85,7 +72,6 @@ export class PostStore {
         played: seats.get(c.accountId) ?? null,
         quote: c.quoteId === null ? null : { name: c.quoteName!, body: c.quoteBody },
       })),
-      playing,
     };
   }
 
@@ -99,7 +85,7 @@ export class PostStore {
   }
 
   async addPost(account: number, category: Category, title: string, body: string, game: string | null, now = Date.now()): Promise<number> {
-    await this.mayWrite(account, now);
+    await this.mayWrite(account);
     const sent = await this.db
       .prepare('SELECT id FROM posts WHERE account_id = ? AND created_at > ? AND category = ? AND title = ? AND body = ? AND game_id IS ? AND deleted_at IS NULL')
       .bind(account, now - RESEND_MS, category, title, body, game)
@@ -115,7 +101,7 @@ export class PostStore {
   }
 
   async addComment(account: number, post: number, body: string, replyTo: number | null, now = Date.now()): Promise<number> {
-    await this.mayWrite(account, now);
+    await this.mayWrite(account);
     const sent = await this.db
       .prepare('SELECT id FROM comments WHERE account_id = ? AND created_at > ? AND post_id = ? AND reply_to_id IS ? AND body = ? AND deleted_at IS NULL')
       .bind(account, now - RESEND_MS, post, replyTo, body)
@@ -138,8 +124,8 @@ export class PostStore {
   }
 
   /** Liking twice, or taking back a like that is not there, changes nothing. */
-  async like(kind: 'post' | 'comment', account: number, id: number, on: boolean, now = Date.now()) {
-    await this.mayWrite(account, now);
+  async like(kind: 'post' | 'comment', account: number, id: number, on: boolean) {
+    await this.mayWrite(account);
     if (!(await this.db.prepare(`SELECT id FROM ${kind}s WHERE id = ? AND deleted_at IS NULL`).bind(id).first())) throw new BoardRefusal('gone');
     await this.db.batch([
       this.db.prepare(on ? `INSERT INTO ${kind}_likes (${kind}_id, account_id) VALUES (?, ?) ON CONFLICT DO NOTHING` : `DELETE FROM ${kind}_likes WHERE ${kind}_id = ? AND account_id = ?`).bind(id, account),
@@ -147,9 +133,9 @@ export class PostStore {
     ]);
   }
 
-  /** Hides it and keeps the row, so a mistake can be undone. Allowed during a game, because it tells nobody anything. */
+  /** Hides it and keeps the row, so a mistake can be undone. */
   async remove(kind: 'post' | 'comment', account: number, id: number, now = Date.now()) {
-    const { admin } = await this.standing(account, now);
+    const { admin } = await this.standing(account);
     const gone = await this.db
       .prepare(`UPDATE ${kind}s SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL AND (account_id = ? OR ?) RETURNING ${kind === 'post' ? 'id' : 'post_id'} AS post`)
       .bind(now, id, account, Number(admin))
@@ -158,26 +144,17 @@ export class PostStore {
     if (kind === 'comment') await this.recount(gone.post);
   }
 
-  /** Replaces what one room said before. */
-  async setLock(before: string | null, lock: Lock | null, now = Date.now()) {
-    await this.db.batch([
-      this.db.prepare('DELETE FROM players_in_game WHERE game_id IN (?, ?) OR expires_at <= ?').bind(before, lock?.game ?? null, now),
-      ...(lock ? [this.db.prepare('INSERT INTO players_in_game (account_id, game_id, expires_at) SELECT value, ?, ? FROM json_each(?)').bind(lock.game, now + LOCK_MS, JSON.stringify(lock.accounts))] : []),
-    ]);
-  }
-
-  private async standing(account: number | null, now: number) {
+  private async standing(account: number | null) {
     const row = account === null ? null : await this.db
-      .prepare('SELECT is_admin AS admin, banned_at AS banned, EXISTS (SELECT 1 FROM players_in_game WHERE account_id = a.id AND expires_at > ?) AS playing FROM accounts a WHERE id = ?')
-      .bind(now, account)
-      .first<{ admin: number; banned: number | null; playing: number }>();
-    return { admin: !!row?.admin, banned: (row?.banned ?? null) !== null, playing: !!row?.playing };
+      .prepare('SELECT is_admin AS admin, banned_at AS banned FROM accounts WHERE id = ?')
+      .bind(account)
+      .first<{ admin: number; banned: number | null }>();
+    return { admin: !!row?.admin, banned: (row?.banned ?? null) !== null };
   }
 
-  private async mayWrite(account: number, now: number) {
-    const { banned, playing } = await this.standing(account, now);
+  private async mayWrite(account: number) {
+    const { banned } = await this.standing(account);
     if (banned) throw new BoardRefusal('banned');
-    if (playing) throw new BoardRefusal('playing');
   }
 
   /** Deleted ones count too. */

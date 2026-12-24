@@ -110,15 +110,15 @@ export function BoardFoot() {
 
 const hereAfterSignIn = () => signInUrl(location.pathname + location.search);
 
-/** Shows the form only to someone who may write now, and tells everyone else why not. */
-export function Gate({ me, unknown, retry, playing, children }: { me: Me | null; unknown: boolean; retry: () => void; playing: boolean; children: ReactNode }) {
+/** Shows the form only to someone who may write, and tells everyone else why not. */
+export function Gate({ me, unknown, retry, children }: { me: Me | null; unknown: boolean; retry: () => void; children: ReactNode }) {
   const { common, t } = useBoardText();
   if (!me) return unknown && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border-2 border-dashed border-[#567080] p-5"><p className="min-w-52 flex-1">{t.cannotCheck}</p><button type="button" onClick={retry} className="btn btn-line">{t.retry}</button></div>;
-  if (me.account && !playing) return <>{children}</>;
+  if (me.account) return <>{children}</>;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border-2 border-dashed border-[#567080] p-5">
-      <p className="min-w-52 flex-1">{!me.signIn ? t.signInOff : me.account ? t.playing : t.signInWhy}</p>
-      {me.signIn && !me.account && <a href={hereAfterSignIn()} className="btn btn-gold flex items-center">{common.signIn}</a>}
+      <p className="min-w-52 flex-1">{me.signIn ? t.signInWhy : t.signInOff}</p>
+      {me.signIn && <a href={hereAfterSignIn()} className="btn btn-gold flex items-center">{common.signIn}</a>}
     </div>
   );
 }

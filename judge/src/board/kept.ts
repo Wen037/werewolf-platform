@@ -5,7 +5,6 @@ interface Kept {
   sort: string;
   posts: PostSummary[];
   more: boolean;
-  playing: boolean;
   scroll: number;
 }
 let kept: Kept | null = null;

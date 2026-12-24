@@ -125,10 +125,10 @@ python scripts/voice/record.py missing.json <模型文件夹>
 
 `/board` 是列表，`/board/:id` 是帖子，接口在 `worker/posts.ts`，读写数据库在 `worker/post-store.ts`。谁都能看，发帖、留言、点赞要登录。
 
-- **对局中只能看**：房间开局时把已登录、已入座的人写进 `players_in_game`，打完或关房时删掉（`worker/room.ts` 的 `lockPosts`）。没登录就入座的人认不出来，拦不住。
 - **删除**：自己删自己的，管理员能删任何人的。只是不再显示，数据还在，把 `deleted_at` 改回空就能恢复。
 - **管理员**：把 `accounts.is_admin` 改成 1。只有管理员能改玩家的名字，点自己的头像，再点「管理玩家」（`/players`）。禁言：把 `banned_at` 填上时间。
 - **附上对局**：只能附自己打过的局，附上后谁都能看那局的复盘。
+- **对局中也能发**：靠大家自觉不漏身份。以前拦人用的 `players_in_game` 表已经没有代码在用。
 - **限制**：每人每小时 10 帖、每分钟 6 条留言，每帖最多 500 条留言。
 
 ## 登录

@@ -8,7 +8,6 @@ const zh = {
   nav: '主导航',
   title: '狼言狼语',
   ask: '想说点什么？约狼、闲聊、报 bug 都行',
-  playing: '你在的房间还没打完，现在只能看，不能发。打完马上解锁。',
   signInWhy: '看帖不用登录，发帖、留言和点赞要登录。',
   signInOff: '现在可以看帖。发帖要登录，登录还没开放。',
   cannotCheck: '连不上，看不出你有没有登录，所以先不能发。',
@@ -70,7 +69,6 @@ const zh = {
   errors: {
     badRequest: '没有发出去。请检查内容，再试一次。',
     signInFirst: '请先登录。',
-    playing: '你在的房间还没打完，打完才能发。',
     banned: '你的账号现在不能发言。',
     tooFast: '发得太快了，等一会儿再试。',
     full: '这个帖子的留言满了，请开一个新帖。',
@@ -85,7 +83,6 @@ const en: typeof zh = {
   nav: 'Main',
   title: 'Wolf talk',
   ask: 'What is on your mind?',
-  playing: 'Your room is still playing, so you can read but not post. It unlocks when the game ends.',
   signInWhy: 'Anyone can read. Sign in to post, reply and like.',
   signInOff: 'You can read for now. Posting needs a sign-in, which is not open yet.',
   cannotCheck: 'Could not check whether you are signed in, so you cannot post yet.',
@@ -147,7 +144,6 @@ const en: typeof zh = {
   errors: {
     badRequest: 'That was not sent. Check the text and try again.',
     signInFirst: 'Please sign in first.',
-    playing: 'Your room is still playing. You can post when the game ends.',
     banned: 'Your account cannot post right now.',
     tooFast: 'That was too fast. Wait a moment and try again.',
     full: 'This post has no room for more replies. Please start a new one.',

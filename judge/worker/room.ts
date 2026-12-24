@@ -7,7 +7,6 @@ import { randomBelow, randomSeed, randomToken } from './random.ts';
 import {
   addMember, applyAction, memberOf, migrate, newRoom, once, requireHost, timeUp, voiceBack, type Presence, type RoomState,
 } from './room-state.ts';
-import { lockOf, PostStore, type Lock } from './post-store.ts';
 import { finishedGame, ReviewStore } from './review-store.ts';
 import { deviceView, isTestAction, newTestRoom, testAction, testTimeUp, watch, type Viewer } from './test-room.ts';
 
@@ -36,9 +35,6 @@ interface Device extends Viewer {
 export class Room extends DurableObject<Env> {
   private state: RoomState | null = null;
   private keeping = false;
-  /** What the message board was last told about this room. */
-  private lock: Lock | null = null;
-  private locking = false;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -49,7 +45,6 @@ export class Room extends DurableObject<Env> {
       // A room from before rooms had a time limit gets its three hours from now.
       this.state = state && state.opened === undefined ? stamp(null, state, Date.now()) : state;
       if (this.state && this.state !== saved) await ctx.storage.put('room', this.state);
-      this.lock = (await ctx.storage.get<Lock>('lock')) ?? null;
       if (saved && !this.state) await ctx.storage.deleteAll();
     });
   }
@@ -129,7 +124,6 @@ export class Room extends DurableObject<Env> {
     }
     this.dropSilent();
     await this.keepGame();
-    await this.lockPosts();
     await this.wakeLater();
   }
 
@@ -205,29 +199,6 @@ export class Room extends DurableObject<Env> {
     await this.ctx.storage.put('room', next);
     if (next.game?.endsAt) await this.ctx.storage.setAlarm(next.game.endsAt);
     else await this.wakeLater();
-    // Not awaited, so the table never waits for the message board.
-    this.ctx.waitUntil(this.lockPosts());
-  }
-
-  /**
-   * People in a running game cannot write on the message board, where they could give a role away.
-   * When the database is away, the next save or alarm tries again.
-   */
-  private async lockPosts() {
-    if (this.locking) return;
-    this.locking = true;
-    try {
-      // The game may move on while the database answers.
-      for (let next = lockOf(this.state); JSON.stringify(next) !== JSON.stringify(this.lock); next = lockOf(this.state)) {
-        await new PostStore(this.env.DB).setLock(this.lock?.game ?? null, next);
-        this.lock = next;
-        if (this.state) await this.ctx.storage.put('lock', next);
-      }
-    } catch (e) {
-      console.error('Could not update the message board lock', e);
-    } finally {
-      this.locking = false;
-    }
   }
 
   /** Stores a finished game for its review page. When the database is away, the next alarm tries again. */
@@ -256,7 +227,6 @@ export class Room extends DurableObject<Env> {
       send(ws, { type: 'closed' });
       ws.close(1000, 'room closed');
     }
-    await this.lockPosts();
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
   }

@@ -11,7 +11,7 @@ test('changes the picture to a character or an upload', async ({ page }) => {
     account = { ...account, ...r.request().postDataJSON() };
     return r.fulfill({ status: 204 });
   });
-  await page.route('**/api/posts?*', (r) => r.fulfill({ json: { posts: [], more: false, playing: false } }));
+  await page.route('**/api/posts?*', (r) => r.fulfill({ json: { posts: [], more: false } }));
   await page.route('**/api/pictures', (r) => {
     uploaded = r.request().postDataBuffer();
     return r.fulfill({ json: { avatar: mine } });

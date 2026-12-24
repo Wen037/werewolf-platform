@@ -2,7 +2,7 @@ import { CATEGORIES, type BoardError, type Category } from '../shared/posts.ts';
 import { REVIEW_ID } from '../shared/review.ts';
 import { BoardRefusal, cleanBody, cleanComment, cleanTitle, PostStore } from './post-store.ts';
 
-const STATUS: Record<BoardError, number> = { badRequest: 400, signInFirst: 401, playing: 403, banned: 403, tooFast: 429, full: 409, gone: 404 };
+const STATUS: Record<BoardError, number> = { badRequest: 400, signInFirst: 401, banned: 403, tooFast: 429, full: 409, gone: 404 };
 
 type Body = Record<string, unknown>;
 
