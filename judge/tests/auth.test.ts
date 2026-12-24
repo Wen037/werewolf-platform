@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AccountStore, ADMIN_SESSION_DAYS, SESSION_DAYS } from '../worker/account-store.ts';
+import { AccountStore, ADMIN_ACTION_DAYS, ADMIN_SESSION_DAYS, SESSION_DAYS } from '../worker/account-store.ts';
 import { authRoute } from '../worker/auth.ts';
 import { CODE_MINUTES, CODE_TRIES, EmailCodes, LIMITS, SITE_DAY, cleanEmail } from '../worker/email-codes.ts';
 import { network } from '../worker/network.ts';
@@ -150,6 +150,15 @@ describe('accounts', () => {
     const end = ADMIN_SESSION_DAYS * 24 * 60 * 60 * 1000;
     expect(await store.find(session, end - 1)).not.toBeNull();
     expect(await store.find(session, end)).toBeNull();
+  });
+  it('forgets what admins did after a year', async () => {
+    const { store, sqlite } = setup();
+    await store.signInWithEmail('a@example.com', 'A', 'x', 0);
+    sqlite.exec('UPDATE accounts SET is_admin = 1');
+    await store.rename(1, 1, 'B', 0);
+    await store.rename(1, 1, 'C', 1);
+    await store.signInWithEmail('b@example.com', 'B', 'x', ADMIN_ACTION_DAYS * 24 * 60 * 60 * 1000);
+    expect(sqlite.prepare('SELECT before FROM admin_actions').all().map((r) => r.before)).toEqual(['B']);
   });
   it('ends a session after 90 days', async () => {
     const { store } = setup();

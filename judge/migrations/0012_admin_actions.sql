@@ -1,4 +1,4 @@
--- What admins did to other people's things, and when they signed in. Rows are only ever added.
+-- What admins did to other people's things, and when they signed in. Rows are never changed, and go after a year.
 CREATE TABLE admin_actions (
   id INTEGER PRIMARY KEY,
   admin_id INTEGER NOT NULL REFERENCES accounts(id),

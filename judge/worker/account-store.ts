@@ -5,6 +5,8 @@ import { randomToken } from './random.ts';
 export const SESSION_DAYS = 90;
 /** An admin can do more harm, so a stolen sign-in ends sooner. */
 export const ADMIN_SESSION_DAYS = 7;
+/** Older records of admin actions go. By age and not by number, or a thief could push out the traces with many small changes. */
+export const ADMIN_ACTION_DAYS = 365;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface Account {
@@ -67,6 +69,7 @@ export class AccountStore {
     return [
       this.db.prepare('DELETE FROM sessions WHERE expires_at <= ?').bind(now),
       this.db.prepare(`INSERT INTO sessions (hash, account_id, expires_at) SELECT ?, id, iif(is_admin = 1, ?, ?) FROM accounts WHERE ${column} = ?`).bind(await sha256(session), now + ADMIN_SESSION_DAYS * DAY_MS, now + SESSION_DAYS * DAY_MS, value),
+      this.db.prepare('DELETE FROM admin_actions WHERE at <= ?').bind(now - ADMIN_ACTION_DAYS * DAY_MS),
       this.db.prepare(`INSERT INTO admin_actions (admin_id, action, target_id, at) SELECT id, 'signIn', id, ? FROM accounts WHERE ${column} = ? AND is_admin = 1`).bind(now, value),
     ];
   }
