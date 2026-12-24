@@ -1,4 +1,4 @@
-import { engine, isFlowAction, RuleError, type Action, type GameState, type Seat } from '../engine/src/index.ts';
+import { content, engine, isFlowAction, RuleError, type Action, type GameState, type Seat } from '../engine/src/index.ts';
 import { CHAT_MAX, type CardView, type GameView, type Move, type PublicEvent, type RecordEntry, type Stage, type TurnView } from '../shared/protocol.ts';
 import { COUNTDOWN, daySteps, defaultSeconds, happens, stageSeconds, timerOf } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
@@ -356,19 +356,32 @@ function withState(g: Game, state: GameState): Game {
 
 type NightStage = Extract<Stage, { kind: 'night' }>;
 
+/** The steps of all wolf roles. The Masked Wolf only acts on the dance, and nobody dances in a short night. */
+const WOLF_STEPS = new Set(Object.values(content.roles).filter((r) => r.camp === 'wolf').flatMap((r) => Object.keys(r.night)).filter((id) => id !== 'masker'));
+
+/**
+ * After the Blood Moon self-destructs no good skill works, so only the wolves are called and then day breaks.
+ * Everyone saw it happen, so the short night gives nothing away.
+ */
+const onlyWolves = (s: GameState, night: number): boolean =>
+  s.log.some((e) => e.type === 'selfDestruct' && e.day === night - 1 && s.players[(e.seat as number) - 1]!.role === 'bloodMoon');
+
 /** Opens the next step of the night. The step that just ended is only left here, because after the last one the engine knows who died. */
 function openStep(g: Game, seconds: Seconds, now: number): Game {
   const stage = g.stage as NightStage;
   const { night } = stage;
   let { state } = g;
   if (stage.part === 'close' && state.phase.kind === 'night' && state.steps[state.phase.step] === stage.step) state = engine.apply(state, { type: 'next' });
+  const short = onlyWolves(state, night);
   while (state.phase.kind === 'night' && state.round === night) {
     const step = state.steps[state.phase.step]!;
-    if (happens(step, night)) {
+    if (happens(step, night) && (!short || WOLF_STEPS.has(step))) {
       const endsAt = now + Math.max(VOICE_MS + secondsFor(timerOf(step, night), seconds) * 1000, SHORTEST_STEP_MS);
       return { ...g, state, stage: { kind: 'night', night, part: 'act', step }, endsAt };
     }
-    state = engine.apply(state, { type: 'next' });
+    // `next` would use a skill that has to be used, such as the dance. In a short night only the wolves act.
+    const { step: at } = state.phase;
+    state = short && at + 1 < state.steps.length ? { ...state, phase: { kind: 'night', step: at + 1 } } : engine.apply(state, { type: 'next' });
   }
   // The deaths stay out of the game until daybreak, or the phones would show them too early.
   return { ...g, stage: { kind: 'night', night, part: 'dawn' }, endsAt: now + DAWN_MS };
