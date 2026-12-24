@@ -169,6 +169,24 @@ describe('email sign-in', () => {
   }
   const wrong = (code: string) => (code === '000000' ? '111111' : '000000');
 
+  it('emails an admin about a new sign-in, and nobody else', async () => {
+    const { call, sqlite, store } = setup();
+    const mail = resend();
+    const mails = () => mail.fake.mock.calls.map(([, init]) => JSON.parse(init.body) as { to: string[]; subject: string });
+    const signInAs = async (email: string) => {
+      const sent = await call('POST', '/api/auth/email', '', keys, { email, lang: 'zh' });
+      return call('POST', '/api/auth/email/verify', cookies(sent), keys, { code: mail.code() });
+    };
+    await store.signInWithEmail('boss@example.com', '管理员', 'x');
+    sqlite.exec('UPDATE accounts SET is_admin = 1');
+    await signInAs('ming@example.com');
+    expect(mails()).toHaveLength(1);
+    expect((await signInAs('boss@example.com')).status).toBe(200);
+    expect(mails()).toHaveLength(3);
+    expect(mails()[2]).toMatchObject({ to: ['boss@example.com'], subject: '你的管理员账号有新登录' });
+    expect(sqlite.prepare('SELECT action FROM admin_actions').all()).toHaveLength(1);
+  });
+
   it('makes an account the first time, and finds it again', async () => {
     const { call, sqlite } = setup();
     const mail = resend();

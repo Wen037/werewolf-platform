@@ -15,7 +15,7 @@ export async function playerRoute(request: Request, url: URL, account: Account |
   if (request.headers.get('Origin') !== url.origin) return new Response(null, { status: 403 });
   try {
     const name = cleanName((await readBody(request))?.name);
-    return (await accounts.rename(Number(id), name)) ? Response.json({ name }) : new Response(null, { status: 404 });
+    return (await accounts.rename(account.id, Number(id), name)) ? Response.json({ name }) : new Response(null, { status: 404 });
   } catch (e) {
     if (e instanceof RoomError) return Response.json({ error: e.code }, { status: 400 });
     throw e;

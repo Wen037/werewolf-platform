@@ -140,12 +140,17 @@ export class PostStore {
   /**
    * Hides it and keeps the row, so a mistake can be undone. The writer of a post can also remove what others
    * wrote under it. A floor goes together with the replies inside it, which then have the same `deleted_at`.
+   * When an admin removes what someone else wrote, `admin_actions` keeps who did it.
    */
   async remove(kind: 'post' | 'comment', account: number, id: number, now = Date.now()) {
     const { admin } = await this.standing(account);
     if (kind === 'post') {
-      const gone = await this.db.prepare('UPDATE posts SET deleted_at = ?1 WHERE id = ?2 AND deleted_at IS NULL AND (account_id = ?3 OR ?4) RETURNING id').bind(now, id, account, Number(admin)).first();
-      if (!gone) throw new BoardRefusal('gone');
+      const found = await this.db.prepare('SELECT id FROM posts WHERE id = ?1 AND deleted_at IS NULL AND (account_id = ?2 OR ?3)').bind(id, account, Number(admin)).first();
+      if (!found) throw new BoardRefusal('gone');
+      await this.db.batch([
+        ...(admin ? [this.record('deletePost', account, id, now)] : []),
+        this.db.prepare('UPDATE posts SET deleted_at = ?1 WHERE id = ?2 AND deleted_at IS NULL').bind(now, id),
+      ]);
       return;
     }
     const found = await this.db
@@ -154,14 +159,21 @@ export class PostStore {
       .bind(id, account, Number(admin))
       .first<{ post: number; answers: number | null }>();
     if (!found) throw new BoardRefusal('gone');
-    await this.db
+    const hide = this.db
       .prepare(found.answers === null
         ? `WITH RECURSIVE inside(id) AS (SELECT ?2 UNION SELECT c.id FROM comments c JOIN inside i ON c.reply_to_id = i.id)
           UPDATE comments SET deleted_at = ?1 WHERE id IN (SELECT id FROM inside) AND deleted_at IS NULL`
         : 'UPDATE comments SET deleted_at = ?1 WHERE id = ?2 AND deleted_at IS NULL')
-      .bind(now, id)
-      .run();
+      .bind(now, id);
+    await this.db.batch([...(admin ? [this.record('deleteComment', account, id, now)] : []), hide]);
     await this.recount(found.post);
+  }
+
+  /** Goes before the change itself, in the same batch, so neither happens alone. */
+  private record(action: 'deletePost' | 'deleteComment', admin: number, id: number, now: number) {
+    return this.db
+      .prepare(`INSERT INTO admin_actions (admin_id, action, target_id, at) SELECT ?1, ?2, id, ?3 FROM ${action === 'deletePost' ? 'posts' : 'comments'} WHERE id = ?4 AND account_id <> ?1 AND deleted_at IS NULL`)
+      .bind(admin, action, now, id);
   }
 
   private async standing(account: number | null) {

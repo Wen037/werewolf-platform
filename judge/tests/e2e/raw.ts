@@ -3,6 +3,9 @@ import type { ClientMessage, RoomView, ServerMessage, Ticket } from '../../share
 
 const ORIGIN = process.env.ORIGIN ?? 'http://localhost:5174';
 
+/** What a browser adds by itself. The server refuses changes without it. */
+export const headers = { Origin: ORIGIN };
+
 /** A phone without a browser, so that a full table is quick to set up. */
 export class RawPhone {
   room!: RoomView;
@@ -13,7 +16,7 @@ export class RawPhone {
 
   async connect({ pings = true } = {}) {
     const url = `${ORIGIN.replace(/^http/, 'ws')}/api/rooms/${this.ticket.code}/ws`;
-    const ws = new WebSocket(url, { headers: { Origin: ORIGIN } } as unknown as string[]);
+    const ws = new WebSocket(url, { headers } as unknown as string[]);
     this.ws = ws;
     ws.onmessage = (e) => {
       if (e.data === 'pong') return;
@@ -40,7 +43,7 @@ export class RawPhone {
 
 /** A game of 12 with a big screen as the voice. Phone 1 is the host. */
 export async function rawTable(request: APIRequestContext) {
-  const post = async (path: string, data: object) => (await (await request.post(path, { data })).json()) as Ticket;
+  const post = async (path: string, data: object) => (await (await request.post(path, { headers, data })).json()) as Ticket;
   const host = await new RawPhone(await post('/api/rooms', { board: 'classic', name: '玩家1', avatar: 'a1' })).connect();
   const { code, password } = host.room;
   const join = (data: object) => post(`/api/rooms/${code}/join`, { password, ...data });

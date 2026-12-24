@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { device, openRoom, scan } from './helpers.ts';
+import { headers } from './raw.ts';
 
 test('12 phones and a big screen fill one table', async ({ page: host, browser }) => {
   test.setTimeout(90_000);
@@ -53,7 +54,7 @@ test('two people tapping one seat: only one gets it', async ({ page: host, brows
 test('wrong passwords are refused, then blocked', async ({ page: host, request }) => {
   const room = await openRoom(host);
   const wrong = room.password === '000' ? '001' : '000';
-  const join = (password: string) => request.post(`/api/rooms/${room.code}/join`, { data: { password, name: '甲' } });
+  const join = (password: string) => request.post(`/api/rooms/${room.code}/join`, { headers, data: { password, name: '甲' } });
   for (let i = 0; i < 10; i++) expect((await join(wrong)).status()).toBe(403);
   expect((await join(room.password)).status()).toBe(429);
 });
@@ -123,4 +124,12 @@ test('the seconds can be typed, and stay between 5 and 90', async ({ page: host 
   await host.reload();
   await host.getByRole('button', { name: '房间设置' }).click();
   await expect(witch).toHaveValue('90');
+});
+
+test('another site cannot open or join a room', async ({ request }) => {
+  const { code, password } = await (await request.post('/api/rooms', { headers, data: { board: 'classic', name: '甲', avatar: 'a1' } })).json();
+  for (const Origin of ['https://evil.example', 'null']) {
+    expect((await request.post('/api/rooms', { headers: { Origin }, data: { board: 'classic', name: '甲', avatar: 'a1' } })).status()).toBe(403);
+    expect((await request.post(`/api/rooms/${code}/join`, { headers: { Origin }, data: { password, name: '乙', avatar: 'a1' } })).status()).toBe(403);
+  }
 });

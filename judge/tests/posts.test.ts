@@ -235,3 +235,19 @@ describe('categories', () => {
     expect((await list(null, '?category=bug')).posts.map((p) => p.id)).toEqual([id]);
   });
 });
+
+it('writes down what an admin deletes, but not what people delete themselves', async () => {
+  const { sqlite, call, post } = setup();
+  const [a, b, own] = [await post(ana, { title: '甲' }), await post(ana, { title: '乙' }), await post(boss, { title: '丙' })];
+  const floor = (await call(ben, 'POST', `/api/posts/${a}/comments`, { body: '沙发' })).body.id;
+  await call(boss, 'DELETE', `/api/comments/${floor}`);
+  await call(ana, 'DELETE', `/api/posts/${a}`);
+  await call(boss, 'DELETE', `/api/posts/${own}`);
+  await call(ben, 'DELETE', `/api/posts/${b}`);
+  await call(boss, 'DELETE', `/api/posts/${b}`);
+  await call(boss, 'DELETE', `/api/posts/${b}`);
+  expect(sqlite.prepare('SELECT admin_id, action, target_id FROM admin_actions ORDER BY id').all().map((r) => ({ ...r }))).toEqual([
+    { admin_id: boss, action: 'deleteComment', target_id: floor },
+    { admin_id: boss, action: 'deletePost', target_id: b },
+  ]);
+});

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Ticket } from '../../shared/protocol.ts';
-import { cable, RawPhone, rawTable, takeOver } from './raw.ts';
+import { headers, cable, RawPhone, rawTable, takeOver } from './raw.ts';
 
 test.describe.configure({ mode: 'parallel' });
 
@@ -132,7 +132,7 @@ test('a phone that went silent shows as offline', async ({ request }) => {
 });
 
 test('silent connections cannot keep a phone out of its room', async ({ request, baseURL }) => {
-  const ticket: Ticket = await (await request.post('/api/rooms', { data: { board: 'classic', name: '房主', avatar: 'a' } })).json();
+  const ticket: Ticket = await (await request.post('/api/rooms', { headers, data: { board: 'classic', name: '房主', avatar: 'a' } })).json();
   const silent = await Promise.all(Array.from({ length: 100 }, () => new Promise<WebSocket>((done) => {
     const ws = new WebSocket(`${baseURL!.replace(/^http/, 'ws')}/api/rooms/${ticket.code}/ws`, { headers: { Origin: baseURL! } } as unknown as string[]);
     ws.onopen = ws.onerror = () => done(ws);
@@ -159,7 +159,7 @@ test('someone who comes after the start watches, and cannot act as the voice', a
   await expect(note).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/watch-night.png` });
 
-  const ticket: Ticket = await (await request.post(`/api/rooms/${table.code}/join`, { data: { password: table.password, name: '路人', avatar: 'a' } })).json();
+  const ticket: Ticket = await (await request.post(`/api/rooms/${table.code}/join`, { headers, data: { password: table.password, name: '路人', avatar: 'a' } })).json();
   const watcher = await new RawPhone(ticket, true).connect();
   table.screen.drop();
   await expect.poll(() => table.host.room.voice).toBe(false);
