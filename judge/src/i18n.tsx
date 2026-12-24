@@ -8,6 +8,10 @@ interface SkillText {
   button: string;
 }
 
+/** The number of the first or second Seer has to be heard clearly, so the judge says it as "预言家 2 号，请睁眼". */
+const calledZh = (who: string) => who.replace(/ (\d)$/, ' $1 号，');
+const calledEn = (who: string) => who.replace(/ (\d)$/, ' number $1');
+
 const zh = {
   brand: '坡の狼人杀',
   switchTo: 'EN',
@@ -271,7 +275,7 @@ const zh = {
   learnedRole: (seat: number, role: string, skill: boolean) => `${seat} 号是${role}，${skill ? '你学会了' : '没有技能可学'}`,
   learnedAsk: { guard: '你学了守卫，今晚要守谁？', poison: '你学了女巫，今晚要毒谁？', check: '你学了魔镜，今晚要查谁？' } as Record<string, string>,
   nothingTonight: '今晚不用操作',
-  whoClose: (who: string) => `${who}请闭眼`,
+  whoClose: (who: string) => `${calledZh(who)}请闭眼`,
   allClose: '所有人请闭眼',
   compose: '请整理表情',
   pastTitle: '夜里的记录，只有你看得到。按住上下滑，可以看更多',
@@ -340,8 +344,8 @@ const zh = {
     cards: '身份已经发好了。请在自己的手机上按住看，看完点记住了。',
     fall: '天黑请闭眼。',
     dawn: '请所有玩家整理表情。',
-    open: (who: string) => `${who}请睁眼。`,
-    close: (who: string) => `${who}请闭眼。`,
+    open: (who: string) => `${calledZh(who)}请睁眼。`,
+    close: (who: string) => `${calledZh(who)}请闭眼。`,
     notice: '所有人请睁眼，看自己的手机。',
     noticeClose: '所有人请闭眼。',
     count: ['五', '四', '三', '二', '一'],
@@ -614,7 +618,7 @@ const en: typeof zh = {
   wolfCamp: 'Wolf side',
   goodCamp: 'Good side',
   colon: ': ',
-  seerOrder: (n) => `You are Seer ${n}. Open your eyes when the judge calls Seer ${n}.`,
+  seerOrder: (n) => `You are Seer ${n}. Open your eyes when the judge calls Seer number ${n}.`,
   firstCard: 'First',
   secondCard: 'Second',
   copied: 'copied',
@@ -678,7 +682,7 @@ const en: typeof zh = {
   learnedRole: (seat, role, skill) => `Seat ${seat}: ${role}. ${skill ? 'Skill learned' : 'No skill to learn'}`,
   learnedAsk: { guard: 'Guard skill: guard whom?', poison: 'Witch skill: poison whom?', check: 'Mirror skill: check whom?' },
   nothingTonight: 'Nothing to do tonight',
-  whoClose: (who) => `${who}, close your eyes`,
+  whoClose: (who) => `${calledEn(who)}, close your eyes`,
   allClose: 'Everyone, close your eyes',
   compose: 'Compose your faces',
   pastTitle: 'Your nights. Only you see this. Slide up for more',
@@ -745,8 +749,8 @@ const en: typeof zh = {
     cards: 'The roles are dealt. Hold the card on your own phone, then tap Got it.',
     fall: 'Night falls. Close your eyes.',
     dawn: 'Everyone, compose your faces.',
-    open: (who) => `${who}, open your eyes.`,
-    close: (who) => `${who}, close your eyes.`,
+    open: (who) => `${calledEn(who)}, open your eyes.`,
+    close: (who) => `${calledEn(who)}, close your eyes.`,
     notice: 'Everyone, open your eyes and look at your own phone.',
     noticeClose: 'Everyone, close your eyes.',
     count: ['Five', 'Four', 'Three', 'Two', 'One'],

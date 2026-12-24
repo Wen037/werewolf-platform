@@ -1,6 +1,8 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { allClips } from '../scripts/voice/lines.ts';
+import { texts } from '../src/i18n.tsx';
+import { lineFor } from '../src/voice.tsx';
 import { pendingLines } from '../scripts/voice/pending.ts';
 import { clipPath, clipsOf } from '../src/voice-clips.ts';
 
@@ -31,6 +33,14 @@ describe('recordings of the judge', () => {
     const paths = new Set(missing.map((clip) => clip.path));
     const done = (['zh', 'en'] as const).flatMap((lang) => pendingLines[lang].filter((line) => !clipsOf(line).some((words) => paths.has(clipPath(words, lang)))));
     expect(done).toEqual([]);
+  });
+
+  it('calls the first and the second Seer by number', () => {
+    const call = (part: 'act' | 'close', step: string, lang: 'zh' | 'en') => lineFor({ kind: 'night', night: 1, part, step }, texts[lang], lang);
+    expect(call('act', 'seer2', 'zh')).toBe('预言家 2 号，请睁眼。');
+    expect(call('close', 'seer1', 'zh')).toBe('预言家 1 号，请闭眼。');
+    expect(call('act', 'seer', 'zh')).toBe('预言家请睁眼。');
+    expect(call('act', 'seer2', 'en')).toBe('Seer number 2, open your eyes.');
   });
 
   it('gives every part its own file', () => {
