@@ -43,8 +43,7 @@ describe.each([...boards, ...customBoards(26)])('night 1 on $id', (b) => {
       expect(t.view('screen').game!.me).toBeNull();
       t.wait();
     }
-    // A night that ends the game has no morning.
-    if (t.stage.kind !== 'over') expect(t.stage).toMatchObject({ kind: b.roles.awakenedGargoyle || b.roles.lonelyGirl || b.roles.merchant ? 'turnCheck' : 'signup', day: 1 });
+    expect(t.stage).toMatchObject({ kind: b.roles.awakenedGargoyle || b.roles.lonelyGirl || b.roles.merchant ? 'turnCheck' : 'signup', day: 1 });
     expect(new Set(played).size).toBe(played.length);
     expect(played).toContain('wolves');
   });

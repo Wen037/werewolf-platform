@@ -34,12 +34,14 @@ test('猎人是最后一神：出局即结束，不能开枪', () => {
   assert.equal(t.kind, 'ended');
   assert.equal(t.s.winner, 'wolf');
 });
-test('审核第 9 条：夜里分出胜负，不再竞选，天亮直接宣布', () => {
+test('审核第 9 条：夜里分出胜负，仍竞选，公布死讯时宣布', () => {
   const t = new Table('classic', { dead: [2, 5, 7] }).knife(8).dawn();
   assert.equal(t.s.winner, 'wolf');
+  assert.equal(t.kind, 'signup');
+  assert.equal(t.last('gameOver'), undefined);
+  t.signup(1, 3).next().votes({ 1: [6] }).next();
+  assert.equal(t.s.sheriff, 1);
   assert.equal(t.kind, 'ended');
-  assert.deepEqual(t.last('nightDeaths')!.seats, [8]);
-  assert.equal(t.s.sheriff, null);
 });
 test('守护或解药各自能救，同守同救是奶死；守卫不挡毒', () => {
   const run = (guard: boolean, save: boolean) => {

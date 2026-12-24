@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { stageSeconds } from '../../shared/steps.ts';
+import { isTimed, stageSeconds } from '../../shared/steps.ts';
 import type { GameView, SkillView } from '../../shared/protocol.ts';
 import { daySeats } from '../day-seats.ts';
 import { dayTexts, type DayStage } from '../day-text.ts';
@@ -37,7 +37,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   const day = me.day!;
   const isHost = room.me.kind === 'host';
   const out = game.seats[mySeat - 1]!.out !== null;
-  const most = stage.kind in room.seconds ? stageSeconds(stage, room.seconds) : 0;
+  const most = isTimed(stage) ? stageSeconds(stage, room.seconds) : 0;
   const left = useSeconds(game.endsAt, clockGap, most);
   /** null is "nobody": abstain, do not shoot, or tear up the badge. */
   const [pick, setPick] = useState<number | null | undefined>(undefined);

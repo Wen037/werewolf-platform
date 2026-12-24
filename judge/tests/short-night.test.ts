@@ -137,6 +137,34 @@ describe('last words by day', () => {
   });
 });
 
+describe('last words of a wolf', () => {
+  it('last 20 seconds after losing a duel, and the good knight has no limit', () => {
+    for (const target of ['wolf', 'villager']) {
+      const t = Game.of('beauty', 12);
+      const [knight, other] = [t.who('knight'), t.living(target)[0]!];
+      t.until('speech').use(knight, 'duel', other);
+      t.until('lastWords');
+      const { stage } = t;
+      if (target === 'wolf') expect(stage).toEqual({ kind: 'lastWords', day: 1, seats: [t.seat(other)], seconds: 20 });
+      else expect(stage).toEqual({ kind: 'lastWords', day: 1, seats: [t.seat(knight)] });
+      expect(t.s.game!.endsAt === null).toBe(target !== 'wolf');
+    }
+  });
+
+  it('last 20 seconds when the detective turns the card over, but are not timed when nobody knows of the wolf', () => {
+    const t = Game.of('detective', 12);
+    t.accuse(t.living('wolf')[0]!);
+    t.until('lastWords');
+    expect(t.stage).toMatchObject({ seconds: 20 });
+    const exiled = Game.of('classic', 12);
+    exiled.until('exileVote');
+    for (const x of exiled.tokens) exiled.do(x, { type: 'vote', target: exiled.seat(exiled.living('wolf')[0]!) });
+    exiled.until('lastWords');
+    expect(exiled.stage).not.toHaveProperty('seconds');
+    expect(exiled.s.game!.endsAt).toBeNull();
+  });
+});
+
 describe('steps that everyone knows to be idle', () => {
   it('leaves out the hunter who shot, but not one who was only exiled', () => {
     for (const shoots of [true, false]) {
@@ -249,13 +277,15 @@ describe('a night that decides the game', () => {
     expect(t.called[2]).toEqual(['guard', 'wolves', 'wolfBeauty', 'witch']);
   });
 
-  it('announces the result without an election in the first night', () => {
+  it('goes on with everyone and the election in the first night, and only then says who won', () => {
     const t = Game.of(customId({ wolf: 2, seer: 1, hunter: 1, villager: 1, guard: 1 }), 6);
     expect(roles[t.cast[t.who('villager')]!]!.camp).toBe('villager');
     t.until('night', 'wolves');
     t.kill(t.who('villager'));
-    t.goOn();
-    t.goOn();
+    t.until('signup');
+    expect(t.called[1]).toEqual(['guard', 'wolves', 'hunter', 'seer']);
+    for (const x of t.tokens) expect(t.view(x).game!.seats.every((s) => !s.out)).toBe(true);
+    t.until('over');
     expect(t.stage).toMatchObject({ kind: 'over', day: 1, winner: 'wolf' });
   });
 });

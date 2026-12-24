@@ -51,25 +51,37 @@ export const silentNight = (s: GameState, from: number): boolean =>
 
 /**
  * Who has last words for what happened since `from`: everyone who left in the first night, and by day whoever
- * was exiled, named by the detective, shot, taken along, or lost a duel against a good player. Nobody does when a
- * wolf broke off the day, and a wolf who loses a duel has none.
+ * was exiled, named by the detective, shot, taken along, or lost a duel. When a wolf broke off the day, only that
+ * wolf and whoever was shot do.
  */
 export function lastWordsSince(s: GameState, from: number): Seat[] {
   const events = s.log.slice(from).filter((e) => e.public);
-  if (events.some((e) => toPublic(e).type === 'selfDestruct')) return [];
+  const broken = events.some((e) => toPublic(e).type === 'selfDestruct');
   const seats = events.flatMap((raw) => {
     const e = toPublic(raw);
     switch (e.type) {
-      case 'nightDeaths': return raw.day === 1 ? e.seats : [];
+      case 'nightDeaths': return raw.day === 1 && !broken ? e.seats : [];
+      case 'selfDestruct':
       case 'exiled': return [e.seat];
       case 'followed': return e.seats;
       case 'accuse': return [e.target];
       case 'shoot': return [e.target, ...tookAlong(s, e.target)];
-      case 'duel': return e.hit ? [] : [e.by];
+      case 'duel': return [e.hit ? e.target : e.by];
       default: return [];
     }
   });
   return [...new Set(seats)].filter((x) => s.players[x - 1]!.out && !s.players[x - 1]!.absent);
+}
+
+/** All of them are wolves, and everyone just saw it: they broke off the day, lost to the knight, or were named by the detective. Any other wolf gets the same time as the rest, or it would give them away. */
+export function wolfWords(s: GameState, from: number, seats: Seat[]): boolean {
+  const seen = s.log.slice(from).filter((e) => e.public).flatMap((raw) => {
+    const e = toPublic(raw);
+    if (e.type === 'selfDestruct') return [e.seat];
+    if (e.type === 'duel') return e.hit ? [e.target] : [];
+    return e.type === 'revealed' && content.roles[e.role as RoleName].camp === 'wolf' ? [e.seat] : [];
+  });
+  return seats.length > 0 && seats.every((x) => seen.includes(x));
 }
 
 /** Nothing in the log says that somebody left with a player who was shot, but everyone sees it. */

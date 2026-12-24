@@ -54,11 +54,12 @@ export function endNight(state: GameState, night: number): GameState {
 
 /**
  * The wolves have acted, somebody has won, and nothing that anyone can still do tonight changes that.
+ * Never in the first night: the election still takes place, so nobody may notice.
  * Until then the night has to go on as usual: the witch may yet save the victim, and a step left out would tell the table who is gone.
  */
 export function decided(s: GameState): boolean {
   const { round } = s;
-  if (s.phase.kind !== 'night' || s.steps.indexOf('wolves') >= s.phase.step) return false;
+  if (round === 1 || s.phase.kind !== 'night' || s.steps.indexOf('wolves') >= s.phase.step) return false;
   const winner = (x: GameState): CampId | null => endNight(x, round).winner;
   const won = winner(s);
   if (won === null) return false;
