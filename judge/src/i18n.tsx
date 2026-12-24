@@ -203,7 +203,7 @@ const zh = {
   wolfCamp: '狼人阵营',
   goodCamp: '好人阵营',
   colon: '：',
-  seerOrder: (n: number): string => `你是预言家 ${n}，法官念「预言家 ${n}」时睁眼。`,
+  seerOrder: (n: number): string => `你是预言家 ${n}，法官念「预言家 ${n} 号」时睁眼。`,
   firstCard: '先用',
   secondCard: '后用',
   copied: '复刻',
