@@ -39,7 +39,6 @@ export function PostPage() {
   useEffect(() => { if (page) updateKept({ ...page.post, comments: page.comments.length }); }, [page]);
   useReturn(() => {
     if (unknown || !me?.account) void reload();
-    if (page?.playing) void load();
   });
 
   const send = async (e: FormEvent) => {
@@ -113,7 +112,7 @@ export function PostPage() {
                     <div className="flex flex-wrap items-center gap-x-4 text-sm text-[#42596b]">
                       <span>{whenText(c.at, lang)}</span>
                       <LikeButton kind="comments" item={c} onChange={(like) => setPage((p) => p && { ...p, comments: p.comments.map((x) => (x.id === c.id ? { ...x, ...like } : x)) })} onFail={note.fail} />
-                      {me?.account && !page.playing && <button type="button" onClick={() => reply(c)} className={`${SMALL} text-[#0e1b2b]`}>{t.reply}</button>}
+                      {me?.account && <button type="button" onClick={() => reply(c)} className={`${SMALL} text-[#0e1b2b]`}>{t.reply}</button>}
                       {c.canDelete && <DeleteButton kind="comments" id={c.id} onDone={() => { if (replyTo?.id === c.id) setReplyTo(null); note.say(t.deleted); void load(); }} onFail={note.fail} />}
                     </div>
                   </div>
@@ -121,7 +120,7 @@ export function PostPage() {
               ))}
 
               <div className="mt-7">
-                <Gate me={me} unknown={unknown} retry={reload} playing={page.playing}>
+                <Gate me={me} unknown={unknown} retry={reload}>
                   <form onSubmit={send} className="flex flex-col gap-3 rounded-[10px] border-2 border-[#0e1b2b] bg-white p-5">
                     {me?.account && <PostingAs account={me.account} onSaved={saved} />}
                     <label className="font-bold">

@@ -2,11 +2,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { PAGE_SIZE, type PostList, type PostPage } from '../shared/posts.ts';
-import { cleanBody, cleanComment, cleanTitle, lockOf, PostStore } from '../worker/post-store.ts';
+import { cleanBody, cleanComment, cleanTitle, PostStore } from '../worker/post-store.ts';
 import { postRoute } from '../worker/posts.ts';
-import { addMember, newRoom } from '../worker/room-state.ts';
 import { database } from './database.ts';
-import { act, Table } from './table.ts';
 
 const origin = 'https://werewolf.sg';
 const GAME = '0f8fad5b-d9cb-469f-a165-70867728950e';
@@ -150,37 +148,6 @@ describe('message board', () => {
     await post(ana, { body: '字'.repeat(141) });
     await post(ben, { body: '字'.repeat(140) });
     expect((await list()).posts.map((p) => p.body)).toEqual(['字'.repeat(140), `${'字'.repeat(140)}…`]);
-  });
-
-  it('is read-only for the people in a running game', async () => {
-    const { store, call, post, list, page } = setup();
-    const id = await post(ben);
-    await store.setLock(null, { game: 'g', accounts: [ana] });
-    expect([(await list(ana)).playing, (await page(id, ana)).playing, (await list(ben)).playing, (await list()).playing]).toEqual([true, true, false, false]);
-    for (const [method, path] of [['POST', '/api/posts'], ['POST', `/api/posts/${id}/comments`], ['PUT', `/api/posts/${id}/like`]] as const) {
-      expect((await call(ana, method, path, { category: 'chat', title: 'x', body: 'x' })).body).toEqual({ error: 'playing' });
-    }
-    await store.setLock('g', { game: 'g2', accounts: [ben] });
-    expect([(await list(ana)).playing, (await list(ben)).playing]).toEqual([false, true]);
-    await store.setLock('g2', null);
-    expect((await list(ben)).playing).toBe(false);
-    await store.setLock(null, { game: 'g', accounts: [ana] }, 0);
-    expect((await list(ana)).playing).toBe(false);
-  });
-});
-
-describe('who is in a running game', () => {
-  it('locks everyone seated with an account, from the cards until the end', () => {
-    let s = newRoom('4821', '375', 'classic', 't1', '房主', 'a1', 7);
-    for (let n = 2; n <= 12; n++) s = addMember(s, `t${n}`, 'player', `玩家${n}`, `a${n}`, n === 3 ? 5 : undefined);
-    s = addMember(s, 'late', 'player', '旁观', 'a13', 9);
-    for (let n = 1; n <= 12; n++) s = act(s, `t${n}`, { type: 'sit', seat: n });
-    expect(lockOf(s)).toBeNull();
-    const table = new Table(act(s, 't1', { type: 'start' }));
-    expect(lockOf(table.s)).toMatchObject({ accounts: [5, 7] });
-    expect(lockOf({ ...table.s, test: { taken: [] } })).toBeNull();
-    expect(lockOf({ ...table.s, game: { ...table.s.game!, stage: { kind: 'over' } as never } })).toBeNull();
-    expect(lockOf(null)).toBeNull();
   });
 });
 

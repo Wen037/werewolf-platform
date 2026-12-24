@@ -24,7 +24,6 @@ export function BoardPage() {
   const [kept] = useState(() => (back ? keptList(category, sort) : null));
   const [posts, setPosts] = useState<PostSummary[] | null>(kept?.posts ?? null);
   const [more, setMore] = useState(kept?.more ?? false);
-  const [playing, setPlaying] = useState(kept?.playing ?? false);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [writing, setWriting] = useState(() => about !== null || hasDraft());
@@ -45,7 +44,6 @@ export function BoardPage() {
       return [...old, ...got.value.posts.filter((p) => !old.some((o) => o.id === p.id))];
     });
     setMore(got.value.more);
-    setPlaying(got.value.playing);
   }, [category, sort]);
   const skip = useRef(kept !== null);
   useEffect(() => {
@@ -59,8 +57,8 @@ export function BoardPage() {
   }, []);
   useLayoutEffect(() => { window.scrollTo(0, kept?.scroll ?? 0); }, [kept]);
 
-  const now = useRef({ category, sort, posts, more, playing });
-  useLayoutEffect(() => { now.current = { category, sort, posts, more, playing }; });
+  const now = useRef({ category, sort, posts, more });
+  useLayoutEffect(() => { now.current = { category, sort, posts, more }; });
   useLayoutEffect(() => () => {
     const { posts: shown, ...rest } = now.current;
     if (shown) keepList({ ...rest, posts: shown, scroll: window.scrollY });
@@ -70,7 +68,6 @@ export function BoardPage() {
   useEffect(() => { if (deleted) note.say(t.deleted); }, [deleted, note.say, t]);
   useReturn(() => {
     if (unknown || !me?.account) void reload();
-    if (playing) void fetchPosts(null, 'new').then((got) => got.ok && setPlaying(got.value.playing));
   });
 
   const saved = () => {
@@ -95,7 +92,6 @@ export function BoardPage() {
         <div className={`${WIDE} flex flex-wrap items-end justify-between gap-x-10 pt-6`}>
           <div className="min-w-0 flex-[1_1_300px] pb-6 [text-shadow:0_1px_3px_#04142a,0_0_14px_#04142a] md:pb-10">
             <h1 className="text-5xl md:text-8xl">{t.title}</h1>
-            <p className="mt-3 max-w-md text-lg">{t.intro}</p>
           </div>
           <div aria-hidden className="flex h-44 items-end md:h-72">
             <img src="/art/beauty.webp" alt="" className="sway h-[88%] [--depth:2vw]" />
@@ -104,49 +100,41 @@ export function BoardPage() {
         </div>
       </Castle>
 
-      <div className={`${WIDE} flex flex-1 flex-wrap items-start gap-x-14 gap-y-10 pt-8 pb-20`}>
-        <main className="min-w-0 flex-[999_1_560px] max-md:basis-full">
-          <Gate me={me} unknown={unknown} retry={reload} playing={playing}>
-            {writing ? (
-              <PostForm account={me?.account!} about={about} from={category} onRenamed={saved} onPosted={posted} onClose={() => setWriting(false)} />
-            ) : (
-              <button type="button" onClick={() => setWriting(true)} className="min-h-15 w-full cursor-text rounded-[10px] border-2 border-[#0e1b2b] bg-white px-5 text-left text-[17px] text-[#42596b]">{t.ask}</button>
-            )}
-          </Gate>
-
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-x-5 border-b-2 border-[#0e1b2b]">
-            <div role="group" aria-label={t.category} className="flex flex-wrap">
-              {[null, ...CATEGORIES].map((c) => (
-                <button key={c ?? 'all'} type="button" aria-pressed={c === category} onClick={() => go(c, sort)} className={`min-h-12 border-b-4 px-2.5 ${c === category ? 'border-gold font-bold' : 'border-transparent text-[#33495b]'}`}>{c ? t.categories[c] : t.all}</button>
-              ))}
-            </div>
-            <div role="group" className="flex text-[15px]">
-              {(['new', 'top'] as const).map((s) => (
-                <button key={s} type="button" aria-pressed={s === sort} onClick={() => go(category, s)} className={`min-h-11 px-2 ${s === sort ? 'font-bold underline decoration-2 underline-offset-4' : 'text-[#33495b]'}`}>{s === 'new' ? t.newest : t.top}</button>
-              ))}
-            </div>
-          </div>
-
-          {posts?.map((p) => (
-            <PostRow key={p.id} post={p} onLike={(like) => setPosts((all) => all && all.map((x) => (x.id === p.id ? { ...x, ...like } : x)))} onFail={note.fail} />
-          ))}
-          {posts?.length === 0 && <p className="py-10 text-center text-[#42596b]">{t.none}</p>}
-          {!posts && busy && <p role="status" className="py-10 text-center text-[#42596b]">{t.loading}</p>}
-          {failed && (
-            <div role="alert" className="flex flex-col items-center gap-4 py-8 text-center">
-              <p className="font-bold text-wolf">✕ {common.offlineError}</p>
-              <button type="button" onClick={() => void load(posts?.at(-1)?.id)} className="btn btn-line">{t.retry}</button>
-            </div>
+      <main className={`${WIDE} flex-1 pt-8 pb-20`}>
+        <Gate me={me} unknown={unknown} retry={reload}>
+          {writing ? (
+            <PostForm account={me?.account!} about={about} from={category} onRenamed={saved} onPosted={posted} onClose={() => setWriting(false)} />
+          ) : (
+            <button type="button" onClick={() => setWriting(true)} className="min-h-15 w-full cursor-text rounded-[10px] border-2 border-[#0e1b2b] bg-white px-5 text-left text-[17px] text-[#42596b]">{t.ask}</button>
           )}
-          {posts && more && !failed && <button type="button" disabled={busy} onClick={() => void load(posts.at(-1)!.id)} className="btn btn-line mt-6 w-full">{busy ? t.loading : t.more}</button>}
-        </main>
+        </Gate>
 
-        <aside className="relative min-w-0 flex-[1_1_280px] overflow-hidden rounded-xl bg-[#081a33] p-6 pb-36 text-[#eff5f6]">
-          <h2 className="text-2xl">{t.hush}</h2>
-          <p className="mt-2">{t.hushText}</p>
-          <img src="/art/dog.webp" alt="" className="absolute right-3 -bottom-9 h-44" />
-        </aside>
-      </div>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-x-5 border-b-2 border-[#0e1b2b]">
+          <div role="group" aria-label={t.category} className="flex flex-wrap">
+            {[null, ...CATEGORIES].map((c) => (
+              <button key={c ?? 'all'} type="button" aria-pressed={c === category} onClick={() => go(c, sort)} className={`min-h-12 border-b-4 px-2.5 ${c === category ? 'border-gold font-bold' : 'border-transparent text-[#33495b]'}`}>{c ? t.categories[c] : t.all}</button>
+            ))}
+          </div>
+          <div role="group" className="flex text-[15px]">
+            {(['new', 'top'] as const).map((s) => (
+              <button key={s} type="button" aria-pressed={s === sort} onClick={() => go(category, s)} className={`min-h-11 px-2 ${s === sort ? 'font-bold underline decoration-2 underline-offset-4' : 'text-[#33495b]'}`}>{s === 'new' ? t.newest : t.top}</button>
+            ))}
+          </div>
+        </div>
+
+        {posts?.map((p) => (
+          <PostRow key={p.id} post={p} onLike={(like) => setPosts((all) => all && all.map((x) => (x.id === p.id ? { ...x, ...like } : x)))} onFail={note.fail} />
+        ))}
+        {posts?.length === 0 && <p className="py-10 text-center text-[#42596b]">{t.none}</p>}
+        {!posts && busy && <p role="status" className="py-10 text-center text-[#42596b]">{t.loading}</p>}
+        {failed && (
+          <div role="alert" className="flex flex-col items-center gap-4 py-8 text-center">
+            <p className="font-bold text-wolf">✕ {common.offlineError}</p>
+            <button type="button" onClick={() => void load(posts?.at(-1)?.id)} className="btn btn-line">{t.retry}</button>
+          </div>
+        )}
+        {posts && more && !failed && <button type="button" disabled={busy} onClick={() => void load(posts.at(-1)!.id)} className="btn btn-line mt-6 w-full">{busy ? t.loading : t.more}</button>}
+      </main>
       <BoardFoot />
     </div>
   );

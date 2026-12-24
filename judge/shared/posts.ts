@@ -10,7 +10,7 @@ export const COMMENT_MAX = 500;
 export const COMMENTS_PER_POST = 500;
 export const PAGE_SIZE = 20;
 
-export type BoardError = 'badRequest' | 'signInFirst' | 'playing' | 'banned' | 'tooFast' | 'full' | 'gone';
+export type BoardError = 'badRequest' | 'signInFirst' | 'banned' | 'tooFast' | 'full' | 'gone';
 
 export interface Author {
   name: string;
@@ -49,16 +49,13 @@ export interface Comment extends Entry {
   /** The reply it answers. `body` is null once that one is deleted. */
   quote: { name: string; body: string | null } | null;
 }
-/** `playing` means that the reader's own game is still going on, so they can read but not write. */
 export interface PostList {
   posts: PostSummary[];
   more: boolean;
-  playing: boolean;
 }
 export interface PostPage {
   post: Post;
   comments: Comment[];
-  playing: boolean;
 }
 export interface MyGame {
   id: string;
