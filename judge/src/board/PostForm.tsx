@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { findBoard } from '../../shared/boards.ts';
+import type { MyAccount } from '../../shared/protocol.ts';
 import { BODY_MAX, CATEGORIES, TITLE_MAX, type Category, type MyGame } from '../../shared/posts.ts';
-import type { Profile } from '../api.ts';
 import { addPost, fetchMyGames, type BoardFailure } from './api.ts';
 import { PostingAs, useBoardText, useDraft } from './parts.tsx';
 import { whenText } from './text.ts';
@@ -10,7 +10,7 @@ const KEY = 'draft:post';
 export const hasDraft = () => sessionStorage.getItem(KEY) !== null;
 
 /** `about` is the game that the person came from, and `from` the category they were reading. */
-export function PostForm({ account, about, from, onRenamed, onPosted, onClose }: { account: Profile; about: string | null; from: Category | null; onRenamed: () => void; onPosted: () => void; onClose: () => void }) {
+export function PostForm({ account, about, from, onRenamed, onPosted, onClose }: { account: MyAccount; about: string | null; from: Category | null; onRenamed: () => void; onPosted: () => void; onClose: () => void }) {
   const { lang, common, t } = useBoardText();
   const { draft, change, clear } = useDraft<{ title: string; body: string; category: Category | null; game: string | null }>(KEY, { title: '', body: '', category: null, game: null });
   const { title, body } = draft;

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import type { Me } from '../../shared/protocol.ts';
-import { fetchMe, signInUrl, type Profile } from '../api.ts';
+import type { Me, MyAccount } from '../../shared/protocol.ts';
+import { fetchMe, signInUrl } from '../api.ts';
 import { Avatar } from '../Avatar.tsx';
 import { useLang } from '../i18n.tsx';
 import { AccountButton, ProfileSheet } from '../ProfileSheet.tsx';
@@ -124,14 +124,14 @@ export function Gate({ me, unknown, retry, playing, children }: { me: Me | null;
 }
 
 /** Shows which name and picture go public. */
-export function PostingAs({ account, onSaved }: { account: Profile; onSaved: () => void }) {
-  const { t } = useBoardText();
+export function PostingAs({ account, onSaved }: { account: MyAccount; onSaved: () => void }) {
+  const { common, t } = useBoardText();
   const [open, setOpen] = useState(false);
   return (
     <div className="flex flex-wrap items-center gap-x-3 text-sm text-[#42596b]">
       <Avatar seed={account.avatar} className="size-7" />
       <span>{t.as(account.name)}</span>
-      <button type="button" onClick={() => setOpen(true)} className={`${SMALL} text-[#0f5f78] underline`}>{t.rename}</button>
+      <button type="button" onClick={() => setOpen(true)} className={`${SMALL} text-[#0f5f78] underline`}>{account.named && !account.admin ? common.newAvatar : t.rename}</button>
       {open && <ProfileSheet account={account} onClose={() => setOpen(false)} onSaved={onSaved} />}
     </div>
   );
