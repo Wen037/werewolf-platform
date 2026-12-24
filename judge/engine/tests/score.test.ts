@@ -126,5 +126,7 @@ test('分值由板子决定；写错不能开局；得分可以直接给 MVP 用
   assert.throws(() => newGame({ board: { roles, points: { wim: 5 } }, seed: 1 }), { code: 'badBoard' });
   const t = new Table('classic', { dead: [9, 10, 12] }).toSpeech().next().votes({ 4: [1, 2] }).next();
   const total = Object.fromEntries(score(t.s).map((x) => [x.seat, x.total]));
-  assert.deepEqual(mvp(t.s.winners, total), [1, 2]);
+  assert.deepEqual([total[1], total[2]], [Math.max(...Object.values(total)), total[1]]);
+  assert.deepEqual(mvp(t.s.winners, total), []);
+  assert.deepEqual(mvp(t.s.winners, { ...total, 2: total[2] + 0.5 }), [2]);
 });

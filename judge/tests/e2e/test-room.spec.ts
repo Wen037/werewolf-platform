@@ -79,7 +79,8 @@ test('one person plays a test room from any seat, with the big screen open', asy
   await goTo('法官公布');
   await expect(page.getByRole('status').getByText(/。$/).first()).toBeVisible();
   await expect(async () => {
-    if (!(await next.isDisabled())) await next.click();
+    // The game can end just before this tap, and then the button never opens again: look again instead of waiting for it.
+    if (!(await next.isDisabled())) await next.click({ timeout: 1000 });
     await expect(next).toBeDisabled({ timeout: 100 });
   }).toPass({ timeout: 60_000, intervals: [50] });
   await expect(title).toHaveText(/胜利$/);
