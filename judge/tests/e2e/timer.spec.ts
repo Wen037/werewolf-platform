@@ -46,6 +46,8 @@ test('the talk timer counts 120 seconds, shakes for the last ten, and starts aga
 });
 
 test('a wolf who self-destructs has 20 seconds for last words, on the phones and the big screen', async ({ page }) => {
+  // Plays through a night, and the pause before daybreak takes ten seconds by itself.
+  test.setTimeout(60_000);
   const go = await stepper(page);
   await page.goto('/test');
   await page.getByLabel('你的名字').fill('房主');

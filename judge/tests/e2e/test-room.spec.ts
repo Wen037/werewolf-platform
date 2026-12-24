@@ -115,6 +115,8 @@ test('a real room refuses every test action, even from its host', async ({ page 
 });
 
 test('the Hidden Wolf sees whom it became, at once and on its card later', async ({ page }) => {
+  // Plays through a night, and the pause before daybreak takes ten seconds by itself.
+  test.setTimeout(60_000);
   const step = await stepper(page);
   await page.goto('/test');
   await page.getByRole('radio', { name: /觉醒隐狼/ }).check();
