@@ -51,7 +51,7 @@ test('12 phones play the first night', async ({ page: host, browser }) => {
   await shot(host, 'seconds');
   await host.getByRole('textbox', { name: '狼人（第一夜）' }).fill('20');
   await host.getByRole('textbox', { name: '狼人（第一夜）' }).press('Enter');
-  for (const step of ['女巫', '猎人', '预言家']) await host.getByRole('button', { name: `${step}增加` }).click();
+  for (const step of ['女巫', '猎人', '猎人', '预言家']) await host.getByRole('button', { name: `${step}增加` }).click();
   for (const step of ['狼人（第一夜）', '狼人（第二夜起）', '女巫', '猎人', '预言家']) await expect(host.getByRole('textbox', { name: step })).toHaveValue('20');
   await host.getByRole('button', { name: '好了' }).click();
   await shot(host, 'lobby');
