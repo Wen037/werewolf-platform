@@ -106,7 +106,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   const note = () => {
     if (!task && !ballot) return undefined;
     if (refused !== null) return common.cannotPick(refused);
-    if (stage.kind in room.seconds && left <= HURRY_SECONDS && (ballot ? left > 0 && vote === undefined : left > 0 || pick !== undefined)) return common.notSentSoon(left);
+    if (!ballot && stage.kind in room.seconds && left <= HURRY_SECONDS && (left > 0 || pick !== undefined)) return common.notSentSoon(left);
     return undefined;
   };
 
