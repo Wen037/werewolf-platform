@@ -6,7 +6,7 @@ import { eventBus } from '../../../shared/infra/EventBus';
 import { MatchModel, IMatchDocument } from '../DBSchemas/MatchSchema';
 import { SessionInteractionModel } from '../DBSchemas/SessionInteractionSchema';
 import { MatchInviteModel } from '../DBSchemas/MatchInviteSchema';
-import { NotificationModel } from '../../notifications/DBSchemas/NotificationSchema';
+import { NotificationModel, type INotificationDocument } from '../../notifications/DBSchemas/NotificationSchema';
 import { UserModel } from '../../users/DBSchemas/UserSchema';
 import { PlayerSpaceModel, IPlayerSpaceDocument } from '../../player-spaces/DBSchemas/PlayerSpaceSchema';
 import { Match, MatchStatus } from '../domain/Match';
@@ -223,7 +223,7 @@ export class MatchService {
     recipientId: string,
     message: string,
     payload: Record<string, unknown>,
-    type = 'General'
+    type: INotificationDocument['type'] = 'General'
   ): Promise<void> {
     await NotificationModel.create({ recipientId, type, message, channel: 'in-app', payload });
   }

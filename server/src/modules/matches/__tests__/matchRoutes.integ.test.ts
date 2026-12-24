@@ -33,7 +33,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import { app } from '../../../app';
 import { UserModel } from '../../users/DBSchemas/UserSchema';
 import { PlayerSpaceModel } from '../../player-spaces/DBSchemas/PlayerSpaceSchema';
-import { MatchModel } from '../DBSchemas/MatchSchema';
+import { MatchModel, type IMatchDocument } from '../DBSchemas/MatchSchema';
 import { SessionInteractionModel } from '../DBSchemas/SessionInteractionSchema';
 
 const SECRET = 'route-test-secret';
@@ -77,7 +77,7 @@ async function seedVenue(ownerId: string) {
 }
 
 // Helper: create a match directly in DB
-async function seedMatch(hostId: string, venueId: string, status = 'Open', approvalMode = 'open') {
+async function seedMatch(hostId: string, venueId: string, status: IMatchDocument['status'] = 'Open', approvalMode: IMatchDocument['approvalMode'] = 'open') {
   const playerIds = [new mongoose.Types.ObjectId(hostId)];
   const match = await MatchModel.create({
     host_id: new mongoose.Types.ObjectId(hostId),

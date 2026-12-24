@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   backend-tests:
     name: Backend tests (Vitest)
@@ -35,9 +38,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      # TEMPORARY: continue-on-error until the `audit-fix` workflow (workflow_dispatch)
-      # has been run and its PR merged — see audit-fix.yml. Remove continue-on-error
-      # once server/client package-lock.json no longer contain the flagged versions.
+      - name: Audit the judge
+        working-directory: judge
+        run: npm audit --audit-level=high
+      # The old site is not running, so a new advisory there is only a warning.
       - name: Audit server dependencies
         working-directory: server
         run: npm audit --audit-level=high

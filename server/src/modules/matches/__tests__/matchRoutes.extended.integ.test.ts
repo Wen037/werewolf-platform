@@ -39,7 +39,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import { app } from '../../../app';
 import { UserModel } from '../../users/DBSchemas/UserSchema';
 import { PlayerSpaceModel } from '../../player-spaces/DBSchemas/PlayerSpaceSchema';
-import { MatchModel } from '../DBSchemas/MatchSchema';
+import { MatchModel, type IMatchDocument } from '../DBSchemas/MatchSchema';
 import { SessionInteractionModel } from '../DBSchemas/SessionInteractionSchema';
 
 const SECRET = 'match-ext-test-secret';
@@ -82,8 +82,8 @@ async function seedVenue(ownerId: string) {
 }
 
 async function seedMatch(hostId: string, venueId: string, overrides: Partial<{
-  status: string;
-  approvalMode: string;
+  status: IMatchDocument['status'];
+  approvalMode: IMatchDocument['approvalMode'];
   maxPax: number;
   minPax: number;
   scheduledOffsetMs: number;
