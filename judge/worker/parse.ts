@@ -15,6 +15,7 @@ const seats: Check = (v) => Array.isArray(v) && v.length <= 18 && v.every(Number
 const fields: Record<ClientMessage['type'], Record<string, Check>> = {
   hello: { token: text, page: tag },
   sound: { on: flag },
+  said: { at: text },
   close: {},
   sit: { seat: number },
   stand: {},

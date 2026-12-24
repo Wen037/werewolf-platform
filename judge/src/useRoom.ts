@@ -13,7 +13,7 @@ const RETRY_MAX_MS = 8_000;
 export type RoomStatus = 'connecting' | 'live' | 'reconnecting' | 'closed' | 'signedOut';
 
 /** These need no confirmation: they are repeated on every connection, or show at once whether they worked. */
-const untracked = new Set<ClientMessage['type']>(['hello', 'sound', 'close', 'watch', 'skipStage', 'redeal']);
+const untracked = new Set<ClientMessage['type']>(['hello', 'sound', 'said', 'close', 'watch', 'skipStage', 'redeal']);
 /** A player needs to know when one of these did not count. */
 const matters = new Set<ClientMessage['type']>(['move', 'choose', 'takeBack', 'chat']);
 

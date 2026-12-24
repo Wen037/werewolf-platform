@@ -10,6 +10,7 @@ import { applyAction, memberOf, newRoom, requireHost, viewFor, type Outside, typ
 export interface Viewer {
   token: string;
   watching: number | null;
+  sound?: boolean;
 }
 
 /**
@@ -82,11 +83,11 @@ function nextStage(s: RoomState, viewers: Viewer[], outside: Outside): RoomState
     const played = playDay(game, s.test!.lead, s.seconds, outside);
     // The last vote and a shot already open the next stage by themselves.
     const moved = played.stage.kind !== game.stage.kind;
-    return { ...s, test: { ...s.test, taken: [] }, game: moved ? played : play.timeUp(played, s.seconds, outside.now, true) };
+    return { ...s, test: { ...s.test, taken: [] }, game: moved ? played : play.timeUp(played, s.seconds, outside.now, true, viewers.some((v) => v.sound)) };
   }
 
   const played = game.stage.part === 'act' ? playSkills(packVotes(ownPicks(s), outside), freeSeats(s, viewers), outside) : s;
-  return { ...played, test: { ...played.test, taken: [] }, game: play.timeUp(played.game!, s.seconds, outside.now, true) };
+  return { ...played, test: { ...played.test, taken: [] }, game: play.timeUp(played.game!, s.seconds, outside.now, true, viewers.some((v) => v.sound)) };
 }
 
 /** What the tester picked in this step. It can still change, so it is only written down when the step ends. */

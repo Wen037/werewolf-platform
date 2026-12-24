@@ -5,7 +5,7 @@ import { closesAt, stamp } from './lifetime.ts';
 import { parseMessage } from './parse.ts';
 import { randomBelow, randomSeed, randomToken } from './random.ts';
 import {
-  addMember, applyAction, memberOf, migrate, newRoom, once, requireHost, timeUp, voiceBack, type Presence, type RoomState,
+  addMember, applyAction, lineRead, memberOf, migrate, newRoom, once, requireHost, timeUp, voiceBack, type Presence, type RoomState,
 } from './room-state.ts';
 import { finishedGame, ReviewStore } from './review-store.ts';
 import { deviceView, isTestAction, newTestRoom, testAction, testTimeUp, watch, type Viewer } from './test-room.ts';
@@ -149,6 +149,10 @@ export class Room extends DurableObject<Env> {
       const next = m.on ? voiceBack(before, Date.now()) : before;
       if (next !== before) await this.save(next);
       this.sendChanges(before, presence);
+      return;
+    }
+    if (m.type === 'said') {
+      if (device.sound) await this.save(lineRead(before, m.at, Date.now()));
       return;
     }
     if (m.type === 'close') {

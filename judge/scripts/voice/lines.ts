@@ -10,7 +10,6 @@ import { lineFor, nightLines } from '../../src/voice.tsx';
  * so it is enough that every number once stands in every place of a line.
  */
 const SEATS = Array.from({ length: PLAYERS_MAX }, (_, i) => i + 1);
-const MOST_VOTES = SEATS.length + 0.5;
 const both = [true, false];
 const rounds = [1, 2] as const;
 const day = 1;
@@ -19,12 +18,11 @@ const other = (seat: number, step = 1) => ((seat - 1 + step) % SEATS.length) + 1
 /** This seat alone, first, in the middle and last. */
 const lists = SEATS.flatMap((s) => [[s], [s, other(s), other(s, 2)], [other(s), s, other(s, 2)], [other(s), other(s, 2), s]]);
 const pairs = SEATS.flatMap((s) => [{ by: s, target: other(s) }, { by: other(s), target: s }, { by: s, target: s }]);
-const row = (target: number, score: number): VoteRow => ({ target, score, voters: [] });
-const scores = Array.from({ length: MOST_VOTES * 2 }, (_, i) => (i + 1) / 2);
+const row = (target: number, voters: number[]): VoteRow => ({ target, voters, score: voters.length });
 const rowLists = [
   [],
-  ...SEATS.flatMap((s) => [[row(s, 1)], [row(other(s), 2), row(s, 1), row(other(s, 2), 1)]]),
-  ...scores.flatMap((n) => [[row(1, n)], [row(1, n), row(2, 0.5)], [row(1, n), row(2, n)]]),
+  ...lists.map((voters) => [row(other(voters[0]!), voters)]),
+  [row(1, [3]), row(2, [4])],
 ];
 
 type EventOf<T, E = PublicEvent> = E extends { type: infer U } ? (T extends U ? Omit<E, 'type'> : never) : never;
@@ -61,9 +59,9 @@ const stages: Stages = {
   ].map((s) => ({ ...s, order, candidates: order, clockwise })))),
   sheriffVote: rounds.flatMap((round) => lists.map((candidates) => ({ round, candidates, voters: [] }))),
   news: [{ dawn: true, events: [] }, ...allEvents.map((e) => ({ dawn: false, events: [e] }))],
-  exit: [null, ...SEATS].flatMap((badge) => both.map((keeps) => ({ badge, keeps, asks: true }))),
+  exit: [null, ...SEATS].flatMap<{ badge: number | null; keeps: boolean; asks: boolean; named?: number }>((badge) => both.map((keeps) => ({ badge, keeps, asks: true }))).concat(SEATS.map((s) => ({ badge: null, keeps: false, asks: true, named: s }))),
   lastCall: [{ candidates: [], withdrawn: [] }],
-  direction: SEATS.map((sheriff) => ({ sheriff, first: { clockwise: 1, counter: 1 } })),
+  direction: SEATS.map((s) => ({ sheriff: s, first: { clockwise: s, counter: s } })),
   speech: starts.flatMap((start) => both.flatMap((clockwise) => SEATS.map((s) => ({ start, clockwise, order: [s, other(s)] })))),
   verdict: seat,
   exileVote: rounds.flatMap((round) => lists.map((candidates) => ({ round, candidates, voters: [] }))),

@@ -302,7 +302,7 @@ test('the morning follows from what was tapped: guarded and saved at once, seat 
   await shot(page, 'log');
   await log.getByRole('button', { name: '关闭' }).click();
 
-  const news = page.getByText(`昨夜 ${victim} 号出局。`);
+  const news = page.getByText(`昨晚 ${victim} 号玩家出局。`);
   for (let i = 0; i < 25 && !(await news.first().isVisible()); i++) {
     await step();
   }
@@ -363,7 +363,7 @@ test('by day the tester runs for sheriff, votes and exiles from any seat', async
   await reach(page.getByRole('heading', { name: '放逐投票' }));
   await vote([runner, other, villager], (await seats.getByRole('button', { name: /狼人/ }).first().textContent())!.match(/^\d+/)![0]);
   await shot(page, 'day-vote');
-  await reach(page.getByText(/^\d+ 号被放逐。$/));
+  await reach(page.getByText(/^\d+ 号被放逐出局。$/));
   await shot(page, 'day-exiled');
 });
 

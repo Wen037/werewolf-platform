@@ -126,6 +126,8 @@ export type ClientMessage =
   /** `page` is the same each time one open page reconnects, so the server can drop its old connection. */
   | { type: 'hello'; token: string; page?: string }
   | { type: 'sound'; on: boolean }
+  /** This device has read out what the judge says at this moment (GameView.at): the news is over, or the countdown can start. */
+  | { type: 'said'; at: string }
   | { type: 'close' }
   | RoomAction
   | TestAction;
@@ -157,7 +159,7 @@ export type Stage =
   /** The judge announces what just happened. */
   | { kind: 'news'; day: number; dawn: boolean; events: PublicEvent[] }
   /** Time for exit skills and the badge. The same for every exit, so nobody can tell who had a skill. */
-  | { kind: 'exit'; day: number; badge: number | null; /** The sheriff only lost a card, so may keep the badge. */ keeps: boolean; /** False when everyone knows that nobody can use a skill, and only the badge is left. */ asks: boolean }
+  | { kind: 'exit'; day: number; badge: number | null; /** The sheriff only lost a card, so may keep the badge. */ keeps: boolean; /** False when everyone knows that nobody can use a skill, and only the badge is left. */ asks: boolean; /** The one who was just shot, if nobody else is asked. */ named?: number }
   | { kind: 'direction'; day: number; sheriff: number; /** Who speaks first either way. */ first: { clockwise: number; counter: number } }
   | { kind: 'speech'; day: number; order: number[]; clockwise: boolean; start: SpeechStart }
   /** The detective names a player instead of a vote. */

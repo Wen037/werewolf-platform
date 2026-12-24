@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { roles } from '../shared/boards.ts';
 import type { Stage } from '../shared/protocol.ts';
 import { dayTexts, type DayStage } from '../src/day-text.ts';
-import { migrate, type RoomState } from '../worker/room-state.ts';
+import { migrate, lineRead, type RoomState } from '../worker/room-state.ts';
 import { Table } from './table.ts';
 
 /** Seat numbers by role, for the deal with this seed. */
@@ -114,7 +114,7 @@ describe('what the judge announces', () => {
       until(t, 'news');
       while (!news(t).some((e) => e.type === 'nightDeaths')) t.wait();
       expect(news(t).at(-1)).toEqual({ type: 'nightDeaths', seats: guarded ? [victim] : [] });
-      expect(words(t)).toContain(guarded ? `昨夜 ${victim} 号出局。` : '昨夜是平安夜。');
+      expect(words(t)).toContain(guarded ? `昨晚 ${victim} 号玩家出局。` : '昨晚是平安夜。');
     }
   });
 
@@ -137,11 +137,30 @@ describe('what the judge announces', () => {
     const target = t.seat(t.tokens.find((x) => !t.view('screen').game!.seats[t.seat(x) - 1]!.out && !t.turn(x))!);
     for (const x of t.tokens) if (t.turn(x)) t.do(x, { type: 'move', skill: 'wolfVote', targets: [target] });
     until(t, 'news');
-    expect(words(t)).toBe(`天亮了，请睁眼。昨夜 ${target} 号出局。`);
+    expect(words(t)).toBe(`天亮了，请睁眼。昨晚 ${target} 号玩家出局。没有遗言。`);
     t.wait();
     expect(t.stage.kind).toBe('exit');
+    expect(words(t)).toBe('是否发动技能？');
     t.wait();
-    expect(news(t)).toEqual([{ type: 'noLastWords' }]);
+    expect(t.stage.kind).toBe('speech');
+  });
+
+  it('asks everyone who is shot that morning in turn, then goes on without last words', () => {
+    const t = Table.start('wolfKing', 12, 7);
+    t.do('t1', { type: 'nightfall' });
+    const [hunter, king, villager] = [t.who('hunter'), t.who('wolfKing'), t.who('villager')];
+    until(t, 'exileVote');
+    until(t, 'night');
+    t.waitFor('wolves');
+    for (const x of t.tokens) if (t.turn(x)?.votes) t.do(x, { type: 'move', skill: 'wolfVote', targets: [t.seat(hunter)] });
+    until(t, 'exit');
+    t.do(hunter, { type: 'move', skill: 'shoot', targets: [t.seat(king)] });
+    expect(words(t)).toBe(`${t.seat(hunter)} 号带走了 ${t.seat(king)} 号。`);
+    t.wait();
+    expect(words(t)).toBe(`${t.seat(king)} 号是否发动技能？`);
+    t.do(king, { type: 'move', skill: 'shoot', targets: [t.seat(villager)] });
+    t.wait();
+    expect(words(t)).toBe(`${t.seat(villager)} 号是否发动技能？`);
     t.wait();
     expect(t.stage.kind).toBe('speech');
   });
@@ -216,16 +235,19 @@ describe('the election in detail', () => {
       t.do(rest[0]!, { type: 'signup', join: true });
       until(t, 'direction');
       const sheriff = t.seat(rest[0]!);
-      expect(words(t)).toBe(`请 ${sheriff} 号警长选择，从左边还是右边开始发言。`);
       // The buttons name who would speak first. That skips the player who died in the night.
       const { first } = t.stage as { first: { clockwise: number; counter: number } };
+      expect(words(t)).toBe(`请 ${sheriff} 号警长选择，顺时针 ${first.clockwise} 号，逆时针 ${first.counter} 号玩家发言。`);
       if (choose) t.do(rest[0]!, { type: 'direction', clockwise: true });
       else t.wait();
       expect(t.stage).toMatchObject({ kind: 'speech', start: choose ? 'chosen' : 'silent' });
       const { order, clockwise } = t.stage as { order: number[]; clockwise: boolean };
       expect(order[0]).toBe(clockwise ? first.clockwise : first.counter);
       expect((t.stage as { order: number[] }).order.at(-1)).toBe(sheriff);
-      expect(words(t)).toContain(choose ? '警长选了左边。' : '警长没有选，系统抽到');
+      const drawn = `警长没有选择，随机由${clockwise ? '顺' : '逆'}时针发言。`;
+      expect(words(t)).toBe(`${choose ? '警长选择顺时针发言。' : drawn}请 ${order[0]} 号先发言。`);
+      // It stays on the screen during the talk.
+      expect(dayTexts.zh.heading(t.stage as DayStage).sub).toBe(`${choose ? '' : drawn}${order.join(' → ')}`);
     }
   });
 
@@ -242,6 +264,42 @@ describe('the election in detail', () => {
     t.wait();
     expect(news(t)).toEqual([{ type: 'badgePassed', by: seat, target: heir }]);
     expect(t.view('screen').game!.sheriff).toBe(heir);
+  });
+});
+
+describe('the news', () => {
+  it('ends as soon as the voice has read it out, and only this one', () => {
+    const { t } = morning();
+    t.wait();
+    expect(t.stage.kind).toBe('news');
+    const { at } = t.view('t1').game!;
+    const now = t.now + 1_200;
+    expect(lineRead(t.s, 'another moment', now)).toBe(t.s);
+    t.s = lineRead(t.s, at, now);
+    expect(t.s.game!.endsAt).toBe(now);
+    t.wait();
+    const later = t.s;
+    expect(lineRead(later, at, now)).toBe(later);
+    // Once the question has been asked, a vote or a skill gets its own seconds and no more.
+    until(t, 'exit');
+    t.s = lineRead(t.s, t.view('t1').game!.at, t.now + 1_000);
+    expect(t.s.game!.endsAt! - t.now).toBe(6_600);
+    expect(lineRead(t.s, t.view('t1').game!.at, t.now + 2_000)).toBe(t.s);
+  });
+
+  it('reads out who voted for whom, then who is exiled, then asks for last words', () => {
+    const { t, rest, cast } = morning();
+    until(t, 'exileVote');
+    const [out, other] = rest.filter((x) => cast[x] === 'villager').map(t.seat) as [number, number];
+    const { voters } = t.stage as { voters: number[] };
+    for (const seat of voters) t.do(`t${seat}`, { type: 'vote', target: seat === out ? other : out });
+    t.wait();
+    const most = voters.filter((x) => x !== out);
+    expect(words(t)).toBe(`${most.join('、')} 号投给 ${out} 号。${out} 号投给 ${other} 号。${out} 号被放逐出局。`);
+    // Long enough to say it all, if nobody tells that it has been said.
+    expect(t.s.game!.endsAt! - t.now).toBeGreaterThan(20_000);
+    until(t, 'lastWords');
+    expect(words(t)).toBe(`请 ${out} 号发表遗言。`);
   });
 });
 

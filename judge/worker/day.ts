@@ -38,13 +38,21 @@ export const leftSince = (s: GameState, from: number): boolean =>
   });
 const GONE = new Set<PublicEvent['type']>(['nightDeaths', 'followed', 'exiled', 'selfDestruct', 'shoot', 'accuse', 'duel']);
 
+/** Somebody left in a night after the first, and it was announced since `from`. */
+export const silentNight = (s: GameState, from: number): boolean =>
+  s.log.slice(from).some((raw) => {
+    const e = toPublic(raw);
+    return e.type === 'nightDeaths' && raw.day! > 1 && e.seats.some((x) => s.players[x - 1]!.out);
+  });
+
 /**
  * Who has last words for what happened since `from`: everyone who left in the first night, and by day whoever
- * was exiled, shot, or lost a duel against a good player. Nobody does when a wolf broke off the day.
+ * was exiled, shot, or lost a duel against a good player. Nobody does when a wolf broke off the day, or on the
+ * morning after a later night, also who was shot then.
  */
 export function lastWordsSince(s: GameState, from: number): Seat[] {
   const events = s.log.slice(from).filter((e) => e.public);
-  if (events.some((e) => toPublic(e).type === 'selfDestruct')) return [];
+  if (events.some((e) => toPublic(e).type === 'selfDestruct') || silentNight(s, from)) return [];
   const seats = events.flatMap((raw) => {
     const e = toPublic(raw);
     switch (e.type) {
@@ -69,6 +77,15 @@ export function skipExit(s: GameState): GameState {
   return engine.apply(s, { type: 'next' });
 }
 
+/** Everyone else who is out has shot already. Otherwise the question stays open to all, because a shot cuts their time short. */
+function justShot(s: GameState): { named?: number } {
+  const last = s.log.findLast((e) => e.public && e.type !== 'cardLost');
+  if (last?.type !== 'shoot' || s.phase.kind !== 'skills') return {};
+  const seat = last['target'] as Seat;
+  const shot = s.log.filter((e) => e.public && e.type === 'shoot').map((e) => e['by']);
+  return s.phase.entries.every((e) => e.seat === seat || shot.includes(e.seat)) ? { named: seat } : {};
+}
+
 const firstAfter = (s: GameState, sheriff: Seat, clockwise: boolean) => new Match(content, s).speaking.after(sheriff, clockwise)[0] ?? sheriff;
 
 /** The stage that shows the engine's current phase of the day. */
@@ -87,7 +104,7 @@ export function dayStage(s: GameState): DayStage {
     case 'sheriffVote':
       return { kind: 'sheriffVote', day, round: s.election.round, candidates: s.election.candidates, voters: engine.sheriffVoters(s) };
     case 'skills':
-      return { kind: 'exit', day, badge: phase.entries.find((e) => e.hasBadge)?.seat ?? null, keeps: phase.entries.some((e) => e.hasBadge && !s.players[e.seat - 1]!.out), asks: engine.exitAsked(s) };
+      return { kind: 'exit', day, badge: phase.entries.find((e) => e.hasBadge)?.seat ?? null, keeps: phase.entries.some((e) => e.hasBadge && !s.players[e.seat - 1]!.out), asks: engine.exitAsked(s), ...justShot(s) };
     case 'speech':
       return speaking!.chosenBy !== null
         ? { kind: 'direction', day, sheriff: speaking!.chosenBy, first: { clockwise: firstAfter(s, speaking!.chosenBy, true), counter: firstAfter(s, speaking!.chosenBy, false) } }
