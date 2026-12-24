@@ -176,8 +176,9 @@ test('the Magician can drop both seats with one tap', async ({ page }) => {
   await expect(button('取消')).toBeDisabled();
   await seat(target).click();
   await seat(other).click();
-  await expect(seat(target)).toHaveAccessibleName(`${target} 号，已选`);
-  await expect(seat(other)).toHaveAccessibleName(`${other} 号，已选`);
+  // One of the two can be the Magician, whose own seat also says so.
+  await expect(seat(target)).toHaveAccessibleName(new RegExp(`^${target} 号，已选(、魔术师)?$`));
+  await expect(seat(other)).toHaveAccessibleName(new RegExp(`^${other} 号，已选(、魔术师)?$`));
   await button('取消').click();
   await expect(seat(target)).not.toHaveAccessibleName(/已选/);
   await expect(button('取消')).toBeDisabled();
