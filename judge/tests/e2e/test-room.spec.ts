@@ -49,7 +49,7 @@ test('one person plays a test room from any seat, with the big screen open', asy
     for (let i = 0; i < 20 && (await heading.textContent()) !== name; i++) {
       // The pause before daybreak cannot be skipped, it ends by itself.
       if (await next.isDisabled()) {
-        await expect(next).toBeEnabled({ timeout: 10_000 });
+        await expect(next).toBeEnabled({ timeout: 13_000 });
         continue;
       }
       const before = await screen.locator('main').textContent();

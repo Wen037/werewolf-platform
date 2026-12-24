@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type RefObject } from 'react';
 import { roles } from '../../shared/boards.ts';
 import { CHAT_MAX, type ClientMessage, type GameView, type Move, type SkillView, type Stage, type TurnView } from '../../shared/protocol.ts';
-import { COUNTDOWN, DAWN_COUNTDOWN, steps, timerOf } from '../../shared/steps.ts';
+import { COUNTDOWN, steps, timerOf } from '../../shared/steps.ts';
 import { goneTag } from '../day-seats.ts';
 import { dayTexts } from '../day-text.ts';
 import { Label, Tick } from '../feedback.tsx';
@@ -61,9 +61,9 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   const step = 'step' in stage ? stage.step : null;
   const acting = stage.part === 'act';
   const dawn = stage.part === 'dawn';
-  const most = step ? room.seconds[timerOf(step, stage.night)]! : dawn ? COUNTDOWN : 0;
+  const most = step ? room.seconds[timerOf(step, stage.night)]! : dawn ? COUNTDOWN + 1 : 0;
   const left = useSeconds(acting || dawn ? game.endsAt : null, clockGap, most);
-  const counting = acting || (dawn && left <= DAWN_COUNTDOWN);
+  const counting = acting || (dawn && left <= COUNTDOWN);
   const [choice, setChoice] = useState<Choice>(() => {
     // What was picked before the page was opened again.
     const last = known?.picks.at(-1);
@@ -205,7 +205,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
         <StatusLine live={live} waiting={waiting} error={error} note={note()} />
         <SeatColumns seats={looks} onPick={tap} foot={foot}>
           {/* The same on every phone, whoever is acting. */}
-          <div className={counting ? '' : 'invisible'}><Clock night left={left} most={dawn ? DAWN_COUNTDOWN : most} /></div>
+          <div className={counting ? '' : 'invisible'}><Clock night left={left} most={dawn ? COUNTDOWN : most} /></div>
           <h1 className="text-[22px]">{head}</h1>
           {game.me?.armed && !turn && <strong className="text-[17px] leading-snug text-balance text-[#f0708f]">{t.armed}</strong>}
           {turn && <Middle turn={turn} team={team} solo={solo} single={single} active={active} me={me} vote={vote} choice={choice} used={turn.used} act={act} />}

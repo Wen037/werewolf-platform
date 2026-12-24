@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Lang } from '../shared/boards.ts';
 import type { ClientMessage, GameView, PublicEvent, Stage } from '../shared/protocol.ts';
-import { COUNTED_BY_DAY, DAWN_COUNTDOWN, steps } from '../shared/steps.ts';
+import { COUNTED_BY_DAY, steps } from '../shared/steps.ts';
 import { dayTexts, type DayStage } from './day-text.ts';
 import { Tick } from './feedback.tsx';
 import { useLang } from './i18n.tsx';
@@ -112,18 +112,17 @@ export function useVoice(code: string, game: GameView | null | undefined, live: 
 
   // Counts down the last seconds of a step and of the night, one number at a time so that it keeps to the clock.
   const counted = stage && (stage.kind === 'night' ? stage.part === 'act' || stage.part === 'dawn' : COUNTED_BY_DAY.includes(stage.kind));
-  const dawn = stage?.kind === 'night' && stage.part === 'dawn';
   const endsAt = counted ? (game?.endsAt ?? null) : null;
   useEffect(() => {
     if (!on || endsAt === null) return;
     const end = endsAt - clockGap - Date.now();
-    const words = dawn ? t.say.count.slice(-DAWN_COUNTDOWN) : t.say.count;
+    const words = t.say.count;
     const timers = words.flatMap((word, i) => {
       const wait = end - (words.length - i) * 1000;
       return wait > 0 ? [window.setTimeout(() => speak(word, lang, volume), wait)] : [];
     });
     return () => timers.forEach(window.clearTimeout);
-  }, [on, endsAt, dawn, clockGap, t, lang, volume]);
+  }, [on, endsAt, clockGap, t, lang, volume]);
 
   const turnOn = () => {
     unlockSound();

@@ -49,7 +49,7 @@ export async function stepper(page: Page): Promise<() => Promise<void>> {
     const next = page.getByRole('button', { name: '下一步' });
     // The pause before daybreak cannot be skipped, it ends by itself.
     if (await next.isEnabled()) await next.click();
-    await expect.poll(stage, { intervals: [20], timeout: 10_000 }).not.toBe(before);
+    await expect.poll(stage, { intervals: [20], timeout: 13_000 }).not.toBe(before);
     await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
   };
 }

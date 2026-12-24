@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { findBoard } from '../../shared/boards.ts';
 import type { GameView, RoomView, Ticket } from '../../shared/protocol.ts';
-import { COUNTDOWN, DAWN_COUNTDOWN, stageSeconds, stepName, timerOf } from '../../shared/steps.ts';
+import { COUNTDOWN, stageSeconds, stepName, timerOf } from '../../shared/steps.ts';
 import { dropTicket, loadTicket } from '../api.ts';
 import { daySeats, goneTag } from '../day-seats.ts';
 import { dayTexts } from '../day-text.ts';
@@ -122,7 +122,7 @@ function Judge({ room, game, clockGap }: { room: RoomView; game: GameView; clock
   const { stage } = game;
   const step = stage.kind === 'night' ? (stage.part === 'act' ? stage.step : null) : stage.kind in room.seconds ? stage.kind : null;
   const dawn = stage.kind === 'night' && stage.part === 'dawn';
-  const left = useSeconds(step || dawn ? game.endsAt : null, clockGap, dawn ? COUNTDOWN : step ? stageSeconds(stage.kind === 'night' ? { kind: timerOf(step, stage.night) } : stage, room.seconds) : 0);
+  const left = useSeconds(step || dawn ? game.endsAt : null, clockGap, dawn ? COUNTDOWN + 1 : step ? stageSeconds(stage.kind === 'night' ? { kind: timerOf(step, stage.night) } : stage, room.seconds) : 0);
   const day = dayTexts[lang];
   const waiting = stage.kind === 'night' && game.endsAt === null;
   const away = stage.kind === 'cards' ? room.seats.filter((s) => !s.online).map((s) => s.seat) : [];
@@ -137,7 +137,7 @@ function Judge({ room, game, clockGap }: { room: RoomView; game: GameView; clock
     <>
       <span className="text-xl">{words.top}</span>
       <h1 className="text-4xl lg:text-6xl">{words.title}</h1>
-      {(stage.kind === 'night' || step) && <strong className={`h-44 text-[11rem] leading-none tabular-nums ${stage.kind === 'night' && left > 0 && left <= COUNTDOWN ? 'text-[#f0a9bc]' : 'text-[#b9aedb]'}`}>{step || (dawn && left <= DAWN_COUNTDOWN) ? left : ''}</strong>}
+      {(stage.kind === 'night' || step) && <strong className={`h-44 text-[11rem] leading-none tabular-nums ${stage.kind === 'night' && left > 0 && left <= COUNTDOWN ? 'text-[#f0a9bc]' : 'text-[#b9aedb]'}`}>{step || (dawn && left <= COUNTDOWN) ? left : ''}</strong>}
       {stage.kind === 'over' ? <RoleGrid players={withFaces(stage.players, room.seats)} big /> : line && (
         <p className="max-w-2xl rounded-xl border-[1.5px] border-[#4a3f70] bg-[#1a1433] px-6 py-3 text-xl">{line}</p>
       )}

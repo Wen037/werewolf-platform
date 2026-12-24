@@ -1,6 +1,6 @@
 import { engine, RuleError, type Action, type GameState, type Seat } from '../engine/src/index.ts';
 import { CHAT_MAX, type CardView, type GameView, type Move, type PublicEvent, type Stage, type TurnView } from '../shared/protocol.ts';
-import { DAWN_COUNTDOWN, daySteps, defaultSeconds, happens, stageSeconds, timerOf } from '../shared/steps.ts';
+import { COUNTDOWN, daySteps, defaultSeconds, happens, stageSeconds, timerOf } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
 import { afterTalk, dayStage, dayView, isDayStage, lastCall, lastWordsSince, leftSince, newsSince, silentNight, skipExit, statuses, toDayAction, votesOf, type DayAction, type DayStage } from './day.ts';
 import { RoomError } from './errors.ts';
@@ -11,8 +11,8 @@ import { pastOf, remember, type Seen } from './past.ts';
 const PAUSE_MS = 6_000;
 /** The judge says who closes their eyes, then two quiet seconds. */
 const CLOSE_MS = 4_000;
-/** The judge asks everyone to compose their faces, then counts three seconds. */
-const DAWN_MS = 5_000 + DAWN_COUNTDOWN * 1000;
+/** The judge asks everyone to compose their faces, then counts down. */
+const DAWN_MS = 5_000 + COUNTDOWN * 1000;
 /** Time for the judge to finish asking before the countdown reaches the set number of seconds. */
 const VOICE_MS = 4_000;
 /** Enough for every phone to hear of the countdown before it starts. */

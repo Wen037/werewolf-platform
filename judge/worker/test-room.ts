@@ -123,7 +123,7 @@ function playSkills(s: RoomState, free: number[], { seed }: Outside): RoomState 
 
 /**
  * Simulated players sign up and vote when a stage of the day ends, for everyone the tester has not acted for.
- * They use no skills. Stops when a vote opens another stage.
+ * They use no skills, and no sheriff picks an order: the tester taps it, or it is drawn as in a real room. Stops when a vote opens another stage.
  */
 function playDay(g: play.Game, lead: { at: string; target: number } | undefined, seconds: play.Seconds, { now, seed }: Outside): play.Game {
   const start = g.stage.kind;
@@ -143,7 +143,6 @@ function playDay(g: play.Game, lead: { at: string; target: number } | undefined,
       const choices = stage.candidates.filter((x) => x !== seat);
       if (choices.length) act(seat, { type: 'vote', target: favourite === seat || (led === null && chance(3)) ? pickOne(choices, seed) : favourite });
     }
-    if (stage.kind === 'direction' && stage.sheriff === seat) act(seat, { type: 'direction', clockwise: chance(2) });
     if (day.badge) act(seat, { type: 'badge', target: day.badge.length ? pickOne(day.badge, seed) : null });
   }
   return g;

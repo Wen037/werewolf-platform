@@ -79,8 +79,8 @@ test('the pause before daybreak is heard and seen in full, however fast the test
   await expect(page.getByRole('button', { name: '下一步' })).toBeDisabled();
   expect((await sounds()).readAloud).toContain('请所有玩家整理表情。');
   const before = (await sounds()).recorded;
-  for (const n of [3, 2, 1]) await expect(page.getByRole('timer', { name: `剩 ${n} 秒` })).toBeVisible({ timeout: 7_000 });
+  for (const n of [5, 4, 3, 2, 1]) await expect(page.getByRole('timer', { name: `剩 ${n} 秒` })).toBeVisible({ timeout: 7_000 });
   await expect(pause).toHaveCount(0);
-  // Three, two, one, and the line of the day.
-  expect((await sounds()).recorded).toBeGreaterThanOrEqual(before + 3);
+  // Five numbers, and the line of the day.
+  expect((await sounds()).recorded).toBeGreaterThanOrEqual(before + 5);
 });

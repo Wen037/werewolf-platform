@@ -35,7 +35,7 @@ describe('the end of the night', () => {
     expect(seen.size).toBe(1);
   });
 
-  it.each(['classic', 'dualIdentity', 'nightmare'])('gives everyone eight seconds after the last player on %s, whatever happened', (board) => {
+  it.each(['classic', 'dualIdentity', 'nightmare'])('gives everyone ten seconds after the last player on %s, whatever happened', (board) => {
     const t = Game.of(board, 7);
     for (const night of [1, 2]) {
       const parts: string[] = [];
@@ -46,7 +46,7 @@ describe('the end of the night', () => {
       });
       expect(parts.slice(-2)).toEqual(['close', 'dawn']);
       expect(parts.filter((x) => x === 'dawn')).toHaveLength(1);
-      expect(time).toBe(8_000);
+      expect(time).toBe(10_000);
       expect(t.stage.kind).not.toBe('night');
     }
   });

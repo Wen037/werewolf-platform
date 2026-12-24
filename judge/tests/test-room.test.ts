@@ -226,6 +226,19 @@ describe('a test room', () => {
     expect(t.view.tester!.log).toEqual([]);
   });
 
+  it.each([['taps an order', true], ['goes on without one', false]])('says who decided the speaking order when the tester %s', (_, taps) => {
+    const t = new Tester();
+    t.do({ type: 'start' });
+    while (t.stage.kind !== 'signup') t.do({ type: 'skipStage' });
+    t.do({ type: 'signup', join: true });
+    const sheriff = () => (t.stage.kind === 'direction' ? t.stage.sheriff : null);
+    for (let i = 0; i < 40 && sheriff() === null; i++) t.do({ type: 'skipStage' });
+    t.watch(sheriff()!);
+    if (taps) t.do({ type: 'direction', clockwise: true });
+    else t.do({ type: 'skipStage' });
+    expect(t.stage).toMatchObject({ kind: 'speech', start: taps ? 'chosen' : 'silent' });
+  });
+
   it('by day the simulated players vote with the tester', () => {
     each((t) => {
       while (t.stage.kind !== 'exileVote') t.do({ type: 'skipStage' });
