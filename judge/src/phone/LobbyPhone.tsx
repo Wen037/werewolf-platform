@@ -30,6 +30,8 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice }: Ph
 
   const { me, seats } = room;
   const isHost = me.kind === 'host';
+  /** No game starts without the judge's voice, so starting one opens the voice settings first. */
+  const needsVoice = isHost && !room.voice && !room.test;
   const sitting = waiting.findLast((m) => m.type === 'sit')?.seat;
   const looks = useNamedSeats(seats, me.seat).map((s) => (s.seat === sitting ? { ...s, tag: t.sitting, mine: true } : s));
   const empty = seats.filter((s) => s.name === null).map((s) => s.seat);
@@ -109,14 +111,10 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice }: Ph
             )}
           </div>
         </div>
-        <BottomBar live={live} waiting={waiting} error={error} note={taken ? t.seatHasSomeone(taken) : undefined}>
-          {isHost && !room.voice && !room.test ? (
-            <button type="button" className="btn btn-gold" onClick={() => setOpen('voice')}>{t.voiceFirst}</button>
-          ) : (
-            <button type="button" disabled={!isHost || empty.length > 0 || !live || busy} className="btn btn-gold" onClick={() => send({ type: 'start' })}>
-              {isWaiting(waiting, 'start') ? t.sending : empty.length ? t.waitSeats : isHost ? t.startGame : t.waitHost}
-            </button>
-          )}
+        <BottomBar live={live} waiting={waiting} error={error} note={taken ? t.seatHasSomeone(taken) : needsVoice && !empty.length ? t.voiceFirst : undefined}>
+          <button type="button" disabled={!isHost || empty.length > 0 || !live || busy} className="btn btn-gold" onClick={() => (needsVoice ? setOpen('voice') : send({ type: 'start' }))}>
+            {isWaiting(waiting, 'start') ? t.sending : isHost ? t.startGame : empty.length ? t.waitSeats : t.waitHost}
+          </button>
         </BottomBar>
       </main>
 

@@ -74,7 +74,7 @@ test('a player leaves and the language switches', async ({ page: host, browser }
 
 test('quick taps on the seconds all count', async ({ page: host }) => {
   await openRoom(host);
-  await host.getByRole('button', { name: '每个阶段多少秒' }).click();
+  await host.getByRole('button', { name: '房间设置' }).click();
   const wolves = host.getByRole('textbox', { name: '狼人（第一夜）' });
   // All in one go, before the server can answer the first tap.
   await host.getByRole('button', { name: '狼人（第一夜）减少' }).evaluate(async (b: HTMLElement) => {
@@ -85,7 +85,7 @@ test('quick taps on the seconds all count', async ({ page: host }) => {
   });
   await expect(wolves).toHaveValue('10');
   await host.reload();
-  await host.getByRole('button', { name: '每个阶段多少秒' }).click();
+  await host.getByRole('button', { name: '房间设置' }).click();
   await expect(wolves).toHaveValue('10');
 });
 
@@ -110,7 +110,7 @@ test('the share icon opens the share menu, or copies the link', async ({ page: h
 
 test('the seconds can be typed, and stay between 5 and 90', async ({ page: host }) => {
   await openRoom(host);
-  await host.getByRole('button', { name: '每个阶段多少秒' }).click();
+  await host.getByRole('button', { name: '房间设置' }).click();
   const witch = host.getByRole('textbox', { name: '女巫' });
   await expect(witch).toHaveValue('15');
   for (const [typed, kept] of [['37', '37'], ['3', '5'], ['99', '90'], ['', '90']] as const) {
@@ -121,6 +121,6 @@ test('the seconds can be typed, and stay between 5 and 90', async ({ page: host 
   await expect(host.getByRole('button', { name: '女巫增加' })).toBeDisabled();
   await expect(host.getByText('已保存')).toBeVisible();
   await host.reload();
-  await host.getByRole('button', { name: '每个阶段多少秒' }).click();
+  await host.getByRole('button', { name: '房间设置' }).click();
   await expect(witch).toHaveValue('90');
 });
