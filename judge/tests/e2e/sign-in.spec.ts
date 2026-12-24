@@ -27,11 +27,12 @@ test('signs up with an email code, through a reload, and picks a name', async ({
   await page.getByLabel('邮箱').fill('ming@example.com');
   await page.getByRole('button', { name: '发登录码' }).click();
   await expect(page.getByText('登录码发到了 ming@example.com')).toBeVisible();
-  await expect(page.getByRole('button', { name: /秒后可以重新发送/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /秒后可重发/ })).toBeDisabled();
   expect(sent.email).toBe('ming@example.com');
 
   // Reading the email in another app can make the phone reload the page.
   await page.reload();
+  await expect(page.getByRole('button', { name: /^(2\d|30) 秒后可重发$/ })).toBeDisabled();
   await page.getByLabel('6 位登录码').fill('000000');
   await page.getByRole('button', { name: '登录', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('登录码不对');
@@ -41,6 +42,47 @@ test('signs up with an email code, through a reload, and picks a name', async ({
   await page.getByRole('button', { name: '保存' }).click();
   await expect(page).toHaveURL(/\/welcome$/);
   await expect(page.getByRole('banner')).toContainText('小明');
+});
+
+test('a code can be sent again after half a minute, and going back does not get past that', async ({ page }) => {
+  await page.clock.install();
+  let asked = 0;
+  let wait = 0;
+  await page.route('**/api/me', (r) => r.fulfill({ json: { signIn: true, google: false, email: true, account: null } }));
+  await page.route('**/api/auth/email', (r) => {
+    asked += 1;
+    return wait ? r.fulfill({ status: 429, json: { error: 'tooManyCodes', wait } }) : r.fulfill({ status: 204 });
+  });
+  await page.goto('/sign-in');
+  const send = page.getByRole('button', { name: '发登录码' });
+  const held = page.getByRole('button', { name: /秒后可重发$/ });
+  await page.getByLabel('邮箱').fill('ming@example.com');
+  await send.click();
+  await expect(held).toBeDisabled();
+  await page.getByRole('button', { name: '换一个邮箱' }).click();
+  await expect(held).toBeDisabled();
+  await page.reload();
+  await page.getByLabel('邮箱').fill('Ming@example.com');
+  await expect(held).toBeDisabled();
+  // Another address does not have to wait.
+  await page.getByLabel('邮箱').fill('hong@example.com');
+  await expect(send).toBeEnabled();
+  await page.getByLabel('邮箱').fill('ming@example.com');
+  await page.clock.runFor(31_000);
+  expect(asked).toBe(1);
+  // Sent from another phone just now: the server says how long is left.
+  wait = 12;
+  await send.click();
+  await expect(page.getByRole('alert')).toContainText('发得太频繁了');
+  await expect(page.getByRole('button', { name: /^1[12] 秒后可重发$/ })).toBeDisabled();
+  wait = 0;
+  await page.clock.runFor(13_000);
+  await send.click();
+  await expect(page.getByText('登录码发到了 ming@example.com')).toBeVisible();
+  await page.clock.runFor(31_000);
+  await page.getByRole('button', { name: '重新发送' }).click();
+  await expect(held).toBeDisabled();
+  expect(asked).toBe(4);
 });
 
 test('says when Google sign-in failed, and shows only what is open', async ({ page }) => {

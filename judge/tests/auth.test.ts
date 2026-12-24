@@ -196,24 +196,37 @@ describe('email sign-in', () => {
 
   it('stops after a few wrong codes, and when the code is old', async () => {
     const { codes } = setup();
-    const one = (await codes.create('a@example.com', 'ip', 0))!;
+    const make = async (email: string) => {
+      const made = await codes.create(email, 'ip', 0);
+      if ('wait' in made) throw new Error('no code');
+      return made;
+    };
+    const one = await make('a@example.com');
     for (let i = 1; i < CODE_TRIES; i++) expect(await codes.check(one.token, wrong(one.code), 1)).toBe('wrongCode');
     expect(await codes.check(one.token, wrong(one.code), 1)).toBe('codeGone');
     expect(await codes.check(one.token, one.code, 1)).toBe('codeGone');
-    const two = (await codes.create('b@example.com', 'ip', 0))!;
+    const two = await make('b@example.com');
     expect(await codes.check(two.token, two.code, CODE_MINUTES * 60_000)).toBe('codeGone');
   });
 
   it('limits codes for one address and from one place', async () => {
     const { codes } = setup();
     const minute = 60_000;
-    expect(await codes.create('a@example.com', 'ip0', 0)).not.toBeNull();
-    expect(await codes.create('a@example.com', 'ip0', minute - 1)).toBeNull();
-    for (let i = 1; i < LIMITS.emailHour; i++) expect(await codes.create('a@example.com', `ip${i}`, i * minute)).not.toBeNull();
-    expect(await codes.create('a@example.com', 'ip9', 30 * minute)).toBeNull();
-    expect(await codes.create('a@example.com', 'ip9', 61 * minute)).not.toBeNull();
-    for (let i = 0; i < LIMITS.ipHour; i++) expect(await codes.create(`p${i}@example.com`, `2001:db8:1:2:${i}::1`, 62 * minute)).not.toBeNull();
-    expect(await codes.create('late@example.com', '2001:db8:1:2:ff::1', 62 * minute)).toBeNull();
+    const wait = async (email: string, ip: string, at: number) => {
+      const made = await codes.create(email, ip, at);
+      return 'wait' in made ? made.wait : null;
+    };
+    expect(await wait('a@example.com', 'ip0', 0)).toBeNull();
+    // Half a minute between two codes for one address, also from another place.
+    expect(await wait('a@example.com', 'ip0', 1)).toBe(30);
+    expect(await wait('a@example.com', 'ip1', 29_999)).toBe(1);
+    expect(await wait('b@example.com', 'ip0', 1)).toBeNull();
+    expect(await wait('a@example.com', 'ip0', 30_000)).toBeNull();
+    for (let i = 2; i < LIMITS.emailHour; i++) expect(await wait('a@example.com', `ip${i}`, i * minute)).toBeNull();
+    expect(await wait('a@example.com', 'ip9', 30 * minute)).toBe(0);
+    expect(await wait('a@example.com', 'ip9', 62 * minute)).toBeNull();
+    for (let i = 0; i < LIMITS.ipHour; i++) expect(await wait(`p${i}@example.com`, `2001:db8:1:2:${i}::1`, 63 * minute)).toBeNull();
+    expect(await wait('late@example.com', '2001:db8:1:2:ff::1', 63 * minute)).toBe(0);
   });
 
   it('lets people try again at once when the email could not be sent', async () => {
@@ -223,7 +236,9 @@ describe('email sign-in', () => {
     expect((await call('POST', '/api/auth/email', '', keys, { email: 'a@example.com' })).status).toBe(502);
     resend();
     expect((await call('POST', '/api/auth/email', '', keys, { email: 'a@example.com' })).status).toBe(204);
-    expect((await call('POST', '/api/auth/email', '', keys, { email: 'a@example.com' })).status).toBe(429);
+    const soon = await call('POST', '/api/auth/email', '', keys, { email: 'A@example.com ' });
+    expect(soon.status).toBe(429);
+    expect(await soon.json()).toEqual({ error: 'tooManyCodes', wait: expect.toSatisfy((n: number) => n > 25 && n <= 30) });
   });
 
   it.each(['', 'a', 'a@b', 'a b@example.com', 'a@example.com,b@example.com', 'A <a@example.com>', 'a@example.com\nb', 5])('refuses %j as an address', (email) => {

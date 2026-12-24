@@ -84,12 +84,12 @@ export const signInUrl = (to: string) => {
 };
 export const googleUrl = (to: string) => `${isFrontPage() ? JUDGE_ORIGIN : ''}/api/auth/google?to=${encodeURIComponent(to)}`;
 
-async function emailCall<T>(path: string, body: object): Promise<{ value: T } | { error: EmailError | 'offline' }> {
+async function emailCall<T>(path: string, body: object): Promise<{ value: T } | { error: EmailError | 'offline'; wait?: number }> {
   try {
     const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (res.status === 204) return { value: undefined as T };
     const data = await res.json();
-    return res.ok ? { value: data } : { error: data.error };
+    return res.ok ? { value: data } : { error: data.error, wait: data.wait };
   } catch {
     return { error: 'offline' };
   }

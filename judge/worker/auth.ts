@@ -82,7 +82,7 @@ export async function authRoute(request: Request, url: URL, ways: SignInWays, ac
       const email = cleanEmail(body?.email);
       if (!email) return emailFail('badEmail');
       const made = await codes.create(email, request.headers.get('CF-Connecting-IP') ?? 'local');
-      if (!made) return emailFail('tooManyCodes');
+      if ('wait' in made) return emailFail('tooManyCodes', made.wait);
       if (!(await sendCode(mailKey, email, made.code, body?.lang === 'en' ? 'en' : 'zh'))) {
         await codes.drop(made.token);
         return emailFail('notSent');
@@ -117,7 +117,7 @@ export async function authRoute(request: Request, url: URL, ways: SignInWays, ac
 const randomCharacter = () => `art:${characters[randomBelow(characters.length)]}`;
 
 const EMAIL_STATUS: Record<EmailError, number> = { badEmail: 400, tooManyCodes: 429, notSent: 502, wrongCode: 400, codeGone: 410 };
-const emailFail = (error: EmailError) => Response.json({ error }, { status: EMAIL_STATUS[error] });
+const emailFail = (error: EmailError, wait = 0) => Response.json(wait ? { error, wait } : { error }, { status: EMAIL_STATUS[error] });
 
 function readAttempt(request: Request): Attempt | null {
   try {

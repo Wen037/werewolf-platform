@@ -157,7 +157,7 @@ python scripts/voice/record.py missing.json <模型文件夹>
 - **Google**：`GOOGLE_CLIENT_ID` 和 `GOOGLE_CLIENT_SECRET`。Google 后台的回调网址填 `https://judge.werewolf.sg/api/auth/google/callback`。
 - **邮箱**：`RESEND_API_KEY`。用 [Resend](https://resend.com) 发信，要先在那里验证 `werewolf.sg` 这个域名，发件人是 `login@werewolf.sg`。免费版每天 100 封。
 
-邮箱登录不用密码：填邮箱，收 6 位登录码，第一次用就自动注册。登录码 10 分钟内有效，只能在当初填邮箱的浏览器里用，错 5 次作废。每个邮箱和每个网络能发多少次，在 `worker/email-codes.ts` 的 `LIMITS`。
+邮箱登录不用密码：填邮箱，收 6 位登录码，第一次用就自动注册。登录码 10 分钟内有效，只能在当初填邮箱的浏览器里用，错 5 次作废。同一个邮箱每 30 秒只能发一次（`shared/protocol.ts` 的 `CODE_WAIT_SECONDS`），服务器会挡，按钮也会倒数。每个邮箱和每个网络每小时、每天能发多少次，在 `worker/email-codes.ts` 的 `LIMITS`。
 
 **名字**在注册时取一次，记在 `accounts.named`，之后自己不能改，头像可以。登录的人开房、加入都用账号的名字。点自己的头像可以退出登录。
 
