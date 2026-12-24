@@ -39,6 +39,19 @@ export interface MyAccount {
   google: boolean;
   /** Null until a Google picture has been fetched. */
   googleAvatar: string | null;
+  /** They have picked their name, so only an admin can change it now. */
+  named: boolean;
+  admin: boolean;
+}
+
+/** Someone with an account, as an admin sees them. */
+export interface Player {
+  id: number;
+  name: string;
+  avatar: string;
+  admin: boolean;
+  /** When they signed up. */
+  at: number;
 }
 
 /** Who is using this browser. */

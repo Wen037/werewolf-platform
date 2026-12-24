@@ -91,21 +91,21 @@ describe('the Google picture', () => {
 
   it('is the default, follows Google, and gives way to a choice', async () => {
     const { accounts } = await setup();
-    const signIn = async (google: string | null) => (await accounts.find(await accounts.signInWithGoogle('g1', null, 'G', 'art:dog', google)))!;
+    const signIn = async (google: string | null) => (await accounts.find((await accounts.signInWithGoogle('g1', null, 'G', 'art:dog', google)).session))!;
     const first = await signIn(null);
     expect(first.avatar).toBe('art:dog');
     // An account from before Google pictures were kept.
     expect((await signIn('pic:1')).avatar).toBe('pic:1');
     expect((await signIn('pic:2')).avatar).toBe('pic:2');
     expect(await signIn(null)).toMatchObject({ avatar: 'pic:2', googleAvatar: 'pic:2' });
-    await accounts.rename(first.id, 'G', 'art:witch');
+    await accounts.saveProfile(first.id, 'G', 'art:witch');
     expect(await signIn('pic:3')).toMatchObject({ avatar: 'art:witch', googleAvatar: 'pic:3' });
   });
 
   it('does not replace a picture uploaded before the first sign-in with Google', async () => {
     const { accounts, id } = await setup();
-    await accounts.rename(id, 'A', 'pic:mine');
-    const session = await accounts.signInWithGoogle('g1', 'a@example.com', 'G', 'art:dog', 'pic:g');
+    await accounts.saveProfile(id, 'A', 'pic:mine');
+    const { session } = await accounts.signInWithGoogle('g1', 'a@example.com', 'G', 'art:dog', 'pic:g');
     expect(await accounts.find(session)).toMatchObject({ id, avatar: 'pic:mine', googleAvatar: 'pic:g' });
   });
 });
