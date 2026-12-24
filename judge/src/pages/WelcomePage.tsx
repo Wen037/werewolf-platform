@@ -45,7 +45,7 @@ export function WelcomePage() {
         </header>
         <main className={`${wide} my-auto w-full py-8 [text-shadow:0_2px_14px_#04102499]`}>
           <h1 className="text-6xl break-keep md:text-8xl">{t.slogan}</h1>
-          <a href={isFrontPage() ? JUDGE_ORIGIN : '/'} className="btn btn-gold mt-7 [text-shadow:none] inline-flex min-w-56 items-center justify-center text-xl">{t.play}</a>
+          <a href={isFrontPage() ? JUDGE_ORIGIN : '/'} className="btn-hero mt-8">{t.play}</a>
         </main>
         <div className={`${wide} grid w-full grid-cols-3 items-end gap-x-2 sm:grid-cols-6`}>
           {cast.map((c, i) => (
@@ -55,7 +55,7 @@ export function WelcomePage() {
             </button>
           ))}
         </div>
-        <p aria-live="polite" className="bg-[#081a33] px-5 py-4 text-center">
+        <p aria-live="polite" className="border-t border-white/15 bg-[#081a33]/45 px-5 py-4 text-center backdrop-blur-[3px] [text-shadow:0_1px_6px_#041024]">
           <strong className="mr-3 font-serif text-xl font-black text-gold">{roles[role]!.name[lang]}</strong>
           {roles[role]!.text[lang]}
         </p>
