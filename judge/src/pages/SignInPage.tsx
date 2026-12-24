@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import type { EmailError, Me, MyAccount } from '../../shared/protocol.ts';
+import { CODE_WAIT_SECONDS, type EmailError, type Me, type MyAccount } from '../../shared/protocol.ts';
 import { safePath } from '../../shared/site.ts';
 import { checkCode, fetchMe, googleUrl, saveProfile, sendCode, type Profile } from '../api.ts';
 import { saveMe } from '../board/api.ts';
@@ -8,9 +8,19 @@ import { useLang } from '../i18n.tsx';
 import { ProfileField } from '../ProfileField.tsx';
 import { PhoneFrame } from '../ui.tsx';
 
-const WAIT = 60;
 /** Phones may reload this page while someone reads the email, so the address it went to is kept in this tab. */
 const SENT = 'signInEmail';
+/** Which address has to wait before it can have another code, and until when. Kept in this tab too. */
+const PAUSE = 'signInPause';
+interface Pause { email: string; until: number }
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+function loadPause(): Pause | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(PAUSE) ?? 'null');
+  } catch {
+    return null;
+  }
+}
 
 type Problem = EmailError | 'offline' | 'badName' | 'google';
 
@@ -23,7 +33,11 @@ export function SignInPage() {
   const [email, setEmail] = useState(() => sessionStorage.getItem(SENT) ?? '');
   const [sent, setSent] = useState(email !== '');
   const [code, setCode] = useState('');
-  const [wait, setWait] = useState(0);
+  const [pause, setPause] = useState(loadPause);
+  const [now, setNow] = useState(Date.now);
+  const left = pause && same(pause.email, email) ? Math.ceil((pause.until - now) / 1000) : 0;
+  /** Never more than the whole wait, even when the clock of the phone was changed. */
+  const wait = Math.min(CODE_WAIT_SECONDS, Math.max(0, left));
   /** Set for a new account, which still needs a name. */
   const [fresh, setFresh] = useState<{ to: string; account: MyAccount; profile: Profile } | null>(null);
   const [problem, setProblem] = useState<Problem | null>(query.get('failed') ? 'google' : null);
@@ -42,9 +56,15 @@ export function SignInPage() {
   useEffect(look, []);
   useEffect(() => {
     if (!wait) return;
-    const timer = setTimeout(() => setWait(wait - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [wait]);
+    const timer = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(timer);
+  }, [wait > 0]);
+  const hold = (seconds: number) => {
+    const next = { email, until: Date.now() + seconds * 1000 };
+    sessionStorage.setItem(PAUSE, JSON.stringify(next));
+    setNow(Date.now());
+    setPause(next);
+  };
 
   const send = async (e?: FormEvent) => {
     e?.preventDefault();
@@ -52,11 +72,14 @@ export function SignInPage() {
     setProblem(null);
     const result = await sendCode(email, lang);
     setBusy(false);
-    if ('error' in result) return setProblem(result.error);
+    if ('error' in result) {
+      if (result.wait) hold(result.wait);
+      return setProblem(result.error);
+    }
     sessionStorage.setItem(SENT, email.trim());
     setSent(true);
     setCode('');
-    setWait(WAIT);
+    hold(CODE_WAIT_SECONDS);
   };
   const check = async (e: FormEvent) => {
     e.preventDefault();
@@ -142,7 +165,7 @@ export function SignInPage() {
                   {t.signInEmail}
                   <input type="email" required maxLength={254} className="field mt-1 font-normal" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
                 </label>
-                <button disabled={busy || !email.trim()} className="btn btn-gold">{busy ? t.sending : t.signInSend}</button>
+                <button disabled={busy || wait > 0 || !email.trim()} className="btn btn-gold tabular-nums">{busy ? t.sending : wait ? t.signInAgainIn(wait) : t.signInSend}</button>
                 <p className="text-center text-sm text-muted">{t.signInEmailNote}</p>
               </form>
             )}

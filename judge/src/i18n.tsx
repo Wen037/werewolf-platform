@@ -148,7 +148,7 @@ const zh = {
   signInCode: '6 位登录码',
   signInSent: (email: string): string => `登录码发到了 ${email}，10 分钟内有效。没收到就看看垃圾邮件。`,
   signInAgain: '重新发送',
-  signInAgainIn: (n: number): string => `${n} 秒后可以重新发送`,
+  signInAgainIn: (n: number): string => `${n} 秒后可重发`,
   signInOther: '换一个邮箱',
   signInNameTitle: '注册好了，取个名字',
   signInNameNote: '同桌和留言板上的人会看到这个名字，看不到你的邮箱。',
