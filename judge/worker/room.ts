@@ -164,17 +164,16 @@ export class Room extends DurableObject<Env> {
 
     const device = deviceOf(ws);
     if (!device) throw new RoomError('signedOut');
-    // The game waits for the voice and follows it, so someone who only watches must not pretend to be it.
-    if ((m.type === 'sound' || m.type === 'said') && watchesOnly(memberOf(before, device.token))) throw new RoomError('badRequest');
+    const watcher = watchesOnly(memberOf(before, device.token));
     if (m.type === 'sound') {
       setDevice(ws, { ...device, sound: m.on });
-      const next = m.on ? voiceBack(before, Date.now()) : before;
+      const next = m.on && !watcher ? voiceBack(before, Date.now()) : before;
       if (next !== before) await this.save(next);
       this.sendChanges(before, presence);
       return;
     }
     if (m.type === 'said') {
-      const next = device.sound ? lineRead(before, m.at, Date.now()) : before;
+      const next = device.sound && !watcher ? lineRead(before, m.at, Date.now()) : before;
       if (next !== before) await this.save(next);
       this.sendChanges(before, presence);
       return;
@@ -207,7 +206,7 @@ export class Room extends DurableObject<Env> {
     if (!this.state || !device) return;
     setDevice(ws, null);
     // Cloudflare may have taken this socket off its list already, so add the device back to see what changed.
-    this.sendChanges(this.state, presenceOf([...this.devices(), device]));
+    this.sendChanges(this.state, this.presenceOf([...this.devices(), device]));
   }
 
   private current(): RoomState {
@@ -289,8 +288,17 @@ export class Room extends DurableObject<Env> {
     return { now: Date.now(), seed: randomSeed, id: () => crypto.randomUUID(), online: this.presence().online };
   }
 
+  /** The game waits for the voice and follows it, so someone who only watches does not count as it. */
+  private presenceOf(devices: Device[]): Presence {
+    const members = this.state?.members ?? {};
+    return {
+      online: new Set(devices.map((d) => d.token)),
+      voice: devices.some((d) => d.sound && members[d.token] && !watchesOnly(members[d.token]!)),
+    };
+  }
+
   private presence(): Presence {
-    return presenceOf(this.devices());
+    return this.presenceOf(this.devices());
   }
 
   /**
@@ -331,10 +339,6 @@ async function outcome<T>(run: () => Promise<T>): Promise<Outcome<T>> {
   }
 }
 
-const presenceOf = (devices: Device[]): Presence => ({
-  online: new Set(devices.map((d) => d.token)),
-  voice: devices.some((d) => d.sound),
-});
 const deviceOf = (ws: WebSocket) => ws.deserializeAttachment() as Device | null;
 const setDevice = (ws: WebSocket, device: Device | null) => ws.serializeAttachment(device);
 function drop(ws: WebSocket, why: string) {

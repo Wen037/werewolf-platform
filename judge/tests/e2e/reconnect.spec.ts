@@ -161,7 +161,10 @@ test('someone who comes after the start watches, and cannot act as the voice', a
 
   const ticket: Ticket = await (await request.post(`/api/rooms/${table.code}/join`, { data: { password: table.password, name: '路人', avatar: 'a' } })).json();
   const watcher = await new RawPhone(ticket, true).connect();
-  await expect.poll(() => watcher.errors).toEqual(['badRequest']);
+  table.screen.drop();
+  await expect.poll(() => table.host.room.voice).toBe(false);
+  await expect.poll(() => watcher.room.voice).toBe(false);
+  expect(watcher.errors).toEqual([]);
   await page.getByRole('button', { name: '离开' }).click();
   await expect(page).toHaveURL('/');
 });
