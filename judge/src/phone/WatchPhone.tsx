@@ -1,0 +1,69 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { COUNTDOWN, stageSeconds, stepName, timerOf } from '../../shared/steps.ts';
+import type { GameView } from '../../shared/protocol.ts';
+import { dropTicket } from '../api.ts';
+import { daySeats, goneTag } from '../day-seats.ts';
+import { dayTexts } from '../day-text.ts';
+import { faceOf } from '../Face.tsx';
+import { useLang } from '../i18n.tsx';
+import { shownRole } from '../known.ts';
+import { Clock, DAY_AROUND, PhoneFrame, SeatColumns, seatSize, type SeatLook } from '../ui.tsx';
+import { useSeconds } from '../useSeconds.ts';
+import { NewPhone } from './NewPhone.tsx';
+import { OverPhone } from './OverPhone.tsx';
+import { PublicRecord } from './PublicRecord.tsx';
+import { StatusLine } from './StatusLine.tsx';
+import type { PhoneProps } from './types.ts';
+
+/** For someone without a seat in this game. The server sends them only what the whole table may know. */
+export function WatchPhone({ game, clockGap, ...phone }: PhoneProps & { game: GameView; clockGap: number }) {
+  const { room, live, waiting, error, send } = phone;
+  const { lang, t } = useLang();
+  const navigate = useNavigate();
+  const [claiming, setClaiming] = useState(false);
+  const { stage } = game;
+  const night = stage.kind === 'night';
+  const step = night && stage.part === 'act' ? stage.step : null;
+  const dawn = night && stage.part === 'dawn';
+  const most = step && night ? stageSeconds({ kind: timerOf(step, stage.night) }, room.seconds) : dawn ? COUNTDOWN + 1 : stage.kind in room.seconds ? stageSeconds(stage, room.seconds) : 0;
+  const left = useSeconds(most ? game.endsAt : null, clockGap, most);
+
+  if (claiming || room.me.claim !== null) return <NewPhone {...phone} onBack={() => setClaiming(false)} />;
+  if (stage.kind === 'over') return <OverPhone {...phone} stage={stage} review={game.review} />;
+
+  const day = dayTexts[lang];
+  const stopped = night && game.endsAt === null;
+  const title = stage.kind === 'cards' ? t.screenCards : !night ? day.heading(stage).title : stopped ? t.voiceGone : step ? stepName(step)[lang] : dawn ? t.compose : t.closeEyes;
+  const faces = room.seats.map((s, i) => ({ seat: s.seat, face: faceOf(s, game.seats[i]!) }));
+  const seats: SeatLook[] = stage.kind === 'cards'
+    ? faces.map((s) => ({ ...s, tone: 'normal', tag: '' }))
+    : night
+      ? faces.map((s, i) => {
+        const gone = goneTag(game.seats[i]!, lang);
+        return { ...s, tone: gone ? 'nightOut' : 'night', tag: gone ?? '', known: shownRole(game.seats[i]!, lang) };
+      })
+      : daySeats(game, stage, lang).map((look, i) => ({ ...look, ...faces[i]! }));
+  const leave = () => {
+    send({ type: 'leave' });
+    dropTicket('phone', room.code);
+    navigate('/');
+  };
+  return (
+    <PhoneFrame night={night} rose title={stage.kind === 'cards' ? `${t.room} ${room.code}` : night ? t.night(stage.night) : day.day(stage.day)} sub={t.watching}
+      action={<button type="button" disabled={!live} onClick={leave} className="min-h-11 px-2 font-bold text-gold">{t.leave}</button>}>
+      <main className="over-rose flex flex-1 flex-col gap-2 px-5" style={seatSize(room.seats.length, DAY_AROUND)}>
+        <h1 className="flex min-h-11 items-center text-[26px]">{title}</h1>
+        <StatusLine live={live} waiting={waiting} error={error} />
+        <SeatColumns seats={seats}>
+          {stage.kind !== 'cards' && !night && <PublicRecord game={game} day={stage.day} me={0} fresh={stage.kind === 'news' ? stage.events.length : 0} />}
+          {most > 0 && (!dawn || left <= COUNTDOWN) && <Clock left={left} most={most} night={night} />}
+          {stage.kind === 'cards' && <span className="text-xl">{t.readyCount(game.ready, room.seats.length)}</span>}
+        </SeatColumns>
+        <div className="flex-1" />
+        <p className="text-center text-sm">{t.watchNote}</p>
+        <button type="button" className="mb-3 min-h-11 text-sm font-bold underline" onClick={() => setClaiming(true)}>{t.newPhone}</button>
+      </main>
+    </PhoneFrame>
+  );
+}

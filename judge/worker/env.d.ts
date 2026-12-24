@@ -6,6 +6,9 @@ interface Env {
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   RESEND_API_KEY?: string;
+  /** GitHub Secrets too. With both, asking for a code by email needs a Turnstile pass. */
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_SECRET_KEY?: string;
 }
 
 declare namespace Cloudflare {

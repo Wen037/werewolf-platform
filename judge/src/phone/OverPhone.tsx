@@ -20,7 +20,8 @@ export function OverPhone({ room, live, waiting, error, send, stage, review }: P
   const t = dayTexts[lang];
   const [manual, setManual] = useState(false);
   const { title, sub } = t.heading(stage);
-  const mine = stage.players[room.me.seat! - 1]!;
+  /** Undefined for someone who only watched. */
+  const mine = stage.players.find((p) => p.seat === room.me.seat);
   const name = (seat: number) => `${common.seatNo(seat)} ${room.seats[seat - 1]!.name}`;
   return (
     <PhoneFrame rose title={`${common.room} ${room.code}`} sub={t.ended}>
@@ -29,22 +30,22 @@ export function OverPhone({ room, live, waiting, error, send, stage, review }: P
           <h1 className={`text-[44px] leading-tight ${stage.winner === 'wolf' ? 'text-[#ff8ba3]' : 'text-gold'}`}>{title}</h1>
           <p className="text-sm">{sub}</p>
         </div>
-        <RoleGrid players={withFaces(stage.players, room.seats)} mine={room.me.seat!} />
-        <section className="glass flex flex-col gap-2 p-4">
+        <RoleGrid players={withFaces(stage.players, room.seats)} mine={mine?.seat} />
+        {(mine || stage.mvp.length === 1) && <section className="glass flex flex-col gap-2 p-4">
           {stage.mvp.length === 1 && (
-            <strong className="flex items-center gap-2 border-b border-white/15 pb-2 wrap-anywhere">
+            <strong className={`flex items-center gap-2 wrap-anywhere ${mine ? 'border-b border-white/15 pb-2' : ''}`}>
               <span className="rounded-full bg-gold px-2.5 py-0.5 text-[13px] text-ink">{t.mvp}</span>
               {name(stage.mvp[0]!)}
             </strong>
           )}
-          <div className="flex items-center justify-between gap-4">
+          {mine && <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
               <strong className="block text-[15px]">{t.yourScore}</strong>
               <span className="text-[13px] text-soft">{pointsText(mine.items, lang)}</span>
             </div>
             <strong className="flex-none font-serif text-[40px] leading-none text-gold tabular-nums">{signed(mine.score)}</strong>
-          </div>
-        </section>
+          </div>}
+        </section>}
         {review ? (
           <div className="flex items-center justify-center gap-3">
             <Link to={`/g/${review}`} className="glass flex min-h-11 min-w-[45%] items-center justify-center rounded-full border-gold! px-6 text-[15px] font-bold text-gold">{reviewTexts[lang].open}</Link>

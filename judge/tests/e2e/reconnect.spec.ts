@@ -97,11 +97,14 @@ test('a new phone gets its seat back once the host agrees', async ({ browser, re
   await fresh.goto(`/r/${table.code}#${table.password}`);
   await fresh.getByLabel('你的名字').fill('换手机');
   await fresh.getByRole('button', { name: '加入房间' }).click();
+  await expect(fresh.getByText('你在旁观，只看得到公开信息。')).toBeVisible();
+  await fresh.getByRole('button', { name: '换手机了？拿回原来的座位' }).click();
   await fresh.getByRole('button', { name: /^5 号/ }).click();
   await fresh.getByRole('button', { name: '申请拿回 5 号' }).click();
   await expect(fresh.getByRole('heading', { name: '已申请拿回 5 号' })).toBeVisible();
 
   await expect(host.getByRole('heading', { name: '5 号（玩家5）换手机了？' })).toBeVisible();
+  await expect(host.getByRole('dialog').getByText('名字可以随便写')).toBeVisible();
   await host.getByRole('button', { name: '是本人，同意' }).click();
   await expect(host.getByRole('dialog').getByText('旧手机还连着')).toBeVisible();
   old.drop();
@@ -138,4 +141,53 @@ test('silent connections cannot keep a phone out of its room', async ({ request,
   expect(host.room.me.kind).toBe('host');
   host.drop();
   silent.forEach((ws) => ws.close());
+});
+
+test('someone who comes after the start watches, and cannot act as the voice', async ({ browser, request }) => {
+  test.setTimeout(90_000);
+  const table = await rawTable(request);
+  const page = await (await browser.newContext()).newPage();
+  await page.goto(`/r/${table.code}#${table.password}`);
+  await page.getByLabel('你的名字').fill('路人');
+  await page.getByRole('button', { name: '加入房间' }).click();
+  const note = page.getByText('你在旁观，只看得到公开信息。');
+  await expect(note).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/watch-cards.png` });
+  table.nightfall();
+  await expect(page.getByText('第 1 夜')).toBeVisible();
+  await expect(page.getByRole('timer')).toBeVisible({ timeout: 15_000 });
+  await expect(note).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/watch-night.png` });
+
+  const ticket: Ticket = await (await request.post(`/api/rooms/${table.code}/join`, { data: { password: table.password, name: '路人', avatar: 'a' } })).json();
+  const watcher = await new RawPhone(ticket, true).connect();
+  table.screen.drop();
+  await expect.poll(() => table.host.room.voice).toBe(false);
+  await expect.poll(() => watcher.room.voice).toBe(false);
+  expect(watcher.errors).toEqual([]);
+  await page.getByRole('button', { name: '离开' }).click();
+  await expect(page).toHaveURL('/');
+});
+
+test('one person with many pages cannot keep the others out', async ({ request }) => {
+  test.setTimeout(90_000);
+  const table = await rawTable(request);
+  const { ticket } = table.phones[3]!;
+  const many = [];
+  for (let i = 0; i < 100; i++) many.push(await new RawPhone(ticket).connect());
+  const back = table.phones[5]!;
+  back.drop();
+  await back.connect();
+  await expect.poll(() => table.host.room.seats.every((s) => s.online)).toBe(true);
+  many.forEach((p) => p.drop());
+});
+
+test('a connection that sends too much is closed, and the room goes on', async ({ request }) => {
+  const table = await rawTable(request);
+  const loud = new WebSocket(`ws://localhost:5174/api/rooms/${table.code}/ws`, { headers: { Origin: 'http://localhost:5174' } } as never);
+  const closed = new Promise<number>((done) => { loud.onclose = (e) => done(e.code); });
+  await new Promise((done) => { loud.onopen = done; });
+  for (let i = 0; i < 61; i++) loud.send('{}');
+  expect(await closed).toBe(1008);
+  await expect.poll(() => table.host.room.seats.every((s) => s.online)).toBe(true);
 });

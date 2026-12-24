@@ -4,7 +4,8 @@ import { DOMAIN, safePath } from '../shared/site.ts';
 import { SESSION_DAYS, type Account, type AccountStore } from './account-store.ts';
 import { cleanEmail, CODE_MINUTES, type EmailCodes } from './email-codes.ts';
 import { fetchPicture, finish, start, type Attempt, type GoogleKeys } from './google.ts';
-import { sendCode } from './mail.ts';
+import { isHuman } from './human.ts';
+import { sendCode, sendWarning } from './mail.ts';
 import type { PictureStore } from './picture-store.ts';
 import { randomBelow } from './random.ts';
 import { RoomError } from './errors.ts';
@@ -20,12 +21,14 @@ export interface SignInWays {
   google: GoogleKeys | null;
   /** The key for sending email. */
   email: string | null;
+  /** Turnstile, which proves that a person asks for the code. */
+  captcha: { site: string; secret: string } | null;
 }
 
 /** Each way is off until its keys are set. */
 export function signInWays(env: Env): SignInWays {
-  const { GOOGLE_CLIENT_ID: id, GOOGLE_CLIENT_SECRET: secret } = env;
-  return { google: id && secret ? { id, secret } : null, email: env.RESEND_API_KEY || null };
+  const { GOOGLE_CLIENT_ID: id, GOOGLE_CLIENT_SECRET: secret, TURNSTILE_SITE_KEY: site, TURNSTILE_SECRET_KEY: captcha } = env;
+  return { google: id && secret ? { id, secret } : null, email: env.RESEND_API_KEY || null, captcha: site && captcha ? { site, secret: captcha } : null };
 }
 export const canSignIn = (ways: SignInWays) => ways.google !== null || ways.email !== null;
 
@@ -42,7 +45,7 @@ export async function authRoute(request: Request, url: URL, ways: SignInWays, ac
   switch (`${request.method} ${url.pathname}`) {
     case 'GET /api/me': {
       const account = open ? await accountOf(request, accounts) : null;
-      const me: Me = { signIn: open, google: keys !== null, email: mailKey !== null, account: account && { name: account.name, avatar: account.avatar, google: account.google === 1, googleAvatar: account.googleAvatar, named: account.named === 1, admin: account.admin === 1 } };
+      const me: Me = { signIn: open, google: keys !== null, email: mailKey !== null, captcha: (mailKey && ways.captcha?.site) ?? null, account: account && { name: account.name, avatar: account.avatar, google: account.google === 1, googleAvatar: account.googleAvatar, named: account.named === 1, admin: account.admin === 1 } };
       return Response.json(me, { headers: { 'Cache-Control': 'no-store' } });
     }
     case 'PUT /api/me': {
@@ -81,12 +84,17 @@ export async function authRoute(request: Request, url: URL, ways: SignInWays, ac
       const body = await readBody(request);
       const email = cleanEmail(body?.email);
       if (!email) return emailFail('badEmail');
-      const made = await codes.create(email, request.headers.get('CF-Connecting-IP') ?? 'local');
+      const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
+      if (ways.captcha && !(await isHuman(ways.captcha, body?.captcha, ip))) return emailFail('notHuman');
+      const made = await codes.create(email, ip);
+      if (made === 'full') return emailFail('codesFull');
       if ('wait' in made) return emailFail('tooManyCodes', made.wait);
       if (!(await sendCode(mailKey, email, made.code, body?.lang === 'en' ? 'en' : 'zh'))) {
         await codes.drop(made.token);
         return emailFail('notSent');
       }
+      const admins = await codes.warn();
+      if (admins.length) await sendWarning(mailKey, admins);
       return new Response(null, { status: 204, headers: { 'Set-Cookie': cookie(EMAIL_ATTEMPT, made.token, CODE_MINUTES * 60) } });
     }
     case 'POST /api/auth/email/verify': {
@@ -116,7 +124,7 @@ export async function authRoute(request: Request, url: URL, ways: SignInWays, ac
 
 const randomCharacter = () => `art:${characters[randomBelow(characters.length)]}`;
 
-const EMAIL_STATUS: Record<EmailError, number> = { badEmail: 400, tooManyCodes: 429, notSent: 502, wrongCode: 400, codeGone: 410 };
+const EMAIL_STATUS: Record<EmailError, number> = { badEmail: 400, tooManyCodes: 429, codesFull: 503, notHuman: 403, notSent: 502, wrongCode: 400, codeGone: 410 };
 const emailFail = (error: EmailError, wait = 0) => Response.json(wait ? { error, wait } : { error }, { status: EMAIL_STATUS[error] });
 
 function readAttempt(request: Request): Attempt | null {

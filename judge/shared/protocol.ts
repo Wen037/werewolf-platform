@@ -33,7 +33,7 @@ export interface Ticket {
 /** Why signing in by email did not work. */
 /** How long to wait before another code can go to the same address. */
 export const CODE_WAIT_SECONDS = 60;
-export type EmailError = 'badEmail' | 'tooManyCodes' | 'notSent' | 'wrongCode' | 'codeGone';
+export type EmailError = 'badEmail' | 'tooManyCodes' | 'codesFull' | 'notHuman' | 'notSent' | 'wrongCode' | 'codeGone';
 
 export interface MyAccount {
   name: string;
@@ -63,6 +63,8 @@ export interface Me {
   signIn: boolean;
   google: boolean;
   email: boolean;
+  /** The public Turnstile key, when asking for a code needs a pass. */
+  captcha: string | null;
   account: MyAccount | null;
 }
 
@@ -349,6 +351,8 @@ export interface ClaimView {
   /** Whose place it is, and the name typed on the new phone. */
   owner: string;
   name: string;
+  /** Whether both are signed in to one account, which nobody can fake. `none`: the owner never signed in. */
+  account: 'same' | 'other' | 'none';
   /** This player already agreed, and one more has to. */
   agreed: boolean;
 }

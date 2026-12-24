@@ -157,7 +157,7 @@ describe('a new phone', () => {
     const t = joined(5);
     const cards = t.view('t5').game!.me!.cards;
     expect(t.view('new').game!.me).toBeNull();
-    expect(claims(t, 't1')).toEqual([{ id: 1, seat: 5, owner: '玩家5', name: '换手机', agreed: false }]);
+    expect(claims(t, 't1')).toEqual([{ id: 1, seat: 5, owner: '玩家5', name: '换手机', account: 'none', agreed: false }]);
     for (const other of ['t2', 't5', 'new', 'screen']) expect(claims(t, other)).toEqual([]);
     answer(t, 't1');
     expect(t.view('new').me).toMatchObject({ kind: 'player', seat: 5, name: '玩家5', claim: null });
@@ -197,6 +197,16 @@ describe('a new phone', () => {
     expect(() => t.view('t1')).toThrow('signedOut');
   });
 
+  it('tells the host whether both use the same account', () => {
+    const asked = (owner?: number, claimer?: number) => {
+      let s = newRoom('4821', '375', 'classic', 'H', '房主', 'a');
+      s = act(addMember(s, 'A', 'player', '小明', 'a', owner), 'A', { type: 'sit', seat: 5 });
+      s = act(addMember(s, 'B', 'player', '小明', 'a', claimer), 'B', { type: 'claim', seat: 5 });
+      return viewFor(s, 'H', seen()).claims[0]!.account;
+    };
+    expect([asked(1, 1), asked(1, 2), asked(1), asked(undefined, 2), asked()]).toEqual(['same', 'other', 'other', 'none', 'none']);
+  });
+
   it('cannot claim an empty seat, and seated players, screens and test rooms cannot claim', () => {
     let s: RoomState = addMember(newRoom('4821', '375', 'classic', 'H', '房主', 'a1'), 'A', 'player', '小满', 'a2');
     s = addMember(s, 'S', 'screen');
@@ -204,5 +214,33 @@ describe('a new phone', () => {
     expect(() => act(s, 'S', { type: 'claim', seat: HOST_SEAT })).toThrow('badRequest');
     expect(() => act(s, 'H', { type: 'claim', seat: HOST_SEAT })).toThrow('badRequest');
     expect(() => act({ ...s, test: { taken: [] } }, 'A', { type: 'claim', seat: HOST_SEAT })).toThrow('badRequest');
+  });
+});
+
+describe('a full room', () => {
+  const crowd = (online: string[] = []) => {
+    let s = Table.start('classic', 12, 7).s;
+    for (let n = 1; n <= 60; n++) s = addMember(s, `x${n}`, 'player', '路人', 'a', undefined, new Set(online));
+    return s;
+  };
+
+  it('lets the oldest watcher go, and never the players or the big screen', () => {
+    const { members } = crowd();
+    expect(Object.keys(members)).toHaveLength(40);
+    for (let n = 1; n <= 12; n++) expect(members).toHaveProperty(`t${n}`);
+    expect(members).toHaveProperty('screen');
+    expect(members).toHaveProperty('x60');
+    expect(members).not.toHaveProperty('x1');
+  });
+
+  it('keeps who is connected before who is away', () => {
+    expect(crowd(['x1']).members).toHaveProperty('x1');
+  });
+
+  it('tells a watcher nothing but what the whole table knows', () => {
+    const { game, me } = viewFor(crowd(), 'x60', seen());
+    expect(me.seat).toBeNull();
+    expect(game!.me).toBeNull();
+    expect(() => act(crowd(), 'x60', { type: 'carryOn' })).toThrow('notNow');
   });
 });

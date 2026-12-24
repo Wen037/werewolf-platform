@@ -4,6 +4,7 @@ import { CODE_WAIT_SECONDS, type EmailError, type Me, type MyAccount } from '../
 import { safePath } from '../../shared/site.ts';
 import { checkCode, fetchMe, googleUrl, saveProfile, sendCode, type Profile } from '../api.ts';
 import { saveMe } from '../board/api.ts';
+import { Captcha } from '../Captcha.tsx';
 import { useLang } from '../i18n.tsx';
 import { ProfileField } from '../ProfileField.tsx';
 import { PhoneFrame } from '../ui.tsx';
@@ -42,6 +43,10 @@ export function SignInPage() {
   const [fresh, setFresh] = useState<{ to: string; account: MyAccount; profile: Profile } | null>(null);
   const [problem, setProblem] = useState<Problem | null>(query.get('failed') ? 'google' : null);
   const [busy, setBusy] = useState(false);
+  /** From Turnstile. Each works for one code, so `round` then asks for the next. */
+  const [pass, setPass] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
+  const proving = !!me?.captcha && !pass;
 
   const look = () => void fetchMe().then((found) => {
     // Back from Google with a new account.
@@ -70,8 +75,10 @@ export function SignInPage() {
     e?.preventDefault();
     setBusy(true);
     setProblem(null);
-    const result = await sendCode(email, lang);
+    const result = await sendCode(email, lang, pass);
     setBusy(false);
+    setPass(null);
+    setRound((n) => n + 1);
     if ('error' in result) {
       if (result.wait) hold(result.wait);
       return setProblem(result.error);
@@ -121,6 +128,8 @@ export function SignInPage() {
     </p>
   );
 
+  const captcha = me?.captcha && <Captcha key={round} site={me.captcha} onPass={setPass} onFail={() => setProblem('notHuman')} />;
+
   return (
     <PhoneFrame title={t.brand} action={<Link to="/" className="flex min-h-11 items-center px-2 font-bold text-gold">{t.back}</Link>}>
       <h1 className="px-5 pt-2 pb-4 text-[32px]">{fresh ? t.signInNameTitle : t.signIn}</h1>
@@ -149,10 +158,11 @@ export function SignInPage() {
               <input className="field mt-1 text-center text-2xl tracking-[0.3em] tabular-nums" inputMode="numeric" autoComplete="one-time-code" autoFocus value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
             </label>
             {alert}
+            {wait === 0 && captcha}
             <button disabled={busy || code.length < 6} className="btn btn-gold">{busy ? t.sending : t.account}</button>
             <div className="flex justify-between text-sm font-bold">
               <button type="button" onClick={otherEmail} className="min-h-11 underline">{t.signInOther}</button>
-              <button type="button" onClick={() => void send()} disabled={busy || wait > 0} className="min-h-11 tabular-nums underline disabled:no-underline disabled:opacity-55">{wait ? t.signInAgainIn(wait) : t.signInAgain}</button>
+              <button type="button" onClick={() => void send()} disabled={busy || wait > 0 || proving} className="min-h-11 tabular-nums underline disabled:no-underline disabled:opacity-55">{wait ? t.signInAgainIn(wait) : t.signInAgain}</button>
             </div>
           </form>
         ) : (
@@ -165,7 +175,8 @@ export function SignInPage() {
                   {t.signInEmail}
                   <input type="email" required maxLength={254} className="field mt-1 font-normal" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
                 </label>
-                <button disabled={busy || wait > 0 || !email.trim()} className="btn btn-gold tabular-nums">{busy ? t.sending : wait ? t.signInAgainIn(wait) : t.signInSend}</button>
+                {captcha}
+                <button disabled={busy || wait > 0 || proving || !email.trim()} className="btn btn-gold tabular-nums">{busy ? t.sending : wait ? t.signInAgainIn(wait) : proving && problem !== 'notHuman' ? t.signInHuman : t.signInSend}</button>
                 <p className="text-center text-sm text-muted">{t.signInEmailNote}</p>
               </form>
             )}

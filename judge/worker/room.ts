@@ -5,7 +5,7 @@ import { closesAt, stamp } from './lifetime.ts';
 import { parseMessage } from './parse.ts';
 import { randomBelow, randomSeed, randomToken } from './random.ts';
 import {
-  addMember, applyAction, lineRead, memberOf, migrate, newRoom, once, requireHost, timeUp, voiceBack, type Presence, type RoomState,
+  addMember, applyAction, lineRead, memberOf, migrate, newRoom, once, requireHost, timeUp, voiceBack, watchesOnly, type Presence, type RoomState,
 } from './room-state.ts';
 import { finishedGame, ReviewStore } from './review-store.ts';
 import { deviceView, isTestAction, newTestRoom, testAction, testTimeUp, watch, type Viewer } from './test-room.ts';
@@ -15,9 +15,13 @@ const SILENT_MS = 25_000;
 const SWEEP_MS = 30_000;
 /** People at one table share an IP address, so this has to allow for several typos at once. */
 const WRONG_PASSWORDS_PER_MINUTE = 10;
-const SOCKET_LIMIT = 80;
+/** Pages one person can have open. Without this, one of them could open so many that nobody else gets back in. */
+const PAGES_EACH = 4;
 /** Connections that have not said who they are. A page does so at once, so few are ever waiting. */
 const STRANGER_LIMIT = 20;
+/** One connection may send this many messages in ten seconds. Messages cost from the daily allowance, and no rule at the edge can see them. */
+const MESSAGES = 60;
+const MESSAGES_MS = 10_000;
 
 export type Outcome<T> = { ok: true; value: T } | { ok: false; error: ErrorCode };
 
@@ -71,14 +75,14 @@ export class Room extends DurableObject<Env> {
       const state = this.current();
       await this.checkPassword(state, password, ip);
       const token = randomToken();
-      await this.save(addMember(state, token, kind, name, avatar, account));
+      await this.save(addMember(state, token, kind, name, avatar, account, this.presence().online));
+      this.dropStrangers();
       return { code: state.code, token };
     });
   }
 
   override async fetch(): Promise<Response> {
     if (!this.state) return new Response(null, { status: 404 });
-    if (this.devices().length >= SOCKET_LIMIT) return new Response(null, { status: 503 });
     // Connecting needs no password, so silent connections must never keep the players out: the oldest one goes.
     const opened = (ws: WebSocket) => Number(this.ctx.getTags(ws)[0] ?? 0);
     const strangers = this.ctx.getWebSockets().filter((ws) => ws.readyState === WebSocket.OPEN && !deviceOf(ws)).sort((a, b) => opened(a) - opened(b));
@@ -88,7 +92,15 @@ export class Room extends DurableObject<Env> {
     return new Response(null, { status: 101, webSocket: client });
   }
 
+  private readonly said = new WeakMap<WebSocket, { since: number; count: number }>();
+
   override async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
+    if (ws.readyState !== WebSocket.OPEN) return;
+    const now = Date.now();
+    const recent = this.said.get(ws);
+    const said = recent && now - recent.since < MESSAGES_MS ? recent : { since: now, count: 0 };
+    this.said.set(ws, said);
+    if (++said.count > MESSAGES) return ws.close(1008, 'too many messages');
     let id: string | undefined;
     try {
       const m = parseMessage(raw);
@@ -141,6 +153,8 @@ export class Room extends DurableObject<Env> {
       if (memberOf(before, m.token).bot) throw new RoomError('signedOut');
       // The page's previous connection may look alive for a while after the network dropped it.
       if (m.page !== undefined) for (const old of this.devices()) if (old.page === m.page && old.token === m.token && old.ws !== ws) drop(old.ws, 'reconnected');
+      const others = this.devices().filter((d) => d.token === m.token && d.ws !== ws).sort((a, b) => (a.since ?? 0) - (b.since ?? 0));
+      for (const old of others.slice(0, Math.max(0, others.length + 1 - PAGES_EACH))) drop(old.ws, 'too many pages');
       setDevice(ws, { token: m.token, sound: false, watching: null, page: m.page, since: Date.now() });
       if (!before.game?.endsAt) await this.wakeLater();
       this.sendChanges(before, presence);
@@ -150,15 +164,16 @@ export class Room extends DurableObject<Env> {
 
     const device = deviceOf(ws);
     if (!device) throw new RoomError('signedOut');
+    const watcher = watchesOnly(memberOf(before, device.token));
     if (m.type === 'sound') {
       setDevice(ws, { ...device, sound: m.on });
-      const next = m.on ? voiceBack(before, Date.now()) : before;
+      const next = m.on && !watcher ? voiceBack(before, Date.now()) : before;
       if (next !== before) await this.save(next);
       this.sendChanges(before, presence);
       return;
     }
     if (m.type === 'said') {
-      const next = device.sound ? lineRead(before, m.at, Date.now()) : before;
+      const next = device.sound && !watcher ? lineRead(before, m.at, Date.now()) : before;
       if (next !== before) await this.save(next);
       this.sendChanges(before, presence);
       return;
@@ -191,7 +206,7 @@ export class Room extends DurableObject<Env> {
     if (!this.state || !device) return;
     setDevice(ws, null);
     // Cloudflare may have taken this socket off its list already, so add the device back to see what changed.
-    this.sendChanges(this.state, presenceOf([...this.devices(), device]));
+    this.sendChanges(this.state, this.presenceOf([...this.devices(), device]));
   }
 
   private current(): RoomState {
@@ -273,8 +288,17 @@ export class Room extends DurableObject<Env> {
     return { now: Date.now(), seed: randomSeed, id: () => crypto.randomUUID(), online: this.presence().online };
   }
 
+  /** The game waits for the voice and follows it, so someone who only watches does not count as it. */
+  private presenceOf(devices: Device[]): Presence {
+    const members = this.state?.members ?? {};
+    return {
+      online: new Set(devices.map((d) => d.token)),
+      voice: devices.some((d) => d.sound && members[d.token] && !watchesOnly(members[d.token]!)),
+    };
+  }
+
   private presence(): Presence {
-    return presenceOf(this.devices());
+    return this.presenceOf(this.devices());
   }
 
   /**
@@ -315,10 +339,6 @@ async function outcome<T>(run: () => Promise<T>): Promise<Outcome<T>> {
   }
 }
 
-const presenceOf = (devices: Device[]): Presence => ({
-  online: new Set(devices.map((d) => d.token)),
-  voice: devices.some((d) => d.sound),
-});
 const deviceOf = (ws: WebSocket) => ws.deserializeAttachment() as Device | null;
 const setDevice = (ws: WebSocket, device: Device | null) => ws.serializeAttachment(device);
 function drop(ws: WebSocket, why: string) {
