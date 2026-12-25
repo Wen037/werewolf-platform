@@ -31,17 +31,19 @@ type Events = { [T in PublicEvent['type']]: EventOf<T>[] };
 const seat = SEATS.map((s) => ({ seat: s }));
 const seats = [{ seats: [] }, ...lists.map((list) => ({ seats: list }))];
 const votes = rounds.flatMap((round) => rowLists.map((rows) => ({ rows, round, votes: {} })));
-const winners = ['good', 'wolf', 'third'].map((winner) => ({ winner }));
+const winners = ['good', 'wolf', 'third', 'fox'].map((winner) => ({ winner }));
 /** The type makes sure that a new kind of news is added here too. */
 const events: Events = {
   signup: seats, nightDeaths: seats, followed: seats.slice(1),
   withdraw: seat, sheriffElected: seat, idiotRevealed: seat, lastStand: seat, standIn: seat, disqualified: seat, badgeTaken: seat, exiled: seat, selfDestruct: seat,
+  boomFailed: seat, induceFailed: seat, induced: seat, venom: seat, catRevealed: seat, catLeaves: seat, stayed: seat,
+  sting: lists.map((targets) => ({ seat: other(targets[0]!), targets })),
   badgeLost: [{}], noExile: [{}], electionPaused: [{}], noLastWords: [{}],
   sheriffVote: votes, exileVote: votes,
   cardLost: SEATS.flatMap((s) => both.map((muted) => ({ seat: s, left: 1, muted }))),
   revealed: SEATS.flatMap((s) => [...Object.keys(roles).flatMap((role) => [{ seat: s, role }, { seat: s, role, dead: true as const }]), { seat: s, role: 'phantomKing', shielded: true as const }]),
   duel: pairs.flatMap((p) => both.map((hit) => ({ ...p, hit }))),
-  shoot: pairs, accuse: pairs, badgePassed: pairs,
+  shoot: pairs, take: pairs, accuse: pairs, badgePassed: pairs,
   badgeTorn: SEATS.map((by) => ({ by })),
   gameOver: winners,
 };
@@ -66,6 +68,7 @@ const stages: Stages = {
   verdict: seat,
   exileVote: rounds.flatMap((round) => lists.map((candidates) => ({ round, candidates, voters: [] }))),
   exilePk: lists.map((tied) => ({ tied })),
+  dusk: [{}],
   lastWords: lists.map((list) => ({ seats: list })),
   over: winners.map((w) => ({ ...w, winners: [], players: [], mvp: [] })),
 };

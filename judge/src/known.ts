@@ -13,8 +13,8 @@ export interface Known {
 }
 /** What this player thinks. */
 export interface Guess { text: string; short: string; side: Side }
-/** `plain` is for "good" without a role, `baby` for a Golden Baby. */
-export type Side = 'wolf' | 'good' | 'plain' | 'baby';
+/** `plain` is for "good" without a role, `baby` for a Golden Baby, `third` for whoever is on nobody's side. */
+export type Side = 'wolf' | 'good' | 'plain' | 'baby' | 'third';
 
 /** A player who only seems to be on the good side. */
 export const GOOD = 'good';
@@ -24,15 +24,17 @@ export const shortNames: Record<string, Record<Lang, string>> = {
   wolf: { zh: '狼', en: 'Wolf' }, wolfKing: { zh: '王', en: 'King' }, wolfBeauty: { zh: '美', en: 'Beau' }, nightmare: { zh: '魇', en: 'Mare' },
   bloodMoon: { zh: '血', en: 'Moon' }, phantomKing: { zh: '盗', en: 'Phan' }, awakenedGargoyle: { zh: '觉石', en: 'AGar' }, gargoyle: { zh: '石', en: 'Garg' },
   hiddenWolf: { zh: '觉隐', en: 'Hid' }, lurkingWolf: { zh: '隐', en: 'Lurk' }, masker: { zh: '假', en: 'Mask' },
+  whiteWolfKing: { zh: '白王', en: 'WKin' }, awakenedWhiteWolfKing: { zh: '觉王', en: 'AWK' }, wolfWitch: { zh: '巫', en: 'WWit' },
   seer: { zh: '预', en: 'Seer' }, witch: { zh: '女', en: 'Wit' }, hunter: { zh: '猎', en: 'Hunt' }, idiot: { zh: '白', en: 'Idi' }, guard: { zh: '守', en: 'Gua' },
   knight: { zh: '骑', en: 'Kni' }, magician: { zh: '魔', en: 'Mag' }, dreamer: { zh: '摄', en: 'Drea' }, mirror: { zh: '镜', en: 'Mir' }, gravekeeper: { zh: '墓', en: 'Grav' }, witcher: { zh: '猎魔', en: 'DHun' },
+  pureLady: { zh: '纯', en: 'Pure' }, awakenedGuard: { zh: '觉守', en: 'AGua' }, crow: { zh: '鸦', en: 'Crow' }, foxKit: { zh: '子狐', en: 'Kit' }, pufferfish: { zh: '豚', en: 'Puff' }, whiteCat: { zh: '猫', en: 'Cat' }, curseFox: { zh: '咒狐', en: 'Fox' },
   detective: { zh: '侦', en: 'Det' }, dog: { zh: '犬', en: 'Dog' }, dancer: { zh: '舞', en: 'Danc' }, merchant: { zh: '商', en: 'Mer' }, villager: { zh: '民', en: 'Vil' },
-  lampSeer: { zh: '影', en: 'Shad' }, lonelyGirl: { zh: '混', en: 'Half' }, scapegoat: { zh: '羊', en: 'Goat' }, copycat: { zh: '刻', en: 'Copy' },
+  lampSeer: { zh: '影', en: 'Shad' }, lonelyGirl: { zh: '混', en: 'Half' }, alpaca: { zh: '驼', en: 'Alp' }, scapegoat: { zh: '羊', en: 'Goat' }, copycat: { zh: '刻', en: 'Copy' },
   [GOOD]: { zh: '好人', en: 'Good' },
 };
 
 export const roleName = (role: string, lang: Lang) => (role === GOOD ? dayTexts[lang].markGood : (roles[role]?.name[lang] ?? ''));
-export const sideOf = (role: string): Side => (role === GOOD ? 'plain' : roles[role]?.camp === 'wolf' ? 'wolf' : 'good');
+export const sideOf = (role: string): Side => (role === GOOD ? 'plain' : roles[role]?.camp === 'wolf' ? 'wolf' : roles[role]?.camp === 'third' ? 'third' : 'good');
 
 const babyName: Record<Lang, string> = { zh: '金宝宝', en: 'Baby' };
 
@@ -80,7 +82,7 @@ export function knownTo(game: GameView, mySeat: number, lang: Lang): Record<numb
 
   const own = [...new Set(me?.cards.map((c) => c.role))];
   if (own.length) {
-    const side = me!.turned || own.some((r) => sideOf(r) === 'wolf') ? 'wolf' : 'good';
+    const side = me!.turned || own.some((r) => sideOf(r) === 'wolf') ? 'wolf' : own.length === 1 ? sideOf(own[0]!) : 'good';
     all[mySeat] = { role: own.join('+'), text: own.length > 1 ? own.map((r) => shortNames[r]![lang]).join('+') : label(own[0]!, lang), full: own.map((r) => roleName(r, lang)).join('+'), side };
   }
   return all;

@@ -109,6 +109,39 @@
       "en": "Never meets the pack. From night 2, a mask flips a dancer's side. Kills once the pack is gone."
     }
   },
+  "whiteWolfKing": {
+    "name": {
+      "zh": "白狼王",
+      "en": "White Wolf King"
+    },
+    "camp": "wolf",
+    "text": {
+      "zh": "自爆时可以带走一人，两个人都没有遗言。",
+      "en": "When you self-destruct you may take one player along. Neither of you has last words."
+    }
+  },
+  "awakenedWhiteWolfKing": {
+    "name": {
+      "zh": "觉醒白狼王",
+      "en": "Awakened White Wolf King"
+    },
+    "camp": "wolf",
+    "text": {
+      "zh": "一局一次，白天发言时让一人自爆出局，可以选自己。他能带走一人。",
+      "en": "Once a game, during the talk, make one player self-destruct. It may be you. That player may take one along."
+    }
+  },
+  "wolfWitch": {
+    "name": {
+      "zh": "狼巫",
+      "en": "Wolf Witch"
+    },
+    "camp": "wolf",
+    "text": {
+      "zh": "每晚查验狼队以外一人的具体身份。第二夜起查到纯白之女，她就出局。",
+      "en": "Learns the exact role of one player outside the pack each night. From night 2, finding the Pure Lady removes her."
+    }
+  },
   "seer": {
     "name": {
       "zh": "预言家",
@@ -274,6 +307,72 @@
       "en": "On night 1, gives one player a check, poison or guard. If it goes to a wolf, you leave."
     }
   },
+  "pureLady": {
+    "name": {
+      "zh": "纯白之女",
+      "en": "Pure Lady"
+    },
+    "camp": "god",
+    "text": {
+      "zh": "每晚查验一人的具体身份。第二夜起查到狼人，他就出局。",
+      "en": "Learns the exact role of one player each night. From night 2, a wolf you find is out."
+    }
+  },
+  "awakenedGuard": {
+    "name": {
+      "zh": "觉醒守卫",
+      "en": "Awakened Guard"
+    },
+    "camp": "god",
+    "text": {
+      "zh": "每天守护一人，夜里或白天选一次。到当天白天结束，他都不会出局。不能连续两天守同一人。",
+      "en": "Protects one player a day, chosen at night or during the talk. They cannot leave until that day is over. Not the same player two days in a row."
+    }
+  },
+  "crow": {
+    "name": {
+      "zh": "乌鸦",
+      "en": "Crow"
+    },
+    "camp": "god",
+    "text": {
+      "zh": "每晚诅咒一人，第二天放逐投票时他多一票。不能连续两晚选同一人。",
+      "en": "Curses one player each night, who gets one extra vote in the next exile vote. Not the same player twice in a row."
+    }
+  },
+  "foxKit": {
+    "name": {
+      "zh": "子狐",
+      "en": "Fox Kit"
+    },
+    "camp": "god",
+    "text": {
+      "zh": "第二夜起，一局一次迷惑一人。他是狼人，狼队当晚就不能刀人。",
+      "en": "Once a game, from night 2, bewitch one player. If it is a wolf, the pack cannot kill that night."
+    }
+  },
+  "pufferfish": {
+    "name": {
+      "zh": "河豚",
+      "en": "Pufferfish"
+    },
+    "camp": "god",
+    "text": {
+      "zh": "一局一次，放逐投票后可以翻牌，带走今天投过你的所有人。",
+      "en": "Once a game, after the exile vote, you may reveal and take along everyone who voted for you today."
+    }
+  },
+  "whiteCat": {
+    "name": {
+      "zh": "白猫",
+      "en": "White Cat"
+    },
+    "camp": "god",
+    "text": {
+      "zh": "第一次要出局时翻牌留下，到下一次放逐投票后才出局。",
+      "en": "The first time you would leave, you reveal and stay until after the next exile vote."
+    }
+  },
   "villager": {
     "name": {
       "zh": "平民",
@@ -338,6 +437,28 @@
     "text": {
       "zh": "固定放在后面，但每晚都和狼队一起睁眼刀人。查验看到的是你前面那张牌。",
       "en": "Always your second card, yet you kill with the pack every night. Checks see your first card."
+    }
+  },
+  "alpaca": {
+    "name": {
+      "zh": "羊驼",
+      "en": "Alpaca"
+    },
+    "camp": "villager",
+    "text": {
+      "zh": "没有技能，算平民。",
+      "en": "No skill. Counts as a villager."
+    }
+  },
+  "curseFox": {
+    "name": {
+      "zh": "咒狐",
+      "en": "Cursed Fox"
+    },
+    "camp": "third",
+    "text": {
+      "zh": "不怕狼刀，被预言家查验就出局。有一方获胜时你还在场，就只有你赢。",
+      "en": "The wolves cannot kill you, but a Seer's check removes you. If you are still in when a side would win, you alone win."
     }
   }
 }

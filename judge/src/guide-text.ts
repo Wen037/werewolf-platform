@@ -144,6 +144,62 @@ export const rolePoints: Record<string, Point[]> = {
     p('面具只在舞池里有用，不影响查验。', 'The mask only matters in the dance. Checks are not affected.'),
     p('不怕毒药，不能自爆。最后一个狼队友夜里出局，你下一夜才能刀人。', 'Immune to poison. Cannot self-destruct. If the last of the pack leaves at night, you kill from the next night.'),
   ],
+  whiteWolfKing: [
+    p('竞选警长时、发言时都可以。不想带人，就用普通的自爆，自己有遗言。', 'Works during the election and the talk. To take nobody, use the plain self-destruct and keep your last words.'),
+    p('被你带走的猎人可以开枪。', 'A Hunter you take along can still shoot.', 'hunter'),
+    p('被放逐、中刀、被毒出局时，都不能带人。', 'You cannot take anyone when you are exiled, killed or poisoned.'),
+    p('他被觉醒守卫守着，你就带不走他，看起来和普通自爆一样。', 'If the Awakened Guard protects that player, they stay, and it looks like a plain self-destruct.', 'awakenedGuard'),
+  ],
+  awakenedWhiteWolfKing: [
+    p('被诱导的人有遗言，被他带走的人也有。之后天黑，当天不投票。', 'Whoever you pick has last words, and so has the player they take. Then night falls without a vote.'),
+    p('被诱导的是好人才翻牌。是狼人就不翻牌。', 'A good player has to reveal. A wolf does not.'),
+    p('被诱导的猎人不能再开枪，只能带走一人。', 'A Hunter picked this way takes one player, but has no extra shot.', 'hunter'),
+    p('白天发言时，要先用过诱导，才能普通自爆。竞选警长时可以直接自爆，但不能带人。', 'During the talk you can only self-destruct after using this skill. During the election you can at any time, taking nobody.'),
+    p('他被觉醒守卫守着，诱导就失败，次数也算用掉。', 'If the Awakened Guard protects that player, nothing happens and your one use is gone.', 'awakenedGuard'),
+  ],
+  wolfWitch: [
+    p('和狼队一起刀人，之后单独睁眼查验。可以重复查同一人，也可以不查。', 'You kill with the pack, then wake alone to check. You may repeat a player or skip it.'),
+    p('守护和解药都救不了被查出局的纯白之女。', 'Neither guard nor antidote saves the Pure Lady from this.', 'pureLady'),
+  ],
+  pureLady: [
+    p('第一夜只查身份，不会让人出局。', 'On night 1 you only learn the role. Nobody leaves.'),
+    p('守护和解药都救不了被你查出局的狼人。可以重复查同一人，也可以不查。', 'Neither guard nor antidote saves a wolf you find. You may repeat a player or skip it.'),
+    p('觉醒隐狼模仿了好人，你查到的是那个身份，他不会出局。', 'A Hidden Wolf who copied a good role shows that role and stays in.', 'hiddenWolf'),
+  ],
+  awakenedGuard: [
+    p('狼刀、毒药、放逐、开枪、自爆都不会让他出局。可以守自己。', 'No kill, poison, exile, shot or self-destruct can remove that player. You may pick yourself.'),
+    p('夜里没有守，白天发言时可以点「技能」来守。大家不知道。平票后再发言时不能用。', 'If you skipped the night, tap Skill during the talk. Nobody is told. Not during the talk after a tie.'),
+    p('他又被女巫用解药救，也没事。', 'The Witch\'s antidote on the same player does no harm.', 'witch'),
+  ],
+  crow: [
+    p('可以诅咒自己，也可以不用。', 'You may curse yourself, or skip it.'),
+    p('这一票在平票后再投时也算，竞选警长时不算。你当晚出局了，这一票照样算。', 'The vote also counts in the second round after a tie, but not in the election. It counts even if you die that night.'),
+    p('没有人投他，这一票也算。投票结果里会写 +1。', 'It counts even if nobody votes for that player. The result shows it as +1.'),
+  ],
+  foxKit: [
+    p('法官每晚都会叫你，但一局只能用一次。', 'You are called every night, but can use it only once.'),
+    p('迷惑到狼人，所有狼人当晚都不能刀人。你不会知道有没有迷惑到。', 'Bewitch any wolf and no wolf can kill that night. You are not told whether it worked.'),
+    p('迷惑到狼美人，她当晚也不能魅惑。', 'The Wolf Beauty cannot charm on that night either.', 'wolfBeauty'),
+  ],
+  pufferfish: [
+    p('平票时，两轮投过你的人都会被带走，他们没有遗言。', 'After a tie, everyone who voted for you in either round leaves, without last words.'),
+    p('被放逐时也能用。没有人投你就不能用。', 'Works even if you are exiled. Not if nobody voted for you.'),
+    p('夜里中刀出局，天亮时会翻牌，狼美人当天带不走人。', 'If the wolves kill you at night, you reveal at daybreak, and the Wolf Beauty takes nobody that day.', 'wolfBeauty'),
+    p('被你带走的狼美人，照样会带走被魅惑的人。', 'A Wolf Beauty you take still takes the charmed player.', 'wolfBeauty'),
+    p('同时带走最后的平民和最后的狼人，狼人赢。', 'If the last villagers and the last wolves leave together, the wolves win.'),
+  ],
+  whiteCat: [
+    p('不管因为什么出局都会翻牌，不能不用。', 'It works whatever would remove you, and you cannot skip it.'),
+    p('留下的时候可以发言和投票，但不能被刀、被投，也没有别的办法让你出局。', 'While you stay you can talk and vote. Nobody can vote for you or remove you.'),
+    p('白天有狼人自爆，你当天就跟着出局。最后出局时没有遗言。', 'If a wolf breaks off the day, you leave right after. You have no last words in the end.'),
+  ],
+  alpaca: [],
+  curseFox: [
+    p('不算好人，也不算狼人。预言家查你是好人，但你会出局。', 'You are neither good nor a wolf. The Seer sees you as good, but you leave.', 'seer', 'merchant'),
+    p('灯影预言家查你，你不会出局。', 'The Shadow Seer\'s check does not remove you.', 'lampSeer'),
+    p('被毒、被放逐、被枪带走，都会出局。', 'Poison, an exile or a shot still removes you.'),
+    p('同一夜出局时，算你最后一个出局。那一夜分出胜负，还是你赢。', 'If you leave on the same night that decides the game, you count as the last to go, so you still win.'),
+  ],
   seer: [
     p('可以不查，也可以在不同的夜里重复查同一个人。', 'You may skip it, or check the same player again on another night.'),
     p('查混血儿永远是好人。', 'The Half-Blood always shows as good.', 'lonelyGirl'),

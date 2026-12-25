@@ -150,6 +150,7 @@ export function useHold(me: Mine) {
 function Shown({ me, seat, board, record }: { me: Mine; seat: number; board: string; record: RefObject<HTMLSpanElement | null> }) {
   const { lang, t } = useLang();
   const wolf = me.cards.some((c) => roles[c.role]!.camp === 'wolf');
+  const third = me.cards.some((c) => roles[c.role]!.camp === 'third');
   const two = me.cards.length > 1;
   const { neighbour, opened } = me;
   /** This player knows only the next one's role, not their own. */
@@ -166,7 +167,7 @@ function Shown({ me, seat, board, record }: { me: Mine; seat: number; board: str
       <span ref={record} className={`block w-full max-w-72 overflow-y-auto ${two ? 'min-h-36' : 'min-h-27'} rounded-xl bg-[#13112a]/85 px-3 py-2 text-left text-[13px] leading-snug text-soft`}>
         {me.turned && <strong className="block text-[15px] text-[#ff7d97]">{dayTexts[lang].turnedYes}</strong>}
         {unaware && <span className="block">{opened ? t.ownWrong + (lang === 'zh' ? '。' : '.') : t.ownUnknown}</span>}
-        {!unaware && <span className="block">{[...(me.turned ? [] : [wolf ? t.wolfCamp : t.goodCamp]), ...me.combos.map((c) => t.combo[c])].join(' · ')}</span>}
+        {!unaware && <span className="block">{[...(me.turned ? [] : [wolf ? t.wolfCamp : third ? t.thirdCamp : t.goodCamp]), ...me.combos.map((c) => t.combo[c])].join(' · ')}</span>}
         {me.cards.map((c, i) => (
           <span key={i} className="mt-1 block">
             {two && `${roles[c.role]!.name[lang]}${t.colon}`}{skillText(c.role, board)[lang]}

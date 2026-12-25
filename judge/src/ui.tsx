@@ -268,8 +268,8 @@ export function Clock({ left, most, night = false }: { left: number; most: numbe
 }
 
 /** Pills on top for what is known, six corners below for a guess, so nobody takes one for the other. */
-const knownFill: Record<Side, string> = { wolf: 'border-[#e58aa5] bg-[#7a1238]', good: 'border-[#8fc4ea] bg-[#1d4f7c]', plain: 'border-[#8fdcb2] bg-[#1b6b43]', baby: 'border-[#f0d79a] bg-[#7d5a12]' };
-const guessFill: Record<Side, string> = { wolf: 'bg-[#8a1f45]', good: 'bg-[#2b6f9c]', plain: 'bg-[#237a4f]', baby: 'bg-[#b8892b]' };
+const knownFill: Record<Side, string> = { wolf: 'border-[#e58aa5] bg-[#7a1238]', good: 'border-[#8fc4ea] bg-[#1d4f7c]', plain: 'border-[#8fdcb2] bg-[#1b6b43]', baby: 'border-[#f0d79a] bg-[#7d5a12]', third: 'border-[#d3b0f0] bg-[#5b2c86]' };
+const guessFill: Record<Side, string> = { wolf: 'bg-[#8a1f45]', good: 'bg-[#2b6f9c]', plain: 'bg-[#237a4f]', baby: 'bg-[#b8892b]', third: 'bg-[#6f3aa3]' };
 
 function KnownLabel({ known, big, side, dark }: { known: Known; big: boolean; side: 'left' | 'right'; dark: boolean }) {
   return (

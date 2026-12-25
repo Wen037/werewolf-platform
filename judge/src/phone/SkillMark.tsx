@@ -30,6 +30,8 @@ const pictures: Record<string, ReactNode> = {
   gift: <path d="M3 8h8v4H3zm10 0h8v4h-8zM4 13.5h7V22H4zm9 0h7V22h-7zM12 7C9 7 6 6 7 3.5S11 3 12 7c1-4 4-6 5-3.5S15 7 12 7z" fill="#f4b544" />,
   dance: <path d="M9 3v11.2A4 4 0 1 0 11 18V7l8-2v7.2A4 4 0 1 0 21 16V1z" fill="#c3b5f2" />,
   mask: <path d="M2 7c6-2 14-2 20 0 0 7-3 11-6.5 11-2 0-2.5-2.5-3.5-2.5S10.5 18 8.5 18C5 18 2 14 2 7zm4 3c1 2 3 2.5 4.5 1.5C10 9.5 8 9 6 10zm12 0c-2-1-4-.5-4.5 1.5C15 12.5 17 12 18 10z" fill="#c3b5f2" fillRule="evenodd" />,
+  curse: <path d="M2 9c4-1 6-5 10-5 2 0 3 1 4 2l5 2-4 1c0 5-3 9-8 9l-2 4H5l2-5c-3-1-5-4-5-8z" fill="#c3b5f2" />,
+  bewitch: <path d="m3 2 5 5h8l5-5v9c0 6-5 11-9 11S3 17 3 11zm5 9a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm8 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z" fill="#f4b544" fillRule="evenodd" />,
   check: eye,
   peek: eye,
   mimic: <path d="M3 3h12v4H7v8H3zm6 6h12v12H9z" fill="#c3b5f2" />,

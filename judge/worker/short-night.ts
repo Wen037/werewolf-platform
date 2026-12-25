@@ -43,9 +43,14 @@ export function idle(s: GameState, id: string, night: number): boolean {
   }
 }
 
-/** What living players can do in the current step that changes who leaves or who scores. Looking at somebody does not. */
+/** With one of these, looking at somebody can send them away. */
+const DEADLY_CHECKS = ['pureLady', 'wolfWitch', 'curseFox'];
+/** A check may send somebody away on this board. */
+export const checksKill = (s: GameState): boolean => s.players.some((p) => [...p.lost, ...p.cards].some((c) => DEADLY_CHECKS.includes(c.role)));
+
+/** What living players can do in the current step that changes who leaves or who scores. Looking at somebody mostly does not. */
 const deeds = (s: GameState) =>
-  s.players.flatMap(({ seat }) => (turnOf(s, seat, [])?.skills ?? []).filter((k) => !k.team && !TELLS.has(k.skill)).map((k) => ({ seat, k })));
+  s.players.flatMap(({ seat }) => (turnOf(s, seat, [])?.skills ?? []).filter((k) => !k.team && (!TELLS.has(k.skill) || (k.skill === 'check' && checksKill(s)))).map((k) => ({ seat, k })));
 export const matters = (s: GameState): boolean => deeds(s).length > 0;
 
 export function endNight(state: GameState, night: number): GameState {

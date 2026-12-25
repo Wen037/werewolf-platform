@@ -30,7 +30,7 @@ const TALKS = ['campaign', 'speech', 'exilePk', 'lastWords'];
 type Props = PhoneProps & { game: GameView; me: Mine; stage: Exclude<DayStage, { kind: 'over' }>; clockGap: number };
 
 /** Stages in which some role may step in. Everyone still in the game gets the same button. */
-const SKILL_STAGES = ['signup', 'campaign', 'lastCall', 'sheriffVote', 'direction', 'speech', 'exilePk'];
+const SKILL_STAGES = ['signup', 'campaign', 'lastCall', 'sheriffVote', 'direction', 'speech', 'exilePk', 'dusk'];
 
 export function DayPhone({ room, live, waiting, error, send, game, me, stage, clockGap }: Props) {
   const { lang, t: common } = useLang();
@@ -39,6 +39,8 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   const day = me.day!;
   const isHost = room.me.kind === 'host';
   const out = game.seats[mySeat - 1]!.out !== null;
+  /** Before nightfall, whoever was exiled today still has a turn. */
+  const acts = !out || (stage.kind === 'dusk' && (game.record.some((e) => 'event' in e && e.day === stage.day && e.event.type === 'exiled' && e.event.seat === mySeat)));
   const most = stage.kind in room.seconds ? stageSeconds(stage, room.seconds) : 0;
   const left = useSeconds(game.endsAt, clockGap, most);
   /** null is "nobody": abstain, do not shoot, or tear up the badge. */
@@ -86,7 +88,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
       return {
         title: t.skills[skill.skill]!.button,
         label: stage.kind === 'exit' ? t.take : t.name,
-        none: stage.kind === 'exit' ? t.noShoot : null,
+        none: stage.kind !== 'exit' ? null : skill.skill === 'take' ? t.noTake : t.noShoot,
         seats: skill.seats,
         confirm: t.confirm,
         go: (target) => { send({ type: 'move', skill: skill.skill, targets: target === null ? [] : [target] }); setPick(undefined); },
@@ -132,7 +134,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   return (
     <PhoneFrame rose title={t.day(stage.day)} sub={`${common.seatNo(mySeat)} ${room.me.name}`} action={
       <>
-        {!out && SKILL_STAGES.includes(stage.kind) && <button type="button" onClick={() => setSheet('skill')} className="btn-line min-h-11 rounded-lg px-2.5 text-sm font-bold">{t.skill}</button>}
+        {acts && SKILL_STAGES.includes(stage.kind) && <button type="button" onClick={() => setSheet('skill')} className="btn-line min-h-11 rounded-lg px-2.5 text-sm font-bold">{t.skill}</button>}
         <TalkTimer at={game.at} />
         <PeekButton me={me} seat={mySeat} seats={room.seats.length} board={room.board} onHeld={setPeeking} />
       </>
@@ -168,7 +170,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
       </main>
       {marking !== null && <MarkSheet seat={marking} board={room.board} mark={marks[marking]} onMark={(role) => mark(marking, role)} onClose={() => setMarking(null)} />}
       {sheet === 'skill' && (
-        <SkillSheet skills={day.skills} onClose={() => setSheet(null)} onUse={(k, target) => { send({ type: 'move', skill: k.skill, targets: target === null ? [] : [target] }); setSheet(null); }} />
+        <SkillSheet skills={day.skills} ward={day.ward} onClose={() => setSheet(null)} onUse={(k, target) => { send({ type: 'move', skill: k.skill, targets: target === null ? [] : [target] }); setSheet(null); }} />
       )}
       {sheet === 'votes' && (
         <Sheet onClose={() => setSheet(null)}>
@@ -235,6 +237,9 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
       case 'exit':
         if (!day.blocked) return <span>{t.wait}</span>;
         return <span className="text-balance">{t.blocked(day.blocked)}</span>;
+      case 'dusk':
+        // The same for everyone who may still have a skill.
+        return acts ? <Choice hint on={false} onClick={() => can && setSheet('skill')}>{t.skill}</Choice> : <span>{t.wait}</span>;
       case 'news':
         return null;
       default:
@@ -247,12 +252,13 @@ function Choice({ on, hint, onClick, children }: { on: boolean; hint?: boolean; 
   return <button type="button" aria-pressed={on} data-hint={hint || undefined} onClick={onClick} className={`btn btn-small ${on ? 'btn-gold' : 'btn-dark'}`}>{children}{on && <Tick />}</button>;
 }
 
-function SkillSheet({ skills, onClose, onUse }: { skills: SkillView[]; onClose: () => void; onUse: (k: SkillView, target: number | null) => void }) {
+function SkillSheet({ skills, ward, onClose, onUse }: { skills: SkillView[]; ward?: number; onClose: () => void; onUse: (k: SkillView, target: number | null) => void }) {
   const { lang, t: common } = useLang();
   const t = dayTexts[lang];
   const [target, setTarget] = useState<number | null>(null);
   return (
     <Sheet onClose={onClose}>
+      {ward !== undefined && <p>{t.warding(ward)}</p>}
       {!skills.length && <><h2 className="text-xl">{t.skillNone}</h2><p>{t.skillNoneText}</p></>}
       {skills.map((k) => (
         <section key={k.skill} className="flex flex-col gap-3">

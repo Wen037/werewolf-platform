@@ -7,6 +7,8 @@ interface Row {
   /** null: nobody. */
   target: number | null;
   by: number[];
+  /** Votes that nobody cast. */
+  extra?: number;
   /** Has the most votes, alone or with others. */
   top: boolean;
   /** For a screen reader. */
@@ -24,9 +26,13 @@ export function VoteList({ note, me, big = false }: { note: VoteNote; me?: numbe
   // The sheriff's vote counts for more, so the order comes from the score.
   const score = (target: number | null) => note.rows.find((r) => r.target === target)?.score ?? 0;
   const most = Math.max(0, ...note.rows.map((r) => r.score));
-  const rows = grouped(note.votes)
+  const uncast = note.rows.filter((r) => r.extra && !r.voters.length).map((r): [number, number[]] => [r.target, []]);
+  const rows = [...grouped(note.votes), ...uncast]
     .sort(([a], [b]) => Number(a === null) - Number(b === null) || score(b) - score(a) || a! - b!)
-    .map(([target, by]) => ({ target, by, top: target !== null && score(target) === most, spoken: t.voteLine(target, by) }));
+    .map(([target, by]) => {
+      const extra = note.rows.find((r) => r.target === target)?.extra;
+      return { target, by, extra, top: target !== null && score(target) === most, spoken: [by.length ? t.voteLine(target, by) : '', extra ? t.voteExtra(target!, extra) : ''].filter(Boolean).join(' ') };
+    });
   return <Rows rows={rows} win={t.voteWon[note.type]} none={t.abstained} sheriff={note.sheriff} me={me} big={big} />;
 }
 
@@ -63,7 +69,7 @@ function Rows({ rows, win, none, sheriff, me, big = false, night = false }: { ro
               ? <span className={`grid flex-none place-content-center rounded-full bg-[#686475] font-bold text-white ${big ? 'h-12 min-w-12 px-2 text-lg' : 'h-8 min-w-8 px-1 text-[11px]'}`}>{none}</span>
               : seat(r.target, true)}
             <svg viewBox="0 0 20 14" className={`flex-none ${big ? 'w-8' : 'w-4'} ${night ? 'fill-[#c0426a]' : 'fill-gold'}`}><path d="M8 0v4h12v6H8v4L0 7z" /></svg>
-            <span className={`flex min-w-0 flex-wrap ${big ? 'gap-2' : 'gap-1'}`}>{r.by.map((n) => seat(n))}</span>
+            <span className={`flex min-w-0 flex-wrap ${big ? 'gap-2' : 'gap-1'}`}>{r.by.map((n) => seat(n))}{r.extra && <span data-extra className={`grid flex-none place-content-center rounded-full bg-[#5b2c86] font-bold text-white ${big ? 'h-10 px-3 text-xl' : 'h-6.5 px-2 text-sm'}`}>+{r.extra}</span>}</span>
           </span>
           {r.top && <span aria-hidden="true" className={`absolute left-2 rounded-full font-bold ${big ? '-top-3 px-3 text-base leading-6' : '-top-2 px-1.5 text-[10px] leading-3.5'} ${tied ? 'bg-[#686475] text-white' : night ? 'bg-[#a32c55] text-white' : 'bg-gold text-ink'}`}>{tied ? dayTexts[lang].tied : win}</span>}
         </li>

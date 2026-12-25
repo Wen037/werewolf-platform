@@ -1,5 +1,5 @@
 import { unlikeOthers } from '../shared/avatar.ts';
-import { content, engine, OPEN_EYES, type RoleName } from '../engine/src/index.ts';
+import { content, engine, OPEN_EYES, type GameState, type RoleName } from '../engine/src/index.ts';
 import { findBoard } from '../shared/boards.ts';
 import type { ClientMessage, RoomAction, RoomView, SkillView, TestAction, TesterView, TestMove } from '../shared/protocol.ts';
 import type { DayAction } from './day.ts';
@@ -7,6 +7,7 @@ import { RoomError } from './errors.ts';
 import * as play from './game.ts';
 import { turnOf } from './night.ts';
 import { applyAction, memberOf, newRoom, requireHost, viewFor, type Outside, type Presence, type RoomState } from './room-state.ts';
+import { checksKill } from './short-night.ts';
 
 /** A device, and in a test room the seat its host has switched to. */
 export interface Viewer {
@@ -21,6 +22,7 @@ export interface Viewer {
  * also that of a wolf who kills alone, or its game might never end.
  */
 const HARMLESS = new Set(['check', 'peek', 'mimic']);
+const harmless = (state: GameState, skill: string) => HARMLESS.has(skill) && !(skill === 'check' && checksKill(state));
 const LONE_KILL = 'knife';
 /** More than any role can do in one step. */
 const MOVES_PER_STEP = 5;
@@ -113,7 +115,7 @@ function playSkills(s: RoomState, free: number[], { seed }: Outside): RoomState 
   const now = s.game!.endsAt! - 1;
   for (const { seat } of s.game!.state.players) {
     for (let i = 0; i < MOVES_PER_STEP; i++) {
-      const skills = turnOf(s.game!.state, seat, [])?.skills.filter((k) => !k.team && k.seats.length >= k.pick && (k.required || ((HARMLESS.has(k.skill) || k.skill === LONE_KILL) && free.includes(seat)))) ?? [];
+      const skills = turnOf(s.game!.state, seat, [])?.skills.filter((k) => !k.team && k.seats.length >= k.pick && (k.required || ((harmless(s.game!.state, k.skill) || k.skill === LONE_KILL) && free.includes(seat)))) ?? [];
       if (!skills.length) break;
       const k = pickOne(skills, seed);
       const targets = pickSome(k.skill === LONE_KILL ? k.seats.filter((x) => x !== seat) : k.seats, k.pick, seed);

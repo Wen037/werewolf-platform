@@ -49,10 +49,14 @@ function gone(e: PublicEvent): number[] {
     case 'nightDeaths':
     case 'followed': return e.seats;
     case 'exiled':
+    case 'induced':
+    case 'catLeaves':
     case 'selfDestruct': return [e.seat];
+    case 'sting': return e.targets;
     case 'revealed': return e.dead ? [e.seat] : [];
     case 'duel': return [e.hit ? e.target : e.by];
     case 'shoot':
+    case 'take':
     case 'accuse': return [e.target];
     default: return [];
   }

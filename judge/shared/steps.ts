@@ -22,6 +22,7 @@ export const daySteps = {
   direction: day('选发言顺序', 'Speaking order', 10),
   verdict: day('侦探指定', 'Detective names'),
   exileVote: day('放逐投票', 'Exile vote', 10),
+  dusk: day('放逐后技能', 'After the exile vote', 10),
 } satisfies Record<string, Pick<Step, 'name' | 'seconds'>>;
 export type DayStep = keyof typeof daySteps;
 
@@ -62,7 +63,7 @@ export const SECONDS_MAX = 90;
 export const SECONDS_STEP = 5;
 /** The judge counts down the last seconds of every step of the night, and of these stages of the day. */
 export const COUNTDOWN = 5;
-export const COUNTED_BY_DAY = ['signup', 'lastCall', 'sheriffVote', 'exit', 'exileVote'];
+export const COUNTED_BY_DAY = ['signup', 'lastCall', 'sheriffVote', 'exit', 'exileVote', 'dusk'];
 
 /** Night steps, named as in the engine. */
 export const steps: Record<string, Step> = {
@@ -80,10 +81,15 @@ export const steps: Record<string, Step> = {
   hiddenWolf: { ...step('觉醒隐狼', 'Hidden Wolf'), confirm: true },
   gargoyle: { ...step('石像鬼', 'Gargoyle'), confirm: true },
   mirror: { ...step('魔镜少女', 'Mirror Girl'), confirm: true },
+  pureLady: { ...step('纯白之女', 'Pure Lady'), confirm: true },
   dreamer: step('摄梦人', 'Dreamer'),
   guard: step('守卫', 'Guard'),
+  awakenedGuard: step('觉醒守卫', 'Awakened Guard'),
+  crow: step('乌鸦', 'Crow'),
+  foxKit: { ...step('子狐', 'Fox Kit'), nights: { from: 2 } },
   wolves: { ...step('狼人', 'Werewolves', 40), confirm: true },
   awakened: { ...step('觉醒石像鬼', 'Awakened Gargoyle'), nights: { to: 1 } },
+  wolfWitch: { ...step('狼巫', 'Wolf Witch'), confirm: true },
   wolfBeauty: step('狼美人', 'Wolf Beauty'),
   phantomKing: step('怪盗狼王', 'Phantom Wolf'),
   witch: step('女巫', 'Witch'),

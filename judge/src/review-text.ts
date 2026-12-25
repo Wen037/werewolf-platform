@@ -112,6 +112,10 @@ const zh: Words = {
     dance: (s) => `和 ${s}共舞`,
     mask: (s) => `给 ${s}戴面具`,
     gift: (s, gift) => `送 ${s}${gift || '礼物'}`,
+    curse: (s) => `诅咒 ${s}`,
+    bewitch: (s) => `迷惑 ${s}`,
+    wardByDay: (s) => `白天守护 ${s}`,
+    induce: (s) => `诱导 ${s}`,
   },
   followed: (by, seat) => `机器人 ${by}跟了 ${seat}的票。`,
 };
@@ -176,6 +180,10 @@ const en: Words = {
     dance: (s) => `danced with ${s}`,
     mask: (s) => `masked ${s}`,
     gift: (s, gift) => `gave ${s} ${gift || 'a gift'}`,
+    curse: (s) => `cursed ${s}`,
+    bewitch: (s) => `bewitched ${s}`,
+    wardByDay: (s) => `guarded ${s} by day`,
+    induce: (s) => `made ${s} self-destruct`,
   },
   followed: (by, seat) => `The robot, ${by}, followed the vote of ${seat}.`,
 };
@@ -189,7 +197,7 @@ export interface Line {
 }
 
 /** Of use to the server only, or shown elsewhere on the page. */
-const HIDDEN = new Set(['nightSettled', 'hands', 'speakingOrder', 'gameOver']);
+const HIDDEN = new Set(['nightSettled', 'hands', 'speakingOrder', 'gameOver', 'extraLife']);
 
 export function linesOf(review: Review, when: { night: number } | { day: number }, lang: Lang): Line[] {
   const night = 'night' in when;

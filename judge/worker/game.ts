@@ -439,9 +439,13 @@ function endOf(stage: DayStage, seconds: Seconds, now: number): number | null {
 
 const record = (g: Game, ...entries: RecordEntry[]): Game => ({ ...g, record: [...(g.record ?? []), ...entries] });
 
+/** The judge has just said that somebody could not be sent away, so the talk goes on where it was. */
+const goesOn = ({ stage }: Game): boolean => stage.kind === 'news' && stage.events.length > 0 && stage.events.every((e) => e.type === 'boomFailed' || e.type === 'induceFailed');
+
 /** What a stage tells everyone by opening. A stage that goes on after a break tells nothing new. */
 function opening(g: Game, stage: DayStage): RecordEntry[] {
   const { day } = stage;
+  if (goesOn(g)) return [];
   if (stage.kind === 'exilePk') return [{ day, tied: stage.tied }];
   if (stage.kind === 'speech') return stage.start === 'again' ? [] : [{ day, order: { first: stage.order[0]!, clockwise: stage.clockwise, start: stage.start } }];
   if (stage.kind !== 'campaign') return [];
@@ -462,6 +466,8 @@ function enter(g: Game, seconds: Seconds, now: number): Game {
   const dawn = g.stage.kind === 'night';
   // Everybody has to look, so that nobody can tell who was turned.
   if (stage.kind === 'signup') return open(g, { ...stage, dawn, ...(dawn && stage.day === 1 && state.steps.includes('awakened') && { turns: true }) }, seconds, now);
+  // Nothing came of it, so the last call before the vote goes on as well.
+  if (stage.kind === 'campaign' && goesOn(g) && g.back?.at(-1)?.stage.kind === 'lastCall') return open(g, lastCall(state), seconds, now);
   if (stage.kind === 'campaign') return open(g, { ...stage, dawn }, seconds, now);
   if (stage.kind !== 'speech') return open(g, stage, seconds, now);
   const again = g.talked === state.round;

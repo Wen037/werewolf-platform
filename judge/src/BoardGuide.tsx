@@ -28,14 +28,14 @@ function GuideSheet({ board: id, onClose }: { board: string; onClose: () => void
   const board = findBoard(id)!;
   const counts = campCounts(board);
   const intro = introOf(board);
-  const titles: Record<Camp, string> = { wolf: t.customWolves, god: t.customGods, villager: t.customVillagers };
+  const titles: Record<Camp, string> = { wolf: t.customWolves, god: t.customGods, villager: t.customVillagers, third: t.customThird };
   return (
     <Sheet onClose={onClose}>
       <div>
         <h2 className="text-2xl">{board.name[lang]}</h2>
         <p className="mt-1 text-[13px] text-muted">
           {t.players(board.players)}
-          {board.cardsEach === 1 && ` · ${t.camps(counts.wolf, counts.god, counts.villager)}`}
+          {board.cardsEach === 1 && ` · ${t.camps(counts.wolf, counts.god, counts.villager, counts.third)}`}
         </p>
       </div>
       {intro && <p className="text-[15px]">{intro[lang]}</p>}
@@ -47,7 +47,7 @@ function GuideSheet({ board: id, onClose }: { board: string; onClose: () => void
           </div>
         ))}
       </dl>
-      {(['wolf', 'god', 'villager'] as const).filter((camp) => counts[camp]).map((camp) => (
+      {(['wolf', 'god', 'villager', 'third'] as const).filter((camp) => counts[camp]).map((camp) => (
         <section key={camp}>
           <h3 className={`border-b border-rule pb-1 text-lg font-bold ${camp === 'wolf' ? 'text-wolf' : ''}`}>{titles[camp]}</h3>
           {Object.entries(board.roles).filter(([role]) => roles[role]!.camp === camp).map(([role, n]) => {

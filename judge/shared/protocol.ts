@@ -186,6 +186,8 @@ export type Stage =
   /** The detective names a player instead of a vote. */
   | { kind: 'verdict'; day: number; seat: number }
   | { kind: 'exileVote'; day: number; round: 1 | 2; candidates: number[]; voters: number[] }
+  /** After the exile vote and before the night, on a board where somebody has a skill for it. */
+  | { kind: 'dusk'; day: number }
   | { kind: 'exilePk'; day: number; tied: number[]; /** The robot is among them, and does not talk. */ silent?: number }
   | { kind: 'lastWords'; day: number; seats: number[] }
   | { kind: 'over'; day: number; winner: string; winners: number[]; players: Revealed[]; mvp: number[]; /** What ended the game. Missing in games stored before it was added. */ events?: PublicEvent[]; dawn?: boolean };
@@ -195,12 +197,18 @@ export type DayKind = Exclude<Stage['kind'], 'cards' | 'night'>;
 /** Who decided where the talk starts: nobody but chance, the sheriff, chance because the sheriff did not choose or has left, or it goes on after a break. */
 export type SpeechStart = 'random' | 'chosen' | 'silent' | 'absent' | 'again';
 
-export type VoteRow = { target: number; voters: number[]; score: number };
+/** `extra`: votes that nobody cast, such as the Crow's. */
+export type VoteRow = { target: number; voters: number[]; score: number; extra?: number };
 type Votes = { votes: Record<number, number | null>; rows: VoteRow[]; round: 1 | 2 };
 /** What everyone at the table may know. Never says how somebody died at night. */
 export type PublicEvent =
   | { type: 'signup' | 'nightDeaths' | 'followed'; seats: number[] }
   | { type: 'withdraw' | 'sheriffElected' | 'idiotRevealed' | 'lastStand' | 'standIn' | 'disqualified' | 'badgeTaken' | 'exiled' | 'selfDestruct'; seat: number }
+  /** `boomFailed`, `induceFailed`: this player is protected, so the talk goes on. `induced`: was made to self-destruct. `venom`: the Pufferfish was killed by the wolves. */
+  /** `catRevealed`, `catLeaves`: the White Cat stays for a while, and is out in the end. `stayed`: was shot or named, but is protected. */
+  | { type: 'boomFailed' | 'induceFailed' | 'induced' | 'venom' | 'catRevealed' | 'catLeaves' | 'stayed'; seat: number }
+  /** The Pufferfish takes everyone who voted for it. */
+  | { type: 'sting'; seat: number; targets: number[] }
   /** `electionPaused`: a self-destruct stopped the election, and it goes on tomorrow. */
   /** `noLastWords`: somebody left, and nobody may speak. */
   | { type: 'badgeLost' | 'noExile' | 'electionPaused' | 'noLastWords' }
@@ -210,7 +218,8 @@ export type PublicEvent =
   /** `dead`: the detective named this player, who is out. */
   | { type: 'revealed'; seat: number; role: string; shielded?: true; dead?: true }
   | { type: 'duel'; by: number; target: number; hit: boolean }
-  | { type: 'shoot' | 'accuse' | 'badgePassed'; by: number; target: number }
+  /** `take`: along with a self-destruct. */
+  | { type: 'shoot' | 'take' | 'accuse' | 'badgePassed'; by: number; target: number }
   | { type: 'badgeTorn'; by: number }
   | { type: 'gameOver'; winner: string };
 
@@ -222,7 +231,7 @@ export interface Revealed {
   items: { key: string; points: number }[];
 }
 
-export type WayOut = 'exile' | 'night' | 'boom' | 'love' | 'duel' | 'shot' | 'named';
+export type WayOut = 'exile' | 'night' | 'boom' | 'love' | 'duel' | 'shot' | 'named' | 'taken' | 'late';
 /** What everybody can see about a seat. */
 export interface SeatStatus {
   seat: number;
@@ -242,6 +251,8 @@ export interface DayView {
   vote?: number | null;
   /** Behind the "Skill" button that every phone shows. */
   skills: SkillView[];
+  /** Whom the Awakened Guard protects today. */
+  ward?: number;
   /** Why this player's exit skills cannot be used, such as 'poison' or 'poisonOrDream'. Only for that player, once they are out. */
   blocked?: string[];
   /** Whom the badge can go to, when this player has to pass it on. */
