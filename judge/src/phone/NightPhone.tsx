@@ -194,7 +194,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
     face: faceOf(room.seats[i]!, game.seats[i]!),
     ...withExit(goneTag(game.seats[seat - 1]!, lang), lookOf(seat, me, turn, marks.get(seat), choice.seats, active?.skill, game.me?.armed ?? null, t)),
     known: roleOf[seat],
-    ...(game.seats[seat - 1]!.role ? {} : guessLook(guesses[seat], roleOf[seat], lang)),
+    ...guessLook(guesses[seat], roleOf[seat], game.seats[seat - 1]!.role, lang),
     open: blinks(seat),
     lit: !!options?.includes(seat),
     dim: !!options && !options.includes(seat),

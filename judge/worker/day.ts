@@ -215,13 +215,13 @@ export function statuses(s: GameState, board: string): SeatStatus[] {
   }));
 }
 
-/** The role that everyone can tell for a seat, on a board with these roles. */
+/** The role that everyone can tell for a seat, on a board with these roles, or only `wolf` or `good`. */
 export const publicRoles = (s: GameState, board: string[]): Record<Seat, string> => seenByAll(s, board).shown;
 
 function seenByAll(s: GameState, board: string[]): { ways: Record<Seat, WayOut>; shown: Record<Seat, string> } {
   const ways: Record<Seat, WayOut> = {};
   const shown: Record<Seat, string> = {};
-  const wolf = (x: Seat) => { shown[x] ??= 'wolf'; };
+  const wolf = (x: Seat) => { if (!shown[x] || shown[x] === 'good') shown[x] = 'wolf'; };
   const shooters = shootersOf(board);
   for (const event of s.log) {
     if (!event.public) continue;
@@ -238,6 +238,7 @@ function seenByAll(s: GameState, board: string[]): { ways: Record<Seat, WayOut>;
       ways[e.hit ? e.target : e.by] = 'duel';
       shown[e.by] = 'knight';
       if (e.hit) wolf(e.target);
+      else shown[e.target] ??= 'good';
     } else if (e.type === 'shoot') {
       ways[e.target] = 'shot';
       if (shooters.length === 1) shown[e.by] = shooters[0]!;
