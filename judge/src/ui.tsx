@@ -7,6 +7,7 @@ import { COUNTDOWN } from '../shared/steps.ts';
 import type { Failure } from './api.ts';
 import type { Guess, Known, Side } from './known.ts';
 import { dayTexts } from './day-text.ts';
+import { MusicNote } from './MusicNote.tsx';
 import { useLang } from './i18n.tsx';
 import { Lightning } from './Lightning.tsx';
 import { useHold } from './useHold.ts';
@@ -69,9 +70,12 @@ export function PhoneFrame({ title, sub, action, night = false, stormy = false, 
       {stormy && <Lightning />}
       <div className="mx-auto flex min-h-(--phone-height) max-w-md flex-col">
         <header className="flex min-h-15 items-center justify-between gap-2 py-2 pr-4 pl-5 max-[379px]:gap-1 max-[379px]:px-3">
-          <div className="min-w-0 leading-snug">
-            <strong className="block truncate text-[17px]">{title}</strong>
-            {sub && <span className={`block truncate text-[13px] ${night ? 'text-[#a89eca]' : 'text-soft'}`}>{sub}</span>}
+          <div className="flex min-w-0 items-center gap-1">
+            <div className="min-w-0 leading-snug">
+              <strong className="block truncate text-[17px]">{title}</strong>
+              {sub && <span className={`block truncate text-[13px] ${night ? 'text-[#a89eca]' : 'text-soft'}`}>{sub}</span>}
+            </div>
+            {night && <MusicNote />}
           </div>
           <div className="flex flex-none items-center gap-2 max-[429px]:gap-1 max-[429px]:[&_.btn-line]:min-w-11 max-[429px]:[&_.btn-line]:px-1.5 max-[429px]:[&_.btn-line]:text-[13px]">
             {action}

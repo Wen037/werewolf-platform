@@ -21,6 +21,7 @@ import { WatchPhone } from '../phone/WatchPhone.tsx';
 import { reviewTexts } from '../review-text.ts';
 import { useRoom } from '../useRoom.ts';
 import { useWakeLock } from '../useWakeLock.ts';
+import { NightMusic } from '../MusicNote.tsx';
 import { RestoreVoice, useVoice, type Voice } from '../voice.tsx';
 
 export function RoomPage() {
@@ -147,7 +148,7 @@ function Stage({ voice, clockGap, ...phone }: PhoneProps & { voice: Voice; clock
   const answered = useDone(phone.done, 'answerClaim');
   return (
     <>
-      {page()}
+      <NightMusic value={voice.on ? voice.music : null}>{page()}</NightMusic>
       {flash && <Lightning once />}
       <Toast text={answered && phone.done?.type === 'answerClaim' ? (phone.done.ok ? t.claimAgreed : t.claimRefused) : null} />
       {voice.lost && <RestoreVoice voice={voice} />}

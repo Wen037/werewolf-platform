@@ -17,6 +17,7 @@ import { useRoom } from '../useRoom.ts';
 import { useSeconds } from '../useSeconds.ts';
 import { useWakeLock } from '../useWakeLock.ts';
 import { noteOf, VoteList } from '../VoteList.tsx';
+import { MusicNote, NightMusic } from '../MusicNote.tsx';
 import { lineFor, RestoreVoice, useVoice, VoiceSheet } from '../voice.tsx';
 
 export function ScreenPage() {
@@ -63,7 +64,7 @@ function Screen({ ticket }: { ticket: Ticket }) {
       </header>
       <main className="my-auto py-4">
         <Table room={room} night={night}>
-          {room.game ? <Judge room={room} game={room.game} clockGap={clockGap} /> : <Invite room={room} />}
+          {room.game ? <NightMusic value={voice.on ? voice.music : null}><Judge room={room} game={room.game} clockGap={clockGap} /></NightMusic> : <Invite room={room} />}
         </Table>
         {silent && !voice.lost && <button type="button" onClick={voice.turnOn} className="btn btn-gold mx-auto mt-8 block px-10 text-2xl">{t.voiceRestore}</button>}
       </main>
@@ -137,7 +138,7 @@ function Judge({ room, game, clockGap }: { room: RoomView; game: GameView; clock
       : { top: day.day(stage.day), title: day.heading(stage).title, foot: day.heading(stage).sub };
   return (
     <>
-      <span className="text-xl">{words.top}</span>
+      <span className="flex items-center gap-1 text-xl">{words.top}{stage.kind === 'night' && <MusicNote big />}</span>
       <h1 className="text-4xl lg:text-6xl">{words.title}</h1>
       {(stage.kind === 'night' || step) && <strong className={`h-44 text-[11rem] leading-none tabular-nums ${stage.kind === 'night' && left > 0 && left <= COUNTDOWN ? 'text-[#f0a9bc]' : 'text-[#b9aedb]'}`}>{step || (dawn && left <= COUNTDOWN) ? left : ''}</strong>}
       {stage.kind === 'news' && stage.events.map((e, i) => 'votes' in e && <div key={i} className="w-full max-w-xl"><VoteList big note={noteOf(game, stage.day, e)} /></div>)}
