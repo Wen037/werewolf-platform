@@ -50,7 +50,7 @@ const zh = {
   customRules: (small: boolean): string => (small ? '不到 12 人：女巫第一夜可以自救，竞选警长时有狼自爆一次，警徽就没了。' : '12 人或更多：女巫不能自救，竞选警长时有狼自爆两次，警徽才没了。'),
   guessMode: '谍影重重玩法',
   guessModeNote: '只看得到下家的身份，自己的要猜。从白天开始，夜里觉得自己是谁，叫到时再睁眼。只能用下面这些角色。',
-  guessRules: '没有警长，第一天先发言两轮，每天都投票。女巫不能自救。',
+  guessRules: '没有警长，第一天先发言两轮，每天都投票。女巫不能自救，夜里出局没有遗言。',
   boardProblems: {
     badPlayers: () => '人数要在 6 到 18 之间。',
     badRoles: () => '这些角色不能一起玩。',
@@ -499,7 +499,7 @@ const en: typeof zh = {
   customRules: (small) => (small ? 'Under 12 players: the Witch can save herself on night 1, and one self-destruct during the sheriff election destroys the badge.' : '12 players or more: the Witch cannot save herself, and it takes two self-destructs during the sheriff election to destroy the badge.'),
   guessMode: 'Shadow Spies rules',
   guessModeNote: 'You only see the next player’s role and have to guess your own. The day comes first. At night, open your eyes when you think your role is called. Only the roles below work.',
-  guessRules: 'No sheriff. Day 1 comes first, with two rounds of talk. Every day ends with a vote. The Witch cannot save herself.',
+  guessRules: 'No sheriff. Day 1 comes first, with two rounds of talk. Every day ends with a vote. The Witch cannot save herself, and nobody who leaves at night has last words.',
   boardProblems: {
     badPlayers: () => 'Pick 6 to 18 players.',
     badRoles: () => 'These roles cannot play together.',
