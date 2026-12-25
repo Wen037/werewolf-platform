@@ -278,10 +278,10 @@
   &::before {
     content: '';
     position: absolute;
-    inset: -5px;
-    border: 3px solid #ffd27a;
+    inset: 0;
     border-radius: inherit;
-    box-shadow: 0 0 14px 2px #ffd27a;
+    /* A shadow keeps to the corners of the button, however round they are. A border around it would leave a gap there. */
+    box-shadow: 0 0 0 3px #ffd27a, 0 0 14px 5px #ffd27a;
     pointer-events: none;
     animation: hint 1.4s ease-in-out infinite alternate;
     @media (prefers-reduced-motion: reduce) {
