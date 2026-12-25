@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { avatarUrl } from '../shared/avatar.ts';
+import { avatarUrl, randomFaceUrl } from '../shared/avatar.ts';
 import type { Review } from '../shared/review.ts';
-import { pixelFace } from './Avatar.tsx';
 import { Toast, useFlash } from './feedback.tsx';
 import { useLang } from './i18n.tsx';
 import { fileName, reviewHtml, reviewTxt, type FileInfo } from './review-file.ts';
@@ -60,12 +59,11 @@ function download(file: Blob, name: string) {
 /** Every player's picture, as text that fits inside the page. */
 async function facesOf(review: Review): Promise<Map<string, string>> {
   const avatars = [...new Set(review.players.map((p) => p.avatar))];
-  return new Map(await Promise.all(avatars.map(async (avatar) => [avatar, await pictureData(avatar) ?? pixelFace(avatar)] as const)));
+  return new Map(await Promise.all(avatars.map(async (avatar) => [avatar, await pictureData(avatarUrl(avatar)) ?? await pictureData(randomFaceUrl(avatar)) ?? ''] as const)));
 }
 
 /** Null when there is no picture, or it does not load. */
-async function pictureData(avatar: string): Promise<string | null> {
-  const url = avatarUrl(avatar);
+async function pictureData(url: string | null): Promise<string | null> {
   if (!url) return null;
   try {
     const res = await fetch(url);

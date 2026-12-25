@@ -1,6 +1,6 @@
 import { engine } from '../engine/src/index.ts';
 import { boardProblem, findBoard, robotFits, type Board } from '../shared/boards.ts';
-import { isAvatar, ROBOT } from '../shared/avatar.ts';
+import { isAvatar, ROBOT, unlikeOthers } from '../shared/avatar.ts';
 import { BENCH_SECONDS, HOST_SEAT, NAME_MAX, type ClaimView, type Envelope, type RoomAction, type RoomView, type TestMove } from '../shared/protocol.ts';
 import { daySteps, timersOf, SECONDS_MAX, SECONDS_MIN, type DayStep } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
@@ -144,7 +144,9 @@ export function addMember(s: RoomState, token: string, kind: 'player' | 'screen'
   const goes = full ? leastNeeded(s, online) : undefined;
   if (full && goes === undefined) throw new RoomError('roomFull');
   const stay = Object.fromEntries(Object.entries(s.members).filter(([t]) => t !== goes));
-  return { ...s, members: { ...stay, [token]: member } };
+  // Someone who joins again keeps their face, although their old phone is still here.
+  const others = Object.values(stay).filter((m) => m.name !== member.name).map((m) => m.avatar);
+  return { ...s, members: { ...stay, [token]: { ...member, avatar: unlikeOthers(member.avatar, others) } } };
 }
 
 /**

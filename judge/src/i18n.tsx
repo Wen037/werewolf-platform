@@ -149,7 +149,7 @@ const zh = {
   cropNote: '圆框里的部分会变成你的头像。拖动图片换位置，用滑杆或双指放大缩小。',
   cropPicture: '拖动图片换位置',
   cropZoom: '大小',
-  pixelAvatar: '随机像素脸',
+  randomAvatar: '随机头像',
   uploadNeedsSignIn: '登录后可以上传自己的图片。',
   pictureErrors: {
     badPicture: '这张图打不开，请换一张 JPG 或 PNG。',
@@ -618,7 +618,7 @@ const en: typeof zh = {
   cropNote: 'What is in the circle becomes your avatar. Drag to move. Zoom with the slider or two fingers.',
   cropPicture: 'Drag to move the picture',
   cropZoom: 'Zoom',
-  pixelAvatar: 'Random pixel face',
+  randomAvatar: 'Random picture',
   uploadNeedsSignIn: 'Sign in to upload your own picture.',
   pictureErrors: {
     badPicture: 'This picture cannot be opened. Try a JPG or PNG.',

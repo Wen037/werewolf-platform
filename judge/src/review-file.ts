@@ -53,7 +53,7 @@ h1{font-size:36px}h2{font-size:20px;margin:28px 0 12px}
 .box{background:#241d47;border:1px solid #4d4570;border-radius:18px;overflow:hidden}
 .roles{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:14px 4px;padding:16px;text-align:center;font-size:13px}
 .roles span{display:block}
-img{border-radius:50%;background:#cfc6e6;object-fit:cover;display:block}
+img{border-radius:50%;background:#2a2150;object-fit:cover;display:block}
 .roles img{width:52px;height:52px;margin:0 auto 4px;box-shadow:0 0 0 2.5px #8f86b3}
 .wolf img{box-shadow:0 0 0 2.5px #ff5c7a}.wolf .role{color:#ff8ba3}
 .part{padding:16px}.dark{background:#17122f}

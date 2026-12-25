@@ -46,7 +46,7 @@ export function AvatarPicker({ value, onPick, onUpload }: { value: string; onPic
         {account && <button type="button" disabled={busy} data-on={busy || undefined} onClick={() => file.current!.click()} className={LINE}>{busy ? t.openingPicture : t.uploadAvatar}</button>}
         {/* Someone whose Google picture is not kept here yet gets it by signing in once more. */}
         {account?.google && !google && <a href={`${googleUrl(location.href)}&face=1`} className={LINE}>{t.getGoogleAvatar}</a>}
-        <button type="button" onClick={() => choose(randomAvatar())} className={LINE}>{t.pixelAvatar}</button>
+        <button type="button" onClick={() => choose(randomAvatar())} className={LINE}>{t.randomAvatar}</button>
       </div>
       <input ref={file} type="file" accept="image/*" hidden aria-label={t.uploadAvatar} onChange={(e) => { void look(e.target.files?.[0]); e.target.value = ''; }} />
       {me?.signIn && !account && <p className="text-sm text-muted">{t.uploadNeedsSignIn}</p>}

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { avatarUrl, CHARACTERS, characters, isAvatar, PICTURE_MAX } from '../shared/avatar.ts';
+import { avatarUrl, CHARACTERS, characters, isAvatar, PICTURE_MAX, randomFaces, randomFaceUrl, unlikeOthers } from '../shared/avatar.ts';
 import { roles } from '../shared/boards.ts';
 import { AccountStore } from '../worker/account-store.ts';
 import { fetchPicture } from '../worker/google.ts';
@@ -18,11 +18,23 @@ describe('avatar text', () => {
   it('takes characters, kept pictures and seeds', () => {
     expect(avatarUrl('art:witch')).toBe('/avatars/witch.webp');
     expect(avatarUrl(pic)).toBe(`/api/pictures/${'a1'.repeat(16)}`);
-    expect(avatarUrl('abcdefghij')).toBeNull();
+    expect(avatarUrl('abcdefghij')).toMatch(/^\/avatars\/random\/(animal|person)-\w+\.webp$/);
     for (const good of ['art:witch', pic, 'abcdefghij', 'bot-3']) expect(isAvatar(good)).toBe(true);
   });
   it.each(['https://evil.example/a.png', '//evil.example', 'art:../secret', 'art:toString', 'art:witch:x', 'pic:short', `${pic}:x`, `${pic}\n`, 'data:image/png;base64,x', '', 5, null])('refuses %j', (bad) => {
     expect(isAvatar(bad)).toBe(false);
+  });
+  it('has a file for every random face, and uses them all', () => {
+    for (const face of randomFaces) expect(existsSync(`public/avatars/random/${face}.webp`), face).toBe(true);
+    expect(new Set(Array.from({ length: 2000 }, (_, i) => randomFaceUrl(`seed${i}`))).size).toBe(randomFaces.length);
+  });
+  it('gives another random face only when someone has the same one', () => {
+    const table: string[] = [];
+    for (let i = 0; i < 40; i++) table.push(unlikeOthers(`${i}`.padStart(20, 'x'), table));
+    expect(new Set(table.map(avatarUrl)).size).toBe(40);
+    for (const avatar of table) expect(isAvatar(avatar)).toBe(true);
+    expect(unlikeOthers('abcdefghij', ['art:witch'])).toBe('abcdefghij');
+    for (const chosen of ['art:witch', pic, 'robot']) expect(unlikeOthers(chosen, [chosen])).toBe(chosen);
   });
   it('has a file and a role for every character', () => {
     for (const c of characters) {

@@ -239,4 +239,9 @@ python scripts/voice/record.py missing.json <模型文件夹>
 
 ## 图片
 
-`public/art/` 是项目作者自己设计的立绘和背景，只放压缩后的图。角色和图片的对应在 `src/art.ts`，没有图的角色只显示文字。头像由 DiceBear Pixel Art（CC0）在浏览器里画出来。
+`public/art/` 是项目作者自己设计的立绘和背景，只放压缩后的图。角色和图片的对应在 `src/art.ts`，没有图的角色只显示文字。
+
+`public/avatars/random/` 是随机头像，一共 60 张，背景透明，都是 CC0，不要求署名。哪段文字对应哪一张写在 `shared/avatar.ts`；进房间时如果撞脸，`unlikeOthers` 会换一张：
+
+- `animal-*`：Kenney，[Animal Pack Redux](https://opengameart.org/content/animal-pack-redux)
+- `person-*`：Pablo Stanley，[Open Peeps](https://www.openpeeps.com/)，用 DiceBear 生成
