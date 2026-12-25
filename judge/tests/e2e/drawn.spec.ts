@@ -22,6 +22,7 @@ test('the Half-Blood who did not choose reads at dawn whom chance picked, only w
   await peek.dispatchEvent('pointerup', { pointerId: 1 });
   await expect(picked).toHaveCount(0);
   await seats.getByRole('button', { name: /预言家/ }).click();
+  await expect(seats.getByRole('button', { name: /预言家/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByRole('button', { name: '上警', exact: true })).toBeVisible();
   await peek.dispatchEvent('pointerdown', { pointerId: 1 });
   await expect(page.getByText(/以前几夜|预言家/).first()).toBeVisible();

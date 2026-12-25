@@ -1,8 +1,14 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { stepper } from './helpers.ts';
 
 /** Set SHOTS to a folder to keep pictures of the screens on the way. */
 const shots = process.env.SHOTS;
+
+/** Shows another player's phone. Whatever is tapped before it is there goes to the phone of before, and what that opens closes again. */
+async function showPhone(seat: Locator) {
+  await seat.click();
+  await expect(seat).toHaveAttribute('aria-pressed', 'true');
+}
 
 test('the roles for custom boards are picked, act at night and by day', async ({ page }) => {
   test.setTimeout(120_000);
@@ -30,7 +36,7 @@ test('the roles for custom boards are picked, act at night and by day', async ({
 
   const seats = page.getByRole('group', { name: '切换到谁的手机' });
   const main = page.getByRole('main');
-  const watch = (role: string) => seats.getByRole('button', { name: new RegExp(`\\d+ ?号?.*${role}`) }).first().click();
+  const watch = (role: string) => showPhone(seats.getByRole('button', { name: new RegExp(`\\d+ ?号?.*${role}`) }).first());
   const seatOf = async (role: string) => (await seats.getByRole('button', { name: new RegExp(role) }).first().textContent())!.match(/\d+/)![0];
   const on = (n: string) => main.getByRole('button', { name: new RegExp(`^${n} 号(，|$)`) });
   const to = async (name: string | RegExp) => {
@@ -102,7 +108,7 @@ test('a guarded wolf cannot self-destruct, and a player who is blown up stays un
   await page.getByRole('button', { name: '开始游戏' }).click();
   const seats = page.getByRole('group', { name: '切换到谁的手机' });
   const main = page.getByRole('main');
-  const watch = (role: string) => seats.getByRole('button', { name: new RegExp(role) }).first().click();
+  const watch = (role: string) => showPhone(seats.getByRole('button', { name: new RegExp(role) }).first());
   const seatOf = async (role: string) => (await seats.getByRole('button', { name: new RegExp(role) }).first().textContent())!.match(/\d+/)![0];
   const sheet = page.getByRole('dialog');
   const use = async (role: string, skill: string, seat?: string) => {
@@ -150,7 +156,7 @@ test('the night is announced after the talk, and a vote can be undone', async ({
   const seats = page.getByRole('group', { name: '切换到谁的手机' });
   const main = page.getByRole('main');
   const sheet = page.getByRole('dialog');
-  const watch = (role: string) => seats.getByRole('button', { name: new RegExp(role) }).first().click();
+  const watch = (role: string) => showPhone(seats.getByRole('button', { name: new RegExp(role) }).first());
   const seatOf = async (role: string) => (await seats.getByRole('button', { name: new RegExp(role) }).first().textContent())!.match(/\d+/)![0];
   const on = (n: string) => main.getByRole('button', { name: new RegExp(`^${n} 号(，|$)`) });
   const to = async (name: string | RegExp) => {
@@ -215,7 +221,7 @@ test('a Hidden Wolf who mimics the Magician swaps two seats the next night', asy
   await page.getByRole('button', { name: '开始游戏' }).click();
   const seats = page.getByRole('group', { name: '切换到谁的手机' });
   const main = page.getByRole('main');
-  const watch = (role: string) => seats.getByRole('button', { name: new RegExp(role) }).first().click();
+  const watch = (role: string) => showPhone(seats.getByRole('button', { name: new RegExp(role) }).first());
   const all = async (role: string) => (await seats.getByRole('button', { name: new RegExp(role) }).allTextContents()).map((x) => x.match(/\d+/)![0]);
   const on = (n: string) => main.getByRole('button', { name: new RegExp(`^${n} 号(，|$)`) });
   const to = async (name: string) => {
