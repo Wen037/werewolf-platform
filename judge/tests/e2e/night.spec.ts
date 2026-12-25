@@ -63,7 +63,7 @@ test('12 phones play the first night', async ({ page: host, browser }) => {
   const roles: string[] = [];
   for (const p of phones) roles.push(await peek(p));
   expect([...roles].sort()).toEqual([...Array(4).fill('狼人'), ...Array(4).fill('平民'), '预言家', '女巫', '猎人', '白痴'].sort());
-  await Promise.all(phones.map((p) => p.getByRole('button', { name: '记住了' }).click()));
+  await Promise.all(phones.map((p) => p.getByRole('button', { name: '准备' }).click()));
 
   const pagesOf = (role: string) => phones.filter((_, i) => roles[i] === role);
   const seatOf = (p: Page) => phones.indexOf(p) + 1;

@@ -43,7 +43,7 @@ test('a phone that slept reconnects as soon as it wakes', async ({ browser, requ
   const page = await takeOver(browser, table.phones[4]!);
   const net = await cable(page);
   await page.goto(`/r/${table.code}`);
-  await expect(page.getByRole('button', { name: '记住了' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: '准备' })).toBeEnabled();
   const look = (hidden: boolean, later: number) => page.evaluate(([h, ms]) => {
     const now = Date.now();
     Object.defineProperty(document, 'hidden', { value: h, configurable: true });
@@ -56,7 +56,7 @@ test('a phone that slept reconnects as soon as it wakes', async ({ browser, requ
   const before = net.opened;
   await look(false, 600_000);
   await expect.poll(() => net.opened, { timeout: 1_000 }).toBe(before + 1);
-  await page.getByRole('button', { name: '记住了' }).click();
+  await page.getByRole('button', { name: '准备' }).click();
   await expect(page.getByRole('button', { name: '等其他人' })).toBeVisible({ timeout: 2_000 });
 });
 
@@ -67,7 +67,7 @@ test('the night waits for the voice, and any phone can become it', async ({ brow
   const screen = await takeOver(browser, table.screen, 'screen');
   await page.goto(`/r/${table.code}`);
   await screen.goto(`/screen/${table.code}`);
-  await expect(page.getByRole('button', { name: '记住了' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: '准备' })).toBeEnabled();
   table.nightfall();
   await expect(page.getByRole('heading', { name: '法官的声音断了' })).toBeVisible({ timeout: 15_000 });
   await expect(screen.getByRole('heading', { name: '法官的声音断了' })).toBeVisible();

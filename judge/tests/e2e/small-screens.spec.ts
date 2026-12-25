@@ -26,7 +26,7 @@ for (const board of ['觉醒隐狼', '双身份']) {
     await page.getByRole('button', { name: '开始游戏' }).click();
     const seats = page.getByRole('group', { name: '切换到谁的手机' });
     await expect(seats).toBeVisible();
-    await expectMainButton(page, /^记住了$/);
+    await expectMainButton(page, /^准备$/);
 
     const title = page.getByRole('main').locator('..').locator('header');
     const acting = seats.getByRole('button', { name: /正在行动/ });

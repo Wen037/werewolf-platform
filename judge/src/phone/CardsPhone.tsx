@@ -37,7 +37,7 @@ export function CardsPhone({ room, live, waiting, done, error, send, game, me }:
           <GuideButton board={room.board} className="underline" />
           {isHost && <button type="button" className="min-h-11 underline" onClick={() => setAsk('night')}>{guess ? t.talkNow : t.nightNow}</button>}
         </div>
-        <BottomBar live={live} waiting={waiting} error={error} note={swapped ? t.swappedNote : hints && !me.ready ? (looked ? t.tips.ready : t.tips.hold) : undefined}>
+        <BottomBar live={live} waiting={waiting} error={error} note={swapped ? t.swappedNote : hints && !looked && !me.ready ? t.tips.hold : undefined}>
           <div className="flex gap-3">
             {two && (
               <button type="button" disabled={!live || me.ready || waiting.length > 0} data-on={swapped || undefined} className="btn btn-line flex-1" onClick={() => send({ type: 'swapCards' })}>
@@ -45,7 +45,7 @@ export function CardsPhone({ room, live, waiting, done, error, send, game, me }:
               </button>
             )}
             <button type="button" disabled={!live || me.ready || waiting.length > 0} data-on={me.ready || undefined} data-hint={(looked && !me.ready) || undefined} className="btn btn-gold flex-1" onClick={() => send({ type: 'ready' })}>
-              <Label sending={isWaiting(waiting, 'ready')} done={me.ready} doneText={t.waitOthers}>{t.gotIt}</Label>
+              <Label sending={isWaiting(waiting, 'ready')} done={me.ready} doneText={t.waitOthers}>{t.getReady}</Label>
             </button>
           </div>
         </BottomBar>
@@ -89,7 +89,6 @@ export function HoldCard({ me, seat, board, hint, onHeld }: { me: Mine; seat: nu
       {held && <Shown me={me} seat={seat} board={board} record={record} />}
       <span className="mt-auto [text-shadow:0_1px_8px_#13112a]">
         <strong className="block font-serif text-2xl font-black">{t.hold}</strong>
-        <span className="text-sm">{t.shield}</span>
       </span>
     </button>
   );
