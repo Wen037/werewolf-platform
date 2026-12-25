@@ -37,7 +37,7 @@ npm run dev
 | `worker/night.ts` | 轮到谁行动、他能看到什么；引擎和网页之间只在这里转换 |
 | `worker/short-night.ts` | 夜里可以不叫谁：大家都知道没事可做的（只看公开信息），以及胜负已定后不影响得分的 |
 | `worker/test-room.ts` | 测试房间：模拟玩家、切换座位、跳到下一步 |
-| `engine/` | 结算引擎 v0.16.1，胜负和技能规则都在这里 |
+| `engine/` | 结算引擎 v0.17.0，胜负和技能规则都在这里 |
 | `shared/` | 前后端共用的消息格式、板子资料、夜里每个阶段的名字和秒数（`steps.ts`） |
 | `scripts/voice/`、`public/voice/` | 法官的录音和录音脚本 |
 | `cloudflare.config.ts` | Cloudflare 设置和网址 |
@@ -161,7 +161,7 @@ python scripts/voice/record.py missing.json <模型文件夹>
 
 ## 换新版引擎
 
-`engine/` 是从结算引擎 v0.16.1 原样复制过来的。改了规则，要把同一份也存回结算引擎。换新版时，用新的 `src` 和 `tests` 整个替换，再跑 `npm run test:engine` 和 `npm test`。如果新版改了板子或加了夜里的阶段，`npm test` 会指出 `shared/` 里哪里要跟着改。
+`engine/` 是从结算引擎 v0.17.0 原样复制过来的。改了规则，要把同一份也存回结算引擎。换新版时，用新的 `src` 和 `tests` 整个替换，再跑 `npm run test:engine` 和 `npm test`。如果新版改了板子或加了夜里的阶段，`npm test` 会指出 `shared/` 里哪里要跟着改。
 
 ## 主页和对局是两个网址，一个服务
 
