@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { roles } from '../../shared/boards.ts';
 import type { ClientMessage, RoomView, TesterView, TestMove } from '../../shared/protocol.ts';
 import { joinAsScreen, loadTicket, saveTicket } from '../api.ts';
@@ -42,13 +43,17 @@ export function TestBar({ room, live, send }: { room: RoomView; live: boolean; s
     if (tab) tab.location.href = `/screen/${room.code}`;
   };
   const dawn = game?.stage.kind === 'night' && game.stage.part === 'dawn';
-  const link = 'min-h-11 px-2 text-sm font-bold underline disabled:opacity-55';
+  const link = 'min-h-11 px-1.5 text-sm font-bold whitespace-nowrap underline disabled:opacity-55';
 
   return (
     <aside aria-label={t.testMode} className="sticky top-0 z-10 border-b-[1.5px] border-gold bg-night">
       <style>{`html { --phone-height: calc(100dvh - ${game ? 98 : 42}px); --bar-top: ${game ? 98 : 42}px }`}</style>
       <div className="mx-auto flex h-10 max-w-md items-center justify-between px-3">
-        <strong className="text-sm text-gold">{t.testMode}</strong>
+        <span className="flex items-center gap-1">
+          {/* The room stays open, and the front page offers the way back. */}
+          <Link to="/" className={`${link} -ml-1.5 flex items-center`}>{t.testExit}</Link>
+          <strong className={`text-sm whitespace-nowrap text-gold ${game ? 'max-[439px]:hidden' : ''}`}>{t.testMode}</strong>
+        </span>
         <span className="flex">
           {game && (
             <>

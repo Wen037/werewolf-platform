@@ -635,3 +635,35 @@ test('the wolves see which wolf each of them is, at night and on their own card 
   await page.mouse.up();
   await expect(main.locator('[data-known]')).toHaveCount(0);
 });
+
+test('exit goes to the front page from any point, and the game can be opened again', async ({ page }) => {
+  await page.goto('/test');
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  const bar = page.getByRole('complementary');
+  const exit = bar.getByRole('link', { name: '退出' });
+  await exit.click();
+  await expect(page).toHaveURL('/');
+  await page.getByRole('link', { name: /回到房间/ }).click();
+  await page.getByRole('button', { name: '开始游戏' }).click();
+  await expect(page.getByRole('group', { name: '切换到谁的手机' }).getByRole('button')).toHaveCount(12);
+  // Every button in the bar fits, also on a small phone and in English.
+  for (const lang of ['zh', 'en']) {
+    for (const width of [320, 360, 390, 1280]) {
+      await page.setViewportSize({ width, height: 640 });
+      let end = 0;
+      for (const b of await bar.locator('div').first().locator('a, button').all()) {
+        const box = (await b.boundingBox())!;
+        expect(box.x, `${lang} ${width}`).toBeGreaterThanOrEqual(end);
+        end = box.x + box.width;
+      }
+      expect(end, `${lang} ${width}`).toBeLessThanOrEqual(width);
+      await shot(page, `exit-${lang}-${width}`);
+    }
+    if (lang === 'zh') await page.getByRole('button', { name: 'Switch to English' }).or(page.getByText('EN', { exact: true })).first().click();
+  }
+  await bar.getByRole('link', { name: 'Exit' }).click();
+  await expect(page).toHaveURL('/');
+  await page.getByRole('link', { name: /Back to room/ }).click();
+  await expect(page.getByRole('group', { name: 'Whose phone to show' }).getByRole('button')).toHaveCount(12);
+});
