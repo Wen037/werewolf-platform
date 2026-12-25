@@ -239,3 +239,19 @@ test('咒狐：首次梦游能保住被查；幸运儿的查验会让他出局�
   assert.equal(mimic.s.log.findLast((e) => e.type === 'check')!.result, 'good');
   assert.equal(mimic.dawn().alive(8), false);
 });
+test('白猫被狼美人带走：没翻牌的翻牌留下，翻过牌的没事', () => {
+  const roles: RoleName[] = ['whiteCat', 'seer', 'witch', v, v, v, 'wolf', 'wolfBeauty'];
+  const t = new Play(roles).to('wolfBeauty').do({ type: 'charm', seat: 8, target: 1 }).day().vote(8);
+  assert.deepEqual([t.alive(8), t.alive(1), t.seen('catRevealed').length], [false, true, 1]);
+  t.night(3, 'wolves');
+  assert.equal(t.alive(1), false);
+  // 当晚中刀翻了牌，第二天狼美人出局也带不走
+  const shown = new Play(roles).knife(1).to('wolfBeauty').do({ type: 'charm', seat: 8, target: 1 }).day().vote(8);
+  assert.deepEqual([shown.alive(8), shown.seen('catRevealed').length, shown.causes(1).includes('lovesick')], [false, 1, false]);
+});
+test('觉醒隐狼模仿河豚：放逐投票后也能带走投自己的人', () => {
+  const t = new Play(['pufferfish', 'seer', 'witch', v, v, v, 'wolf', 'hiddenWolf']);
+  t.to('hiddenWolf').do({ type: 'mimic', seat: 8, target: 1 }).night(2, 'wolves').day().vote(8, 4);
+  t.to('dusk').do({ type: 'sting', seat: 8 });
+  assert.equal(t.alive(4), false);
+});

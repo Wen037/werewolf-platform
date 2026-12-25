@@ -196,7 +196,7 @@ export const rolePoints: Record<string, Point[]> = {
   eclipseConsort: [
     p('好人对他用的技能，都改成用在自己身上。例如女巫毒他，出局的是女巫；预言家查他，查到的是自己。', 'Good skills used on that player land on whoever used them. The Witch who poisons them dies. The Seer who checks them sees their own result.'),
     p('弹回以后，你下一晚才知道，技能也就没有了。', 'Once a skill has bounced, you learn it the next night, and you have no skill any more.'),
-    p('可以封锁自己或队友，可以连续封锁同一人，也可以不用。', 'You may lock yourself, a teammate or the same player again, or skip it.'),
+    p('可以封锁自己或队友，也可以不用。不能连续两晚封锁同一人。', 'You may lock yourself or a teammate, or skip it. Never the same player twice in a row.'),
     p('解药照样有效。', 'The antidote still works.', 'witch'),
     p('未明之雾照样有效。', 'The mist still works.', 'alchemist'),
   ],
