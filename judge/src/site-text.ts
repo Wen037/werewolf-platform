@@ -21,7 +21,7 @@ export const guide: Part[] = [
     title: { zh: '开局前', en: 'Before the game' },
     lines: [
       { zh: '面对面坐一圈，每人一部手机。', en: 'Sit in a circle, one phone each.' },
-      { zh: '房主开房、选板子，其他人扫码入座。', en: 'The host opens a room and picks a role set. Everyone else scans the code and takes a seat.' },
+      { zh: '房主开房、选板子，其他人点击链接或扫码入座。', en: 'The host opens a room and picks a role set. Everyone else opens the link or scans the code, and takes a seat.' },
       { zh: '房主的手机放法官语音，摆在桌子中间，音量调大。', en: "The host's phone plays the judge. Put it in the middle and turn it up." },
     ],
   },
