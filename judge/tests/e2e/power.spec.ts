@@ -17,9 +17,10 @@ test('a phone nobody touches goes dark during a talk, and a tap only lights it u
   const dark = page.getByRole('button', { name: /省电中/ });
   for (let i = 0; i < 80 && !(await title.filter({ hasText: '白天发言' }).count()); i++) await step();
 
-  expect(await moving(page)).toContain('firefly');
+  await expect.poll(() => moving(page)).toContain('firefly');
   await page.clock.runFor(11_000);
-  expect(await moving(page)).toEqual([]);
+  // The page draws the change a moment after its clock has moved.
+  await expect.poll(() => moving(page)).toEqual([]);
   await expect(dark).toHaveCount(0);
   await page.clock.runFor(20_000);
   await expect(dark).toBeVisible();
@@ -31,7 +32,7 @@ test('a phone nobody touches goes dark during a talk, and a tap only lights it u
   await page.touchscreen.tap(next.x + next.width / 2, next.y + next.height / 2);
   await expect(dark).toHaveCount(0);
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  expect(await moving(page)).toContain('firefly');
+  await expect.poll(() => moving(page)).toContain('firefly');
 
   // Not while this phone times the talk.
   await page.locator('[data-timer]').click();

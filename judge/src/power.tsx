@@ -8,7 +8,7 @@ const STILL_MS = 10_000;
 /** During a long talk nobody needs the picture. Black saves the most on screens that light every dot by itself. */
 const DARK_MS = 30_000;
 /** Nothing to do here but listen, and the next stage lights the page again. */
-const TALKS = ['campaign', 'speech', 'exilePk', 'lastWords'];
+const TALKS = ['campaign', 'speech', 'exilePk', 'plea', 'lastWords'];
 /** Whoever times the talk on this phone is looking at it. */
 const TIMING = '[data-timer="running"], [data-timer="ringing"]';
 
