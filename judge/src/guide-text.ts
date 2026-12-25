@@ -236,7 +236,7 @@ export const rolePoints: Record<string, Point[]> = {
   ],
   merchant: [
     p('必须送给别人，时间到了没送，系统随机送。', 'You have to give it to someone else. If time runs out, it is random.'),
-    p('幸运儿当晚就能用，也可以留到以后，一共一次。', 'The Lucky One can use it that night or later, once in all.'),
+    p('幸运儿当晚就能用，也可以留到以后，一共一次。每晚都会叫幸运儿，不管技能用没用掉、人还在不在。', 'The Lucky One can use it that night or later, once in all. The Lucky One is called every night, whether or not the skill is used or the player is still in.'),
     p('狼人收到，得不到技能。你天亮出局，守护和解药都救不了。', 'A wolf who gets it receives no skill. You leave at daybreak, and neither guard nor antidote helps.'),
     p('送出的守护和女巫的解药用在同一个人身上，他还是会出局。', 'If the gift guard and the Witch\'s antidote land on the same player, that player still dies.', 'witch'),
   ],

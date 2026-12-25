@@ -48,6 +48,7 @@ export function turnOf(s: GameState, seat: number, chat: ChatLine[]): TurnView |
   if ('babies' in info) turn.babies = info.babies as number[];
   if (info.feared === false) turn.feared = false;
   if ('lucky' in info) turn.lucky = info.lucky as string | null;
+  if ('gift' in info) turn.gift = info.gift as string | null;
   if (typeof info.dreamt === 'number' && m.at(info.dreamt).alive) turn.dreamt = info.dreamt;
   if ('exiled' in info) turn.exiled = info.exiled === null ? null : { seat: info.exiled as number, camp: info.side as string };
   const peek = s.log.findLast((e) => e.type === 'peek' && e.by === seat && e.night === s.round);
