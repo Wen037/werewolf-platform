@@ -30,6 +30,7 @@ const fields: Record<ClientMessage['type'], Record<string, Check>> = {
   nightfall: {},
   move: { skill: text, targets: seats, choice: optionalText },
   choose: { skill: text, targets: seats, choice: optionalText },
+  confirmKill: {},
   takeBack: { skill: optionalText },
   chat: { text },
   signup: { join: flag },

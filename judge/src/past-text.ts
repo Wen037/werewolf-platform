@@ -66,7 +66,9 @@ export function pastLines(all: PastNote[], me: number, lang: Lang): { night: str
         const groups = grouped(n.votes);
         const agreed = groups.length === 1 && groups[0]![1].length === n.mates.length ? groups[0]![0] : undefined;
         const kills = agreed !== undefined ? [agreed === null ? w.noVotes : t.pack('', t.seats([agreed]))] : groups.map(([target, by]) => t.pack(by.map((x) => (x === me ? w.you : t.seats([x]))).join(lang === 'zh' ? '、' : ', '), target === null ? null : t.seats([target])));
-        return [...packLine(n), ...(kills.length ? kills : [w.noVotes])].join(t.list);
+        // Unless all chose alike, the votes alone do not say who was attacked.
+        const end = agreed === undefined && kills.length && n.target !== undefined ? [t.packEnd(n.target === null ? null : t.seats([n.target]))] : [];
+        return [...packLine(n), ...(kills.length ? kills : [w.noVotes]), ...end].join(t.list);
       }
       case 'hit': return n.seats.length ? w.hit(t.seats(n.seats)) : w.nobodyHit;
       case 'notFeared': return w.notFeared;

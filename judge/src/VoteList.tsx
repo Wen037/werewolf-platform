@@ -30,14 +30,14 @@ export function VoteList({ note, me, big = false }: { note: VoteNote; me?: numbe
   return <Rows rows={rows} win={t.voteWon[note.type]} none={t.abstained} sheriff={note.sheriff} me={me} big={big} />;
 }
 
-/** Whom each wolf wants to kill. Only the pack is sent this. */
-export function PackVotes({ votes, me, sheriff }: { votes: Record<number, number | null>; me: number; sheriff: number | null }) {
+/** Whom each wolf wants to kill, and once that is settled, whom they do. Only the pack is sent this. */
+export function PackVotes({ votes, me, sheriff, kill }: { votes: Record<number, number | null>; me: number; sheriff: number | null; kill?: number[] }) {
   const { t } = useLang();
   const groups = grouped(votes);
   const most = Math.max(0, ...groups.map(([target, by]) => (target === null ? 0 : by.length)));
   const rows = groups
     .sort(([a, x], [b, y]) => Number(a === null) - Number(b === null) || y.length - x.length || a! - b!)
-    .map(([target, by]) => ({ target, by, top: target !== null && by.length === most, spoken: t.killLine(t.killers(by.includes(me), by.filter((x) => x !== me))) + (target === null ? t.noKill : t.seatNo(target)) }));
+    .map(([target, by]) => ({ target, by, top: target !== null && (kill ? kill.includes(target) : by.length === most), spoken: t.killLine(t.killers(by.includes(me), by.filter((x) => x !== me))) + (target === null ? t.noKill : t.seatNo(target)) }));
   return <Rows rows={rows} win={t.kill} none={t.noKill} sheriff={sheriff} me={me} night />;
 }
 

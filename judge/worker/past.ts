@@ -5,12 +5,12 @@ import { turnOf, type ChatLine } from './night.ts';
 /** What the phones showed in a step that has ended. The engine's log does not keep it. */
 export type Seen = Record<Seat, (PastNote & { at: number })[]>;
 
-/** Writes down what each player is being shown now, just before the step ends. */
-export function remember(seen: Seen, s: GameState, chat: ChatLine[]): Seen {
+/** Writes down what each player is being shown now, just before the step ends. `kill`: whom the pack attacks, null for nobody. */
+export function remember(seen: Seen, s: GameState, chat: ChatLine[], kill?: Seat | null): Seen {
   const next = { ...seen };
   for (const { seat } of s.players) {
     const turn = turnOf(s, seat, chat);
-    const notes = turn ? notesOf(turn) : [];
+    const notes = turn ? notesOf(turn, kill) : [];
     if (notes.length) next[seat] = [...(next[seat] ?? []), ...notes.map((n) => ({ ...n, night: s.round, at: s.log.length }))];
   }
   return next;
@@ -19,12 +19,12 @@ export function remember(seen: Seen, s: GameState, chat: ChatLine[]): Seen {
 type NewNote = PastNote extends infer N ? (N extends PastNote ? Omit<N, 'night'> : never) : never;
 
 /** Only from the player's own view, so it can never say more than they were told at the time. */
-function notesOf(turn: TurnView): NewNote[] {
+function notesOf(turn: TurnView, kill?: Seat | null): NewNote[] {
   const notes: NewNote[] = turn.sealed ? [{ kind: 'sealed', pack: turn.teammates !== undefined, ...(turn.packRoles && { roles: turn.packRoles }) }] : [];
   if (turn.chat?.length) notes.push({ kind: 'chat', pack: !turn.babies, lines: turn.chat });
   if (turn.sealed) return notes;
   if (turn.babies) notes.push({ kind: 'babies', seats: turn.babies });
-  if (turn.teammates) notes.push({ kind: 'pack', mates: turn.teammates, roles: turn.packRoles, votes: turn.votes ?? {} });
+  if (turn.teammates) notes.push({ kind: 'pack', mates: turn.teammates, roles: turn.packRoles, votes: turn.votes ?? {}, ...(kill !== undefined && { target: kill }) });
   if (turn.knives) notes.push({ kind: 'hit', seats: turn.knives });
   if (turn.feared === false) notes.push({ kind: 'notFeared' });
   if (turn.lucky) notes.push({ kind: 'lucky', gift: turn.lucky });

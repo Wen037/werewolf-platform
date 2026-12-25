@@ -80,6 +80,7 @@ export const rolePoints: Record<string, Point[]> = {
   wolf: [
     p('狼队选的人不一样时，票多的算，一样多就随机。', 'If the pack disagrees, the most picks decide. A tie is random.'),
     p('可以不刀人，也可以刀自己或队友。', 'The pack may kill nobody, or one of its own.'),
+    p('选好后点「确定」。睁眼的狼人都确定了，手机就显示今晚刀谁，之后不能再改。时间到了还有人没确定，按当时的选择算。', 'Confirm your choice. Once every wolf who is awake has, your phones show whom you kill, and it cannot be changed. If time runs out first, the choices made by then count.'),
     p('自爆可以在竞选警长或发言时用。之后可以留遗言，然后天黑，当天不投票。', 'Self-destruct works during the election or the talk. You may leave last words, then night falls without a vote.'),
   ],
   wolfKing: [

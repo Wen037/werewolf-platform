@@ -90,7 +90,17 @@ test('12 phones play the first night', async ({ page: host, browser }) => {
   // A phone that is not acting has its seats in exactly the same places. Only the pack has a line to type in, below them.
   const layout = (p: Page) => p.locator('main > *').evaluateAll((all) => all.map((e) => [e.tagName, Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().height)]));
   expect(await layout(villager)).toEqual((await layout(wolves[1]!)).slice(0, -1));
-  await expect(wolves[1]!.getByRole('button', { name: '确定', exact: true })).toHaveCount(0);
+  // Once all four have confirmed, each of them is told whom they kill, and nobody else is.
+  const sure = (w: Page) => w.getByRole('button', { name: '确定', exact: true }).click();
+  for (const w of wolves.slice(0, 3)) await sure(w);
+  await expect(wolves[1]!.getByText(`等 ${seatOf(wolves[3]!)} 号确定`)).toBeVisible();
+  await expect(wolves[1]!.getByRole('button', { name: '已确定' })).toBeVisible();
+  await shot(wolves[1]!, 'wolf-waits');
+  await sure(wolves[3]!);
+  for (const w of wolves) await expect(w.getByRole('heading', { name: `今晚刀 ${victim} 号` })).toBeVisible();
+  await expect(villager.getByRole('button', { name: '请等待' })).toBeDisabled();
+  for (const p of [villager, screen]) await expect(p.getByText('今晚刀')).toHaveCount(0);
+  await shot(wolves[1]!, 'wolf-result');
 
   // A phone that drops in the middle of the night comes back to its turn.
   await wolves[2]!.reload();
@@ -98,6 +108,7 @@ test('12 phones play the first night', async ({ page: host, browser }) => {
 
   // What the pack wrote stays on its phones until dawn, and only there.
   await expect(wolves[1]!.getByRole('heading', { name: '狼人请闭眼' })).toBeVisible({ timeout: 40_000 });
+  await expect(wolves[1]!.getByText(`今晚刀 ${victim} 号`)).toBeVisible();
   await expect(wolves[1]!.getByRole('paragraph').filter({ hasText: `刀 ${victim} 号` })).toBeVisible();
   await expect(witch.getByRole('heading', { name: `今晚 ${victim} 号倒下了` })).toBeVisible({ timeout: 40_000 });
   await witch.getByRole('button', { name: '解药', exact: true }).click();

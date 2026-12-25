@@ -43,7 +43,12 @@ export function react(before: play.Game, board: string, seconds: play.Seconds, n
   if (stage.kind === 'night') {
     const step = 'step' in stage ? stage.step : '';
     const replies = mind.answerPack(robot, view);
-    return replies.length ? { ...g, chat: [...g.chat, ...replies.map((reply) => ({ step, night: stage.night, seat: robot.seat, text: '', robot: reply }))] } : g;
+    const answered = replies.length ? { ...g, chat: [...g.chat, ...replies.map((reply) => ({ step, night: stage.night, seat: robot.seat, text: '', robot: reply }))] } : g;
+    // The last of the pack to confirm, so that it can go by the others. Without them it waits for the time to be up.
+    const left = answered.sure?.length ? play.unsure(answered, robot.seat) : null;
+    if (left?.length !== 1 || left[0] !== robot.seat) return answered;
+    const move = mind.knife(robot, view);
+    return play.confirmKill(move ? play.move(answered, robot.seat, move, seconds, now) : answered, robot.seat, now);
   }
   const day = view.me!.day!;
   if (stage.kind === 'signup' && day.signedUp === undefined && view.seats[robot.seat - 1]!.out === null) {
@@ -65,7 +70,7 @@ export function finish(before: play.Game, board: string, seconds: play.Seconds):
   const { stage } = g;
   const act = (a: DayAction) => play.dayAction(g, robot.seat, a, seconds, at);
   if (stage.kind === 'night') {
-    const move = stage.part === 'act' ? mind.knife(robot, view) : null;
+    const move = stage.part === 'act' && !g.sure?.includes(robot.seat) ? mind.knife(robot, view) : null;
     return move ? play.move(g, robot.seat, move, seconds, at) : g;
   }
   if (isVote(stage)) return stage.voters.includes(robot.seat) ? { ...g, ballots: { ...g.ballots, [robot.seat]: mind.vote(robot, view, (x) => g.ballots?.[x] ?? null) } } : g;

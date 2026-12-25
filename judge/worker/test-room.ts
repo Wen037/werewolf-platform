@@ -67,6 +67,7 @@ export function testAction(s: RoomState, viewer: Viewer, a: RoomAction | TestAct
   if (a.type === 'ready' && memberOf(s, actor).kind === 'host') return everyoneReady(next, outside.now);
   const seat = memberOf(s, actor).seat!;
   if (a.type === 'move') return packFollows(note(next, s.game, { seat, skill: a.skill, targets: a.targets, choice: a.choice, you: true }), seat, a.skill, a.targets, outside.now);
+  if (a.type === 'confirmKill') return packConfirms(next, seat, outside.now);
   // Taking back a wolf's own skill leaves the votes alone.
   const voted = (r: RoomState) => Object.values(r.game!.state.night.teamVotes).some((votes) => seat in votes);
   if (a.type === 'takeBack') return voted(s) && !voted(next) ? packTakesBack(next, seat, outside.now) : next;
@@ -191,6 +192,15 @@ function packFollows(s: RoomState, seat: number, skill: string, targets: number[
     if (game) s = note({ ...s, game }, s.game, { seat: other, skill, targets, you: false });
   }
   return s;
+}
+
+/** The wolves the tester has not voted with confirm together with the tester's. */
+function packConfirms(s: RoomState, seat: number, now: number): RoomState {
+  let game = s.game!;
+  for (const other of play.unsure(game, seat) ?? []) {
+    if (!votedByTester(s, other, 'wolfVote')) game = attempt(() => play.confirmKill(game, other, now)) ?? game;
+  }
+  return { ...s, game };
 }
 
 /** When the tester has taken back every vote, the votes that followed go too. */
