@@ -137,7 +137,8 @@ export type TestAction =
 export type ClientMessage =
   /** `page` is the same each time one open page reconnects, so the server can drop its old connection. */
   | { type: 'hello'; token: string; page?: string }
-  | { type: 'sound'; on: boolean }
+  /** With `take`, someone just tapped: any other device that is the voice stops. Without it, a page only repeats what it is doing. */
+  | { type: 'sound'; on: boolean; take?: boolean }
   /** This device has read out what the judge says at this moment (GameView.at): the news is over, or the countdown can start. */
   | { type: 'said'; at: string }
   | { type: 'close' }
@@ -390,7 +391,7 @@ export interface RoomView {
   /** Timed steps of this board, in order: the night first, then the day. */
   steps: string[];
   seats: SeatView[];
-  /** At least one device has the judge's voice on. */
+  /** Some device has the judge's voice on. */
   voice: boolean;
   me: { kind: 'host' | 'player' | 'screen'; name: string; avatar: string; seat: number | null; claim: number | null; /** Before a game: server time in milliseconds from when this player may sit down again, after the host moved them out. It may have passed. */ benched: number | null; /** A spectator: stood up, was moved out, or found the seats taken or a game on. May still sit down before a game when a seat is empty. */ watching: boolean };
   /** People on a new phone that this player is asked to recognise. */
@@ -407,4 +408,6 @@ export type ServerMessage =
   /** The action with this id counted, now or the first time it arrived. */
   | { type: 'done'; id: string }
   | { type: 'error'; error: ErrorCode; id?: string }
+  /** Another device is the judge's voice now, so this one must be silent. */
+  | { type: 'muted' }
   | { type: 'closed' };

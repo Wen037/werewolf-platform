@@ -17,7 +17,7 @@ import { useRoom } from '../useRoom.ts';
 import { useSeconds } from '../useSeconds.ts';
 import { useWakeLock } from '../useWakeLock.ts';
 import { noteOf, VoteList } from '../VoteList.tsx';
-import { MusicNote, NightMusic } from '../MusicNote.tsx';
+import { useSoundNote } from '../SoundNote.tsx';
 import { lineFor, RestoreVoice, useVoice, VoiceSheet } from '../voice.tsx';
 
 export function ScreenPage() {
@@ -28,10 +28,11 @@ export function ScreenPage() {
 
 function Screen({ ticket }: { ticket: Ticket }) {
   const { lang, t } = useLang();
-  const { room, status, clockGap, send } = useRoom(ticket);
+  const { room, status, clockGap, muted, send } = useRoom(ticket);
   const live = status === 'live';
-  const voice = useVoice(ticket.code, room?.game, live, clockGap, send);
+  const voice = useVoice(ticket.code, room?.game, live, clockGap, muted, send);
   const [open, setOpen] = useState(false);
+  const sound = useSoundNote(voice, { elsewhere: !!room?.voice, exposed: false, big: true });
   useWakeLock(true);
 
   if (status === 'closed' || status === 'signedOut') {
@@ -64,7 +65,7 @@ function Screen({ ticket }: { ticket: Ticket }) {
       </header>
       <main className="my-auto py-4">
         <Table room={room} night={night}>
-          {room.game ? <NightMusic value={voice.on ? voice.music : null}><Judge room={room} game={room.game} clockGap={clockGap} /></NightMusic> : <Invite room={room} />}
+          {room.game ? <Judge room={room} game={room.game} clockGap={clockGap} note={room.game.stage.kind !== 'over' && sound.note} /> : <Invite room={room} />}
         </Table>
         {silent && !voice.lost && <button type="button" onClick={voice.turnOn} className="btn btn-gold mx-auto mt-8 block px-10 text-2xl">{t.voiceRestore}</button>}
       </main>
@@ -74,7 +75,8 @@ function Screen({ ticket }: { ticket: Ticket }) {
           {voice.on ? t.voiceOn : t.voiceOff}
         </button>
       </footer>
-      {voice.lost && <RestoreVoice voice={voice} />}
+      {sound.question}
+      {voice.lost && !room.voice && <RestoreVoice voice={voice} />}
       {open && <VoiceSheet voice={voice} onClose={() => setOpen(false)} />}
     </div>
   );
@@ -120,7 +122,7 @@ function Invite({ room }: { room: RoomView }) {
 }
 
 /** The judge: what is happening, the countdown, and the words being spoken. */
-function Judge({ room, game, clockGap }: { room: RoomView; game: GameView; clockGap: number }) {
+function Judge({ room, game, clockGap, note }: { room: RoomView; game: GameView; clockGap: number; note: ReactNode }) {
   const { lang, t } = useLang();
   const { stage } = game;
   const step = stage.kind === 'night' ? (stage.part === 'act' || stage.part === 'wake' ? stage.step : null) : stage.kind in room.seconds ? stage.kind : null;
@@ -138,7 +140,7 @@ function Judge({ room, game, clockGap }: { room: RoomView; game: GameView; clock
       : { top: day.day(stage.day), title: day.heading(stage).title, foot: day.heading(stage).sub };
   return (
     <>
-      <span className="flex items-center gap-1 text-xl">{words.top}{stage.kind === 'night' && <MusicNote big />}</span>
+      <span className="flex items-center gap-1 text-xl">{words.top}{note}</span>
       <h1 className="text-4xl lg:text-6xl">{words.title}</h1>
       {(stage.kind === 'night' || step) && <strong className={`h-44 text-[11rem] leading-none tabular-nums ${stage.kind === 'night' && left > 0 && left <= COUNTDOWN ? 'text-[#f0a9bc]' : 'text-[#b9aedb]'}`}>{step || (dawn && left <= COUNTDOWN) ? left : ''}</strong>}
       {stage.kind === 'news' && stage.events.map((e, i) => 'votes' in e && <div key={i} className="w-full max-w-xl"><VoteList big note={noteOf(game, stage.day, e)} /></div>)}

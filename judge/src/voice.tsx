@@ -71,11 +71,13 @@ export interface Voice {
 }
 
 /** Reads each stage aloud once. Phones only allow sound after a tap, so it always starts off. */
-export function useVoice(code: string, game: GameView | null | undefined, live: boolean, clockGap: number, send: (m: ClientMessage) => void): Voice {
+export function useVoice(code: string, game: GameView | null | undefined, live: boolean, clockGap: number, muted: number, send: (m: ClientMessage) => void): Voice {
   const { t, lang } = useLang();
   const [on, setOn] = useState(false);
   const [volume, setVolume] = useState(80);
   const [hidden, setHidden] = useState(document.hidden);
+  /** Turned on by a tap that the server has not heard of yet. */
+  const tapped = useRef(false);
   const [lost, setLost] = useState(() => localStorage.getItem(KEY) === code);
   const stage = game?.stage;
   const music = useMusic(on && stage?.kind === 'night');
@@ -91,7 +93,10 @@ export function useVoice(code: string, game: GameView | null | undefined, live: 
     return () => document.removeEventListener('visibilitychange', look);
   }, []);
   useEffect(() => {
-    if (live) send({ type: 'sound', on: on && !hidden });
+    if (!live) return;
+    const sounds = on && !hidden;
+    send({ type: 'sound', on: sounds, take: sounds && tapped.current });
+    tapped.current = false;
   }, [live, on, hidden, send]);
 
   useEffect(() => {
@@ -128,18 +133,22 @@ export function useVoice(code: string, game: GameView | null | undefined, live: 
 
   const turnOn = () => {
     unlockSound();
+    if (!on) tapped.current = true;
     setOn(true);
     music.prepare();
     setLost(false);
     localStorage.setItem(KEY, code);
     speak(stage ? lineFor(stage, t, lang) : t.voiceSample, lang, volume, told);
   };
-  const turnOff = () => {
+  const turnOff = useCallback(() => {
     hush();
     setOn(false);
     setLost(false);
     localStorage.removeItem(KEY);
-  };
+  }, []);
+  useEffect(() => {
+    if (muted) turnOff();
+  }, [muted, turnOff]);
   return { on, volume, setVolume, turnOn, turnOff, lost, music, toggle: on ? turnOff : turnOn };
 }
 
