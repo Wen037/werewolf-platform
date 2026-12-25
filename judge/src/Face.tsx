@@ -23,7 +23,7 @@ export function Face({ avatar, role, way, gone, dark = false }: SeatFace & { dar
         ? <img src={head} alt="" className={`bg-[#cfc6e6] object-cover ${tone}`} />
         : <Avatar seed={avatar} className={tone} />}
       {way === 'exile' && <Handcuffs />}
-      {way === 'boom' && <Blast />}
+      {(way === 'boom' || way === 'blown') && <Blast way={way} />}
     </span>
   );
 }
@@ -40,9 +40,9 @@ function Handcuffs() {
   );
 }
 
-function Blast() {
+function Blast({ way }: { way: WayOut }) {
   return (
-    <svg viewBox="0 0 48 48" aria-hidden="true" data-way="boom" className={over}>
+    <svg viewBox="0 0 48 48" aria-hidden="true" data-way={way} className={over}>
       <path d="m24 1 5 11 10-7-2 12 10 2-8 7 7 9-12-1 1 12-10-7-6 8-4-10-11 4 4-11-7-6 9-4-4-11 11 4z" fill="#ff5a1f" stroke="#3a0d12" strokeWidth="1.5" strokeLinejoin="round" />
       <path d="m24 11 3 7 7-3-2 7 6 3-6 3 2 6-7-2-3 6-3-6-6 2 1-6-6-3 6-3-2-7 7 3z" fill="#ffd23f" />
       <circle cx="24" cy="25" r="4" fill="#fff6d0" />

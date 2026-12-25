@@ -54,13 +54,13 @@ test('the roles for custom boards are picked, act at night and by day', async ({
   await to('白天发言');
   await watch('觉醒白狼王');
   await page.getByRole('button', { name: '技能', exact: true }).click();
-  await expect(page.getByRole('dialog')).toContainText('让他自爆出局，可以选自己');
+  await expect(page.getByRole('dialog')).toContainText('他马上出局，不公开身份，可以选自己');
   await shot('4-induce');
   await page.getByRole('dialog').getByRole('button', { name: '关闭' }).click();
   await watch('觉醒守卫');
   await page.getByRole('button', { name: '技能', exact: true }).click();
   const sheet = page.getByRole('dialog');
-  await sheet.getByRole('button', { name: `${await seatOf('乌鸦')} 号` }).click();
+  await sheet.getByRole('button', { name: `${await seatOf('乌鸦')} 号`, exact: true }).click();
   await sheet.getByRole('button', { name: '守护' }).click();
   await page.getByRole('button', { name: '技能', exact: true }).click();
   await expect(sheet).toContainText('今天守着');
@@ -72,6 +72,7 @@ test('the roles for custom boards are picked, act at night and by day', async ({
   await expect(main.getByText(`你已投给 ${fish} 号`)).toBeVisible();
   await step();
   await expect(main.locator('[data-extra]').first()).toHaveText('+1');
+  await expect(main.locator('[data-extra] [data-crow]').first()).toBeVisible();
   await shot('5-votes');
   await to('天黑前，要用技能吗？');
   await watch('河豚');
@@ -81,6 +82,53 @@ test('the roles for custom boards are picked, act at night and by day', async ({
   await sheet.getByRole('button', { name: '翻牌' }).click();
   await expect(main.getByText(/翻牌，是河豚/).first()).toBeVisible();
   await shot('8-news');
+});
+
+test('a guarded wolf cannot self-destruct, and a player who is blown up stays unknown', async ({ page }) => {
+  test.setTimeout(120_000);
+  const step = await stepper(page);
+  await page.goto('/test');
+  await page.getByRole('radio', { name: /自定义板子/ }).check();
+  for (const name of ['女巫', '猎人', '觉醒白狼王', '觉醒守卫']) {
+    const role = page.getByRole('button', { name, exact: true });
+    if ((await role.getAttribute('aria-pressed')) !== 'true') await role.click();
+  }
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  const popup = page.waitForEvent('popup');
+  await page.getByRole('button', { name: '开大屏' }).click();
+  const screen = await popup;
+  await screen.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole('button', { name: '开始游戏' }).click();
+  const seats = page.getByRole('group', { name: '切换到谁的手机' });
+  const main = page.getByRole('main');
+  const watch = (role: string) => seats.getByRole('button', { name: new RegExp(role) }).first().click();
+  const seatOf = async (role: string) => (await seats.getByRole('button', { name: new RegExp(role) }).first().textContent())!.match(/\d+/)![0];
+  const sheet = page.getByRole('dialog');
+  const use = async (role: string, skill: string, seat?: string) => {
+    await watch(role);
+    await page.getByRole('button', { name: '技能', exact: true }).click();
+    if (seat) await sheet.getByRole('button', { name: `${seat} 号`, exact: true }).click();
+    await sheet.getByRole('button', { name: skill, exact: true }).click();
+  };
+  await watch(' 狼人');
+  for (let i = 0; i < 60 && !(await main.getByRole('heading', { name: '今晚刀谁？' }).count()); i++) await step();
+  await main.getByRole('button', { name: new RegExp(`^${await seatOf('平民')} 号(，|$)`) }).click();
+  for (let i = 0; i < 60 && !(await main.getByRole('heading', { name: '白天发言' }).count()); i++) await step();
+  const wolf = await seatOf(' 狼人');
+  await use('觉醒守卫', '守护', wolf);
+  await use(' 狼人', '自爆');
+  await expect(main.locator('[data-shield]')).toHaveCount(1);
+  await watch('猎人');
+  if (shots) await page.screenshot({ path: `${shots}/21-shield.png` });
+  if (shots) await screen.screenshot({ path: `${shots}/22-shield-screen.png` });
+  for (let i = 0; i < 10 && !(await main.getByRole('heading', { name: '白天发言' }).count()); i++) await step();
+  await expect(main.locator('[data-shield]')).toHaveCount(1);
+  await use('觉醒白狼王', '引爆', await seatOf('女巫'));
+  await watch('猎人');
+  await expect(main.locator('[data-way="blown"]')).toHaveCount(1);
+  await expect(main.getByText('被引爆').first()).toBeVisible();
+  if (shots) await page.screenshot({ path: `${shots}/23-blown.png` });
 });
 
 test('the night is announced after the talk, and a vote can be undone', async ({ page }) => {

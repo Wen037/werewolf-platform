@@ -11,10 +11,9 @@ test('纯白之女：首夜只查身份，第二夜起查到狼就出局，守�
   t.to('pureLady').do({ type: 'check', seat: 1, target: 7 }).day();
   assert.equal(t.alive(7), true);
   assert.equal(t.s.log.find((e) => e.type === 'check')!.result, 'wolf');
-  t.night(2, 'pureLady').do({ type: 'check', seat: 1, target: 7 });
-  const guarded = new Play(t.s).to('guard').do({ type: 'guard', seat: 3, target: 7 }).dawn();
+  const guarded = new Play(t.s).night(2, 'guard').do({ type: 'guard', seat: 3, target: 7 }).to('pureLady').do({ type: 'check', seat: 1, target: 7 }).dawn();
   assert.deepEqual([guarded.alive(7), guarded.causes(7)], [false, ['exposed']]);
-  t.knife(7).to('witch').do({ type: 'save', seat: 2, target: 7 }).dawn();
+  t.night(2, 'wolves').knife(7).to('witch').do({ type: 'save', seat: 2, target: 7 }).to('pureLady').do({ type: 'check', seat: 1, target: 7 }).dawn();
   assert.deepEqual([t.alive(7), t.causes(7)], [false, ['exposed']]);
 });
 test('纯白之女查到咒狐：显示咒狐，不出局；查到模仿成好人的觉醒隐狼也不出局', () => {
@@ -26,10 +25,10 @@ test('纯白之女查到咒狐：显示咒狐，不出局；查到模仿成好�
   t.night(3, 'pureLady').do({ type: 'check', seat: 1, target: 7 }).day();
   assert.equal(t.alive(7), true);
 });
-test('觉醒隐狼模仿纯白之女：能查身份，查到狼也不出局', () => {
+test('觉醒隐狼模仿纯白之女：能查身份，查到狼就出局', () => {
   const t = new Play(['pureLady', v, v, v, v, 'wolf', 'hiddenWolf', v]);
   t.to('hiddenWolf').do({ type: 'mimic', seat: 7, target: 1 }).night(2, 'hiddenWolf').do({ type: 'check', seat: 7, target: 6 }).day();
-  assert.equal(t.alive(6), true);
+  assert.equal(t.alive(6), false);
 });
 
 test('狼巫：在狼队之后查狼队以外的人，第二夜起查到纯白之女就出局', () => {
@@ -42,7 +41,7 @@ test('狼巫：在狼队之后查狼队以外的人，第二夜起查到纯白�
 });
 test('纯白之女查出最后一狼，狼巫同夜查出她，她又是最后一神：狼胜', () => {
   const t = new Play(['pureLady', v, v, v, v, 'wolfWitch']);
-  t.night(2, 'pureLady').do({ type: 'check', seat: 1, target: 6 }).to('wolfWitch').do({ type: 'check', seat: 6, target: 1 }).dawn();
+  t.night(2, 'wolfWitch').do({ type: 'check', seat: 6, target: 1 }).to('pureLady').do({ type: 'check', seat: 1, target: 6 }).dawn();
   assert.equal(t.s.winner, 'wolf');
 });
 
@@ -78,20 +77,20 @@ test('警上只剩白狼王和另一人，带走对方：警徽流失，直接�
   assert.equal(t.s.round, 2);
 });
 
-test('觉醒白狼王：诱导好人自爆，对方翻牌并能带走一人；猎人不能再开枪；一局一次', () => {
+test('觉醒白狼王：引爆好人，对方不翻牌，能带走一人；猎人不能再开枪；一局一次', () => {
   const t = new Play(['hunter', 'seer', v, v, v, v, 'wolf', 'awakenedWhiteWolfKing']).day();
   t.rejects({ type: 'selfDestruct', seat: 8 }, 'induceFirst').do({ type: 'induce', seat: 8, target: 1 });
   assert.equal(engine.exitAsked(t.s), true);
   assert.deepEqual(engine.exitStatus(t.s, 1), { skills: ['inducedTake'], blocked: [] });
   t.rejects({ type: 'shoot', seat: 1, target: 7 }, 'noSkill').do({ type: 'take', seat: 1, target: 7 });
   assert.deepEqual([t.alive(1), t.alive(7)], [false, false]);
-  assert.deepEqual(t.seen('revealed').map((e) => [e.seat, e.role]), [[1, 'hunter']]);
-  // 谁诱导的，不公开
+  assert.deepEqual([t.seen('revealed').length, t.s.players[0].known], [0, false]);
+  // 谁引爆的，不公开
   assert.ok(t.seen('induced').every((e) => !('by' in e)));
   t.night(2, 'wolves').day().rejects({ type: 'induce', seat: 8, target: 2 }, 'alreadyDone').do({ type: 'selfDestruct', seat: 8 });
   assert.equal(t.alive(8), false);
 });
-test('觉醒白狼王：可以诱导自己，狼不翻牌；警上可以普通自爆', () => {
+test('觉醒白狼王：可以引爆自己，不翻牌；警上可以普通自爆', () => {
   const t = new Play(['hunter', 'seer', v, v, v, v, 'wolf', 'awakenedWhiteWolfKing']).day().do({ type: 'induce', seat: 8, target: 8 });
   assert.equal(t.seen('revealed').length, 0);
   t.do({ type: 'take', seat: 8, target: 2 });
@@ -116,7 +115,7 @@ test('觉醒守卫：守住的人整个昼夜都不会出局，和解药一起�
   t.vote(5);
   assert.equal(t.alive(5), true);
 });
-test('觉醒守卫：守着的狼自爆不成，被诱导的人也不出局，白天继续', () => {
+test('觉醒守卫：守着的狼自爆不成，被引爆的人也不出局，白天继续', () => {
   const roles: RoleName[] = ['awakenedGuard', 'seer', 'witch', v, v, v, 'wolf', 'awakenedWhiteWolfKing'];
   const t = new Play(roles).day().do({ type: 'wardByDay', seat: 1, target: 7 }, { type: 'selfDestruct', seat: 7 });
   assert.deepEqual([t.alive(7), t.s.phase.kind, t.seen('boomFailed').length], [true, 'speech', 1]);
@@ -124,12 +123,30 @@ test('觉醒守卫：守着的狼自爆不成，被诱导的人也不出局，�
   const u = new Play(roles).day().do({ type: 'wardByDay', seat: 1, target: 2 }, { type: 'induce', seat: 8, target: 2 });
   assert.deepEqual([u.alive(2), u.s.phase.kind, u.seen('induceFailed').map((e) => e.seat), u.seen('revealed').length], [true, 'speech', [2], 0]);
 });
-test('觉醒守卫守着白痴：被放逐不翻牌；守着平票的人，替罪羊照样出局', () => {
+test('觉醒守卫守着白痴：被放逐不翻牌；守着替罪羊，平票时他也不出局', () => {
   const t = new Play(['awakenedGuard', 'idiot', v, v, v, 'wolf']).day().do({ type: 'wardByDay', seat: 1, target: 2 }).vote(2);
   assert.equal(t.seen('idiotRevealed').length, 0);
   const g = new Play(['awakenedGuard', 'scapegoat', v, v, v, 'wolf']).day().do({ type: 'wardByDay', seat: 1, target: 2 });
   g.to('exileVote').do({ type: 'vote', seat: 1, target: 3 }, { type: 'vote', seat: 3, target: 1 }).next().to('exileVote').do({ type: 'vote', seat: 4, target: 1 }, { type: 'vote', seat: 5, target: 3 }).next();
-  assert.equal(g.alive(2), false);
+  assert.deepEqual([g.alive(2), g.seen('noExile').length], [true, 1]);
+});
+test('觉醒守卫什么都挡得住：毒药、殉情、纯白之女、觉醒爪击；决斗到守着的狼，发言继续', () => {
+  const t = new Play(['awakenedGuard', 'witch', 'pureLady', v, v, v, 'wolfBeauty', 'wolf']);
+  t.night(2, 'awakenedGuard').do({ type: 'guard', seat: 1, target: 8 }).to('witch').do({ type: 'poison', seat: 2, target: 8 }).to('pureLady').do({ type: 'check', seat: 3, target: 8 }).day();
+  assert.equal(t.alive(8), true);
+  const love = new Play(['awakenedGuard', 'witch', 'hunter', v, v, v, 'wolfBeauty', 'wolf']);
+  love.to('wolfBeauty').do({ type: 'charm', seat: 7, target: 4 }).day().do({ type: 'wardByDay', seat: 1, target: 4 }).vote(7);
+  assert.deepEqual([love.alive(7), love.alive(4)], [false, true]);
+  const duel = new Play(['awakenedGuard', 'knight', 'seer', v, v, v, 'wolf', 'wolf']).day();
+  duel.do({ type: 'wardByDay', seat: 1, target: 7 }, { type: 'duel', seat: 2, target: 7 });
+  assert.deepEqual([duel.alive(2), duel.alive(7), duel.s.phase.kind], [true, true, 'speech']);
+});
+test('觉醒守卫守着要离开的血月使徒：多留一天，不守了才出局', () => {
+  const moon = new Play(['awakenedGuard', 'seer', v, v, v, v, 'bloodMoon']).day().vote(7);
+  moon.to('awakenedGuard').do({ type: 'guard', seat: 1, target: 7 }).day();
+  assert.equal(moon.alive(7), true);
+  moon.to('wolves').dawn();
+  assert.equal(moon.alive(7), false);
 });
 
 test('乌鸦：第二天放逐投票多一票，自己夜里出局也算；不能连续两晚选同一人，可以选自己', () => {
@@ -192,10 +209,16 @@ test('白猫：夜里被刀，公布时翻牌，活到当天放逐投票后；�
 test('白猫被放逐：翻牌留下，当晚刀不死，到第二天放逐投票后出局', () => {
   const t = new Play(['whiteCat', 'seer', 'witch', v, v, v, 'wolf', 'wolf']).day().vote(1);
   assert.deepEqual([t.alive(1), t.seen('exiled').length, t.seen('catRevealed').length], [true, 0, 1]);
-  t.knife(1).day();
+  t.to('wolves').rejects({ type: 'wolfVote', seat: 7, target: 1 }, 'badTarget').to('witch').rejects({ type: 'poison', seat: 3, target: 1 }, 'badTarget').to('seer').rejects({ type: 'check', seat: 2, target: 1 }, 'badTarget').day();
   assert.equal(t.alive(1), true);
-  t.night(3, 'wolves');
+  t.to('exileVote').rejects({ type: 'vote', seat: 2, target: 1 }, 'badTarget').night(3, 'wolves');
   assert.equal(t.alive(1), false);
+});
+test('翻了牌的白猫，白天的技能也选不中他：开枪、决斗、带走、引爆', () => {
+  const t = new Play(['whiteCat', 'hunter', 'knight', v, v, v, 'awakenedWhiteWolfKing', 'whiteWolfKing', 'wolf']).knife(1).day();
+  t.rejects({ type: 'duel', seat: 3, target: 1 }, 'badTarget').rejects({ type: 'induce', seat: 7, target: 1 }, 'badTarget').rejects({ type: 'boomTake', seat: 8, target: 1 }, 'badTarget');
+  t.vote(2).rejects({ type: 'shoot', seat: 2, target: 1 }, 'badTarget');
+  assert.equal(t.alive(1), true);
 });
 test('白猫翻牌后狼自爆：随即出局；最后一神是白猫、最后一狼被放逐：先算放逐，好人胜', () => {
   const t = new Play(['whiteCat', 'seer', 'witch', v, v, v, 'wolf', 'wolf']).knife(1).day().do({ type: 'selfDestruct', seat: 7 }).to('wolves');
@@ -211,6 +234,29 @@ test('觉醒隐狼模仿白猫：出局时也多活；不能模仿翻了牌的�
   assert.equal(t.alive(8), true);
   const u = new Play(['whiteCat', 'seer', 'witch', v, v, v, 'wolf', 'hiddenWolf']).day().vote(1).to('hiddenWolf').rejects({ type: 'mimic', seat: 8, target: 1 }, 'badTarget');
   assert.equal(u.alive(1), true);
+});
+
+test('觉醒隐狼模仿谁就有谁的技能：引爆、自爆带人、咒狐不怕刀、混血儿没有', () => {
+  const as = (target: number) => new Play(['curseFox', 'lonelyGirl', 'hunter', v, v, v, 'wolf', 'hiddenWolf', 'whiteWolfKing', 'awakenedWhiteWolfKing', v, v, v, 'seer']).to('hiddenWolf').do({ type: 'mimic', seat: 8, target });
+  const blast = as(10).day().do({ type: 'induce', seat: 8, target: 3 }).do({ type: 'take', seat: 3, target: 4 });
+  assert.deepEqual([blast.alive(8), blast.alive(3), blast.alive(4)], [true, false, false]);
+  const boom = as(9).day().do({ type: 'boomTake', seat: 8, target: 3 }).do({ type: 'shoot', seat: 3, target: 4 });
+  assert.deepEqual([boom.alive(8), boom.alive(3), boom.alive(4)], [false, false, false]);
+  assert.equal(as(1).knife(8).day().alive(8), true);
+  assert.equal(as(2).knife(8).day().alive(8), false);
+});
+test('被引爆的猎人不能开枪；被他带走的猎人可以', () => {
+  const t = new Play(['hunter', 'seer', v, v, v, v, 'wolf', 'awakenedWhiteWolfKing', 'witch']).day().do({ type: 'induce', seat: 8, target: 2 }).do({ type: 'take', seat: 2, target: 1 });
+  t.do({ type: 'shoot', seat: 1, target: 7 });
+  assert.equal(t.alive(7), false);
+});
+test('觉醒守卫白天替好人挡下放逐加分，替狼挡下不加不扣', () => {
+  const points = (target: number) => {
+    const t = new Play(['awakenedGuard', 'seer', v, v, v, v, 'wolf', 'wolf', v]).day().do({ type: 'wardByDay', seat: 1, target }).vote(target).vote(7).vote(8);
+    while (t.s.phase.kind !== 'ended') t.next();
+    return score(t.s)[0].items.filter((x) => x.key.startsWith('skill')).map((x) => [x.key, x.points]);
+  };
+  assert.deepEqual([points(3), points(7)], [[['skillGood', 0.5]], []]);
 });
 
 test('羊驼算平民：平民都出局但羊驼还在，狼人没有赢', () => {

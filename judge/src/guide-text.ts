@@ -145,17 +145,17 @@ export const rolePoints: Record<string, Point[]> = {
     p('不怕毒药，不能自爆。最后一个狼队友夜里出局，你下一夜才能刀人。', 'Immune to poison. Cannot self-destruct. If the last of the pack leaves at night, you kill from the next night.'),
   ],
   whiteWolfKing: [
-    p('竞选警长时、发言时都可以。不想带人，就用普通的自爆，自己有遗言。', 'Works during the election and the talk. To take nobody, use the plain self-destruct and keep your last words.'),
+    p('竞选警长时、发言时都可以。不想带人，就用普通的自爆。两个人都有遗言。', 'Works during the election and the talk. To take nobody, use the plain self-destruct. You both have last words.'),
     p('被你带走的猎人可以开枪。', 'A Hunter you take along can still shoot.', 'hunter'),
     p('被放逐、中刀、被毒出局时，都不能带人。', 'You cannot take anyone when you are exiled, killed or poisoned.'),
     p('他被觉醒守卫守着，你就带不走他，看起来和普通自爆一样。', 'If the Awakened Guard protects that player, they stay, and it looks like a plain self-destruct.', 'awakenedGuard'),
   ],
   awakenedWhiteWolfKing: [
-    p('被诱导的人有遗言，被他带走的人也有。之后天黑，当天不投票。', 'Whoever you pick has last words, and so has the player they take. Then night falls without a vote.'),
-    p('被诱导的是好人才翻牌。是狼人就不翻牌。', 'A good player has to reveal. A wolf does not.'),
-    p('被诱导的猎人不能再开枪，只能带走一人。', 'A Hunter picked this way takes one player, but has no extra shot.', 'hunter'),
-    p('白天发言时，要先用过诱导，才能普通自爆。竞选警长时可以直接自爆，但不能带人。', 'During the talk you can only self-destruct after using this skill. During the election you can at any time, taking nobody.'),
-    p('他被觉醒守卫守着，诱导就失败，次数也算用掉。', 'If the Awakened Guard protects that player, nothing happens and your one use is gone.', 'awakenedGuard'),
+    p('被引爆的人有遗言，被他带走的人也有。之后天黑，当天不投票。', 'Whoever you pick has last words, and so has the player they take. Then night falls without a vote.'),
+    p('大家只看到他被引爆，不知道他是什么身份。', 'Everyone sees who was blown up, and nobody learns the role.'),
+    p('被引爆的猎人不能再开枪，只能带走一人。', 'A Hunter picked this way takes one player, but has no extra shot.', 'hunter'),
+    p('白天发言时，要先用过引爆，才能普通自爆。竞选警长时可以直接自爆，但不能带人。', 'During the talk you can only self-destruct after using this skill. During the election you can at any time, taking nobody.'),
+    p('他被觉醒守卫守着，引爆就失败，次数也算用掉。', 'If the Awakened Guard protects that player, nothing happens and your one use is gone.', 'awakenedGuard'),
   ],
   wolfWitch: [
     p('和狼队一起刀人，之后单独睁眼查验。可以重复查同一人，也可以不查。', 'You kill with the pack, then wake alone to check. You may repeat a player or skip it.'),
@@ -167,7 +167,8 @@ export const rolePoints: Record<string, Point[]> = {
     p('觉醒隐狼模仿了好人，你查到的是那个身份，他不会出局。', 'A Hidden Wolf who copied a good role shows that role and stays in.', 'hiddenWolf'),
   ],
   awakenedGuard: [
-    p('狼刀、毒药、放逐、开枪、自爆都不会让他出局。可以守自己。', 'No kill, poison, exile, shot or self-destruct can remove that player. You may pick yourself.'),
+    p('什么死法都挡得住：狼刀、毒药、殉情、放逐、开枪、自爆都算。可以守自己。', 'Nothing can remove that player: no kill, poison, charm, exile, shot or self-destruct. You may pick yourself.'),
+    p('狼人自爆被守住，自爆失败，游戏继续，但大家知道他是狼人。', 'A wolf who self-destructs under your shield stays in and the game goes on, but everyone knows it is a wolf.'),
     p('夜里没有守，白天发言时可以点「技能」来守。大家不知道。平票后再发言时不能用。', 'If you skipped the night, tap Skill during the talk. Nobody is told. Not during the talk after a tie.'),
     p('他又被女巫用解药救，也没事。', 'The Witch\'s antidote on the same player does no harm.', 'witch'),
   ],
@@ -182,7 +183,7 @@ export const rolePoints: Record<string, Point[]> = {
     p('迷惑到狼美人，她当晚也不能魅惑。', 'The Wolf Beauty cannot charm on that night either.', 'wolfBeauty'),
   ],
   pufferfish: [
-    p('平票时，两轮投过你的人都会被带走，他们没有遗言。', 'After a tie, everyone who voted for you in either round leaves, without last words.'),
+    p('平票时，两轮投过你的人都会被带走，他们都有遗言。', 'After a tie, everyone who voted for you in either round leaves, with last words.'),
     p('被放逐时也能用。没有人投你就不能用。', 'Works even if you are exiled. Not if nobody voted for you.'),
     p('夜里中刀出局，天亮时会翻牌，狼美人当天带不走人。', 'If the wolves kill you at night, you reveal at daybreak, and the Wolf Beauty takes nobody that day.', 'wolfBeauty'),
     p('被你带走的狼美人，照样会带走被魅惑的人。', 'A Wolf Beauty you take still takes the charmed player.', 'wolfBeauty'),
@@ -190,8 +191,8 @@ export const rolePoints: Record<string, Point[]> = {
   ],
   whiteCat: [
     p('不管因为什么出局都会翻牌，不能不用。', 'It works whatever would remove you, and you cannot skip it.'),
-    p('留下的时候可以发言和投票，但不能被刀、被投，也没有别的办法让你出局。', 'While you stay you can talk and vote. Nobody can vote for you or remove you.'),
-    p('白天有狼人自爆，你当天就跟着出局。最后出局时没有遗言。', 'If a wolf breaks off the day, you leave right after. You have no last words in the end.'),
+    p('留下的时候可以发言和投票，但谁都选不中你：不能被投，狼刀、毒药、开枪和别的技能也都不能选你。', 'While you stay you can talk and vote. Nobody can pick you: not in a vote, not with a kill, poison, shot or any other skill.'),
+    p('白天有狼人自爆，你当天就跟着出局。最后出局时有遗言。', 'If a wolf breaks off the day, you leave right after. You have last words in the end.'),
   ],
   eclipseConsort: [
     p('好人对他用的技能，都改成用在自己身上。例如女巫毒他，出局的是女巫；预言家查他，查到的是自己。', 'Good skills used on that player land on whoever used them. The Witch who poisons them dies. The Seer who checks them sees their own result.'),
@@ -203,7 +204,8 @@ export const rolePoints: Record<string, Point[]> = {
   ravenClaw: [
     p('狼队知道你是谁，你不知道他们。', 'The pack knows you. You do not know them.'),
     p('两只狼里包括你自己。入队后，每晚和狼队一起刀人。', 'You count as one of the two. Once you join, you kill with the pack.'),
-    p('爪击可以留到以后的夜晚。守护、解药、未明之雾都挡不住。', 'You may keep the claw for a later night. Guard, antidote and mist do not stop it.'),
+    p('爪击可以留到以后的夜晚。什么都限制不了：守卫、解药、摄梦、未明之雾、子狐都不行。', 'You may keep the claw for a later night. Nothing limits it: not the guard, antidote, dream, mist or Fox Kit.'),
+    p('觉醒守卫挡得住爪击。', 'The Awakened Guard does stop the claw.', 'awakenedGuard'),
     p('不能自爆。', 'Cannot self-destruct.'),
     p('法老之蛇救不了被爪击的人。', 'The snake does not save whoever you claw.', 'alchemist'),
   ],

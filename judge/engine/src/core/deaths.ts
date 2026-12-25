@@ -1,7 +1,7 @@
 import { isDeathDelayer, isDeathListener, type CauseId, type Deed, type Seat } from '../contract/index.ts';
 import type { Deaths, Judge, MatchBase } from './ports.ts';
 
-type Needs = Pick<MatchBase, 's' | 'context' | 'at' | 'skillsOf' | 'cause' | 'now' | 'loseCard'> & { judge: Pick<Judge, 'check'> };
+type Needs = Pick<MatchBase, 's' | 'context' | 'at' | 'owned' | 'skillsOf' | 'cause' | 'now' | 'loseCard'> & { judge: Pick<Judge, 'check'> };
 
 /** 出局：检查免疫，带上跟随的人，再请 WinJudge 判定胜负 */
 export class DeathService implements Deaths {
@@ -25,7 +25,13 @@ export class DeathService implements Deaths {
   private fall(seat: Seat, cause: CauseId): Seat[] {
     const { m } = this;
     const p = m.at(seat);
-    if (m.context.roleOf(seat).immune.includes(cause) || this.protections(seat, cause).length) return [];
+    if (m.context.roleOf(seat).immune.includes(cause) || m.owned(seat).some((k) => k.immune.includes(cause))) return [];
+    const shields = this.protections(seat, cause);
+    if (shields.length) {
+      // 白天挡下的也算功劳。夜里的在夜晚结算时记。
+      if (p.alive && m.s.phase.kind !== 'night') this.deed('saved', seat, cause, shields.map((x) => x.by));
+      return [];
+    }
     if (!p.alive) {
       // 同一晚又中刀又中毒：两个死因都记，之后只要有一个不许发动技能就不能发动
       if (!p.out && !p.causes.includes(cause)) p.causes.push(cause);
@@ -50,8 +56,8 @@ export class DeathService implements Deaths {
 
   /** 现在有效的限时免疫 */
   protections(seat: Seat, cause: CauseId) {
-    if (this.m.cause(cause).unstoppable) return [];
-    return this.m.at(seat).protections.filter((x) => x.round === this.m.s.round && (x.causes?.includes(cause) ?? true)
+    const { unstoppable } = this.m.cause(cause);
+    return this.m.at(seat).protections.filter((x) => x.round === this.m.s.round && (x.absolute || (!unstoppable && (x.causes?.includes(cause) ?? true)))
       && !(x.byDay && this.m.s.phase.kind === 'night'));
   }
 

@@ -33,21 +33,21 @@ export const roles = {
   /** 奇迹商人。luckyNotice 是大家一起看手机、确认自己是不是幸运儿；lucky 是幸运儿行动，排在当晚最后。 */
   merchant: new GodRole({ night: { merchant: [k.gift], luckyNotice: [], lucky: [] } }),
 
-  /** 纯白之女：第二夜起查到狼，狼就出局。被模仿时只能查身份。 */
-  pureLady: new GodRole({ night: { pureLady: [k.purge] }, mimicGives: [k.checkRole] }),
+  /** 纯白之女：第二夜起查到狼，狼就出局 */
+  pureLady: new GodRole({ night: { pureLady: [k.purge] }, mimicGives: [k.purge] }),
   /** 觉醒守卫：守住的人整个昼夜都不会出局 */
-  awakenedGuard: new GodRole({ night: { awakenedGuard: [k.ward] }, skills: [k.wardByDay] }),
-  crow: new GodRole({ night: { crow: [k.curse] } }),
+  awakenedGuard: new GodRole({ night: { awakenedGuard: [k.ward] }, skills: [k.wardByDay], mimicGives: [k.ward, k.wardByDay] }),
+  crow: new GodRole({ night: { crow: [k.curse] }, mimicGives: [k.curse] }),
   /** 子狐 */
-  foxKit: new GodRole({ night: { foxKit: [k.bewitch] } }),
+  foxKit: new GodRole({ night: { foxKit: [k.bewitch] }, mimicGives: [k.bewitch] }),
   /** 河豚 */
   pufferfish: new GodRole({ skills: [k.sting, k.venom], mimicGives: [k.sting] }),
   whiteCat: new GodRole({ skills: [k.extraLife], mimicGives: [k.extraLife] }),
 
   /** 定序王子 */
-  sequencePrince: new GodRole({ skills: [k.rewind] }),
+  sequencePrince: new GodRole({ skills: [k.rewind], mimicGives: [k.rewind] }),
   /** 炼金魔女 */
-  alchemist: new GodRole({ night: { alchemist: [k.mist] }, skills: [k.revive] }),
+  alchemist: new GodRole({ night: { alchemist: [k.mist] }, skills: [k.revive], mimicGives: [k.mist, k.revive] }),
 
   /** 替罪羊：放逐投票再次平票时，由他出局 */
   scapegoat: new GodRole({ skills: [k.standIn] }),
@@ -64,13 +64,13 @@ export const roles = {
   /** 狼王：中刀、被放逐或被枪杀时带走一人；被毒、自爆不能 */
   wolfKing: new WolfRole({ night: { wolves: [k.packKnife] }, skills: [k.selfDestruct, k.shoot], mimicGives: [k.extraKnife], feature: [k.shoot] }),
   /** 白狼王：自爆时可以带走一人 */
-  whiteWolfKing: new WolfRole({ night: { wolves: [k.packKnife] }, skills: [k.selfDestruct, k.boomTake], mimicGives: [k.extraKnife], feature: [k.boomTake] }),
+  whiteWolfKing: new WolfRole({ night: { wolves: [k.packKnife] }, skills: [k.selfDestruct, k.boomTake], mimicGives: [k.boomTake], feature: [k.boomTake] }),
   /** 觉醒白狼王：诱导别人自爆 */
-  awakenedWhiteWolfKing: new WolfRole({ night: { wolves: [k.packKnife] }, skills: [k.selfDestructAfterInduce, k.induce], feature: [k.induce] }),
+  awakenedWhiteWolfKing: new WolfRole({ night: { wolves: [k.packKnife] }, skills: [k.selfDestructAfterInduce, k.induce], mimicGives: [k.induce], feature: [k.induce] }),
   /** 狼巫：和狼队一起刀人，另外查身份 */
-  wolfWitch: new WolfRole({ night: { wolves: [k.packKnife], wolfWitch: [k.hex] }, skills: [k.selfDestruct], feature: [k.hex] }),
+  wolfWitch: new WolfRole({ night: { wolves: [k.packKnife], wolfWitch: [k.hex] }, skills: [k.selfDestruct], mimicGives: [k.hex], feature: [k.hex] }),
   /** 蚀时狼妃 */
-  eclipseConsort: new WolfRole({ night: { eclipseConsort: [k.eclipse], wolves: [k.packKnife] }, skills: [k.selfDestruct], feature: [k.eclipse] }),
+  eclipseConsort: new WolfRole({ night: { eclipseConsort: [k.eclipse], wolves: [k.packKnife] }, skills: [k.selfDestruct], mimicGives: [k.eclipse], feature: [k.eclipse] }),
   wolfBeauty: new WolfRole({
     night: { wolves: [k.packKnife], wolfBeauty: [k.charm] },
     untargetable: { wolfVote: 'cannotKnifeBeauty' },
@@ -89,12 +89,12 @@ export const roles = {
   hiddenWolf: new WolfRole({ night: { hiddenWolf: [k.mimic], wolves: [k.loneKnife] }, feature: [k.mimic] }),
   gargoyle: new WolfRole({ night: { gargoyle: [k.checkRole], wolves: [k.loneKnife] }, feature: [k.checkRole] }),
   /** 狼鸦之爪：狼队知道他是谁。狼不多了才进狼队，并得到觉醒爪击。 */
-  ravenClaw: new WolfRole({ night: { wolves: [], ravenClaw: [k.ravenJoin] }, feature: [k.ravenClaw] }),
+  ravenClaw: new WolfRole({ night: { wolves: [], ravenClaw: [k.ravenJoin] }, mimicGives: [k.ravenClaw], feature: [k.ravenClaw] }),
   /** 假面 */
   masker: new WolfRole({ night: { masker: [k.peek, k.mask], wolves: [k.loneKnife] }, immune: ['poison'], feature: [k.mask] }),
 
   /** 咒狐：第三方。刀不死，查出来是好人但会出局；别人达成获胜条件时他还在场，就是他赢。 */
-  curseFox: new ThirdPartyRole(FOX, { seenAs: GOOD, immune: ['knife'], skills: [k.divined], mimicGives: [k.divined], wins: ['foxSurvives'], settlesLast: true }),
+  curseFox: new ThirdPartyRole(FOX, { seenAs: GOOD, skills: [k.divined], mimicGives: [k.divined], wins: ['foxSurvives'], settlesLast: true }),
 } satisfies Record<string, Role>;
 
 export type RoleName = keyof typeof roles;

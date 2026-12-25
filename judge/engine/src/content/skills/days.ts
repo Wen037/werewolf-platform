@@ -46,7 +46,7 @@ export class BloodMoon extends SelfDestruct {
   }
 }
 
-/** 白狼王自爆时带走一人，两个人都没有遗言。不想带人就用普通的自爆。 */
+/** 白狼王自爆时带走一人。不想带人就用普通的自爆。 */
 export class BoomTake extends SelfDestruct {
   override readonly id = 'boomTake';
   override readonly action = 'boomTake';
@@ -69,7 +69,7 @@ export class SelfDestructAfterInduce extends SelfDestruct {
   }
 }
 
-/** 觉醒白狼王诱导：对方自爆出局，可以带走一人。可以选自己。只有好人会翻牌。对方正被守着就不成功，次数照算。 */
+/** 觉醒白狼王诱导：对方自爆出局，可以带走一人。可以选自己。不公开他的身份。对方正被守着就不成功，次数照算。 */
 export class Induce extends DaySkill {
   readonly id = 'induce';
   readonly windows: Window[] = ['speech', 'pk'];
@@ -81,10 +81,9 @@ export class Induce extends DaySkill {
     g.log(false, this.id, { by: me, target });
     if (g.isProtected(target, 'induced')) {
       g.log(true, 'induceFailed', { seat: target });
+      g.strike(target, 'induced', me);
       return { stays: true };
     }
-    if (isWolf(g, target)) g.markKnown(target);
-    else g.reveal(target);
     return { interrupt: 'induced', seat: target, log: 'induced' };
   }
 }
@@ -113,7 +112,7 @@ export class Sting extends DaySkill {
   useByDay(g: GameContext, me: Seat): DayResult {
     const targets = this.voters(g, me);
     g.markKnown(me);
-    g.log(true, this.id, { seat: me, targets });
+    g.log(true, this.id, { seat: me, targets: targets.filter((x) => !g.isProtected(x, 'stung')) });
     const out = g.strike(targets, 'stung', me);
     const followers = out.filter((x) => !targets.includes(x));
     if (followers.length) g.log(true, 'followed', { seats: followers });
@@ -147,7 +146,9 @@ export class Duel extends DaySkill {
     g.log(true, 'duel', { by: me, target, hit });
     g.markKnown(me);
     g.markKnown(target);
-    return { out: g.strike(hit ? target : me, 'duel', me), then: hit ? 'night' : 'speech' };
+    // 狼人被守住：没有人出局，大家继续发言
+    const held = g.isProtected(target, 'duel');
+    return { out: g.strike(hit ? target : me, 'duel', me), then: hit && !held ? 'night' : 'speech' };
   }
 }
 

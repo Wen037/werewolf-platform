@@ -17,7 +17,7 @@ export class Flip extends PassiveSkill implements ExileListener {
 }
 
 /**
- * 白猫：第一次要出局时翻牌留下，到下一次放逐投票之后才出局，中间什么都伤不到他，也不能被投。
+ * 白猫：第一次要出局时翻牌留下，到下一次放逐投票之后才出局，中间什么都伤不到他，不能被投，也不能被任何技能选中。
  * 夜里翻的牌，公布死讯时才让大家知道。进了狼队以后不再翻牌。
  */
 export class ExtraLife extends PassiveSkill implements DeathDelayer, DuskListener, NewsListener {
@@ -30,7 +30,7 @@ export class ExtraLife extends PassiveSkill implements DeathDelayer, DuskListene
     // 今天的放逐投票还没过，就留到今天；已经过了，或者白天在这一刻被打断，就留到明天
     const until = phase.kind === 'night' || (phase.kind === 'skills' && phase.then !== 'night') ? round : round + 1;
     g.record(me, this.id, []);
-    g.revoke(me, ['beVoted']);
+    g.revoke(me, ['beVoted', 'beChosen']);
     g.log(false, this.id, { by: me, until });
     if (phase.kind !== 'night') this.show(g, me);
     return true;
@@ -65,9 +65,10 @@ export class Venom extends PassiveSkill implements NewsListener {
   }
 }
 
-/** 咒狐：被预言家或幸运儿查好坏就出局 */
+/** 咒狐：狼刀不死；被预言家或幸运儿查好坏就出局 */
 export class Divined extends PassiveSkill implements TargetedListener {
   readonly id = 'divined';
+  override readonly immune = ['knife'];
   onTargeted(g: GameContext, me: Seat, skill: SkillId, by: Seat) {
     if (['checkCamp', 'giftCheck'].includes(skill)) g.attack('divined', me, by);
   }
@@ -96,7 +97,8 @@ export class Hound extends PassiveSkill implements VerdictListener {
 export class LastStand extends PassiveSkill implements ExileListener {
   readonly id = 'lastStand';
   onExile(g: GameContext, me: Seat) {
-    if (otherWolfAlive(g, me) || g.isProtected(me, 'exile')) return false;
+    // 已经多活过一次，被守住才留到现在
+    if (otherWolfAlive(g, me) || g.isProtected(me, 'exile') || g.s.doomed.some((x) => x.seat === me)) return false;
     g.reveal(me);
     g.log(true, 'lastStand', { seat: me });
     g.doom(me, 'bloodMoon');

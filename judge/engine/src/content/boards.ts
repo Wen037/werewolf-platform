@@ -5,10 +5,12 @@ import type { RoleName } from './roles.ts';
 export const nightOrder = [
   // 梦魇每晚最先睁眼：先封技能，别人才行动。然后是金宝宝互认、换号码、送技能
   'nightmare', 'goldenBaby', 'magician', 'eclipseConsort', 'alchemist', 'merchant', 'luckyNotice',
-  'lonelyGirl', 'gravekeeper', 'dancer', 'masker', 'hiddenWolf', 'gargoyle', 'mirror', 'pureLady', 'dreamer', 'guard', 'awakenedGuard', 'crow', 'foxKit',
+  'lonelyGirl', 'gravekeeper', 'dancer', 'masker', 'hiddenWolf', 'gargoyle', 'mirror', 'dreamer', 'guard', 'awakenedGuard', 'crow', 'foxKit',
   'wolves', 'awakened', 'wolfWitch', 'wolfBeauty', 'phantomKing', 'witch', 'witcher',
   // 看开枪状态，要排在用毒之后
-  'hunter', 'dog', 'seer',
+  'hunter', 'dog',
+  // 先叫到的先结算。纯白之女查死狼人算在狼刀和毒药之后，所以也在它们之后睁眼
+  'pureLady', 'seer',
   // 觉醒爪击在下半夜最后
   'ravenClaw',
   // 幸运儿最后行动，行动完才天亮

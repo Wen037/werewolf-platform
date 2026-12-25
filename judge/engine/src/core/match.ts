@@ -53,6 +53,10 @@ export class Match implements MatchBase {
   present(): Seat[] {
     return this.s.players.filter((p) => !p.out).map((p) => p.seat);
   }
+  /** 白天的技能能选的人 */
+  choosable(): Seat[] {
+    return this.present().filter((x) => this.context.canChoose(x));
+  }
   can(seat: Seat, right: Right): boolean {
     return !this.at(seat).revoked.includes(right);
   }

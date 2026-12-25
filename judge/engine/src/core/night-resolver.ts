@@ -38,7 +38,11 @@ export class NightResolver {
     );
     const dead = attacks.flatMap((x) => this.settle(x));
     // 延后出局的人，等这一夜都结算完才出局
-    for (const { seat, cause } of m.s.doomed.splice(0)) dead.push(...m.deaths.strike(seat, cause));
+    for (const { seat, cause } of m.s.doomed.splice(0)) {
+      // 今天被守住，就再多留一天
+      if (m.context.isProtected(seat, cause)) m.s.doomed.push({ seat, cause });
+      else dead.push(...m.deaths.strike(seat, cause));
+    }
     m.s.unannounced = [...new Set(dead)].sort((a, b) => a - b);
     m.log(false, 'nightSettled', {
       dead: m.s.unannounced.map((seat) => ({

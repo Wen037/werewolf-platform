@@ -224,7 +224,7 @@ export type PublicEvent =
   /** `shielded`: the Phantom Wolf's shield held, so nobody left today. */
   /** `dead`: the detective named this player, who is out. */
   | { type: 'revealed'; seat: number; role: string; shielded?: true; dead?: true }
-  | { type: 'duel'; by: number; target: number; hit: boolean }
+  | { type: 'duel'; by: number; target: number; hit: boolean; held?: true }
   /** `take`: along with a self-destruct. */
   | { type: 'shoot' | 'take' | 'accuse' | 'badgePassed'; by: number; target: number }
   | { type: 'badgeTorn'; by: number }
@@ -238,7 +238,7 @@ export interface Revealed {
   items: { key: string; points: number }[];
 }
 
-export type WayOut = 'exile' | 'night' | 'boom' | 'love' | 'duel' | 'shot' | 'named' | 'taken' | 'late';
+export type WayOut = 'exile' | 'night' | 'boom' | 'blown' | 'love' | 'duel' | 'shot' | 'named' | 'taken' | 'late';
 /** What everybody can see about a seat. */
 export interface SeatStatus {
   seat: number;
@@ -249,6 +249,8 @@ export interface SeatStatus {
   role: string | null;
   /** Dual identity: has lost one of two cards. */
   hurt: boolean;
+  /** Tried to self-destruct today, or was made to, and the Awakened Guard's shield held. */
+  shielded?: true;
 }
 
 /** What one player may do or know in the current day stage. */

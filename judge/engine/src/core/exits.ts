@@ -1,4 +1,4 @@
-import { isNewsListener, type CauseId, type ExitEntry, type Seat, type Then } from '../contract/index.ts';
+import { isNewsListener, type CauseId, type ExitEntry, type Player, type Seat, type Then } from '../contract/index.ts';
 import type { Deaths, Elections, Exits, Flow, MatchBase, Speaking } from './ports.ts';
 
 type Needs = Pick<MatchBase, 's' | 'context' | 'at' | 'cause' | 'skillsOf' | 'exitState' | 'log' | 'go'> & {
@@ -36,19 +36,25 @@ export class ExitService implements Exits {
   /** 让这些人正式出局：先看胜负，没有结束才轮到出局技能和警徽。atNight 是其中夜里出局的人。 */
   leave(seats: Seat[], then: Then, atNight: Seat[] = []) {
     seats = [...new Set(seats)];
-    this.show(seats);
+    this.show(seats, atNight);
     if (this.m.s.winner) return this.m.flow.end();
     if (seats.length) this.m.go({ kind: 'skills', entries: seats.map((x) => this.entry(x, atNight.includes(x))), then });
     else this.resume(then);
   }
 
   /** 公布谁出局、谁只是掉了一张牌 */
-  show(seats: Seat[]) {
+  show(seats: Seat[], atNight: Seat[] = []) {
     for (const x of seats) {
       const p = this.m.at(x);
-      p.out = !p.alive;
+      this.settle(p, atNight.includes(x));
       if (p.alive) this.m.log(true, 'cardLost', { seat: x, left: p.cards.length });
     }
+  }
+
+  /** 出局只在这里成立，所以谁在什么时候出局，只记这一处。在公开记录写好之后叫。 */
+  private settle(p: Player, night = false) {
+    p.out = !p.alive;
+    if (p.out) p.left ??= { order: this.m.s.players.filter((x) => x.left).length, at: this.m.s.log.length, round: this.m.s.round, night };
   }
 
   resume(then: Then) {
@@ -89,15 +95,16 @@ export class ExitService implements Exits {
     const p = this.m.at(seat);
     // 夜里已死、死讯未公布的人也能打断：死讯照样公布，出局改按这次的死因算
     const atNight = s.unannounced.includes(seat);
-    const blocked = p.causes.some((c) => this.m.cause(c).noExitSkill) || (takes && this.m.context.isProtected(takes.seat, takes.cause));
+    const unable = p.causes.some((c) => this.m.cause(c).noExitSkill);
+    const blocked = unable || (takes && this.m.context.isProtected(takes.seat, takes.cause));
     // 先结算被带走的人，再到本人
-    const taken = takes && !blocked ? deaths.strike(takes.seat, takes.cause, [seat]) : [];
+    const taken = takes && !unable ? deaths.strike(takes.seat, takes.cause, [seat]) : [];
     p.causes = [];
     const fallen = p.alive ? deaths.strike(seat, cause) : [];
     if (!p.alive && !p.causes.length) p.causes.push(cause);
-    p.out = !p.alive;
     if (takes && !blocked) this.m.context.reveal(seat);
     this.m.log(true, action, { seat });
+    this.settle(p);
     if (takes && !blocked) this.m.log(true, takes.log, { by: seat, target: takes.seat });
     const followers = [...taken, ...fallen].filter((x) => x !== seat && x !== takes?.seat);
     if (followers.length) this.m.log(true, 'followed', { seats: followers });

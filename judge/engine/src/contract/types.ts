@@ -10,8 +10,8 @@ export type SkillId = string;
 export type CauseId = string;
 /** 夜里睁眼的一步，例如 wolves、witch */
 export type StepId = string;
-/** 资格：投票、被投、持有警徽 */
-export type Right = 'vote' | 'beVoted' | 'badge';
+/** 资格：投票、被投、持有警徽、被技能选中 */
+export type Right = 'vote' | 'beVoted' | 'badge' | 'beChosen';
 /** 白天可以用技能的时段 */
 export type Window = 'election' | 'speech' | 'pk' | 'revote' | 'dusk' | 'rescue';
 /** 按手上几张牌算出来的组合，例如两张都是平民 */
@@ -102,6 +102,8 @@ export interface Player {
   alive: boolean;
   /** 出局是否已公布。alive=false 且 out=false 就是「已死亡、未公布」。 */
   out: boolean;
+  /** 什么时候公布出局的：第几个出局，那时日志有多长，哪一天，是不是昨夜出局。遗言只看这里，不看怎么出局。 */
+  left?: { order: number; at: number; round: number; night: boolean };
   /** 现在这张牌的死因 */
   causes: CauseId[];
   usage: Record<SkillId, Usage>;
@@ -109,7 +111,7 @@ export interface Player {
   granted: { skill: SkillId; step: StepId | null; from: number; to: number | null }[];
   /** 限时免疫：只在第 round 个昼夜有效，causes 为 null 就是全部死因 */
   /** byDay：白天才得到的，挡不住昨夜的伤害 */
-  protections: { round: number; causes: CauseId[] | null; by: Seat | null; byDay?: true }[];
+  protections: { round: number; causes: CauseId[] | null; by: Seat | null; byDay?: true; absolute?: true }[];
   disguise: RoleId | null;
   /** 胜负跟随谁；null 就是随自己的阵营 */
   follows: Seat | null;

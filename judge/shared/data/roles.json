@@ -116,8 +116,8 @@
     },
     "camp": "wolf",
     "text": {
-      "zh": "自爆时可以带走一人，两个人都没有遗言。",
-      "en": "When you self-destruct you may take one player along. Neither of you has last words."
+      "zh": "自爆时可以带走一人，两个人都有遗言。",
+      "en": "When you self-destruct you may take one player along. You both have last words."
     }
   },
   "awakenedWhiteWolfKing": {
@@ -127,8 +127,8 @@
     },
     "camp": "wolf",
     "text": {
-      "zh": "一局一次，白天发言时让一人自爆出局，可以选自己。他能带走一人。",
-      "en": "Once a game, during the talk, make one player self-destruct. It may be you. That player may take one along."
+      "zh": "一局一次，白天发言时引爆一人，他马上出局，可以选自己。他能带走一人。",
+      "en": "Once a game, during the talk, blow up one player, who leaves at once. It may be you. That player may take one along."
     }
   },
   "wolfWitch": {

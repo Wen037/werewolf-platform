@@ -11,6 +11,8 @@ export interface NightUsable {
   /** 今晚是不是必须用，例如狼队的目标被限定时 */
   mustUse(g: GameView, me: Seat): boolean;
   readonly pick: number;
+  /** 封锁弹不回来，照样落在选的人身上 */
+  readonly direct: boolean;
   readonly choices?: readonly string[];
   /** 固定在哪一步用 */
   readonly step?: StepId;

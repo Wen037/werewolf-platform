@@ -1,7 +1,7 @@
 import { need } from './errors.ts';
 import type { GameContext, GameView, Target } from './game.ts';
 import type { DayResult, DayUsable, NightUsable, TeamUsable } from './hooks.ts';
-import type { BoardConfig, Seat, SkillId, StepId, Window } from './types.ts';
+import type { BoardConfig, CauseId, Seat, SkillId, StepId, Window } from './types.ts';
 
 /** 使用次数的限制。code 是拒绝时的代号。 */
 export interface Quota {
@@ -20,6 +20,9 @@ export abstract class Skill {
   abstract readonly id: SkillId;
   /** 玩家操作的名字，不写就是 id。几个技能可以共用，例如查好坏和查身份都是 check。 */
   readonly action?: string;
+
+  /** 有这个技能的人不会因这些死因出局 */
+  readonly immune: readonly CauseId[] = [];
 
   /** 轮到自己时，本人能看到什么 */
   info(_g: GameView, _me: Seat): Info {
@@ -98,7 +101,7 @@ export abstract class NightSkill extends Skill implements NightUsable {
   }
 
   refusesTarget(g: GameView, me: Seat, target: Seat): string | null {
-    if (g.isMisjudged(target)) return 'badTarget';
+    if (!g.canChoose(target)) return 'badTarget';
     if (this.self !== true && target === me) return this.self;
     const refused = g.roleOf(target).untargetable[this.id];
     if (refused) return refused;
@@ -144,7 +147,7 @@ export abstract class TeamSkill extends Skill implements TeamUsable {
     return members.some((x) => g.isSealed(x)) ? 'sealed' : null;
   }
   refusesTarget(g: GameView, target: Seat): string | null {
-    return g.isMisjudged(target) ? 'badTarget' : g.roleOf(target).untargetable[this.id] ?? null;
+    return !g.canChoose(target) ? 'badTarget' : g.roleOf(target).untargetable[this.id] ?? null;
   }
   abstract settle(g: GameContext, votes: Record<Seat, Seat | null>): void;
 }

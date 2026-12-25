@@ -28,8 +28,8 @@ export interface GameView {
   /** 查具体身份看到的角色；模仿过就是模仿来的身份 */
   seenRole(seat: Seat): RoleId;
   isAlive(seat: Seat): boolean;
-  /** 谍影重重：睁错眼的人。天亮才公布出局，但马上不能再被选。 */
-  isMisjudged(seat: Seat): boolean;
+  /** 能不能被技能选中。翻牌留下的白猫不能；谍影重重里睁错眼的人，天亮才公布出局，但马上不能再被选。 */
+  canChoose(seat: Seat): boolean;
   /** 开局有这类人，而且现在全部死亡 */
   allDead(kind: { camp?: CampId; group?: GroupId }): boolean;
   /** 本人拥有这个技能（不管现在有没有被停用） */
@@ -74,6 +74,8 @@ export interface GameContext extends GameView {
   doom(seat: Seat, cause: CauseId): void;
   /** 从现在到下一次入夜之前，不会因这些死因出局；不写就是全部免疫。不算守护，不会奶死。 */
   protect(seat: Seat, causes?: CauseId[], by?: Seat): void;
+  /** 觉醒守卫的盾：什么死因都挡得住，写了 unstoppable 的也一样 */
+  ward(seat: Seat, by: Seat): void;
 
   /** 得到一个技能 */
   grant(seat: Seat, skill: SkillId, when?: GrantOptions): void;

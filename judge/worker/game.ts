@@ -440,7 +440,7 @@ function endOf(stage: DayStage, seconds: Seconds, now: number): number | null {
 const record = (g: Game, ...entries: RecordEntry[]): Game => ({ ...g, record: [...(g.record ?? []), ...entries] });
 
 /** The judge has just said that somebody could not be sent away, so the talk goes on where it was. */
-const goesOn = ({ stage }: Game): boolean => stage.kind === 'news' && stage.events.length > 0 && stage.events.every((e) => e.type === 'boomFailed' || e.type === 'induceFailed');
+const goesOn = ({ stage }: Game): boolean => stage.kind === 'news' && stage.events.length > 0 && stage.events.every((e) => e.type === 'boomFailed' || e.type === 'induceFailed' || (e.type === 'duel' ? !!e.held : e.type === 'stayed'));
 
 /** What a stage tells everyone by opening. A stage that goes on after a break tells nothing new. */
 function opening(g: Game, stage: DayStage): RecordEntry[] {

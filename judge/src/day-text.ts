@@ -28,9 +28,10 @@ const stageName = (kind: DayStage['kind'], lang: Lang) => (kind in talks ? talks
 const zh = {
   day: (n: number) => `第 ${n} 天`,
   peek: '按住看身份',
-  way: { exile: '放逐', night: '夜间', boom: '自爆', love: '殉情', duel: '决斗', shot: '枪杀', named: '指定', taken: '带走', late: '出局' } as Record<WayOut, string>,
+  way: { exile: '放逐', night: '夜间', boom: '自爆', blown: '被引爆', love: '殉情', duel: '决斗', shot: '枪杀', named: '指定', taken: '带走', late: '出局' } as Record<WayOut, string>,
   absent: '离场',
   hurt: '掉一张牌',
+  shielded: '被盾',
   sheriff: '警长',
   running: '警上',
   first: '先发言',
@@ -100,7 +101,7 @@ const zh = {
   voteWon: { exileVote: '放逐', sheriffVote: '当选' },
   voteName: (v: Pick<VoteNote, 'type' | 'round'>) => `${v.type === 'sheriffVote' ? '选警长' : '放逐投票'}${v.round === 2 ? '，平票再投' : ''}`,
   voteTitle: (v: VoteNote): string => `第 ${v.day} 天${zh.voteName(v)}${v.undone ? '（作废）' : ''}`,
-  blocked: (causes: string[]) => `${whyBlocked({ poison: '被毒', poisonOrDream: '被毒或被梦亡', sealed: '被恐惧', lovesick: '殉情', exposed: '被纯白之女查验', hexed: '被狼巫查验', induced: '被诱导' }, causes, (list) => `你${list.join('、')}`) ?? '这样出局'}，无法发动技能。`,
+  blocked: (causes: string[]) => `${whyBlocked({ poison: '被毒', poisonOrDream: '被毒或被梦亡', sealed: '被恐惧', lovesick: '殉情', exposed: '被纯白之女查验', hexed: '被狼巫查验', induced: '被引爆' }, causes, (list) => `你${list.join('、')}`) ?? '这样出局'}，无法发动技能。`,
   take: '你要带走',
   name: '你指定',
   firstWay: (clockwise: boolean, seat: number) => `${turnZh(clockwise)}，${seat} 号先发言`,
@@ -117,8 +118,8 @@ const zh = {
     shoot: { button: '开枪', text: '带走一名还在场上的人。' },
     accuse: { button: '指定', text: '他会翻牌出局。' },
     take: { button: '带走', text: '带走一名还在场上的人。' },
-    boomTake: { button: '自爆带人', text: '你和他都出局，没有遗言，然后天黑。' },
-    induce: { button: '诱导', text: '让他自爆出局，可以选自己。他能带走一人，然后天黑。' },
+    boomTake: { button: '自爆带人', text: '你和他都出局，都有遗言，然后天黑。' },
+    induce: { button: '引爆', text: '他马上出局，不公开身份，可以选自己。他能带走一人，然后天黑。' },
     wardByDay: { button: '守护', text: '今天白天他不会出局。大家不知道。' },
     sting: { button: '翻牌', text: '带走今天投过你的所有人。' },
     revive: { button: '法老之蛇', text: '救活昨晚中刀的人。大家不知道。' },
@@ -207,7 +208,7 @@ const zh = {
       case 'disqualified': return `${e.seat} 号违规离场，角色还算活着。`;
       case 'badgeTaken': return `${e.seat} 号拿到警徽。今天不投票，发言结束后由侦探指定一人出局。`;
       case 'exiled': return `${e.seat} 号被放逐出局。`;
-      case 'induced':
+      case 'induced': return `${e.seat} 号被引爆，今天的发言和投票结束。`;
       case 'selfDestruct': return `${e.seat} 号自爆，今天的发言和投票结束。`;
       case 'badgeLost': return '警徽流失，这局没有警长。';
       case 'electionPaused': return '竞选明天继续。';
@@ -217,12 +218,12 @@ const zh = {
       case 'exileVote': return e.rows.length ? `${e.rows.filter((r) => r.voters.length).map((r) => `${seatsZh(r.voters)}投给 ${r.target} 号。`).join('')}${tiedAgain(e) ? '再次平票。' : ''}` : '所有人弃票。';
       case 'cardLost': return `${e.seat} 号掉了一张牌，${e.muted ? '今天不能发言和投票' : '还留在场上'}。`;
       case 'revealed': return e.shielded ? `${e.seat} 号翻牌为${roles[e.role]!.name.zh}（顶盾）。平安日。` : e.dead ? `${e.seat} 号翻牌为${roles[e.role]!.name.zh}，死亡。` : `${e.seat} 号翻牌，是${roles[e.role]!.name.zh}。`;
-      case 'duel': return `${e.by} 号是骑士，决斗 ${e.target} 号。${e.hit ? `${e.target} 号是狼人，出局。今天不投票。` : `${e.target} 号是好人，${e.by} 号出局。`}`;
+      case 'duel': return `${e.by} 号是骑士，决斗 ${e.target} 号。${e.held ? `${e.target} 号是${e.hit ? '狼人' : '好人'}。` : e.hit ? `${e.target} 号是狼人，出局。今天不投票。` : `${e.target} 号是好人，${e.by} 号出局。`}`;
       case 'shoot':
       case 'take': return `${e.by} 号带走了 ${e.target} 号。`;
       case 'boomFailed': return `${e.seat} 号自爆失败。`;
-      case 'induceFailed': return `诱导 ${e.seat} 号失败。`;
-      case 'sting': return `${e.seat} 号翻牌，是${roles['pufferfish']!.name.zh}。${seatsZh(e.targets)}跟着出局。`;
+      case 'induceFailed': return `引爆 ${e.seat} 号失败。`;
+      case 'sting': return `${e.seat} 号翻牌，是${roles['pufferfish']!.name.zh}。${e.targets.length ? `${seatsZh(e.targets)}跟着出局。` : ''}`;
       case 'venom': return `${e.seat} 号翻牌，是${roles['pufferfish']!.name.zh}。`;
       case 'catRevealed': return `${e.seat} 号翻牌，是${roles['whiteCat']!.name.zh}。${e.seat} 号留在场上。`;
       case 'catLeaves': return `${e.seat} 号白猫出局。`;
@@ -262,9 +263,10 @@ const orderEn = ({ start, clockwise, order }: Pick<Speech, 'start' | 'clockwise'
 const en: typeof zh = {
   day: (n) => `Day ${n}`,
   peek: 'Hold for role',
-  way: { exile: 'Exiled', night: 'Night', boom: 'Boom', love: 'Love', duel: 'Duel', shot: 'Shot', named: 'Named', taken: 'Taken', late: 'Out' },
+  way: { exile: 'Exiled', night: 'Night', boom: 'Boom', blown: 'Blown up', love: 'Love', duel: 'Duel', shot: 'Shot', named: 'Named', taken: 'Taken', late: 'Out' },
   absent: 'Left',
   hurt: 'Card lost',
+  shielded: 'Shielded',
   sheriff: 'Sheriff',
   running: 'Runs',
   first: 'First',
@@ -352,8 +354,8 @@ const en: typeof zh = {
     shoot: { button: 'Shoot', text: 'Take one player who is still in.' },
     accuse: { button: 'Name', text: 'That player reveals and leaves.' },
     take: { button: 'Take', text: 'Take one player who is still in.' },
-    boomTake: { button: 'Take one along', text: 'You both leave without last words. Then night falls.' },
-    induce: { button: 'Make self-destruct', text: 'That player leaves, and may take one along. It may be you. Then night falls.' },
+    boomTake: { button: 'Take one along', text: 'You both leave, with last words. Then night falls.' },
+    induce: { button: 'Blow up', text: 'That player leaves without revealing, and may take one along. It may be you. Then night falls.' },
     wardByDay: { button: 'Protect', text: 'Nothing can send that player away today. Nobody is told.' },
     sting: { button: 'Reveal', text: 'Take along everyone who voted for you today.' },
     revive: { button: 'Snake', text: 'Save the player attacked last night. Nobody is told.' },
@@ -440,7 +442,7 @@ const en: typeof zh = {
       case 'disqualified': return `Seat ${e.seat} leaves for breaking a rule. The role stays alive.`;
       case 'badgeTaken': return `Seat ${e.seat} takes the badge. No vote today. After the talk, the Detective names one player to remove.`;
       case 'exiled': return `Seat ${e.seat} is exiled.`;
-      case 'induced':
+      case 'induced': return `Seat ${e.seat} is blown up. Talk and voting are over for today.`;
       case 'selfDestruct': return `Seat ${e.seat} self-destructs. Talk and voting are over for today.`;
       case 'badgeLost': return 'The badge is lost. There is no sheriff this game.';
       case 'electionPaused': return 'The election continues tomorrow.';
@@ -450,12 +452,12 @@ const en: typeof zh = {
       case 'exileVote': return e.rows.length ? `${e.rows.filter((r) => r.voters.length).map((r) => `${seatsEn(r.voters)} ${r.voters.length > 1 ? 'vote' : 'votes'} for seat ${r.target}.`).join(' ')}${tiedAgain(e) ? ' Tied again.' : ''}` : 'Everyone abstained.';
       case 'cardLost': return `Seat ${e.seat} loses a card and ${e.muted ? 'cannot speak or vote today' : 'stays in'}.`;
       case 'revealed': return e.shielded ? `Seat ${e.seat} reveals: ${roles[e.role]!.name.en} (shielded). Nobody is out today.` : e.dead ? `Seat ${e.seat} reveals: ${roles[e.role]!.name.en}. That player is out.` : `Seat ${e.seat} reveals: ${roles[e.role]!.name.en}.`;
-      case 'duel': return `Seat ${e.by} is the Knight and duels seat ${e.target}. ${e.hit ? `Seat ${e.target} is a wolf and is out. No vote today.` : `Seat ${e.target} is good, so seat ${e.by} is out.`}`;
+      case 'duel': return `Seat ${e.by} is the Knight and duels seat ${e.target}. ${e.held ? `Seat ${e.target} is ${e.hit ? 'a wolf' : 'good'}.` : e.hit ? `Seat ${e.target} is a wolf and is out. No vote today.` : `Seat ${e.target} is good, so seat ${e.by} is out.`}`;
       case 'shoot':
       case 'take': return `Seat ${e.by} takes seat ${e.target} along.`;
       case 'boomFailed': return `Seat ${e.seat} fails to self-destruct.`;
-      case 'induceFailed': return `Seat ${e.seat} does not self-destruct.`;
-      case 'sting': return `Seat ${e.seat} reveals: ${roles['pufferfish']!.name.en}. Leaving too: ${seatsEn(e.targets).toLowerCase()}.`;
+      case 'induceFailed': return `Seat ${e.seat} is not blown up.`;
+      case 'sting': return `Seat ${e.seat} reveals: ${roles['pufferfish']!.name.en}.${e.targets.length ? ` Leaving too: ${seatsEn(e.targets).toLowerCase()}.` : ''}`;
       case 'venom': return `Seat ${e.seat} reveals: ${roles['pufferfish']!.name.en}.`;
       case 'catRevealed': return `Seat ${e.seat} reveals: ${roles['whiteCat']!.name.en}. Seat ${e.seat} stays in.`;
       case 'catLeaves': return `Seat ${e.seat}, the White Cat, is out.`;

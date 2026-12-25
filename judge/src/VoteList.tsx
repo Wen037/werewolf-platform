@@ -69,7 +69,7 @@ function Rows({ rows, win, none, sheriff, me, big = false, night = false }: { ro
               ? <span className={`grid flex-none place-content-center rounded-full bg-[#686475] font-bold text-white ${big ? 'h-12 min-w-12 px-2 text-lg' : 'h-8 min-w-8 px-1 text-[11px]'}`}>{none}</span>
               : seat(r.target, true)}
             <svg viewBox="0 0 20 14" className={`flex-none ${big ? 'w-8' : 'w-4'} ${night ? 'fill-[#c0426a]' : 'fill-gold'}`}><path d="M8 0v4h12v6H8v4L0 7z" /></svg>
-            <span className={`flex min-w-0 flex-wrap ${big ? 'gap-2' : 'gap-1'}`}>{r.by.map((n) => seat(n))}{r.extra && <span data-extra className={`grid flex-none place-content-center rounded-full bg-[#5b2c86] font-bold text-white ${big ? 'h-10 px-3 text-xl' : 'h-6.5 px-2 text-sm'}`}>+{r.extra}</span>}</span>
+            <span className={`flex min-w-0 flex-wrap ${big ? 'gap-2' : 'gap-1'}`}>{r.by.map((n) => seat(n))}{r.extra && <span data-extra className={`flex flex-none items-center rounded-full bg-[#d9cff5] font-bold text-[#1a1230] ${big ? 'h-10 gap-1.5 pr-3 pl-2 text-xl' : 'h-6.5 gap-1 pr-2 pl-1 text-sm'}`}><Crow big={big} />+{r.extra}</span>}</span>
           </span>
           {r.top && <span aria-hidden="true" className={`absolute left-2 rounded-full font-bold ${big ? '-top-3 px-3 text-base leading-6' : '-top-2 px-1.5 text-[10px] leading-3.5'} ${tied ? 'bg-[#686475] text-white' : night ? 'bg-[#a32c55] text-white' : 'bg-gold text-ink'}`}>{tied ? dayTexts[lang].tied : win}</span>}
         </li>
@@ -77,6 +77,15 @@ function Rows({ rows, win, none, sheriff, me, big = false, night = false }: { ro
     </ul>
   );
 }
+
+/** Whose curse the extra vote is. */
+const Crow = ({ big }: { big: boolean }) => (
+  <svg viewBox="0 0 24 24" data-crow className={big ? 'size-8' : 'size-5.5'}>
+    <path d="M23.5 7.6 18.9 5.3C18 3.6 16.4 2.8 14.8 3c-2.2.2-3.6 1.8-4 3.9C9.4 9 6.5 11.2 4 14.5L.5 20.5l5-1.8c1.7.5 3.6.5 5.2 0L10 22H8.6v1h5v-1H11.4l.9-3.9 1-.5.5 4.4H12.9v1h4v-1h-1.7l-.5-5.2c3.2-2 4.9-5.2 4.6-9.2z" fill="#17101f" />
+    <path d="M11 9.5c.5 3.5-1.5 6-5 7.3" fill="none" stroke="#6d5a96" strokeWidth="1.1" strokeLinecap="round" />
+    <circle cx="16" cy="6.2" r="1" fill="#fff" />
+  </svg>
+);
 
 const Star = ({ big }: { big: boolean }) => (
   <svg viewBox="0 0 24 24" data-sheriff className={`absolute -top-1.5 -right-1.5 fill-[#ffcf4d] stroke-[#5b3d00] stroke-2 ${big ? 'size-5' : 'size-3.5'}`}><path d="M12 2l3 6.6 7.2.8-5.3 4.9 1.5 7.1L12 17.8 5.6 21.4l1.5-7.1L1.8 9.4 9 8.6z" /></svg>

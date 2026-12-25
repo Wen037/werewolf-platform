@@ -74,12 +74,12 @@ export class Purge extends DeadlyCheck {
   }
 }
 
-/** 狼巫：只能查狼队以外的人，查到纯白之女就让对方出局 */
+/** 狼巫：只能查狼队以外的人，查到纯白之女就让对方出局。模仿来的人不认识狼队，谁都能查。 */
 export class Hex extends DeadlyCheck {
   readonly id = 'hex';
   protected readonly cause = 'hexed';
-  protected override allow(g: GameView, _me: Seat, target: Seat) {
-    return g.inTeam(target) ? 'notTeammate' : null;
+  protected override allow(g: GameView, me: Seat, target: Seat) {
+    return g.inTeam(me) && g.inTeam(target) ? 'notTeammate' : null;
   }
   protected kills(g: GameView, target: Seat) {
     return g.seenRole(target) === 'pureLady' && !isWolf(g, target);

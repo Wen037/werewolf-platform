@@ -34,7 +34,7 @@ export abstract class Phase<K extends Kind = Kind> {
   }
   /** 这个技能现在能选谁 */
   targets(m: Match, seat: Seat, k: DayUsable): Seat[] {
-    return m.present().filter((x) => (k.self || x !== seat) && !k.refusesTarget(m.context, seat, x));
+    return m.choosable().filter((x) => (k.self || x !== seat) && !k.refusesTarget(m.context, seat, x));
   }
 
   /** 用技能，默认按白天技能处理 */
@@ -45,7 +45,7 @@ export abstract class Phase<K extends Kind = Kind> {
     const code = skill.dayRefusal(m.context, a.seat);
     if (code) need(false, code);
     const target = skill.needsTarget ? a.target ?? null : a.seat;
-    need(target !== null && (!skill.needsTarget || (m.at(target) && !m.at(target).out && (skill.self || target !== a.seat))), 'badTarget');
+    need(target !== null && (!skill.needsTarget || (m.choosable().includes(target) && (skill.self || target !== a.seat))), 'badTarget');
     const refused = skill.needsTarget ? skill.refusesTarget(m.context, a.seat, target) : null;
     if (refused) need(false, refused);
 

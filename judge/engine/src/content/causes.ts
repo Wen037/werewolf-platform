@@ -12,10 +12,10 @@ export const causes = {
   hunted: { noExitSkill: true },
   /** 纯白之女查到狼。守护和解药都无效。 */
   exposed: { noExitSkill: true },
-  /** 狼鸦之爪的觉醒爪击。什么保护都挡不住。 */
-  clawed: { unstoppable: true },
   /** 咒狐被查好坏 */
   divined: {},
+  /** 狼鸦之爪的觉醒爪击。只有觉醒守卫挡得住。 */
+  clawed: { unstoppable: true },
   /** 谍影重重：觉得自己是这个身份而睁眼，但不是。守护和解药都无效。 */
   misjudged: { noExitSkill: true },
   /** 奇迹商人送给了狼 */

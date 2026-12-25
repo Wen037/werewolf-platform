@@ -1,14 +1,10 @@
 import { NightSkill, type ExileListener, type GameContext, type GameView, type Repeat, type Seat, type Target } from '../../contract/index.ts';
 import { isWolf } from '../camps.ts';
-import { stays } from './passives.ts';
 
 /** 模仿：立即显示成对方的身份，并得到那个角色声明的 mimicGives */
 export class Mimic extends NightSkill {
   readonly id = 'mimic';
   override readonly perGame = { times: 1, code: 'mimicUsed' };
-  protected override allow(g: GameView, _me: Seat, target: Seat) {
-    return stays(g, target) ? 'badTarget' : null;
-  }
   protected use(g: GameContext, me: Seat, [target]: Target[]) {
     const { role } = g.at(target.seat);
     g.disguise(me, role);

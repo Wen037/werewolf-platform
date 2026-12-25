@@ -20,7 +20,7 @@ export class GuardSkill extends NightSkill {
   }
 }
 
-/** 觉醒守卫：每天夜里或白天守护一次，对方到当天白天结束前不会出局。不能连续两天守同一人。不算守护和解药的重叠。 */
+/** 觉醒守卫：每天夜里或白天守护一次，对方到当天白天结束前不会出局，优先级最高，什么死因都挡得住。不能连续两天守同一人。不算守护和解药的重叠。 */
 export class Ward extends NightSkill {
   readonly id = 'ward';
   override readonly action = 'guard';
@@ -29,7 +29,7 @@ export class Ward extends NightSkill {
     return wardedLastTime(g, me, target);
   }
   protected use(g: GameContext, me: Seat, [target]: Target[]) {
-    g.protect(target.seat, undefined, me);
+    g.ward(target.seat, me);
   }
 }
 export class WardByDay extends DaySkill {
@@ -44,7 +44,7 @@ export class WardByDay extends DaySkill {
     return wardedLastTime(g, me, target);
   }
   useByDay(g: GameContext, me: Seat, target: Seat): DayResult {
-    g.protect(target, undefined, me);
+    g.ward(target, me);
     g.log(false, this.id, { by: me, target });
     return { stays: true };
   }

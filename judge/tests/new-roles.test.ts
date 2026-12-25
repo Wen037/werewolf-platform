@@ -63,7 +63,7 @@ class Game extends Table {
 }
 
 describe('the White Wolf King', () => {
-  it('takes somebody along with the self-destruct, and neither has last words', () => {
+  it('takes somebody along with the self-destruct, and both have last words', () => {
     const t = Game.of({ wolf: 1, whiteWolfKing: 1, hunter: 1, seer: 1, villager: 5 });
     t.until('speech');
     const [king, victim] = [t.who('whiteWolfKing'), t.who('hunter')];
@@ -75,9 +75,10 @@ describe('the White Wolf King', () => {
     expect(t.isOut(victim)).toBe('taken');
     t.until('exit');
     expect(t.skills(victim)).toEqual(['shoot']);
+    t.until('lastWords');
+    expect(t.stage).toMatchObject({ seats: [a, b] });
     t.until('night');
-    expect(t.stages).not.toContain('lastWords');
-    expect(t.told.at(-1)).toEqual({ type: 'noLastWords' });
+    expect(t.told).not.toContainEqual({ type: 'noLastWords' });
   });
 
   it('looks like any wolf when taking nobody, and then has last words', () => {
@@ -99,8 +100,9 @@ describe('the Awakened White Wolf King', () => {
     const [king, witch, villager] = [t.who('awakenedWhiteWolfKing'), t.who('witch'), t.who('villager')];
     expect(t.skills(king)).toEqual(['induce']);
     t.use(king, 'induce', witch);
-    expect(t.news.map((e) => e.type)).toEqual(['revealed', 'induced']);
-    expect(t.isOut(witch)).toBe('boom');
+    expect(t.news.map((e) => e.type)).toEqual(['induced']);
+    expect(t.words).toBe(`${t.seat(witch)} 号被引爆，今天的发言和投票结束。`);
+    expect(t.view('screen').game!.seats[t.seat(witch) - 1]).toMatchObject({ out: 'blown', role: null });
     t.until('exit');
     expect(t.stage).toMatchObject({ asks: true });
     expect(t.skills(witch)).toEqual(['take']);
@@ -122,7 +124,7 @@ describe('the Awakened White Wolf King', () => {
     for (const x of [...t.tokens, 'screen']) if (x !== guard) expect(JSON.stringify(t.view(x))).not.toContain('"ward"');
     t.use(king, 'induce', witch);
     expect(t.news).toEqual([{ type: 'induceFailed', seat: t.seat(witch) }]);
-    expect(t.words).toBe(`诱导 ${t.seat(witch)} 号失败。`);
+    expect(t.words).toBe(`引爆 ${t.seat(witch)} 号失败。`);
     t.goOn();
     expect(t.stage).toMatchObject({ kind: 'speech', start: 'again' });
     // Whoever is guarded cannot be voted out either.
@@ -144,11 +146,31 @@ describe('the Awakened Guard', () => {
     t.until('lastCall');
     t.use(wolf, 'selfDestruct');
     expect(t.news).toEqual([{ type: 'boomFailed', seat: t.seat(wolf) }]);
-    expect(t.view('screen').game!.seats[t.seat(wolf) - 1]).toMatchObject({ out: null, role: 'wolf' });
+    expect(t.view('screen').game!.seats[t.seat(wolf) - 1]).toMatchObject({ out: null, role: 'wolf', shielded: true });
     t.goOn();
     expect(t.stage.kind).toBe('lastCall');
     expect(t.skills(wolf)).toEqual([]);
     t.until('sheriffVote');
+    // Everyone sees the shield for the rest of the day, and that it is a wolf for the rest of the game.
+    t.until('exileVote');
+    expect(t.view('t1').game!.seats[t.seat(wolf) - 1]).toMatchObject({ shielded: true });
+    t.until('night');
+    t.until('speech');
+    expect(t.view('screen').game!.seats[t.seat(wolf) - 1]).toMatchObject({ out: null, role: 'wolf' });
+    expect(t.view('screen').game!.seats[t.seat(wolf) - 1]!.shielded).toBeUndefined();
+  });
+
+  it('keeps a wolf in who loses a duel, and the talk goes on', () => {
+    const t = Game.of({ wolf: 2, awakenedGuard: 1, knight: 1, villager: 5 });
+    const [guard, wolf, knight] = [t.who('awakenedGuard'), t.who('wolf'), t.who('knight')];
+    t.until('speech');
+    t.use(guard, 'wardByDay', wolf);
+    t.use(knight, 'duel', wolf);
+    expect(t.news).toEqual([{ type: 'duel', by: t.seat(knight), target: t.seat(wolf), hit: true, held: true }, { type: 'stayed', seat: t.seat(wolf) }]);
+    expect(t.view('screen').game!.seats[t.seat(wolf) - 1]).toMatchObject({ out: null, role: 'wolf' });
+    t.goOn();
+    expect(t.stage).toMatchObject({ kind: 'speech', start: 'again' });
+    t.until('exileVote');
   });
 });
 
@@ -180,7 +202,7 @@ describe('the Pufferfish', () => {
     expect(t.news).toEqual([{ type: 'sting', seat: t.seat(fish!), targets: voters.map(t.seat).sort((a, b) => a - b) }]);
     for (const x of voters) expect(t.isOut(x)).toBe('taken');
     t.until('lastWords');
-    expect(t.stage).toMatchObject({ seats: [t.seat(fish!)] });
+    expect(t.stage).toMatchObject({ seats: [t.seat(fish!), ...voters.map(t.seat).sort((a, b) => a - b)] });
     // Everybody knows that it is out, so nobody is asked again.
     t.until('night');
     t.stages.length = 0;
@@ -248,13 +270,13 @@ describe('checks that send somebody away', () => {
     const t = Game.of({ wolf: 1, wolfWitch: 1, pureLady: 1, seer: 1, villager: 6 });
     const [lady, witch] = [t.who('pureLady'), t.who('wolfWitch')];
     for (const night of [1, 2]) {
+      t.waitFor('wolfWitch');
+      expect(t.turn(witch)!.skills[0]!.seats).not.toContain(t.seat(t.who('wolf')));
+      if (night === 1) t.use(witch, 'check', lady);
       t.waitFor('pureLady');
       t.use(lady, 'check', witch);
       expect(t.turn(lady)!.checked!.at(-1)).toEqual({ seat: t.seat(witch), result: 'wolfWitch' });
-      t.waitFor('wolfWitch');
-      expect(t.turn(witch)!.skills[0]!.seats).not.toContain(t.seat(t.who('wolf')));
       if (night === 1) {
-        t.use(witch, 'check', lady);
         t.until('speech');
         expect([lady, witch].map(t.isOut)).toEqual([null, null]);
         t.until('night');
@@ -451,7 +473,7 @@ describe('the Raven Claw', () => {
 
 it('any board with the new roles can be played to the end, whatever its players do', () => {
   const fresh = ['whiteWolfKing', 'awakenedWhiteWolfKing', 'wolfWitch', 'pureLady', 'awakenedGuard', 'crow', 'foxKit', 'pufferfish', 'whiteCat', 'alpaca', 'curseFox', 'eclipseConsort', 'ravenClaw', 'sequencePrince', 'alchemist'];
-  const boards = customBoards(160).filter((b) => fresh.some((r) => b.roles[r]));
+  const boards = customBoards(200).filter((b) => fresh.some((r) => b.roles[r]));
   const used = new Set<string>();
   const events = new Set<string>();
   for (const [i, { roles: counts }] of boards.entries()) {

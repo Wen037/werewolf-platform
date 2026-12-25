@@ -20,6 +20,21 @@ test('蚀时狼妃：好人对被封锁的人用的技能都落回自己身上�
   assert.deepEqual(nightInfo(t.s, 8), { worked: true });
   t.rejects({ type: 'eclipse', seat: 8, target: 2 }, 'alreadyDone');
 });
+test('蚀时狼妃：守卫被封锁又守自己，也算弹回；被封锁的守卫照样守住自己', () => {
+  const t = new Play(['guard', 'seer', v, v, v, 'wolf', 'eclipseConsort', v]).to('eclipseConsort').do({ type: 'eclipse', seat: 7, target: 1 }).to('guard').do({ type: 'guard', seat: 1, target: 1 }).knife(1).day();
+  assert.equal(t.alive(1), true);
+  t.night(2, 'eclipseConsort').rejects({ type: 'eclipse', seat: 7, target: 2 }, 'alreadyDone');
+});
+test('炼金魔女圈到三只狼：狼队只能刀其中一只，都没选就随机刀一只', () => {
+  const t = new Play(['alchemist', v, v, v, v, v, 'wolf', 'wolf', 'wolf', v]).to('alchemist').do({ type: 'mist', seat: 1, targets: [7, 8, 9] }).to('wolves').rejects({ type: 'wolfVote', seat: 7, target: 2 }, 'outsideMist');
+  t.to('speech').next().next();
+  assert.equal([7, 8, 9].filter((x) => !t.alive(x)).length, 1);
+});
+test('觉醒爪击：子狐迷惑到狼的那一晚也能用', () => {
+  const t = new Play(['foxKit', 'seer', v, v, v, v, 'ravenClaw', 'wolf', v]).night(2, 'foxKit').do({ type: 'bewitch', seat: 1, target: 8 });
+  t.to('wolves').rejects({ type: 'wolfVote', seat: 8, target: 4 }, 'sealed').to('ravenClaw').do({ type: 'ravenClaw', seat: 7, target: 4 }).day();
+  assert.deepEqual([t.alive(4), t.causes(4)], [false, ['clawed']]);
+});
 test('蚀时狼妃：没有弹回过，技能还在；不能连续两晚封锁同一人，可以封锁自己', () => {
   const t = new Play(['seer', v, v, v, v, 'wolf', 'eclipseConsort', v]);
   t.to('eclipseConsort').do({ type: 'eclipse', seat: 7, target: 2 }).to('seer').do({ type: 'check', seat: 1, target: 3 });
@@ -80,11 +95,13 @@ test('狼鸦之爪：狼超过两只时不和狼队见面，狼队知道他是�
   assert.deepEqual([t.causes(3), t.causes(4)], [['knife'], ['clawed']]);
   t.night(3, 'ravenClaw').rejects({ type: 'ravenClaw', seat: 7, target: 5 }, 'alreadyDone');
 });
-test('狼鸦之爪：觉醒爪击挡不住，也可以留到以后；他自己不能自爆', () => {
+test('狼鸦之爪：觉醒爪击只有觉醒守卫挡得住，也可以留到以后；他自己不能自爆', () => {
   const t = new Play(['guard', 'dreamer', 'awakenedGuard', v, v, v, 'ravenClaw', 'wolf']);
   t.day().rejects({ type: 'selfDestruct', seat: 7 }, 'noSkill').night(2, 'dreamer').do({ type: 'dream', seat: 2, target: 4 })
-    .to('guard').do({ type: 'guard', seat: 1, target: 4 }).to('awakenedGuard').do({ type: 'guard', seat: 3, target: 4 })
-    .to('ravenClaw').do({ type: 'ravenClaw', seat: 7, target: 4 }).day();
+    .to('guard').do({ type: 'guard', seat: 1, target: 4 }).to('awakenedGuard');
+  const warded = new Play(t.s).do({ type: 'guard', seat: 3, target: 4 }).to('ravenClaw').do({ type: 'ravenClaw', seat: 7, target: 4 }).day();
+  assert.equal(warded.alive(4), true);
+  t.to('ravenClaw').do({ type: 'ravenClaw', seat: 7, target: 4 }).day();
   assert.deepEqual([t.alive(4), t.causes(4)], [false, ['clawed']]);
 });
 test('狼鸦之爪：开局就只有两只狼，第一夜就入队；单独行动的狼也算数', () => {
@@ -179,7 +196,7 @@ test('昨夜压着时竞选警长照常；连续两晚被摄梦的狼自爆，�
   d.day().do({ type: 'selfDestruct', seat: 7 }).next();
   assert.deepEqual(d.causes(7), ['selfDestruct']);
 });
-test('昨夜压着时：骑士决斗先公布昨夜；白天的守护挡不住昨夜的刀；诱导失败也要公布', () => {
+test('昨夜压着时：骑士决斗先公布昨夜；白天的守护挡不住昨夜的刀；引爆失败也要公布', () => {
   const roles = ['alchemist', 'knight', 'awakenedGuard', v, v, v, 'awakenedWhiteWolfKing', 'wolf', v] as const;
   const t = new Play([...roles]).knife(4).day();
   const duel = new Play(t.s).do({ type: 'duel', seat: 2, target: 5 }).next();

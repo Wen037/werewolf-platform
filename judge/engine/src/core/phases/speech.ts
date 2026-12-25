@@ -27,7 +27,7 @@ export class VerdictPhase extends Phase<'verdict'> {
     const skill = m.skill(ph.skill);
     need(isVerdictUsable(skill) && a.seat === ph.seat && a.type === actionOf(skill), 'noSkill');
     const target = a.target ?? null;
-    need(target !== null && target !== a.seat && m.at(target) && !m.at(target).out, 'badTarget');
+    need(target !== null && target !== a.seat && m.choosable().includes(target), 'badTarget');
     m.log(true, a.type, { by: a.seat, target });
     const dead = skill.useAsVerdict(m.context, a.seat, target);
     m.context.record(a.seat, skill.id, [{ seat: target, named: target }]);

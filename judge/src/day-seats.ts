@@ -15,14 +15,14 @@ export function daySeats(game: GameView, stage: DayStage, lang: Lang): SeatLook[
 
   return game.seats.map((s): SeatLook => {
     const { seat } = s;
-    const look = (tone: SeatLook['tone'], tag: string): SeatLook => ({ seat, tone, tag, known: shownRole(s, lang), runs: !s.out && running(stage).includes(seat), sheriff: game.sheriff === seat });
+    const look = (tone: SeatLook['tone'], tag: string): SeatLook => ({ seat, tone, tag, known: shownRole(s, lang), shielded: !s.out && s.shielded, runs: !s.out && running(stage).includes(seat), sheriff: game.sheriff === seat });
     if (leaving.has(seat) && s.out) return look('leaving', t.way[s.out]);
     if (s.out) return look('away', t.way[s.out]);
     if (s.absent) return look('away', t.absent);
     if (votes && seat in votes) return look('normal', votes[seat] === null ? t.abstained : t.votedFor(votes[seat]!));
 
-    if (stage.kind === 'plea') return stage.seat === seat ? look('normal', t.speaks) : look('dim', s.hurt ? t.hurt : '');
-    const hurt = s.hurt ? t.hurt : '';
+    const hurt = s.shielded ? t.shielded : s.hurt ? t.hurt : '';
+    if (stage.kind === 'plea') return stage.seat === seat ? look('normal', t.speaks) : look('dim', hurt);
     switch (stage.kind) {
       case 'campaign':
         return stage.candidates.includes(seat) ? look('normal', stage.order[0] === seat ? t.first : t.running) : look('dim', stage.withdrawn.includes(seat) ? t.withdraw : hurt);

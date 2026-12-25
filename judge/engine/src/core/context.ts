@@ -67,8 +67,8 @@ export class SkillContext implements GameContext {
   isAlive(seat: Seat): boolean {
     return this.at(seat).alive;
   }
-  isMisjudged(seat: Seat): boolean {
-    return this.at(seat).opened?.right === false;
+  canChoose(seat: Seat): boolean {
+    return this.at(seat).opened?.right !== false && !this.at(seat).revoked.includes('beChosen');
   }
   allDead({ camp, group }: { camp?: CampId; group?: GroupId }): boolean {
     const set = this.s.players.filter((p) => (!camp || this.campOf(p.seat) === camp) && (!group || this.groupOf(p.seat) === group));
@@ -107,7 +107,7 @@ export class SkillContext implements GameContext {
     return { named, seat: by !== undefined && this.mirrorOf(seat, by) ? by : seat };
   }
   private mirrorOf(seat: Seat, by: Seat) {
-    return seat === by ? undefined : this.s.night.mirrors?.find((x) => x.seat === seat && x.camp === this.campOf(by));
+    return this.s.night.mirrors?.find((x) => x.seat === seat && x.camp === this.campOf(by));
   }
   isProtected(seat: Seat, cause: CauseId): boolean {
     return this.m.deaths.protections(seat, cause).length > 0;
@@ -153,6 +153,10 @@ export class SkillContext implements GameContext {
   }
   protect(seat: Seat, causes?: CauseId[], by?: Seat) {
     this.at(seat).protections.push({ round: this.s.round, causes: causes ?? null, by: by ?? null, ...(this.s.phase.kind !== 'night' && { byDay: true as const }) });
+  }
+  ward(seat: Seat, by: Seat) {
+    this.protect(seat, undefined, by);
+    this.at(seat).protections.at(-1)!.absolute = true;
   }
 
   // ── 改变玩家 ──
@@ -203,9 +207,11 @@ export class SkillContext implements GameContext {
   record(seat: Seat, skill: SkillId, picked: Target[]) {
     const { times, targets } = this.usage(seat, skill);
     const last = picked.map((x) => x.named);
+    const k = this.skill(skill);
+    const direct = isNightUsable(k) && k.direct;
     for (const { named, seat: hit } of picked) {
       // 落回自己身上：记下是谁弄的，他由此知道生效了
-      const mirror = hit === seat && named !== seat && this.s.phase.kind === 'night' ? this.mirrorOf(this.aim(named).seat, seat) : undefined;
+      const mirror = hit === seat && !direct && this.s.phase.kind === 'night' ? this.mirrorOf(this.aim(named).seat, seat) : undefined;
       if (mirror) this.log(false, 'mirrored', { by: mirror.by, from: seat, target: named });
     }
     this.at(seat).usage[skill] = { times: times + 1, targets: [...targets, ...last], last, hit: picked.map((x) => x.seat), lastRound: this.s.round };
