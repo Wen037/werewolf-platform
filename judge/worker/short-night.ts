@@ -18,8 +18,9 @@ const DANCERS = 3;
 export function idle(s: GameState, id: string, night: number): boolean {
   const step = s.turns[id]?.step ?? id;
   const board = s.players.flatMap((p) => [...p.lost, ...p.cards]).map((c) => c.role);
+  // The table expects the Hunter to be called every night with a Nightmare around, so that goes on whatever happened.
   // With two cards each, whoever showed a card may hold the same one again.
-  if (ALWAYS.includes(step) || board.length > s.players.length) return false;
+  if (ALWAYS.includes(step) || (step === 'hunter' && board.includes('nightmare')) || board.length > s.players.length) return false;
   const shown = publicRoles(s, board);
   const yesterday = (type: string) => s.log.find((e) => e.public && e.type === type && e.day === night - 1);
 

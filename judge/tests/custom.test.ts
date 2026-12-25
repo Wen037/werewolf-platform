@@ -108,9 +108,9 @@ describe('custom boards', () => {
     const s = act(room('classic'), 'H', { type: 'setBoard', board: nine });
     const view = viewFor(s, 'H', seen());
     expect(view.seats).toHaveLength(9);
-    expect(view.steps).toEqual(expect.arrayContaining(['wolves', 'witch', 'hunter', 'seer', 'signup', 'exileVote']));
+    expect(view.steps).toEqual(expect.arrayContaining(['wolves', 'witch', 'seer', 'signup', 'exileVote']));
     expect(view.steps).not.toContain('guard');
-    expect(view.steps).not.toContain('turnCheck');
+    expect(view.steps).not.toContain('hunter');
     expect(() => act(s, 'H', { type: 'setBoard', board: customId({ wolf: 5, villager: 4 }) })).toThrow('badRequest');
   });
 });

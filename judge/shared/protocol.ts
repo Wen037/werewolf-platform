@@ -165,10 +165,8 @@ export type Stage =
   | { kind: 'night'; night: number; part: 'act' | 'close'; step: string; guess?: true }
   /** After the last step, everyone gets a moment to close their eyes and look the same as the others. */
   | { kind: 'night'; night: number; part: 'dawn' }
-  /** Before anything is announced: time to see on the own phone what chance picked for a player, and who was turned. */
-  /** `turns`: somebody may have been turned last night. Follows from the board. Missing in games from before it was told. */
-  | { kind: 'turnCheck'; day: number; turns?: boolean }
-  | { kind: 'signup'; day: number; dawn: boolean }
+  /** `turns`: somebody may have been turned last night, so everyone looks at their own phone. Follows from the board. */
+  | { kind: 'signup'; day: number; dawn: boolean; turns?: true }
   /** Round 2 is after a tie. `resumed` goes on with yesterday's election. `withdrawn` counts from the start of this talk. */
   | { kind: 'campaign'; day: number; dawn: boolean; round: 1 | 2; resumed: boolean; order: number[]; clockwise: boolean; candidates: number[]; withdrawn: number[] }
   /** The talk is over: the last chance to withdraw or to break off the day. */
@@ -237,7 +235,7 @@ export interface DayView {
   vote?: number | null;
   /** Behind the "Skill" button that every phone shows. */
   skills: SkillView[];
-  /** Why this player's exit skills cannot be used, such as 'poison'. Only for that player, once they are out. */
+  /** Why this player's exit skills cannot be used, such as 'poison' or 'poisonOrDream'. Only for that player, once they are out. */
   blocked?: string[];
   /** Whom the badge can go to, when this player has to pass it on. */
   badge?: number[];
@@ -285,8 +283,8 @@ export interface TurnView {
   checked?: { seat: number; result: string }[];
   babies?: number[];
   lucky?: string | null;
-  /** Whether the hunter could shoot tonight. Never says why not. */
-  canShoot?: boolean;
+  /** The Hunter was not blocked tonight. When blocked, `sealed` says so. */
+  feared?: false;
   exiled?: { seat: number; camp: string } | null;
   /** The Masked Wolf looked at this player tonight: dancing or not. */
   dancing?: { seat: number; yes: boolean };
@@ -340,7 +338,7 @@ export type PastNote = { night: number } & (
   /** What the pack or the Golden Babies wrote to each other. */
   | { kind: 'chat'; pack: boolean; lines: ChatText[] }
   | { kind: 'pack'; mates: number[]; /** By seat. Missing in games from before it was told. */ roles?: Record<number, string>; votes: Record<number, number | null> }
-  | { kind: 'gun'; works: boolean }
+  | { kind: 'notFeared' }
   | { kind: 'lucky'; gift: string }
   | { kind: 'exiled'; seat: number; camp: string }
   | { kind: 'sealed'; pack: boolean; roles?: Record<number, string> }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { dayTexts, type DayStage } from '../src/day-text.ts';
 import { Table } from './table.ts';
 
 describe('a player who was turned', () => {
@@ -10,7 +11,8 @@ describe('a player who was turned', () => {
       expect(told()).toEqual([]);
       t.wait();
     }
-    expect(t.stage.kind).toBe('turnCheck');
+    expect(t.stage).toMatchObject({ kind: 'signup', dawn: true, turns: true });
+    expect(dayTexts.zh.say(t.stage as DayStage)).toBe('天亮了，请看自己的手机，有没有被转化。请上警玩家点击上警。');
     const turned = told();
     expect(turned).toHaveLength(1);
     // Nobody else hears of it: not the wolf who did it, and not the big screen.

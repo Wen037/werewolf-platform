@@ -5,14 +5,14 @@ import { grouped, reviewTexts, skillLine } from './review-text.ts';
 const words = {
   zh: {
     you: '你', babies: (s: string) => `金宝宝：${s}`, mates: (s: string) => `狼队：${s}`, unused: '没用技能', noCharm: '空连', noVotes: '空刀',
-    hit: (s: string) => `被刀的是 ${s}`, nobodyHit: '没有人被刀', gun: '可以开枪', noGun: '不能开枪',
+    hit: (s: string) => `被刀的是 ${s}`, nobodyHit: '没有人被刀', notFeared: '没有被恐惧',
     lucky: (gift: string) => `收到${gift}`, exiled: (s: string, camp: string) => `昨天放逐的 ${s}是${camp}`,
     chat: '聊天', says: (who: string, text: string) => `${who}：${text}`,
     sealed: '被恐惧，不能用技能', packSealed: '狼队不能刀',
   },
   en: {
     you: 'you', babies: (s: string) => `Golden Babies: ${s}`, mates: (s: string) => `the pack: ${s}`, unused: 'skill not used', noCharm: 'nobody charmed', noVotes: 'no kill',
-    hit: (s: string) => `attacked: ${s}`, nobodyHit: 'nobody was attacked', gun: 'you could shoot', noGun: 'you could not shoot',
+    hit: (s: string) => `attacked: ${s}`, nobodyHit: 'nobody was attacked', notFeared: 'not blocked',
     lucky: (gift: string) => `you got ${gift}`, exiled: (s: string, camp: string) => `yesterday’s exile, ${s}, is ${camp}`,
     chat: 'chat', says: (who: string, text: string) => `${who}: ${text}`,
     sealed: 'blocked, no skill', packSealed: 'the pack could not kill',
@@ -69,7 +69,7 @@ export function pastLines(all: PastNote[], me: number, lang: Lang): { night: str
         return [...packLine(n), ...(kills.length ? kills : [w.noVotes])].join(t.list);
       }
       case 'hit': return n.seats.length ? w.hit(t.seats(n.seats)) : w.nobodyHit;
-      case 'gun': return n.works ? w.gun : w.noGun;
+      case 'notFeared': return w.notFeared;
       case 'lucky': return w.lucky(t.gifts[n.gift] ?? n.gift);
       case 'exiled': return w.exiled(t.seats([n.seat]), n.camp === 'wolf' ? t.wolf : t.good);
       case 'idle': return n.skill === 'charm' ? w.noCharm : w.unused;

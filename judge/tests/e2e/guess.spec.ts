@@ -38,7 +38,7 @@ test('in Shadow Spies you see the next player’s role, talk, vote, and guess at
   // Two quick taps do not skip the talk.
   await page.getByRole('button', { name: '下一步' }).dblclick();
   await expect(page.getByRole('heading', { name: '白天发言' })).toBeVisible();
-  await expect(page.getByText(/随机由 \d 号[顺逆]时针开始发言。/)).toBeVisible();
+  await expect(page.getByText(/随机由 \d 号(（你）)?[顺逆]时针开始发言。/)).toBeVisible();
   await expect(page.getByText('第 1 天').first()).toBeVisible();
   await expect(page.getByText('第 1 夜')).toHaveCount(0);
   // It only ends when the host says so.

@@ -241,7 +241,7 @@ function useHead(turn: TurnView | null, active: SkillView | null, me: number, le
   if (!turn) return t.closeEyes;
   if (turn.open) return t.closeEyes;
   if (turn.lucky !== undefined) return turn.lucky ? t.luckyYes : t.luckyNo;
-  if (turn.canShoot !== undefined) return turn.canShoot ? t.canShoot : t.cannotShoot;
+  if (turn.feared === false) return t.notBlocked;
   if (turn.babies) return t.babyYes;
   if (turn.sealed) return turn.teammates ? t.packBlocked : t.blocked;
   if (turn.teammates) return t.skills.knife!.title;
@@ -423,7 +423,7 @@ function ChatBox({ id, label, open, send }: { id: string; label: string; open: b
 }
 
 /** There is something to read and nothing to choose. */
-const onlyLook = (turn: TurnView) => (turn.sealed && !turn.skills.length) || [turn.lucky, turn.canShoot, turn.exiled, turn.babies].some((x) => x !== undefined);
+const onlyLook = (turn: TurnView) => (turn.sealed && !turn.skills.length) || [turn.lucky, turn.feared, turn.exiled, turn.babies].some((x) => x !== undefined);
 
 type Texts = ReturnType<typeof useLang>['t'];
 type Lang = ReturnType<typeof useLang>['lang'];

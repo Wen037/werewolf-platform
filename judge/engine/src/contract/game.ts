@@ -51,8 +51,6 @@ export interface GameView {
   isProtected(seat: Seat, cause: CauseId): boolean;
   /** 今晚技能是否被封 */
   isSealed(seat: Seat): boolean;
-  /** 按现在记下的操作，本人今晚会不会失去出局技能：被封，或中了不许发动的伤害（例如毒）又没有挡住 */
-  isSilenced(seat: Seat): boolean;
 }
 
 /** 技能能对局面做的全部改变。by 是谁造成的，用来记功过。 */

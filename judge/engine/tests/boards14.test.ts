@@ -289,31 +289,26 @@ test('板子里没有专门的结算：板子只写数据', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(content.boards)), content.boards);
 });
 
-// ── 猎人看开枪状态：wolfKing 板子 3 猎人 ──
-test('猎人每晚睁眼看开枪状态：在女巫之后；中毒就不能开，中刀不提示', () => {
-  const start = () => new Table('wolfKing');
-  const { steps } = start().s;
-  assert.deepEqual(steps.slice(steps.indexOf('witch')), ['witch', 'hunter', 'seer']);
-  assert.deepEqual(start().to('hunter').info(3), { canShoot: true });
+// ── 猎人睁眼：nightmare 板子 3 猎人、12 梦魇 ──
+test('只有梦魇板子和谍影重重夜里叫猎人', () => {
+  for (const [id, b] of Object.entries(content.boards)) {
+    const { steps } = engine.newGame({ board: b, seed: 1 });
+    assert.equal(steps.includes('hunter'), id === 'nightmare' || id === 'guessRoles', id);
+  }
+  const roles: RoleName[] = ['seer', 'hunter', 'villager', 'villager', 'villager', 'wolf', 'nightmare'];
+  assert.ok(engine.newGame({ board: { roles }, seed: 1 }).steps.includes('hunter'));
+  assert.ok(!engine.newGame({ board: { roles: roles.map((r) => (r === 'nightmare' ? 'wolf' : r)) }, seed: 1 }).steps.includes('hunter'));
+});
+test('梦魇板子的猎人只看得到自己有没有被恐惧，中刀和中毒都不提', () => {
+  const start = () => new Table('nightmare');
+  assert.deepEqual(start().do({ type: 'fear', seat: 12, target: 3 }).to('hunter').info(3), { sealed: true });
+  assert.deepEqual(start().do({ type: 'fear', seat: 12, target: 5 }).to('hunter').info(3), { feared: false });
   assert.equal(start().to('hunter').info(1), null);
-  assert.deepEqual(start().knife(3).to('hunter').info(3), { canShoot: true }, '中刀和平时看到的一样');
-  const poisoned = start().knife(3).to('witch').do({ type: 'poison', seat: 2, target: 3 }).to('hunter');
-  assert.deepEqual(poisoned.info(3), { canShoot: false });
-  poisoned.dawn().next().rejects({ type: 'shoot', seat: 3, target: 9 }, 'noSkill');
-  // 毒别人不影响
-  assert.deepEqual(start().to('witch').do({ type: 'poison', seat: 2, target: 9 }).to('hunter').info(3), { canShoot: true });
+  const hit = start().knife(3).to('witch').do({ type: 'poison', seat: 2, target: 3 }).to('hunter');
+  assert.deepEqual(hit.info(3), { feared: false });
+  hit.dawn().next().rejects({ type: 'shoot', seat: 3, target: 9 }, 'noSkill');
   // 出局后这一步照走，但没有信息
   assert.equal(start().toSpeech().exile(3).sleep().to('hunter').info(3), null);
-});
-test('猎人的状态和真正能不能开枪一致：换号码、被恐惧、毒被挡住', () => {
-  const m = new Table('magician').do({ type: 'swap', seat: 4, targets: [3, 5] }).to('witch').do({ type: 'poison', seat: 2, target: 5 });
-  assert.deepEqual(m.to('hunter').info(3), { canShoot: false }, '毒 5 号，实际落在猎人身上');
-  assert.deepEqual(new Table('nightmare').do({ type: 'fear', seat: 12, target: 3 }).to('hunter').info(3), { sealed: true });
-  const g = new Match(content, new Table('mirror').s).context;
-  g.attack('poison', 3, 2);
-  assert.equal(g.isSilenced(3), true);
-  g.shield(3, ['knife', 'poison'], 12);
-  assert.equal(g.isSilenced(3), false);
 });
 
 // ── 出局后不能开枪的原因 ──
