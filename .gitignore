@@ -46,3 +46,6 @@ CLAUDE.md
 *.ntvs*
 *.njsproj
 *.sln__pycache__/
+
+# --- Office lock files ---
+~$*

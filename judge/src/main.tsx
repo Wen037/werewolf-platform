@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { LangProvider, useLang } from './i18n.tsx';
 import './index.css';
+import './hints.ts';
 import { BoardPage } from './pages/BoardPage.tsx';
 import { HomePage } from './pages/HomePage.tsx';
 import { NewRoomPage } from './pages/NewRoomPage.tsx';

@@ -81,7 +81,7 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (ticket: Ticket)
             onChange={(e) => { setPassword(e.target.value.replace(/\D/g, '').slice(0, 3)); setError(null); }}
           />
         </label>
-        <button disabled={busy || !name.trim() || password.length !== 3} className="btn btn-gold">
+        <button disabled={busy || !name.trim() || password.length !== 3} data-hint className="btn btn-gold">
           {busy ? t.joining : t.join}
         </button>
         <ErrorText error={error} />

@@ -60,7 +60,7 @@ export function testAction(s: RoomState, viewer: Viewer, a: RoomAction | TestAct
   }
 
   // The tester stays the host, whoever's phone they are looking at.
-  const actor = a.type === 'next' ? viewer.token : actorOf(s, viewer);
+  const actor = a.type === 'next' || a.type === 'goBack' ? viewer.token : actorOf(s, viewer);
   const next = applyAction(s, actor, a, outside);
   if (a.type === 'endGame') return { ...next, test: { taken: [] } };
   if (a.type === 'ready' && memberOf(s, actor).kind === 'host') return everyoneReady(next, outside.now);

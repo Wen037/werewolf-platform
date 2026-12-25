@@ -1,6 +1,6 @@
-import { roles, type Lang } from '../shared/boards.ts';
+import { roles, type Lang, type Text } from '../shared/boards.ts';
 import type { PublicEvent, RecordEntry, Stage, VoteNote, VoteRow, WayOut } from '../shared/protocol.ts';
-import { stepName } from '../shared/steps.ts';
+import { stepName, type DayStep } from '../shared/steps.ts';
 
 type Night = Extract<Stage, { kind: 'cards' | 'night' }>;
 export type DayStage = Exclude<Stage, Night>;
@@ -12,6 +12,17 @@ function whyBlocked(names: Record<string, string>, causes: string[], join: (list
   const list = causes.flatMap((cause) => names[cause] ?? []);
   return list.length ? join(list) : null;
 }
+
+/** The stages of the day by name, for going back to one. */
+const talks: Record<Exclude<DayStage['kind'], DayStep>, Text> = {
+  campaign: { zh: '竞选发言', en: 'Campaign talk' },
+  speech: { zh: '白天发言', en: 'Open talk' },
+  exilePk: { zh: '平票发言', en: 'Tie talk' },
+  lastWords: { zh: '遗言', en: 'Last words' },
+  news: { zh: '法官公布', en: 'News' },
+  over: { zh: '结束', en: 'Game over' },
+};
+const stageName = (kind: DayStage['kind'], lang: Lang) => (kind in talks ? talks[kind as keyof typeof talks] : stepName(kind))[lang];
 
 const zh = {
   day: (n: number) => `第 ${n} 天`,
@@ -59,6 +70,17 @@ const zh = {
   nextStage: '下一阶段',
   nextAsk: '是否进入下一阶段？',
   nextIs: (kind: Stage['kind']) => `下一阶段：${kind === 'night' ? '天黑' : kind === 'speech' ? '白天发言' : stepName(kind).zh}`,
+  back: '退回上一步',
+  backAsk: (kind: DayStage['kind']) => `退回到「${stageName(kind, 'zh')}」？`,
+  backText: '从那一步重新来，之后的结果都不算。大家会在公共记录里看到你退回过。天黑以后就不能退了。',
+  wentBack: (kind: DayStage['kind']) => `房主退回到「${stageName(kind, 'zh')}」，从这里重新来。`,
+  tips: {
+    signup: '点「上警」或「不上警」',
+    vote: '点闪光的头像投票，时间到之前可以改',
+    direction: '你是警长，选谁先发言',
+    pick: '点闪光的头像，再点「确定」',
+    talk: '大家说完了，你来点「下一阶段」',
+  },
   withdrawAsk: '要退水吗？',
   withdrawAskText: '退水后这次不能再当警长。',
   cannotVote: '这一轮你不投票',
@@ -244,6 +266,17 @@ const en: typeof zh = {
   nextStage: 'Next stage',
   nextAsk: 'Go to the next stage?',
   nextIs: (kind) => `Next: ${kind === 'night' ? 'Night falls' : kind === 'speech' ? 'Open talk' : stepName(kind).en}`,
+  back: 'Go back a step',
+  backAsk: (kind) => `Go back to “${stageName(kind, 'en')}”?`,
+  backText: 'It starts again from there, and nothing after it counts. The public record will show that you went back. Not possible once night has fallen.',
+  wentBack: (kind) => `The host went back to “${stageName(kind, 'en')}”. It starts again from there.`,
+  tips: {
+    signup: 'Tap Run or Do not run',
+    vote: 'Tap a glowing player to vote',
+    direction: 'You are the sheriff: who speaks first?',
+    pick: 'Tap a glowing player, then Confirm',
+    talk: 'When the talk is over, tap Next stage',
+  },
   withdrawAsk: 'Withdraw?',
   withdrawAskText: 'You cannot become sheriff in this election afterwards.',
   cannotVote: 'You do not vote this round',

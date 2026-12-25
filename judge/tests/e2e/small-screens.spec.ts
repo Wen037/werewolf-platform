@@ -20,7 +20,7 @@ for (const board of ['觉醒隐狼', '双身份']) {
     await page.getByRole('radio', { name: new RegExp(board) }).first().check();
     await page.getByLabel('你的名字').fill('房主');
     await page.getByRole('button', { name: '开测试房间' }).click();
-    await expect(page.getByText('人齐了')).toBeVisible();
+    await expect(page.getByText('人齐了', { exact: true })).toBeVisible();
     await expectMainButton(page, /^开始游戏$/);
 
     await page.getByRole('button', { name: '开始游戏' }).click();

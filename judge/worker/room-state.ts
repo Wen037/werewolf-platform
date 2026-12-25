@@ -246,6 +246,9 @@ function act(s: RoomState, token: string, a: RoomAction, { now, seed, id, online
     case 'next':
       requireHost(me);
       return { ...s, game: play.next(gameOf(s), s.seconds, now) };
+    case 'goBack':
+      requireHost(me);
+      return { ...s, game: play.goBack(gameOf(s), s.seconds, now) };
     case 'takeBack':
       return { ...s, game: play.takeBack(gameOf(s), seatOf(me), a.skill, now) };
     case 'chat':

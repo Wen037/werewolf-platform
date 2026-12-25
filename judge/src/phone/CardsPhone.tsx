@@ -5,6 +5,7 @@ import { GuideButton } from '../BoardGuide.tsx';
 import type { CardView, GameView, SeatView } from '../../shared/protocol.ts';
 import { dayTexts } from '../day-text.ts';
 import { isWaiting, Label, useDone } from '../feedback.tsx';
+import { useHints } from '../hints.ts';
 import { useLang } from '../i18n.tsx';
 import { learnedFrom, pastLines } from '../past-text.ts';
 import { Confirm, DAY_AROUND, PhoneFrame, seatSize } from '../ui.tsx';
@@ -15,6 +16,9 @@ import type { Mine, PhoneProps } from './types.ts';
 export function CardsPhone({ room, live, waiting, done, error, send, game, me }: PhoneProps & { game: GameView; me: Mine }) {
   const { t } = useLang();
   const [ask, setAsk] = useState<'end' | 'night' | null>(null);
+  const hints = useHints().on;
+  /** Has looked at the card at least once. */
+  const [looked, setLooked] = useState(false);
   const swapped = useDone(done, 'swapCards');
   const missing = room.seats.length - game.ready;
   const two = me.cards.length > 1;
@@ -24,7 +28,7 @@ export function CardsPhone({ room, live, waiting, done, error, send, game, me }:
   return (
     <PhoneFrame rose title={two ? t.yourCards : guess ? t.nextCard : t.yourCard} sub={`${t.seatNo(room.me.seat!)} · ${t.readyCount(game.ready, room.seats.length)}`}>
       <main className="flex flex-1 flex-col gap-3 px-5">
-        <HoldCard me={me} seat={room.me.seat!} board={room.board} />
+        <HoldCard me={me} seat={room.me.seat!} board={room.board} hint={!looked && !me.ready} onHeld={() => setLooked(true)} />
         {two && <p className="text-center text-sm text-soft">{t.orderNote}</p>}
         {!canStayAwake && <p className="text-center text-sm text-soft">{t.stayAwake}</p>}
         {isHost && <AwayNow seats={room.seats} />}
@@ -33,14 +37,14 @@ export function CardsPhone({ room, live, waiting, done, error, send, game, me }:
           <GuideButton board={room.board} className="underline" />
           {isHost && <button type="button" className="min-h-11 underline" onClick={() => setAsk('night')}>{guess ? t.talkNow : t.nightNow}</button>}
         </div>
-        <BottomBar live={live} waiting={waiting} error={error} note={swapped ? t.swappedNote : undefined}>
+        <BottomBar live={live} waiting={waiting} error={error} note={swapped ? t.swappedNote : hints && !me.ready ? (looked ? t.tips.ready : t.tips.hold) : undefined}>
           <div className="flex gap-3">
             {two && (
               <button type="button" disabled={!live || me.ready || waiting.length > 0} data-on={swapped || undefined} className="btn btn-line flex-1" onClick={() => send({ type: 'swapCards' })}>
                 <Label sending={isWaiting(waiting, 'swapCards')} done={swapped} doneText={t.swapped}>{t.swapCards}</Label>
               </button>
             )}
-            <button type="button" disabled={!live || me.ready || waiting.length > 0} data-on={me.ready || undefined} className="btn btn-gold flex-1" onClick={() => send({ type: 'ready' })}>
+            <button type="button" disabled={!live || me.ready || waiting.length > 0} data-on={me.ready || undefined} data-hint={(looked && !me.ready) || undefined} className="btn btn-gold flex-1" onClick={() => send({ type: 'ready' })}>
               <Label sending={isWaiting(waiting, 'ready')} done={me.ready} doneText={t.waitOthers}>{t.gotIt}</Label>
             </button>
           </div>
@@ -71,13 +75,15 @@ export function EndGame({ busy, onNo, send }: { busy: boolean; onNo: () => void;
 }
 
 /** Shows the role only while a finger is on it. Covered, every phone looks the same. */
-export function HoldCard({ me, seat, board }: { me: Mine; seat: number; board: string }) {
+export function HoldCard({ me, seat, board, hint, onHeld }: { me: Mine; seat: number; board: string; hint: boolean; onHeld: () => void }) {
   const { t } = useLang();
   const { held, hold, record } = useHold(me);
+  useEffect(() => { if (held) onHeld(); }, [held, onHeld]);
   return (
     <button
       type="button"
       {...hold}
+      data-hint={hint || undefined}
       className="hold flex min-h-80 flex-1 touch-none flex-col rounded-2xl border-[3px] border-[#cfc6e6] p-4 select-none"
     >
       {held && <Shown me={me} seat={seat} board={board} record={record} />}

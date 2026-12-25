@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import type { MyAccount } from '../../shared/protocol.ts';
 import { fetchMe, joinAsScreen, loadTicket, saveTicket, type Failure } from '../api.ts';
 import { Castle } from '../Castle.tsx';
+import { HintsButton } from '../HintsButton.tsx';
 import { useLang } from '../i18n.tsx';
 import { AccountButton } from '../ProfileSheet.tsx';
 import { Brand, ErrorText, LangButton } from '../ui.tsx';
@@ -47,14 +48,15 @@ export function HomePage() {
       <main className="mx-auto grid max-w-5xl items-center gap-8 px-5 pt-8 pb-12 md:min-h-[75dvh] md:grid-cols-[1fr_380px]">
         <div>
           <h1 className="text-5xl break-keep md:text-7xl">{t.slogan}</h1>
+          <p className="mt-4 max-w-md text-lg font-bold text-balance [text-shadow:0_2px_14px_#041024]">{t.pitch}</p>
         </div>
         <div className="flex flex-col gap-4 frost p-5">
           {current && (
-            <Link to={`/r/${current.code}`} className="btn btn-line flex items-center justify-center">
+            <Link to={`/r/${current.code}`} data-hint className="btn btn-line flex items-center justify-center">
               {t.backTo(current.code)}
             </Link>
           )}
-          <Link to="/new" className="btn btn-gold flex items-center justify-center">
+          <Link to="/new" data-hint={(!current && !ready) || undefined} className="btn btn-gold flex items-center justify-center">
             {t.create}
           </Link>
           <p className="text-center text-sm text-muted">{t.already}</p>
@@ -63,13 +65,14 @@ export function HomePage() {
               <Digits label={t.code} hint={t.codeHint} length={4} value={code} onChange={setCode} />
               <Digits label={t.password} hint={t.passwordHint} length={3} value={password} onChange={setPassword} />
             </div>
-            <button disabled={!ready} className="btn btn-line">
+            <button disabled={!ready} data-hint={ready || undefined} className="btn btn-line">
               {t.join}
             </button>
             <button type="button" onClick={openScreen} disabled={!ready || busy} className="min-h-11 text-sm font-bold underline disabled:opacity-55">
               {busy ? t.openingScreen : t.openScreen}
             </button>
             <Link to="/test" className="flex min-h-11 items-center justify-center text-sm font-bold underline">{t.testLink}</Link>
+            <HintsButton />
             <ErrorText error={error} />
           </form>
         </div>

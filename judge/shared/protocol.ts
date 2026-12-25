@@ -107,6 +107,8 @@ export type RoomAction =
   | { type: 'badge'; target: number | null }
   /** The host ends a stage that has no countdown, such as the talk. */
   | { type: 'next' }
+  /** The host starts the stage before this one again, after a wrong tap. Only within the same day. */
+  | { type: 'goBack' }
   | { type: 'endGame' }
   /** The voice is gone and the night is waiting for it: go on without. Any player may do this. */
   | { type: 'carryOn' }
@@ -185,6 +187,8 @@ export type Stage =
   | { kind: 'exilePk'; day: number; tied: number[]; /** The robot is among them, and does not talk. */ silent?: number }
   | { kind: 'lastWords'; day: number; seats: number[] }
   | { kind: 'over'; day: number; winner: string; winners: number[]; players: Revealed[]; mvp: number[]; /** What ended the game. Missing in games stored before it was added. */ events?: PublicEvent[]; dawn?: boolean };
+
+export type DayKind = Exclude<Stage['kind'], 'cards' | 'night'>;
 
 /** Who decided where the talk starts: nobody but chance, the sheriff, chance because the sheriff did not choose or has left, or it goes on after a break. */
 export type SpeechStart = 'random' | 'chosen' | 'silent' | 'absent' | 'again';
@@ -301,6 +305,8 @@ export interface GameView {
   endsAt: number | null;
   /** What the talk leads to, for the host who ends it: a kind of stage. Follows from what everyone has heard; null when no talk is on. */
   next: Stage['kind'] | null;
+  /** The stage that the host can start again, or null. */
+  back: DayKind | null;
   /** How many have looked at their cards. */
   ready: number;
   seats: SeatStatus[];
@@ -326,6 +332,8 @@ export type RecordEntry = { day: number } & (
   | { order: { first: number; clockwise: boolean; start: SpeechStart; still?: number[] } }
   /** They speak again before the next vote. */
   | { tied: number[] }
+  /** The host went back to this stage, and what came after it does not count. */
+  | { back: DayKind }
 );
 
 /** A skill that has to be used, and was used at random because its owner did not choose. */

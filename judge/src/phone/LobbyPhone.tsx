@@ -8,6 +8,8 @@ import { GuideButton } from '../BoardGuide.tsx';
 import { BoardList } from '../BoardList.tsx';
 import { ProblemText } from '../CustomBoard.tsx';
 import { isWaiting, Tick, useDone } from '../feedback.tsx';
+import { HintsButton } from '../HintsButton.tsx';
+import { useHints } from '../hints.ts';
 import { useLang } from '../i18n.tsx';
 import { ShareButton } from '../ShareButton.tsx';
 import { ShareRoom, roomLink } from '../ShareRoom.tsx';
@@ -36,8 +38,11 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
   const sitting = waiting.findLast((m) => m.type === 'sit')?.seat;
   /** Seconds until this player may sit down again, after the host moved them out. */
   const benched = useSeconds(me.benched, clockGap, BENCH_SECONDS);
-  const looks = useNamedSeats(seats, me.seat).map((s) => (s.seat === sitting ? { ...s, tag: t.sitting, mine: true } : benched ? { ...s, dim: true } : s));
   const empty = seats.filter((s) => s.name === null).map((s) => s.seat);
+  const hints = useHints().on;
+  /** What a newcomer should do next. */
+  const next = me.seat === null && empty.length ? (benched || sitting ? null : 'sit') : !isHost ? null : needsVoice ? 'voice' : empty.length ? 'invite' : 'start';
+  const looks = useNamedSeats(seats, me.seat).map((s) => (s.seat === sitting ? { ...s, tag: t.sitting, mine: true } : benched ? { ...s, dim: true } : { ...s, open: hints && next === 'sit' && s.tone === 'empty' }));
 
   const othersSit = seats.some((s) => s.name !== null && s.seat !== me.seat);
 
@@ -88,9 +93,9 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
             {t.seatedCount(seats.length - empty.length, seats.length)}
           </strong>
           <span className="text-sm">{empty.length ? t.missing(empty) : t.full}</span>
-          {!room.test && <button type="button" className={quiet} onClick={() => setOpen('share')}>{t.qr}</button>}
+          {!room.test && <button type="button" data-hint={next === 'invite' || undefined} className={quiet} onClick={() => setOpen('share')}>{t.qr}</button>}
           {isHost && (
-            <button type="button" className={quiet} onClick={() => setOpen('voice')}>{voice.on ? <>{t.voiceOn}<Tick /></> : t.voiceOff}</button>
+            <button type="button" data-hint={next === 'voice' || undefined} className={quiet} onClick={() => setOpen('voice')}>{voice.on ? <>{t.voiceOn}<Tick /></> : t.voiceOff}</button>
           )}
           {isHost && !room.test && empty.length > 0 && !seats.some((s) => s.robot) && (
             <button type="button" className={quiet} onClick={() => setOpen('robot')}>{t.addRobot}</button>
@@ -110,6 +115,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
           )}
           <div className="grid auto-cols-fr grid-flow-col gap-2 text-sm">
             <GuideButton board={room.board} className="underline" />
+            <HintsButton />
             {!isHost && me.seat === null && !room.test && (
               <button type="button" className="min-h-11 font-bold underline" onClick={() => setOpen('newPhone')}>{t.newPhone}</button>
             )}
@@ -120,8 +126,8 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
             )}
           </div>
         </div>
-        <BottomBar live={live} waiting={waiting} error={error} note={taken ? t.seatHasSomeone(taken) : needsVoice && !empty.length ? t.voiceFirst : undefined}>
-          <button type="button" disabled={!isHost || empty.length > 0 || !live || busy} className="btn btn-gold" onClick={() => (needsVoice ? setOpen('voice') : send({ type: 'start' }))}>
+        <BottomBar live={live} waiting={waiting} error={error} note={taken ? t.seatHasSomeone(taken) : needsVoice && !empty.length ? t.voiceFirst : hints && next ? t.tips[next] : undefined}>
+          <button type="button" disabled={!isHost || empty.length > 0 || !live || busy} data-hint={next === 'start' || undefined} className="btn btn-gold" onClick={() => (needsVoice ? setOpen('voice') : send({ type: 'start' }))}>
             {isWaiting(waiting, 'start') ? t.sending : isHost ? t.startGame : empty.length ? t.waitSeats : t.waitHost}
           </button>
         </BottomBar>

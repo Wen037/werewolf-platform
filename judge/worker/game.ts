@@ -81,7 +81,13 @@ export interface Game {
   quiet?: boolean;
   /** The voice was on when the last stage ended. */
   aloud?: boolean;
+  /** How every stage of this day began, the current one last, so that the host can go back. Empty again when night falls. */
+  back?: Saved[];
 }
+/** By day nothing changes what was seen and written at night, so there is no need to keep that again. */
+type Saved = Omit<Game, 'back' | 'chat' | 'seen'>;
+/** A day has fewer stages than this unless wolves and shots keep breaking it up. */
+const BACK_KEEP = 12;
 
 export type Seconds = Record<string, number>;
 export const secondsFor = (id: string, set: Seconds) => set[id] ?? defaultSeconds(id);
@@ -113,7 +119,7 @@ export function nightfall(g: Game, now: number): Game {
   const state = g.state.phase.kind === 'arrange' ? engine.apply(g.state, { type: 'next' }) : g.state;
   return state.phase.kind === 'speech' ? enter({ ...g, state }, {}, now) : fall({ ...g, state }, now);
 }
-const fall = (g: Game, now: number): Game => ({ ...g, stage: { kind: 'night', night: g.state.round, part: 'fall' }, endsAt: now + PAUSE_MS });
+const fall = (g: Game, now: number): Game => ({ ...g, stage: { kind: 'night', night: g.state.round, part: 'fall' }, endsAt: now + PAUSE_MS, back: undefined });
 
 export function move(g: Game, seat: number, m: Move, seconds: Seconds, now: number): Game {
   // A skill named "next" would otherwise end the step for the whole table, whoever sent it.
@@ -209,7 +215,8 @@ export function timeUp(before: Game, seconds: Seconds, now: number, voice: boole
       const drawn = settle(g, engine.apply(state, { type: 'direction', seat: stage.sheriff, clockwise: state.speaking!.clockwise }), seconds, now);
       if (drawn.stage.kind !== 'speech') return drawn;
       const record = drawn.record?.map((e, i, all) => (i === all.length - 1 && 'order' in e ? { ...e, order: { ...e.order, start: 'silent' as const } } : e));
-      return { ...drawn, record, stage: { ...drawn.stage, start: 'silent' } };
+      const silent: Game = { ...drawn, record, stage: { ...drawn.stage, start: 'silent' } };
+      return { ...silent, back: [...drawn.back!.slice(0, -1), saved(silent)] };
     }
     case 'sheriffVote':
     case 'exileVote':
@@ -224,6 +231,24 @@ export function next(g: Game, seconds: Seconds, now: number): Game {
   if (!isDayStage(g.stage) || g.stage.kind === 'over' || g.endsAt !== null) throw new RoomError('notNow');
   return timeUp(g, seconds, now, true, g.aloud);
 }
+
+/** The stage of this day that the host can go back to: never past a night, because by then people have learned secrets from it. */
+function earlier({ back = [], opened, stage }: Game): Saved | undefined {
+  return stage.kind === 'night' ? undefined : back.findLast((b) => b.opened !== opened);
+}
+
+/** Starts the stage before this one again, as it first opened. Everyone can read in the record that this happened. */
+export function goBack(g: Game, seconds: Seconds, now: number): Game {
+  const to = earlier(g);
+  if (!to) throw new RoomError('notNow');
+  const stage = to.stage as DayStage;
+  const before = to.record ?? [];
+  const kept = (g.record ?? []).slice(before.length).filter((e) => 'back' in e);
+  // A new number, so that nothing sent for the first time around counts now.
+  const again: Game = { ...g, ...to, opened: g.opened + 1, endsAt: endOf(stage, seconds, now), aloud: g.aloud, quiet: g.quiet, record: [...before, ...kept, { day: stage.day, back: stage.kind }] };
+  return { ...again, back: [...g.back!.slice(0, g.back!.indexOf(to)), saved(again)] };
+}
+const saved = ({ back: _b, chat: _c, seen: _s, ...rest }: Game): Saved => rest;
 
 /** The night has stopped between two steps until the voice is back. */
 export const waiting = (g: Game) => g.stage.kind === 'night' && g.endsAt === null;
@@ -347,9 +372,16 @@ function longer(e: PublicEvent, aloud: boolean): number {
 }
 
 function open(g: Game, stage: DayStage, seconds: Seconds, now: number): Game {
+  const next: Game = { ...record(g, ...opening(g, stage)), stage, ballots: undefined, opened: g.opened + 1, endsAt: endOf(stage, seconds, now) };
+  // The result shows every role, so there is no way back from it.
+  return { ...next, back: stage.kind === 'over' ? undefined : [...(g.back ?? []), saved(next)].slice(-BACK_KEEP) };
+}
+
+/** When a stage that opens now is over. Null when it waits for the host. */
+function endOf(stage: DayStage, seconds: Seconds, now: number): number | null {
   // The first call to vote reads out every candidate.
   const voice = stage.kind === 'sheriffVote' ? Math.max(VOICE_VOTE_MS, 5_500 + 1_100 * stage.candidates.length) : stage.kind === 'signup' && stage.turns ? VOICE_TURNS_MS : VOICE_MS;
-  return { ...record(g, ...opening(g, stage)), stage, ballots: undefined, opened: g.opened + 1, endsAt: stage.kind in daySteps ? now + voice + stageSeconds(stage, seconds) * 1000 : null };
+  return stage.kind in daySteps ? now + voice + stageSeconds(stage, seconds) * 1000 : null;
 }
 
 const record = (g: Game, ...entries: RecordEntry[]): Game => ({ ...g, record: [...(g.record ?? []), ...entries] });
@@ -462,6 +494,7 @@ export function gameView(g: Game, seat: number | null, board: string): GameView 
     at: momentOf(g),
     endsAt,
     next: afterTalk(g.state, g.stage),
+    back: (earlier(g)?.stage as DayStage | undefined)?.kind ?? null,
     ready: g.ready.length,
     seats: statuses(g.state, board),
     sheriff: g.state.sheriff,
