@@ -72,6 +72,9 @@ export function knownTo(game: GameView, mySeat: number, lang: Lang): Record<numb
   }
   if (turn?.teammates) pack(turn.teammates, turn.packRoles);
 
+  // More exact than what a check says.
+  if (me?.neighbour) put(me.neighbour.seat, me.neighbour.role);
+
   const own = [...new Set(me?.cards.map((c) => c.role))];
   if (own.length) {
     const side = me!.turned || own.some((r) => sideOf(r) === 'wolf') ? 'wolf' : 'good';

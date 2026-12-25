@@ -156,10 +156,11 @@ export interface SeatView {
 
 /** Where the game is. Public: the big screen and every phone get the same. */
 export type Stage =
-  /** Everyone looks at their own cards. */
-  | { kind: 'cards' }
+  /** Everyone looks at their own cards. `guess`: or at the next player's, on a board where nobody knows their own. */
+  | { kind: 'cards'; guess?: true }
   | { kind: 'night'; night: number; part: 'fall' }
-  | { kind: 'night'; night: number; part: 'act' | 'close'; step: string }
+  /** `guess`: the judge calls whoever believes to have this role. */
+  | { kind: 'night'; night: number; part: 'act' | 'close'; step: string; guess?: true }
   /** After the last step, everyone gets a moment to close their eyes and look the same as the others. */
   | { kind: 'night'; night: number; part: 'dawn' }
   /** Before anything is announced: time to see on the own phone what chance picked for a player, and who was turned. */
@@ -176,7 +177,7 @@ export type Stage =
   /** Time for exit skills and the badge. The same for every exit, so nobody can tell who had a skill. */
   | { kind: 'exit'; day: number; badge: number | null; /** The sheriff only lost a card, so may keep the badge. */ keeps: boolean; /** False when everyone knows that nobody can use a skill, and only the badge is left. */ asks: boolean; /** The one who was just shot, if nobody else is asked. */ named?: number }
   | { kind: 'direction'; day: number; sheriff: number; /** Who speaks first either way. */ first: { clockwise: number; counter: number } }
-  | { kind: 'speech'; day: number; order: number[]; clockwise: boolean; start: SpeechStart }
+  | { kind: 'speech'; day: number; order: number[]; clockwise: boolean; start: SpeechStart; /** Which talk of the day, where there are two. In the second everyone tells the next player a role. */ lap?: 1 | 2 }
   /** The detective names a player instead of a vote. */
   | { kind: 'verdict'; day: number; seat: number }
   | { kind: 'exileVote'; day: number; round: 1 | 2; candidates: number[]; voters: number[] }
@@ -269,6 +270,8 @@ export interface TurnView {
   /** Skills already used in this step. */
   used: { skill: string; targets: number[]; /** What was given, for a gift. */ choice?: string }[];
   sealed: boolean;
+  /** Nobody knows their own role: this player may say to be the one who is called. */
+  open?: true;
   chat: ChatText[] | null;
   teammates?: number[];
   /** Which wolf each of the pack is, this player too, by seat. */
@@ -305,7 +308,7 @@ export interface GameView {
   votes: VoteNote[];
   /** The id of the review page, once the finished game is stored. */
   review: string | null;
-  me: { cards: CardView[]; combos: string[]; mimic: string | null; /** First or second Seer to wake, on boards with two. */ order: number | null; /** This wolf now kills alone: the seats of the pack, which is gone. */ armed: number[] | null; /** Was turned into a wolf, and has been told so. */ turned: boolean; ready: boolean; /** What chance picked last night, because this player had not. Only for as long as it is shown. */ drawn: DrawnPick[]; /** What this player did and was told on earlier turns. */ past: PastNote[]; turn: TurnView | null; day: DayView | null } | null;
+  me: { /** Empty while this player does not know their own role. */ cards: CardView[]; /** The next player's role, on a board where nobody knows their own. */ neighbour?: { seat: number; role: string }; /** Whether this player was right to wake. Missing until they did. */ opened?: { step: string; right: boolean }; combos: string[]; mimic: string | null; /** First or second Seer to wake, on boards with two. */ order: number | null; /** This wolf now kills alone: the seats of the pack, which is gone. */ armed: number[] | null; /** Was turned into a wolf, and has been told so. */ turned: boolean; ready: boolean; /** What chance picked last night, because this player had not. Only for as long as it is shown. */ drawn: DrawnPick[]; /** What this player did and was told on earlier turns. */ past: PastNote[]; turn: TurnView | null; day: DayView | null } | null;
 }
 
 /** What the robot answers the pack. */

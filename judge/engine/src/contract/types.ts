@@ -30,6 +30,8 @@ export interface Rules {
   verdictTimeout: 'disqualify' | 'noExile';
   /** 竞选中第几次自爆吞掉警徽：双曝 2，单曝 1 */
   badgeLostAtSelfDestruct: number;
+  /** 谍影重重：不知道自己的身份，只看到下家的。从白天开始，每天两轮发言；夜里觉得自己是谁，才在那一步睁眼。旧对局没有这一项。 */
+  guessRoles: boolean;
   [option: string]: RuleValue;
 }
 
@@ -92,6 +94,8 @@ export interface Player {
   combos: ComboId[];
   /** 违规离场：人走了，角色还活着，要被刀或被放逐才出局。可选的技能、投票都不发动，必须用的技能（NightSkill.required）由系统随机；警徽留在他那里。 */
   absent: boolean;
+  /** 谍影重重：在哪一步睁过眼，对不对。一局只有一次，睁对了以后每晚照常行动。 */
+  opened?: { step: StepId; right: boolean };
   /** 在这些天不能发言和投票 */
   muted: number[];
   /** 结算上是否存活，也就是还有没有牌。夜里死亡的人在这里已经是 false。 */
@@ -158,7 +162,8 @@ export type PhaseData =
   | { kind: 'sheriffVote'; votes: Votes }
   /** 出局技能。每次有人出局都会进入，不论他有没有技能。 */
   | { kind: 'skills'; entries: ExitEntry[]; then: 'speech' | 'night' }
-  | { kind: 'speech' }
+  /** lap 是第几轮发言，不写就是第一轮 */
+  | { kind: 'speech'; lap?: 2 }
   /** 代替放逐投票：由 seat 用 skill 指定一人 */
   | { kind: 'verdict'; seat: Seat; skill: SkillId }
   | { kind: 'exileVote'; round: 1 | 2; candidates: Seat[]; voters: Seat[]; votes: Votes }
@@ -215,7 +220,7 @@ export interface GameState {
   /** 发言顺序单独的随机种子 */
   speakingSeed: number;
   players: Player[];
-  /** 第几夜；白天沿用同一个数字 */
+  /** 第几夜；白天沿用同一个数字。从白天开始的板子，第一夜之前的白天是 0。 */
   round: number;
   phase: PhaseData;
   /** 现在的发言顺序。chosenBy 是还能选方向的警长，他不选就按现在这个顺序；其他情况为 null。 */
@@ -275,6 +280,9 @@ export interface SkillAction {
   /** 要另外选一样东西的技能用这个，例如奇迹商人送哪种技能 */
   choice?: string;
 }
+
+/** 谍影重重：夜里觉得自己是现在叫到的身份，所以睁眼 */
+export const OPEN_EYES = 'openEyes';
 
 export type Action = FlowAction | SkillAction;
 export const FLOW_ACTIONS = ['arrange', 'signup', 'withdraw', 'vote', 'badge', 'direction', 'next'] as const;

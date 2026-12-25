@@ -1,9 +1,10 @@
 import { GUEST_DAYS, type Review } from '../shared/review.ts';
 import { boardConfig } from './board.ts';
+import { firstDay } from './game.ts';
 import type { RoomState } from './room-state.ts';
 
 /** The engine's version, see README.md. Stored with each game, because later rules may read its log differently. */
-const ENGINE_VERSION = '0.15.2';
+const ENGINE_VERSION = '0.16.0';
 
 type RoomGame = NonNullable<RoomState['game']>;
 interface Card { seat: number; no: number; role: string; copied: number }
@@ -41,7 +42,7 @@ export function finishedGame(s: RoomState): FinishedGame | null {
     host,
     board: s.board,
     winner: stage.winner,
-    lastDay: stage.day,
+    lastDay: stage.day + firstDay(state),
     startedAt: game.deal,
     players: stage.players.map(({ seat, score }) => {
       const { name, avatar, account } = bySeat.get(seat)!;
@@ -51,9 +52,12 @@ export function finishedGame(s: RoomState): FinishedGame | null {
     }),
     cards: state.players.flatMap(({ seat, lost, cards }) => [...lost, ...cards].map((c, i) => ({ seat, no: i + 1, role: c.role, copied: Number('copied' in c && c.copied) }))),
     items: stage.players.flatMap(({ seat, items }) => items.map((x, i) => ({ ...x, seat, no: i + 1 }))),
-    events: withRobot(state.log, game.robot),
+    events: withRobot(state.log, game.robot).map((e) => dated(e as object, firstDay(state))),
   };
 }
+
+/** Reviews count days as the players did. */
+const dated = (e: object, first: number) => ('day' in e && first ? { ...e, day: (e.day as number) + first } : e);
 
 /** Adds whose vote the robot followed, which the engine knows nothing about. */
 const withRobot = (log: RoomGame['state']['log'], robot: RoomGame['robot']): unknown[] =>

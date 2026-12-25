@@ -1,7 +1,7 @@
 // 随机对局：每个预设板子和自定义板子各跑若干局，随机尝试操作，检查不会卡死、胜负与存活情况一致
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { apply, BOARDS, content, newGame, RuleError, score, sideOf, type Action, type BoardConfig, type BoardId, type RoleName } from './api.ts';
+import { apply, BOARDS, content, newGame, OPEN_EYES, RuleError, score, sideOf, type Action, type BoardConfig, type BoardId, type RoleName } from './api.ts';
 
 /** 每个板子跑几局；交付前可以加大，例如 FUZZ_GAMES=40 */
 const GAMES = Number(process.env.FUZZ_GAMES ?? 10);
@@ -19,9 +19,11 @@ const run = (name: string, boardOf: (rnd: (n: number) => number) => BoardId | Bo
       while (s.phase.kind !== 'ended') {
         assert.ok(++turns < 10000, `第 ${g} 局没有结束`);
         for (let i = 0; i < 40 && s.phase.kind !== 'ended'; i++) {
-          const type = TYPES[rnd(TYPES.length)];
+          const type = s.rules.guessRoles && !rnd(12) ? OPEN_EYES : TYPES[rnd(TYPES.length)];
           if (type === 'selfDestruct' && rnd(8)) continue;
           const a = { type, seat: 1 + rnd(seats), target: 1 + rnd(seats), ...(type === 'dance' ? { targets: [1 + rnd(seats), 1 + rnd(seats), 1 + rnd(seats)] } : type === 'swap' ? { targets: [1 + rnd(seats), 1 + rnd(seats)] } : {}), choice: ['check', 'poison', 'guard'][rnd(3)], join: rnd(3) === 0, clockwise: rnd(2) === 0, order: rnd(2) ? [0, 1] : [1, 0] } as Action;
+          // 谍影重重里乱猜的人马上就死光了，所以猜错的大多不算
+          if (type === OPEN_EYES && s.phase.kind === 'night' && !(s.steps[s.phase.step] in content.roles[s.players[a.seat! - 1].role as RoleName].night) && rnd(30)) continue;
           const before = i === 0 ? JSON.stringify(s) : null;
           try {
             s = apply(s, a);
@@ -56,6 +58,15 @@ run('自定义板子', (rnd) => {
   const wolves = Math.max(1, Math.floor(size / 3));
   const roles = [...pick(single.filter((r) => sideOf(r) === 'wolf'), wolves), ...pick(single.filter((r) => sideOf(r) === 'good'), size - wolves)];
   return { roles, rules: { witchSelfSave: ['never', 'firstNight', 'always'][rnd(3)], sheriff: rnd(3) > 0 } };
+});
+// 谍影重重，人数和身份自己定
+run('自定义谍影重重', (rnd) => {
+  const wolves = 2 + rnd(3);
+  const gods = (['seer', 'witch', 'hunter', 'guard', 'magician', 'mirror'] as RoleName[]).slice(0, 2 + rnd(5));
+  return {
+    rules: { guessRoles: true, sheriff: false },
+    roles: [...Array<RoleName>(wolves - 1).fill('wolf'), rnd(2) ? 'wolf' : 'wolfKing', ...gods, ...Array<RoleName>(3 + rnd(3)).fill('villager')],
+  };
 });
 // 每人两张牌，角色随机
 run('自定义双身份', (rnd) => {

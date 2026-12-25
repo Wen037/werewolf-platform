@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest';
+import { boards, customId, findBoard } from '../shared/boards.ts';
+import { stepName } from '../shared/steps.ts';
+import { knownTo } from '../src/known.ts';
+import { lineFor } from '../src/voice.tsx';
+import { texts } from '../src/i18n.tsx';
+import { content, type RoleName } from '../engine/src/index.ts';
+import { Table } from './table.ts';
+
+const BOARD = 'guessRoles';
+const real = (t: Table, seat: number) => t.s.game!.state.players[seat - 1]!.role;
+const me = (t: Table, seat: number) => t.view(`t${seat}`).game!.me!;
+const seatOf = (t: Table, role: string) => t.s.game!.state.players.find((p) => p.role === role)!.seat;
+const open = (t: Table, seat: number, step: string) => t.do(`t${seat}`, { type: 'move', skill: 'openEyes', targets: [], choice: step });
+const begin = (seed = 1, board = BOARD, players = 9) => {
+  const t = Table.start(board, players, seed);
+  for (const x of t.tokens) t.do(x, { type: 'ready' });
+  return t;
+};
+/** Through both talks, everyone votes for this seat, and on until night falls. */
+const day = (t: Table, target: number) => {
+  while (t.stage.kind !== 'exileVote') step(t);
+  for (const x of t.stage.voters) t.do(`t${x}`, { type: 'vote', target });
+  while (!['night', 'over'].includes(t.stage.kind)) step(t);
+};
+const step = (t: Table) => (t.s.game!.endsAt === null ? t.do('t1', { type: 'next' }) : t.wait());
+
+describe('a game in which nobody knows their own role', () => {
+  it('shows everyone the role of the next player, and never says their own', () => {
+    for (const seed of [1, 2, 3]) {
+      const t = Table.start(BOARD, 9, seed);
+      expect(t.stage).toEqual({ kind: 'cards', guess: true });
+      for (let seat = 1; seat <= 9; seat++) {
+        const next = (seat % 9) + 1;
+        expect(me(t, seat)).toMatchObject({ cards: [], neighbour: { seat: next, role: real(t, next) } });
+        // The role of the next player is the only one in all that the server sends.
+        expect(JSON.stringify(t.view(`t${seat}`)).match(/"role":"\w+"/g)).toEqual([`"role":"${real(t, next)}"`]);
+        expect(knownTo(t.view(`t${seat}`).game!, seat, 'zh')).toEqual({ [next]: expect.objectContaining({ role: real(t, next) }) });
+      }
+      expect(JSON.stringify(t.view('screen'))).not.toMatch(/"role":"/);
+    }
+  });
+
+  it('begins with day 1: two talks, a vote, then night 1, and day 2 is the same', () => {
+    const t = begin();
+    const talks = () => {
+      const seen: unknown[] = [];
+      while (t.stage.kind !== 'exileVote') { if (t.stage.kind === 'speech') { const { stage, next } = t.view('screen').game!; seen.push([stage.kind === 'speech' && [stage.day, stage.lap, stage.start], next]); } step(t); }
+      return seen;
+    };
+    expect(talks()).toEqual([[[1, 1, 'random'], 'speech'], [[1, 2, 'random'], 'exileVote']]);
+    day(t, seatOf(t, 'villager'));
+    expect(t.view('screen').game!.stage).toMatchObject({ kind: 'night', night: 1, part: 'fall' });
+    expect(t.view('screen').game!.votes).toMatchObject([{ type: 'exileVote', day: 1 }]);
+    while (t.stage.kind === 'night') t.wait();
+    expect(t.view('screen').game!.stage).toMatchObject({ day: 2 });
+    expect(talks()).toEqual([[[2, 1, 'random'], 'speech'], [[2, 2, 'random'], 'exileVote']]);
+    expect(t.view('screen').game!.record.filter((e) => 'order' in e).map((e) => e.day)).toEqual([1, 2]);
+  });
+
+  it('asks everyone the same at night, and only the player learns what came of it', () => {
+    const t = begin();
+    const [villager, other] = t.s.game!.state.players.filter((p) => p.role === 'villager').map((p) => p.seat) as [number, number];
+    day(t, other);
+    t.waitFor('witch');
+    expect(t.stage).toMatchObject({ guess: true });
+    const living = t.s.game!.state.players.filter((p) => p.alive).map((p) => p.seat);
+    for (const seat of living) expect(me(t, seat).turn).toEqual({ skills: [], picks: [], used: [], sealed: false, open: true, chat: null });
+    expect(me(t, other).turn).toBeNull();
+
+    const witch = seatOf(t, 'witch');
+    const before = living.filter((x) => x !== witch && x !== villager).map((x) => [x, JSON.stringify(t.view(`t${x}`))] as const);
+    open(t, witch, 'witch');
+    open(t, villager, 'witch');
+    for (const [x, was] of before) expect(JSON.stringify(t.view(`t${x}`))).toBe(was);
+    expect(me(t, witch)).toMatchObject({ cards: [{ role: 'witch' }], opened: { right: true }, turn: { potions: { save: true, poison: true } } });
+    expect(me(t, villager)).toMatchObject({ cards: [], opened: { step: 'witch', right: false }, turn: null });
+    expect(() => open(t, villager, 'witch')).toThrow();
+    while (t.stage.kind === 'night') t.wait();
+    expect(t.view('screen').game!.seats[villager - 1]!.out).toBe('night');
+  });
+
+  it('gives the knife to the wolves who woke, and tells them only about each other', () => {
+    const t = begin(2);
+    day(t, seatOf(t, 'villager'));
+    t.waitFor('wolves');
+    const [a, b, c] = t.s.game!.state.players.filter((p) => p.role === 'wolf').map((p) => p.seat) as [number, number, number];
+    open(t, a, 'wolves');
+    expect(me(t, a).turn).toMatchObject({ teammates: [a], skills: [{ team: true }] });
+    open(t, b, 'wolves');
+    expect(me(t, a).turn!.teammates).toEqual([a, b]);
+    expect(me(t, c).turn).toMatchObject({ open: true, skills: [] });
+    expect(me(t, c).turn!.teammates).toBeUndefined();
+    const prey = seatOf(t, 'seer');
+    for (const x of [a, b]) t.do(`t${x}`, { type: 'move', skill: 'wolfVote', targets: [prey] });
+    while (t.stage.kind === 'night') t.wait();
+    expect(t.view('screen').game!.seats[prey - 1]!.out).toBe('night');
+  });
+
+  it('can be played to the end on this board and on custom ones', () => {
+    const custom = [
+      customId({ wolf: 2, wolfKing: 1, seer: 1, witch: 1, hunter: 1, villager: 3 }, true),
+      customId({ wolf: 3, wolfKing: 1, seer: 1, witch: 1, hunter: 1, guard: 1, magician: 1, mirror: 1, villager: 4 }, true),
+      customId({ wolf: 2, villager: 4 }, true),
+    ];
+    for (const { id, players } of [boards.find((b) => b.guess)!, ...custom.map((x) => findBoard(x)!)]) {
+      for (let seed = 1; seed <= 4; seed++) {
+        const t = begin(seed, id, players);
+        for (let i = 0; i < 600 && t.stage.kind !== 'over'; i++) {
+          const { stage } = t;
+          expect(lineFor(t.view('screen').game!.stage, texts.zh, 'zh')).not.toMatch(/undefined|NaN/);
+          if (stage.kind === 'night' && stage.part === 'act') {
+            expect(stepName(stage.step).zh).toBeTruthy();
+            for (const x of t.tokens) {
+              const seat = t.seat(x);
+              if (t.turn(x)?.open && stage.step in content.roles[real(t, seat) as RoleName].night && (seat + i) % 2) open(t, seat, stage.step);
+              for (const k of t.turn(x)?.skills.slice(0, 1) ?? []) t.do(x, { type: 'move', skill: k.skill, targets: k.seats.slice(-k.pick), choice: k.choices[0] });
+            }
+          }
+          if (stage.kind === 'exileVote') for (const x of stage.voters) t.do(`t${x}`, { type: 'vote', target: stage.candidates[(seed * 7 + i) % stage.candidates.length]! });
+          if (t.stage === stage) step(t);
+        }
+        expect(t.stage.kind, `${id} ${seed}`).toBe('over');
+      }
+    }
+  });
+});

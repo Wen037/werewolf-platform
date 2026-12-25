@@ -27,6 +27,10 @@ export const boardIntros: Record<string, Text> = {
   detective: { zh: '没有预言家。侦探可以翻牌，代替大家决定当天谁出局，之后警犬能帮忙。怪盗狼王有一次顶盾。', en: 'No Seer. The Detective can reveal and decide alone who leaves that day, then the Police Dog helps. The Phantom Wolf has one shield.' },
   dance: { zh: '从第二夜起，舞者每晚选三个人进舞池，人数少的阵营出局。假面用面具把结果反过来。', en: 'From night 2 the Dancer picks three players to dance, and the smaller side leaves. The Masked Wolf uses a mask to twist the result.' },
   merchant: { zh: '奇迹商人第一夜送出一个技能，收到的人是幸运儿。送到狼人手里，商人自己出局。', en: 'On night 1 the Merchant gives a skill away, and whoever gets it is the Lucky One. If it goes to a wolf, the Merchant leaves.' },
+  guessRoles: {
+    zh: '每个人只看得到下家的身份，自己的看不到。从白天开始：第一轮随便说，第二轮每人必须告诉下家一个身份，真假都可以，然后投票。夜里觉得自己是谁，叫到时再睁眼。',
+    en: 'You only see the next player\'s role, never your own. The day comes first: talk freely, then everyone tells the next player a role, true or false, and all vote. At night, open your eyes when you think your role is called.',
+  },
   dualIdentity: {
     zh: '9 个人，每人两张牌、两条命。天黑前自己决定先用哪张，掉了第一张就用第二张，两张都掉才出局。夜里掉牌的人，第二天不能发言和投票。',
     en: '9 players with two cards, so two lives each. Before nightfall you decide which card goes first. Lose it and you play the second; lose both and you are out. Whoever loses a card at night cannot speak or vote the next day.',
@@ -47,10 +51,22 @@ const sheriff = (small: boolean): Text => ({
   en: `The sheriff\'s exile vote counts 1.5. ${small ? 'One self-destruct' : 'Two self-destructs'} during the election destroy${small ? 's' : ''} the badge.`,
 });
 
+const guessRules: { title: Text; text: Text }[] = [
+  { title: { zh: '白天', en: 'By day' }, text: { zh: '没有警长。每天两轮发言，再投票放逐一人。', en: 'There is no sheriff. Every day has two talks and then an exile vote.' } },
+  {
+    title: { zh: '夜里睁眼', en: 'Waking up at night' },
+    text: {
+      zh: '一局只能睁一次。睁对了，马上有技能，以后每晚照常行动。睁错了，天亮时出局，守护和解药都救不了。不睁眼就没有技能，但还是可能被刀、被毒。',
+      en: 'You get one try a game. If you are right, you have the skill at once and on every later night. If you are wrong, you are out at daybreak, and neither guard nor antidote helps. If you stay asleep you have no skill, and can still be killed or poisoned.',
+    },
+  },
+  { title: { zh: '没有睁对眼的人', en: 'Until you wake as the right role' }, text: { zh: '猎人不能开枪，狼人不能自爆，也没有刀。狼队只看得到已经睁对眼的狼人。', en: 'A Hunter cannot shoot, and a wolf has no knife and cannot self-destruct. The pack only sees wolves who woke up too.' } },
+];
+
 /** Win conditions and the badge, each with its heading. */
 export const boardRules = (board: Board): { title: Text; text: Text }[] => [
   { title: { zh: '怎么赢', en: 'How to win' }, text: board.cardsEach > 1 ? winTwoCards : winNormal },
-  { title: { zh: '警长', en: 'Sheriff' }, text: sheriff(board.players < 12) },
+  ...(board.guess ? guessRules : [{ title: { zh: '警长', en: 'Sheriff' }, text: sheriff(board.players < 12) }]),
 ];
 
 /** What is not on the card itself. The short text on the card comes from `skillText`. */

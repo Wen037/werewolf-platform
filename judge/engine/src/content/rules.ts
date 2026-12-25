@@ -12,6 +12,8 @@ export const options = {
   guardSaveClash: { values: [true, false], byDefault: () => true },
   /** 代替放逐投票的人（侦探）超时没有指定：判违规离场，或者不处罚；当天都没有人被放逐 */
   verdictTimeout: { values: ['disqualify', 'noExile'], byDefault: () => 'disqualify' },
+  /** 谍影重重：身份要自己猜 */
+  guessRoles: { values: [true, false], byDefault: () => false },
   /** 女巫自救：全程不能、仅首夜可以、一直可以。12 人板默认不能，人数更少的板子默认首夜可以。 */
   witchSelfSave: { values: ['never', 'firstNight', 'always'], byDefault: (players) => (players >= 12 ? 'never' : 'firstNight') },
 } satisfies Record<string, Option>;

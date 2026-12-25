@@ -52,7 +52,9 @@ const zh = {
   abstain: '弃票',
   nextStage: '下一阶段',
   nextAsk: '是否进入下一阶段？',
-  nextIs: (kind: Stage['kind']) => `下一阶段：${kind === 'night' ? '天黑' : kind === 'speech' ? '白天发言' : stepName(kind).zh}`,
+  /** `second`: the other talk of the same day. */
+  nextIs: (kind: Stage['kind'], second = false) => `下一阶段：${kind === 'night' ? '天黑' : second ? '第二轮发言' : kind === 'speech' ? '白天发言' : stepName(kind).zh}`,
+  tellNext: '每人必须告诉下家一个身份，真假都可以。',
   withdrawAsk: '要退水吗？',
   withdrawAskText: '退水后这次不能再当警长。',
   cannotVote: '这一轮你不投票',
@@ -110,7 +112,7 @@ const zh = {
       case 'news': return { title: s.dawn ? '天亮了' : '法官公布', sub: '' };
       case 'exit': return s.asks === false ? { title: '警长移交警徽', sub: `${s.badge} 号警长选一人，${s.keeps ? '也可以留给自己' : '或者撕掉'}。` } : { title: `${s.named ? `${s.named} 号` : ''}是否发动技能？`, sub: '不管有没有人发动，都会等同样长的时间。' };
       case 'direction': return { title: `${s.sheriff} 号警长选发言顺序`, sub: `顺时针 ${s.first.clockwise} 号先发言，逆时针 ${s.first.counter} 号先发言，警长最后。不选就随机。` };
-      case 'speech': return { title: '白天发言', sub: arrows(s.order) };
+      case 'speech': return { title: s.lap === 2 ? '第二轮发言' : s.lap ? '第一轮发言' : '白天发言', sub: arrows(s.order) };
       case 'verdict': return { title: `${s.seat} 号侦探指定一人`, sub: '今天不投票，由侦探指定一人出局。' };
       case 'exileVote': return { title: s.round === 1 ? '放逐投票' : '平票，再投一次', sub: s.round === 1 ? '投完前别人看不到你的票。可以投自己。' : '只能投平票的人，他们自己不能投。' };
       case 'exilePk': return { title: `${seatsZh(s.tied)}平票`, sub: `平票的人再发言，然后其他人再投一次。${s.silent ? `${s.silent} 号机器人不发言。` : ''}` };
@@ -135,7 +137,7 @@ const zh = {
       case 'news': return dawnZh(s) + s.events.map(zh.news).join('');
       case 'exit': return `${s.asks === false ? '' : `${s.named ? `${s.named} 号` : ''}是否发动技能？`}${s.badge === null ? '' : `请 ${s.badge} 号警长移交警徽，${s.keeps ? '也可以留给自己' : '或者撕掉'}。`}`;
       case 'direction': return `请 ${s.sheriff} 号警长选择，顺时针 ${s.first.clockwise} 号，逆时针 ${s.first.counter} 号玩家发言。`;
-      case 'speech': return s.start === 'again' ? '请继续发言。' : orderZh(s) || `请 ${s.order[0]} 号先发言，${turnZh(s.clockwise)}。`;
+      case 'speech': return s.start === 'again' ? '请继续发言。' : orderZh(s) || `${s.lap === 2 ? `第二轮发言。${zh.tellNext}` : s.lap ? '第一轮发言，随便说。' : ''}请 ${s.order[0]} 号先发言，${turnZh(s.clockwise)}。`;
       case 'verdict': return `发言结束，请 ${s.seat} 号侦探指定一人出局。超时算违规。`;
       case 'exileVote': return s.round === 1 ? '发言结束，请投放逐票。' : `请除 ${eachZh(s.candidates)}以外的玩家投放逐票。`;
       case 'exilePk': return `${eachZh(s.tied)}平票，请上 PK 台，每人发言一次。`;
@@ -239,7 +241,8 @@ const en: typeof zh = {
   abstain: 'Abstain',
   nextStage: 'Next stage',
   nextAsk: 'Go to the next stage?',
-  nextIs: (kind) => `Next: ${kind === 'night' ? 'Night falls' : kind === 'speech' ? 'Open talk' : stepName(kind).en}`,
+  nextIs: (kind, second = false) => `Next: ${kind === 'night' ? 'Night falls' : second ? 'Second talk' : kind === 'speech' ? 'Open talk' : stepName(kind).en}`,
+  tellNext: 'Everyone has to tell the next player a role, true or false.',
   withdrawAsk: 'Withdraw?',
   withdrawAskText: 'You cannot become sheriff in this election afterwards.',
   cannotVote: 'You do not vote this round',
@@ -297,7 +300,7 @@ const en: typeof zh = {
       case 'news': return { title: s.dawn ? 'Daybreak' : 'The judge announces', sub: '' };
       case 'exit': return s.asks === false ? { title: 'Pass on the badge', sub: `Sheriff ${s.badge}, pick a player or ${s.keeps ? 'keep it' : 'tear it up'}.` } : { title: s.named ? `Seat ${s.named}: use a skill?` : 'Use a skill?', sub: 'It always takes the same time, used or not.' };
       case 'direction': return { title: `Sheriff ${s.sheriff} picks the order`, sub: `Clockwise seat ${s.first.clockwise} starts, counterclockwise seat ${s.first.counter}. The sheriff speaks last. No pick means random.` };
-      case 'speech': return { title: 'Open talk', sub: arrows(s.order) };
+      case 'speech': return { title: s.lap === 2 ? 'Second talk' : s.lap ? 'First talk' : 'Open talk', sub: arrows(s.order) };
       case 'verdict': return { title: `Detective ${s.seat} names a player`, sub: 'No vote today. The Detective removes one player.' };
       case 'exileVote': return { title: s.round === 1 ? 'Exile vote' : 'Tied. Vote again', sub: s.round === 1 ? 'Votes stay hidden until all are in. You may vote for yourself.' : 'Only the tied players can be chosen, and they do not vote.' };
       case 'exilePk': return { title: `${seatsEn(s.tied)} tied`, sub: `They speak again, then the others vote again.${s.silent ? ` The robot, seat ${s.silent}, does not talk.` : ''}` };
@@ -322,7 +325,7 @@ const en: typeof zh = {
       case 'news': return dawnEn(s) + s.events.map(en.news).join(' ');
       case 'exit': return [s.asks === false ? '' : s.named ? `Seat ${s.named}, use a skill?` : 'Use a skill?', s.badge === null ? '' : `Sheriff, seat ${s.badge}, pass the badge or ${s.keeps ? 'keep it' : 'tear it up'}.`].filter(Boolean).join(' ');
       case 'direction': return `Seat ${s.sheriff}, choose who speaks first: clockwise seat ${s.first.clockwise}, counterclockwise seat ${s.first.counter}.`;
-      case 'speech': return s.start === 'again' ? 'Please go on talking.' : orderEn(s) || `Seat ${s.order[0]} speaks first, ${way(s.clockwise)}.`;
+      case 'speech': return s.start === 'again' ? 'Please go on talking.' : orderEn(s) || `${s.lap === 2 ? `Second talk. ${en.tellNext} ` : s.lap ? 'First talk. Say what you like. ' : ''}Seat ${s.order[0]} speaks first, ${way(s.clockwise)}.`;
       case 'verdict': return `Talk is over. Detective, seat ${s.seat}, name one player to remove. Running out of time is a foul.`;
       case 'exileVote': return s.round === 1 ? 'Talk is over. Vote for who to exile.' : `Everyone except ${seatsEn(s.candidates).toLowerCase()}, vote for who to exile.`;
       case 'exilePk': return `${seatsEn(s.tied)} tie. Each of you speaks once.`;

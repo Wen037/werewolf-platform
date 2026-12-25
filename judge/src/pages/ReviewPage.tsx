@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { GUEST_DAYS, type Review } from '../../shared/review.ts';
 import { fetchReview } from '../api.ts';
@@ -6,7 +6,7 @@ import { Avatar } from '../Avatar.tsx';
 import { dayTexts } from '../day-text.ts';
 import { useLang } from '../i18n.tsx';
 import { RoleGrid } from '../phone/OverPhone.tsx';
-import { daysOf, headOfReview, linesOf, pointsText, ranking, reviewTexts, signed, type Line } from '../review-text.ts';
+import { daysOf, headOfReview, partsOf, pointsText, ranking, reviewTexts, signed, type Line } from '../review-text.ts';
 import { SaveReview } from '../SaveReview.tsx';
 import { reviewLink, ShareButton } from '../ShareButton.tsx';
 import { Loading, Notice, PhoneFrame } from '../ui.tsx';
@@ -85,8 +85,6 @@ export function GameLog({ review }: { review: Review }) {
   const t = reviewTexts[lang];
   const [shown, setShown] = useState(1);
   const days = daysOf(review);
-  const night = linesOf(review, { night: shown }, lang);
-  const light = linesOf(review, { day: shown }, lang);
 
   return (
     <section className="overflow-hidden frost">
@@ -95,17 +93,15 @@ export function GameLog({ review }: { review: Review }) {
           <button key={n} type="button" aria-pressed={shown === n} onClick={() => setShown(n)} className={`min-h-12 min-w-20 flex-1 px-3 text-sm font-bold whitespace-nowrap ${shown === n ? 'bg-white/12 text-gold' : 'text-soft'}`}>{t.day(n)}</button>
         ))}
       </div>
-      <Part title={t.night(shown)} lines={night} empty={t.quiet} dark />
-      {light.length > 0 && <Part title={t.day(shown)} lines={light} empty="" />}
+      {partsOf(review, shown, lang).map((part) => <Part key={part.title} {...part} />)}
     </section>
   );
 }
 
-function Part({ title, lines, empty, dark = false }: { title: string; lines: Line[]; empty: ReactNode; dark?: boolean }) {
+function Part({ title, lines, dark }: { title: string; lines: Line[]; dark: boolean }) {
   return (
     <div className={`p-4 ${dark ? 'bg-black/25' : ''}`}>
       <h3 className={`text-sm font-bold ${dark ? 'text-soft' : 'text-muted'}`}>{title}</h3>
-      {!lines.length && <p className="mt-2">{empty}</p>}
       <dl className="mt-2 flex flex-col gap-2">
         {lines.map(({ who, text }, i) => (
           <div key={i} className={who ? 'grid grid-cols-[96px_1fr] gap-3' : ''}>

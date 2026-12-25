@@ -47,7 +47,8 @@ describe('a robot in the lobby', () => {
   const twoCards = boards.find((b) => b.cardsEach > 1)!.id;
 
   it('fits every board with one card each, a villager and a plain wolf', () => {
-    expect(boards.filter((b) => !robotFits(b)).map((b) => b.id)).toEqual(boards.filter((b) => b.cardsEach > 1).map((b) => b.id));
+    expect(boards.filter((b) => !robotFits(b)).map((b) => b.id)).toEqual(boards.filter((b) => b.cardsEach > 1 || b.guess).map((b) => b.id));
+    expect(robotFits(findBoard('custom:guess:wolf2-witch1-villager4')!)).toBe(false);
     expect(robotFits(findBoard('custom:wolf2-witch1-villager4')!)).toBe(true);
     expect(robotFits(findBoard('custom:wolf2-seer1-witch1-hunter1')!)).toBe(false);
   });

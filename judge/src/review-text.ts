@@ -1,5 +1,6 @@
 import { findBoard, roles, type Lang } from '../shared/boards.ts';
 import type { PublicEvent } from '../shared/protocol.ts';
+import { stepName } from '../shared/steps.ts';
 import type { Review, ReviewEvent } from '../shared/review.ts';
 import { dayTexts } from './day-text.ts';
 
@@ -41,6 +42,8 @@ interface Words {
   good: string;
   wolf: string;
   checked: (seat: string, result: string) => string;
+  /** Woke as this role. Whether that was right is left out where it is not known. */
+  opened: (who: string, right?: boolean) => string;
   peeked: (seat: string, dancing: boolean) => string;
   mimicked: (seat: string, role: string) => string;
   gifts: Record<string, string>;
@@ -85,6 +88,7 @@ const zh: Words = {
   good: '好人',
   wolf: '狼人',
   checked: (seat, result) => `查验 ${seat}，${result}`,
+  opened: (who, right) => `觉得自己是${who}，睁眼${right === undefined ? '' : right ? '，对了' : '，错了，出局'}`,
   peeked: (seat, dancing) => `看 ${seat}，${dancing ? '在舞池' : '不在舞池'}`,
   mimicked: (seat, role) => `模仿 ${seat}，${role}`,
   gifts: { poison: '毒药', check: '查验', guard: '守护' },
@@ -147,6 +151,7 @@ const en: Words = {
   good: 'good',
   wolf: 'a wolf',
   checked: (seat, result) => `checked ${seat}: ${result}`,
+  opened: (who, right) => `opens eyes as: ${who}${right === undefined ? '' : right ? ', right' : ', wrong and out'}`,
   peeked: (seat, dancing) => `looked at ${seat}: ${dancing ? 'dancing' : 'not dancing'}`,
   mimicked: (seat, role) => `mimicked ${seat} and became the ${role}`,
   gifts: { poison: 'a poison', check: 'a check', guard: 'a guard' },
@@ -191,6 +196,17 @@ export function linesOf(review: Review, when: { night: number } | { day: number 
     .map((e) => (e.public ? dayLine(e, lang) : nightLine(e, review, lang)));
 }
 
+/** The parts of one day, in the order they were played. Some boards begin by day, and end before that night. */
+export function partsOf(review: Review, n: number, lang: Lang): { title: string; dark: boolean; lines: Line[] }[] {
+  const t = reviewTexts[lang];
+  const lines = linesOf(review, { night: n }, lang);
+  const night = { title: t.night(n), dark: true, lines: lines.length ? lines : [{ who: '', text: t.quiet }] };
+  const light = linesOf(review, { day: n }, lang);
+  const day = light.length ? [{ title: t.day(n), dark: false, lines: light }] : [];
+  if (!findBoard(review.board)?.guess) return [night, ...day];
+  return review.events.some((e) => e.night === n) ? [...day, night] : day;
+}
+
 function nightLine(e: ReviewEvent, review: Review, lang: Lang): Line {
   const t = reviewTexts[lang];
   const one = (seat: unknown) => t.seats([seat as number]);
@@ -212,6 +228,7 @@ export function skillLine({ skill, targets, result, choice }: { skill: string; t
   const t = reviewTexts[lang];
   const seats = t.seats(targets);
   const name = () => (result === 'good' ? t.good : result === 'wolf' ? t.wolf : roles[result as string]!.name[lang]);
+  if (skill === 'openEyes') return t.opened(stepName(choice as string)[lang], result as boolean | undefined);
   if (skill === 'check') return t.checked(seats, name());
   if (skill === 'peek') return t.peeked(seats, !!result);
   if (skill === 'mimic') return t.mimicked(seats, name());

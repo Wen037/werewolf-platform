@@ -1,4 +1,4 @@
-import { content, engine, isFlowAction, mvp, RuleError, type Action, type GameState, type RoleId, type Seat } from '../engine/src/index.ts';
+import { content, engine, isFlowAction, mvp, OPEN_EYES, RuleError, type Action, type GameState, type RoleId, type Seat } from '../engine/src/index.ts';
 import { CHAT_MAX, type CardView, type DrawnPick, type GameView, type Move, type PublicEvent, type RecordEntry, type Stage, type TurnView } from '../shared/protocol.ts';
 import { COUNTDOWN, defaultSeconds, happens, isTimed, stageSeconds, timerOf, WOLF_WORDS } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
@@ -86,10 +86,14 @@ export interface Game {
 export type Seconds = Record<string, number>;
 export const secondsFor = (id: string, set: Seconds) => set[id] ?? defaultSeconds(id);
 
+/** Marks what the judge says differently when nobody knows their own role. */
+const guessing = (s: GameState) => (s.rules.guessRoles ? { guess: true as const } : {});
+
 /** `roles`: by seat, when they have been dealt already. */
 export function newGame(board: string, seed: number, now: number, id: string, roles?: RoleId[]): Game {
   const state = engine.newGame({ board: engineBoard(board), seed, roles });
-  return withState({ id, state, stage: { kind: 'cards' }, endsAt: null, ready: [], chat: [], deal: now, opened: 0, told: 0, heard: 0, talked: 0, hands: {} }, state);
+  // Some boards begin with the day before the first night, which is day 0 here.
+  return withState({ id, state, stage: { kind: 'cards', ...guessing(state) }, endsAt: null, ready: [], chat: [], deal: now, opened: 0, told: 0, heard: 0, talked: -1, hands: {} }, state);
 }
 
 export function ready(g: Game, seat: number, now: number): Game {
@@ -103,11 +107,11 @@ export function swapCards(g: Game, seat: number): Game {
   return withState(g, apply(g.state, { type: 'arrange', seat, order: [1, 0] }));
 }
 
-/** Ends the look at the cards, even if someone has not confirmed. */
+/** Ends the look at the cards, even if someone has not confirmed. Then night falls, or the first talk begins. */
 export function nightfall(g: Game, now: number): Game {
   if (g.stage.kind !== 'cards') throw new RoomError('notNow');
   const state = g.state.phase.kind === 'arrange' ? engine.apply(g.state, { type: 'next' }) : g.state;
-  return fall({ ...g, state }, now);
+  return state.phase.kind === 'speech' ? enter({ ...g, state }, {}, now) : fall({ ...g, state }, now);
 }
 const fall = (g: Game, now: number): Game => ({ ...g, stage: { kind: 'night', night: g.state.round, part: 'fall' }, endsAt: now + PAUSE_MS });
 
@@ -116,7 +120,9 @@ export function move(g: Game, seat: number, m: Move, seconds: Seconds, now: numb
   if (isFlowAction({ type: m.skill, seat })) throw new RoomError('badRequest');
   if (g.stage.kind !== 'night') return dayAction(g, seat, { type: 'move', ...m }, seconds, now);
   inTime(g, now);
-  return { ...g, state: apply(g.state, toAction(seat, m)) };
+  const state = apply(g.state, toAction(seat, m));
+  // Whoever wakes as the right role learns it at once.
+  return m.skill === OPEN_EYES ? withState(g, state) : { ...g, state };
 }
 
 /** Picks a skill for the end of the step. The latest pick wins over an earlier one that it rules out, such as the other potion. */
@@ -351,7 +357,7 @@ const record = (g: Game, ...entries: RecordEntry[]): Game => ({ ...g, record: [.
 function opening(g: Game, stage: DayStage): RecordEntry[] {
   const { day } = stage;
   if (stage.kind === 'exilePk') return [{ day, tied: stage.tied }];
-  if (stage.kind === 'speech') return stage.start === 'again' ? [] : [{ day, order: { first: stage.order[0]!, clockwise: stage.clockwise, start: stage.start } }];
+  if (stage.kind === 'speech') return stage.start === 'again' || stage.lap === 2 ? [] : [{ day, order: { first: stage.order[0]!, clockwise: stage.clockwise, start: stage.start } }];
   if (stage.kind !== 'campaign') return [];
   if (stage.round === 2) return [{ day, tied: stage.candidates }];
   if (g.record?.some((e) => e.day === day && 'order' in e)) return [];
@@ -370,7 +376,7 @@ function enter(g: Game, seconds: Seconds, now: number): Game {
   const stage = stageOf(g, state);
   if (stage.kind === 'signup' || stage.kind === 'campaign') return open(g, { ...stage, dawn: g.stage.kind === 'night' }, seconds, now);
   if (stage.kind !== 'speech') return open(g, stage, seconds, now);
-  const again = g.talked === state.round;
+  const again = g.talked === state.round && stage.lap !== 2;
   g = { ...g, talked: state.round };
   return open(g, again ? { ...stage, start: 'again' } : stage, seconds, now);
 }
@@ -412,7 +418,7 @@ function openStep(g: Game, seconds: Seconds, now: number): Game {
     const step = state.steps[state.phase.step]!;
     if (happens(step, night) && (!short || WOLF_STEPS.has(step)) && !idle(state, step, night) && (!over || matters(state))) {
       const endsAt = now + Math.max(VOICE_MS + secondsFor(timerOf(step, night), seconds) * 1000, SHORTEST_STEP_MS);
-      return { ...g, state, stage: { kind: 'night', night, part: 'act', step }, endsAt };
+      return { ...g, state, stage: { kind: 'night', night, part: 'act', step, ...guessing(state) }, endsAt };
     }
     // `next` would use a skill that has to be used, such as the dance. In a short night only the wolves act.
     const { step: at } = state.phase;
@@ -445,27 +451,34 @@ function drawnFor({ stage, drawn = [] }: Game, seat: Seat): DrawnPick[] {
 }
 
 export function gameView(g: Game, seat: number | null, board: string): GameView {
-  const { stage, endsAt } = g;
+  const { endsAt } = g;
+  // The engine counts a day before the first night as 0, the players count it as the first.
+  const shown = <T extends object>(x: T): T => ('day' in x ? { ...x, day: (x.day as number) + firstDay(g.state) } : x);
+  const stage = shown(g.stage);
   return {
     stage,
     at: momentOf(g),
     endsAt,
-    next: afterTalk(g.state, stage),
+    next: afterTalk(g.state, g.stage),
     ready: g.ready.length,
     seats: statuses(g.state, board),
     sheriff: g.state.sheriff,
-    record: g.record ?? [],
-    votes: votesOf(g.state),
+    record: (g.record ?? []).map(shown),
+    votes: votesOf(g.state).map(shown),
     review: g.kept ? g.id : null,
     me: seat === null ? null : ownView(g, seat),
   };
 }
+
+/** What has to be added to the engine's days, so that the first one is day 1. */
+export const firstDay = (s: GameState): number => (s.rules.guessRoles ? 1 : 0);
 
 /** What only this player may see. */
 export function ownView(g: Game, seat: number): NonNullable<GameView['me']> {
   const { stage } = g;
   return {
     ...g.hands[seat]!,
+    ...told(g.state, seat),
     // Only a mimic changes how a player looks to others.
     mimic: g.state.players[seat - 1]!.disguise,
     order: engine.myTurn(g.state, seat)?.number ?? null,
@@ -477,6 +490,13 @@ export function ownView(g: Game, seat: number): NonNullable<GameView['me']> {
     turn: turnView(g, seat),
     day: isDayStage(stage) ? dayView(g.state, stage, seat, g.ballots) : null,
   };
+}
+
+/** On a board where nobody knows their own role: the next player's, and what came of waking up. */
+function told(s: GameState, seat: Seat) {
+  const neighbour = engine.neighbour(s, seat);
+  const { opened } = s.players[seat - 1]!;
+  return neighbour ? { neighbour, ...(opened && { opened }) } : {};
 }
 
 /** Turned into a wolf, once that night is over. During the night nobody may see it, not even that player. */

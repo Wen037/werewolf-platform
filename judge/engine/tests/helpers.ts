@@ -25,6 +25,8 @@ export const SEATS: Record<BoardId, RoleName[]> = {
     'seer', 'villager', 'witch', 'villager', 'hunter', 'guard', 'idiot', 'scapegoat', 'villager', 'villager', 'copycat', 'villager',
     'wolf', 'wolf', 'villager', 'wolf', 'villager', 'lurkingWolf',
   ],
+  // 神 1–3，民 4–6，狼 7–9
+  guessRoles: ['seer', 'witch', 'hunter', 'villager', 'villager', 'villager', 'wolf', 'wolf', 'wolf'],
   gargoyle: ['seer', 'witch', 'hunter', 'gravekeeper', 'villager', 'villager', 'villager', 'villager', 'wolf', 'wolf', 'wolf', 'gargoyle'],
 };
 

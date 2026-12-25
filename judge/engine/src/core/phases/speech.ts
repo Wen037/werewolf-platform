@@ -12,7 +12,8 @@ export class SpeechPhase extends Phase<'speech'> {
     need(a.type === 'direction', 'notNow');
     m.speaking.choose(a.seat, a.clockwise);
   }
-  onTimeout(m: Match) {
+  onTimeout(m: Match, ph: DataOf<'speech'>) {
+    if (m.s.rules.guessRoles && !ph.lap) return m.go({ kind: 'speech', lap: 2 });
     const v = m.s.verdict;
     if (v && !m.at(v.seat).out) m.go({ kind: 'verdict', ...v });
     else m.flow.openExile(1, m.present().filter((x) => m.can(x, 'beVoted')));

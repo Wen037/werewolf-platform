@@ -130,7 +130,7 @@ export function dayStage(s: GameState): DayStage {
     case 'speech':
       return speaking!.chosenBy !== null
         ? { kind: 'direction', day, sheriff: speaking!.chosenBy, first: { clockwise: firstAfter(s, speaking!.chosenBy, true), counter: firstAfter(s, speaking!.chosenBy, false) } }
-        : { kind: 'speech', day, order: order(), clockwise: speaking!.clockwise, start: s.sheriff === null ? 'random' : s.players[s.sheriff - 1]!.absent ? 'absent' : 'chosen' };
+        : { kind: 'speech', day, order: order(), clockwise: speaking!.clockwise, start: s.sheriff === null ? 'random' : s.players[s.sheriff - 1]!.absent ? 'absent' : 'chosen', ...(s.rules.guessRoles && { lap: phase.lap ?? 1 }) };
     case 'verdict':
       return { kind: 'verdict', day, seat: phase.seat };
     case 'exileVote':
@@ -148,7 +148,7 @@ export function dayStage(s: GameState): DayStage {
 export function afterTalk(s: GameState, stage: Stage): Stage['kind'] | null {
   switch (stage.kind) {
     case 'campaign': return stage.round === 1 ? 'lastCall' : 'sheriffVote';
-    case 'speech': return s.verdict && !s.players[s.verdict.seat - 1]!.out ? 'verdict' : 'exileVote';
+    case 'speech': return stage.lap === 1 ? 'speech' : s.verdict && !s.players[s.verdict.seat - 1]!.out ? 'verdict' : 'exileVote';
     case 'exilePk': return 'exileVote';
     case 'lastWords': return s.phase.kind === 'night' ? 'night' : dayStage(s).kind;
     default: return null;

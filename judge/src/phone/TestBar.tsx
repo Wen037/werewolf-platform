@@ -5,7 +5,7 @@ import { joinAsScreen, loadTicket, saveTicket } from '../api.ts';
 import { Tick, useFlash } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
 import { dayTexts } from '../day-text.ts';
-import { reviewTexts } from '../review-text.ts';
+import { reviewTexts, skillLine } from '../review-text.ts';
 import { Sheet } from '../ui.tsx';
 
 /** Only in a test room: switch to anyone's phone, move on, or deal again. */
@@ -92,6 +92,7 @@ function MoveLog({ tester, onClose }: { tester: TesterView; onClose: () => void 
   const roleOf = (seat: number) => [...new Set(tester.seats[seat - 1]!.roles)].map((id) => roles[id]!.name[lang]).join(' + ');
   const did = ({ skill, targets, choice }: TestMove) => {
     const at = targets.length ? words.seats(targets) : '';
+    if (skill === 'openEyes') return skillLine({ skill, targets, choice }, lang);
     if (skill === 'wolfVote' || skill === 'knife') return words.pack('', at || null).replace(/^: /, '');
     return words.did[skill]?.(at, words.gifts[choice ?? ''] ?? '') ?? `${t.skills[skill]?.button ?? dayTexts[lang].skills[skill]?.button ?? ''} ${at}`;
   };

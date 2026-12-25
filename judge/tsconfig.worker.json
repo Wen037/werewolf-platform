@@ -5,5 +5,5 @@
     "types": ["@cloudflare/workers-types", "node"]
   },
   "include": ["worker", "shared", "engine/src", "tests/*.ts"],
-  "exclude": ["tests/voice.test.ts", "tests/mimic.test.ts"]
+  "exclude": ["tests/voice.test.ts", "tests/mimic.test.ts", "tests/guess.test.ts"]
 }

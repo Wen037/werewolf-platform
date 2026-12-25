@@ -134,7 +134,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         </div>
         <StatusLine live={live} waiting={waiting} error={error} note={note()} />
         <SeatColumns seats={looks} robot={robotSeat(room.seats)} onPick={choose} foot={foot()}>
-          <PublicRecord game={game} day={stage.day} me={mySeat} fresh={stage.kind === 'news' ? stage.events.length : 0} />
+          <PublicRecord game={game} dayFirst={!!me.neighbour} day={stage.day} me={mySeat} fresh={stage.kind === 'news' ? stage.events.length : 0} />
           {most > 0 && <Clock left={left} most={most} />}
           {task ? (
             <>
@@ -168,7 +168,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         </Sheet>
       )}
       {sheet === 'end' && <EndGame busy={busy} onNo={() => setSheet(null)} send={send} />}
-      {sheet === 'next' && game.next && <Confirm title={t.nextAsk} text={t.nextIs(game.next)} busy={busy} onNo={() => setSheet(null)} onYes={() => send({ type: 'next' })} />}
+      {sheet === 'next' && game.next && <Confirm title={t.nextAsk} text={t.nextIs(game.next, stage.kind === 'speech' && stage.lap === 1)} busy={busy} onNo={() => setSheet(null)} onYes={() => send({ type: 'next' })} />}
       {sheet === 'withdraw' && <Confirm title={t.withdrawAsk} text={t.withdrawAskText} yes={t.withdraw} busy={busy} onNo={() => setSheet(null)} onYes={() => send({ type: 'withdraw' })} />}
     </PhoneFrame>
   );
@@ -205,6 +205,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         );
       case 'campaign':
       case 'speech':
+        if (stage.kind === 'speech' && stage.lap === 2) return <span className="text-sm font-bold">{t.tellNext}</span>;
         return stage.kind === 'campaign' && stage.candidates.includes(mySeat) && <Choice on={false} onClick={() => can && setSheet('withdraw')}>{t.withdraw}</Choice>;
       case 'lastCall':
         return stage.candidates.includes(mySeat) ? <Choice on={false} onClick={() => can && setSheet('withdraw')}>{t.withdraw}</Choice> : <span>{t.wait}</span>;

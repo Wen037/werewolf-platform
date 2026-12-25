@@ -25,7 +25,8 @@ describe('board data', () => {
   });
 });
 
-describe.each([...boards, ...customBoards(26)])('night 1 on $id', (b) => {
+// Boards that begin by day have their own test, guess.test.ts.
+describe.each([...boards.filter((b) => !b.guess), ...customBoards(26)])('night 1 on $id', (b) => {
   it.each([1, 2, 3])('runs to the morning with seed %i, leaking nothing', (seed) => {
     const t = Table.start(b.id, b.players, seed);
     for (const token of t.tokens) for (const c of t.view(token).game!.me!.cards) expect(roles).toHaveProperty(c.role);

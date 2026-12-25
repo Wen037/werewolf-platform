@@ -272,5 +272,22 @@
       "copycat": 1,
       "villager": 7
     }
+  },
+  {
+    "id": "guessRoles",
+    "name": {
+      "zh": "谍影重重",
+      "en": "Shadow Spies"
+    },
+    "players": 9,
+    "cardsEach": 1,
+    "guess": true,
+    "roles": {
+      "wolf": 3,
+      "seer": 1,
+      "witch": 1,
+      "hunter": 1,
+      "villager": 3
+    }
   }
 ]

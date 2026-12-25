@@ -27,6 +27,10 @@ test('the guide says what the engine does with the badge', () => {
   for (const b of [...boards, findBoard('custom:wolf3-seer1-villager4')!]) {
     const { rules } = engine.newGame({ board: engineBoard(b.id) as BoardId, seed: 1 });
     const text = boardRules(b).at(-1)!.text.zh;
+    if (!rules.sheriff) {
+      expect(boardRules(b).map((x) => x.text.zh).join(''), b.id).toContain('没有警长');
+      continue;
+    }
     expect(text, b.id).toContain(rules.badgeLostAtSelfDestruct === 2 ? '两次' : '一次');
     expect(text, b.id).toContain(`${rules.sheriffVotes} 票`);
   }

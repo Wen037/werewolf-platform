@@ -43,7 +43,7 @@ describe('storing a finished game', () => {
       if (stage.kind !== 'over') throw new Error('not over');
       await reviews.add({ ...finishedGame(s)!, id }, 5000);
       const review = (await reviews.find(id))!;
-      expect(review).toMatchObject({ board: b.id, code: '4821', winner: stage.winner, lastDay: stage.day, endedAt: 5000 });
+      expect(review).toMatchObject({ board: b.id, code: '4821', winner: stage.winner, lastDay: stage.day + (b.guess ? 1 : 0), endedAt: 5000 });
       expect(review.players).toEqual(stage.players.map((p) => ({
         ...p, name: p.seat === 1 ? '房主' : `Bot ${p.seat}`, avatar: p.seat === 1 ? 'a1' : `bot-${p.seat}`, won: stage.winners.includes(p.seat), mvp: stage.mvp.includes(p.seat),
       })));

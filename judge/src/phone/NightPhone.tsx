@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type RefObject } from 'react';
 import { roles } from '../../shared/boards.ts';
 import { CHAT_MAX, type ChatText, type ClientMessage, type GameView, type Move, type SkillView, type Stage, type TurnView } from '../../shared/protocol.ts';
-import { COUNTDOWN, steps, timerOf } from '../../shared/steps.ts';
+import { COUNTDOWN, stepName, steps, timerOf } from '../../shared/steps.ts';
 import { goneTag } from '../day-seats.ts';
 import { dayTexts } from '../day-text.ts';
 import { Label, Tick } from '../feedback.tsx';
@@ -26,6 +26,8 @@ interface Choice {
   /** The witch keeps her potions tonight. */
   skip: boolean;
 }
+/** Waking up without being sure to be the one who is called. */
+const OPEN = 'openEyes';
 const nothing: Choice = { skill: null, seats: [], option: null, skip: false };
 
 /** What the buttons in the middle do. */
@@ -34,6 +36,7 @@ interface Actions {
   option: (choice: string) => void;
   voteNone: () => void;
   noPotion: () => void;
+  open: () => void;
   cancel: () => void;
 }
 /** Several seats at once, or a kill. Anything else is taken back with a second tap on the seat. */
@@ -142,16 +145,20 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
       if (turn.picks.length) send({ type: 'takeBack' });
       change({ ...nothing, skip: true }, null);
     },
+    open: () => canPick && setChoice(opening ? nothing : { ...nothing, skill: OPEN }),
     cancel: () => canPick && change({ ...choice, seats: [], option: null }, active),
   };
+  /** Wants to wake, but has not confirmed it. */
+  const opening = !!turn?.open && choice.skill === OPEN;
   const filled = !!active && choice.seats.length === active.pick && (!active.choices.length || choice.option !== null);
-  const canConfirm = canPick && !!active?.confirm && filled;
+  const canConfirm = canPick && (opening || (!!active?.confirm && filled));
   const confirm = () => {
     setRefused(null);
+    if (opening) return send({ type: 'move', skill: OPEN, targets: [], choice: step! });
     send({ type: 'move', skill: active!.skill, targets: choice.seats, choice: choice.option ?? undefined });
   };
 
-  const unsent = !!active?.confirm && (choice.option !== null || choice.seats.length > 0);
+  const unsent = opening || !!active?.confirm && (choice.option !== null || choice.seats.length > 0);
   const here = `${me}:${stage.night}:${step}`;
   const [missed] = useState(() => !acting && draft.current === here);
   useEffect(() => {
@@ -163,13 +170,15 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
     if (refused !== null) return t.cannotPick(refused);
     return unsent && left <= COUNTDOWN ? t.notSentSoon(left) : undefined;
   };
-  const failed = !!error && !sending && !team && filled;
+  const failed = !!error && !sending && !team && (opening || filled);
 
   const who = step ? steps[step]!.name[lang] : '';
   // Whom the Hidden Wolf mimicked, as long as the game lasts.
   const learned = turn && turn.lucky === undefined ? learnedFrom(game.me?.past ?? []) : null;
   const mine = useHead(turn, active, me, learned, choice.skip, step, acting, who);
   const head = dawn ? t.compose : mine;
+  // What came of waking up, until that night is over.
+  const woke = game.me?.past.some((n) => n.kind === 'skill' && n.skill === OPEN && n.night === stage.night) && (acting || !game.me.opened?.right) ? game.me.opened : null;
   const marks = marksOf(turn, me);
   const { marks: guesses } = useMarks(game.at, me);
   /** Seats that can be picked, only on the phone of who acts. */
@@ -197,9 +206,11 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   /** Chosen, and nothing to confirm. */
   const settled = !!turn && !active?.confirm && turn.picks.length > 0;
   /** Everyone knows which step it is, so the button is there on every phone or on none. */
-  const foot = step && acting && steps[step]!.confirm ? (
+  const confirms = !!step && steps[step]!.confirm;
+  const guess = 'guess' in stage && !!stage.guess;
+  const foot = step && acting && (confirms || guess) ? (
     <button type="button" disabled={!canConfirm} onClick={confirm} data-on={sending || finished || settled || undefined} data-ready={canConfirm || undefined} className="btn-seat w-auto! min-w-[60%] btn-night">
-      {!turn || onlyLook(turn) ? t.wait : <Label sending={sending} done={finished || settled} doneText={finished ? t.confirmed : t.picked}>{failed ? t.retry : t.confirm}</Label>}
+      {!turn || onlyLook(turn) || !(turn.open || confirms) ? t.wait : <Label sending={sending} done={finished || settled} doneText={finished ? t.confirmed : t.picked}>{failed ? t.retry : t.confirm}</Label>}
     </button>
   ) : null;
 
@@ -212,6 +223,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
           <div className={counting ? '' : 'invisible'}><Clock night left={left} most={dawn ? COUNTDOWN : most} /></div>
           <h1 className="text-[22px]">{head}</h1>
           {game.me?.armed && !turn && <strong className="text-[17px] leading-snug text-balance text-[#f0708f]">{t.armed}</strong>}
+          {woke && <strong className={`text-[15px] leading-snug text-balance ${woke.right ? 'text-[#6fe0a5]' : 'text-[#f0708f]'}`}>{woke.right ? t.openRight(stepName(woke.step)[lang]) : t.ownWrong}</strong>}
           {/* Small on purpose, so that nobody reads it in passing. */}
           {!turn && game.me?.drawn.map((d, i) => <span key={i} className="text-[13px] text-[#a89eca]">{dayTexts[lang].drawn(skillLine(d, lang))}</span>)}
           {turn && <Middle turn={turn} team={team} solo={solo} single={single} active={active} me={me} vote={vote} sheriff={game.sheriff} choice={choice} used={turn.used} act={act} />}
@@ -228,6 +240,7 @@ function useHead(turn: TurnView | null, active: SkillView | null, me: number, le
   const { lang, t } = useLang();
   if (!acting && step) return step === 'luckyNotice' ? t.allClose : t.whoClose(who);
   if (!turn) return t.closeEyes;
+  if (turn.open) return t.openAsk(who);
   if (turn.lucky !== undefined) return turn.lucky ? t.luckyYes : t.luckyNo;
   if (turn.canShoot !== undefined) return turn.canShoot ? t.canShoot : t.cannotShoot;
   if (turn.babies) return t.babyYes;
@@ -273,6 +286,12 @@ function Middle({ turn, team, solo, single, active, me, vote, sheriff, choice, u
     <>
       <span className="text-sm">{label}</span>
       <strong className="text-2xl leading-tight">{value}</strong>
+    </>
+  );
+  if (turn.open) return (
+    <>
+      <NightButton on={choice.skill === OPEN} onClick={act.open}>{t.openYes}</NightButton>
+      <span className="text-sm">{t.openNote}</span>
     </>
   );
   if (turn.lucky !== undefined) return big(t.luckyGift, turn.lucky ? t.gifts[turn.lucky]! : t.none);

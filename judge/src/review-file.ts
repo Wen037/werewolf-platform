@@ -1,7 +1,7 @@
 import type { Lang } from '../shared/boards.ts';
 import type { Review } from '../shared/review.ts';
 import { dayTexts } from './day-text.ts';
-import { daysOf, headOfReview, isWolf, linesOf, pointsText, ranking, reviewTexts, roleNames, signed, type Line } from './review-text.ts';
+import { daysOf, headOfReview, isWolf, partsOf, pointsText, ranking, reviewTexts, roleNames, signed, type Line } from './review-text.ts';
 
 /** The files a review can be saved as. Both show the whole game at once and need no network. */
 export interface FileInfo {
@@ -14,17 +14,7 @@ export interface FileInfo {
 }
 
 /** The nights and days, in order. */
-function partsOf(review: Review, lang: Lang): { title: string; dark: boolean; lines: Line[] }[] {
-  const t = reviewTexts[lang];
-  return daysOf(review).flatMap((n) => {
-    const night = linesOf(review, { night: n }, lang);
-    const day = linesOf(review, { day: n }, lang);
-    return [
-      { title: t.night(n), dark: true, lines: night.length ? night : [{ who: '', text: t.quiet }] },
-      ...(day.length ? [{ title: t.day(n), dark: false, lines: day }] : []),
-    ];
-  });
-}
+const allParts = (review: Review, lang: Lang) => daysOf(review).flatMap((n) => partsOf(review, n, lang));
 
 const seatNo = (seat: number, lang: Lang) => (lang === 'zh' ? `${seat} 号` : `Seat ${seat}`);
 const colon = (lang: Lang) => (lang === 'zh' ? '：' : ': ');
@@ -39,7 +29,7 @@ export function reviewTxt(review: Review, { lang, brand, room, link }: FileInfo)
     `${date} · ${t.day(review.lastDay)} · ${room}`,
     '',
     ...section(t.allRoles, review.players.map((p) => `${seatNo(p.seat, lang)} ${p.name}${colon(lang)}${roleNames(p.roles, lang)}`)),
-    ...partsOf(review, lang).flatMap((part) => section(part.title, part.lines.map(({ who, text }) => (who ? `${who}${colon(lang)}${text}` : text)))),
+    ...allParts(review, lang).flatMap((part) => section(part.title, part.lines.map(({ who, text }) => (who ? `${who}${colon(lang)}${text}` : text)))),
     ...section(t.scores, ranking(review).map((p) => {
       const items = pointsText(p.items, lang);
       return `${signed(p.score)}  ${seatNo(p.seat, lang)} ${p.name}${p.mvp ? ` [${dayTexts[lang].mvp}]` : ''}${items && `${colon(lang)}${items}`}`;
@@ -107,7 +97,7 @@ ${review.players.map((p) => `<li${isWolf(p.roles) ? ' class="wolf"' : ''}>${face
 </ul>
 <h2>${esc(t.title)}</h2>
 <div class="box">
-${partsOf(review, lang).map((part) => `<section class="part${part.dark ? ' dark' : ''}"><h3>${esc(part.title)}</h3><dl>${part.lines.map(line).join('')}</dl></section>`).join('\n')}
+${allParts(review, lang).map((part) => `<section class="part${part.dark ? ' dark' : ''}"><h3>${esc(part.title)}</h3><dl>${part.lines.map(line).join('')}</dl></section>`).join('\n')}
 </div>
 <h2>${esc(t.scores)}</h2>
 <ul class="box scores">

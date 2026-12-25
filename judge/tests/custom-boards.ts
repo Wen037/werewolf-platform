@@ -4,7 +4,7 @@ import { boardProblem, choicesOf, customId, findBoard, PLAYERS_MAX, PLAYERS_MIN,
 export function customBoards(n: number): Board[] {
   let r = 20261223;
   const below = (max: number) => (r = (r * 48271) % 2147483647) % max;
-  const unused = new Set((['wolf', 'god', 'villager'] as const).flatMap(choicesOf));
+  const unused = new Set((['wolf', 'god', 'villager'] as const).flatMap((camp) => choicesOf(camp)));
   const found: Board[] = [];
   while (found.length < n || unused.size) {
     const players = PLAYERS_MIN + (found.length % (PLAYERS_MAX - PLAYERS_MIN + 1));
