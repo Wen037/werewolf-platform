@@ -261,7 +261,8 @@ export function dayView(s: GameState, stage: DayStage, seat: Seat, ballots: Reco
     view.badge = m.present().filter((x) => m.can(x, 'badge'));
   }
   view.skills = daySkills(s, seat);
-  const blocked = engine.exitStatus(s, seat)?.blocked;
+  // Whoever leaves because of a dream is not told why.
+  const blocked = engine.exitStatus(s, seat)?.blocked.map((why) => (why === 'dreamed' ? 'other' : why));
   if (blocked?.length) view.blocked = blocked;
   return view;
 }

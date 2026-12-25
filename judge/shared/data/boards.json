@@ -71,6 +71,24 @@
     }
   },
   {
+    "id": "dreamer",
+    "name": {
+      "zh": "狼王摄梦人",
+      "en": "Wolf King and Dreamer"
+    },
+    "players": 12,
+    "cardsEach": 1,
+    "roles": {
+      "wolfKing": 1,
+      "wolf": 3,
+      "seer": 1,
+      "witch": 1,
+      "hunter": 1,
+      "dreamer": 1,
+      "villager": 4
+    }
+  },
+  {
     "id": "beauty",
     "name": {
       "zh": "狼美人骑士",

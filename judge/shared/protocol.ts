@@ -290,6 +290,8 @@ export interface TurnView {
   exiled?: { seat: number; camp: string } | null;
   /** The Masked Wolf looked at this player tonight: dancing or not. */
   dancing?: { seat: number; yes: boolean };
+  /** Whom the Dreamer chose last night. The same player again tonight is out. */
+  dreamt?: number;
 }
 
 export interface GameView {

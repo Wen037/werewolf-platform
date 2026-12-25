@@ -343,6 +343,7 @@ function Middle({ turn, team, solo, single, active, me, vote, sheriff, choice, u
       {turn.potions && <span className="text-sm">{t.potions(turn.potions.save, turn.potions.poison)}</span>}
       {!turn.potions && active && active.pick > 1 && <span className="text-sm">{t.pickN(active.pick)}</span>}
       {turn.dancing && active?.skill === 'mask' && <strong className="text-2xl leading-tight">{t.dancing(turn.dancing.seat, turn.dancing.yes)}</strong>}
+      {turn.dreamt !== undefined && solo.length > 0 && <span className="text-sm text-balance">{t.dreamt(turn.dreamt)}</span>}
       {turn.dancing ? masked() : picked() && <strong className="text-2xl leading-tight">{picked()}</strong>}
       {turn.potions ? (['save', 'poison'] as const).map(bottle) : !single && solo.map((k) => (
         <NightButton key={k.skill} on={active === k} onClick={() => act.skill(k)}>{t.skills[k.skill]?.button ?? k.skill}</NightButton>

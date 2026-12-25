@@ -186,6 +186,17 @@
       "en": "Acts first and swaps two seat numbers for the night."
     }
   },
+  "dreamer": {
+    "name": {
+      "zh": "摄梦人",
+      "en": "Dreamer"
+    },
+    "camp": "god",
+    "text": {
+      "zh": "每晚必须让一名其他人梦游，当晚的伤害都伤不到他。连续两晚梦游，他就出局。你夜里出局，他跟着出局。",
+      "en": "Must put another player to sleepwalk each night, safe from harm. Two nights in a row and they are out. If you die at night, they die too."
+    }
+  },
   "mirror": {
     "name": {
       "zh": "魔镜少女",

@@ -189,3 +189,17 @@ test('the Magician can drop both seats with one tap', async ({ page }) => {
   await seats.getByRole('button', { name: /魔术师/ }).click();
   await expect(button('取消')).toBeDisabled();
 });
+
+test('the Dreamer picks who sleepwalks with one tap', async ({ page }) => {
+  const { button, seat, target } = await toStep(page, '摄梦人', /今晚让谁梦游/, /狼王摄梦人/);
+  await seat(target).click();
+  await expect(seat(target)).toHaveAccessibleName(`${target} 号，已选`);
+  await expect(page.locator('[data-mark=dream]')).toBeVisible();
+  // Nothing to confirm, and it is still there after a look at another phone.
+  await expect(button('确定')).toHaveCount(0);
+  const seats = page.getByRole('group', { name: '切换到谁的手机' });
+  await seats.getByRole('button', { name: /女巫/ }).click();
+  await expect(page.locator('[data-mark=dream]')).toHaveCount(0);
+  await seats.getByRole('button', { name: /摄梦人/ }).click();
+  await expect(seat(target)).toHaveAccessibleName(`${target} 号，已选`);
+});

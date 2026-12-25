@@ -12,6 +12,8 @@ export const causes = {
   misjudged: { noExitSkill: true },
   /** 奇迹商人送给了狼 */
   traded: { noExitSkill: true },
+  /** 梦亡：连续两晚被摄梦，或者摄梦人夜里出局时正在梦游。守护和解药都无效。 */
+  dreamed: { noExitSkill: true },
   /** 警犬咬人 */
   bitten: {},
   /** 舞池里人少的一方 */

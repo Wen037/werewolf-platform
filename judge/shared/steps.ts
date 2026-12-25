@@ -81,6 +81,7 @@ export const steps: Record<string, Step> = {
   hiddenWolf: { ...step('觉醒隐狼', 'Hidden Wolf'), confirm: true },
   gargoyle: { ...step('石像鬼', 'Gargoyle'), confirm: true },
   mirror: { ...step('魔镜少女', 'Mirror Girl'), confirm: true },
+  dreamer: step('摄梦人', 'Dreamer'),
   guard: step('守卫', 'Guard'),
   wolves: step('狼人', 'Werewolves', 40),
   awakened: { ...step('觉醒石像鬼', 'Awakened Gargoyle'), nights: { to: 1 } },

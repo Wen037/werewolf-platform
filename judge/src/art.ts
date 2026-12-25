@@ -19,6 +19,7 @@ const files: Record<string, string> = {
   guard: 'guard',
   knight: 'knight',
   magician: 'magician',
+  dreamer: 'dreamer',
   mirror: 'mirror',
   gravekeeper: 'keeper',
   witcher: 'witcher',

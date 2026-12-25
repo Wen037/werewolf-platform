@@ -24,6 +24,7 @@ export const roles = {
   dog: new GodRole({ night: { dog: [] }, skills: [k.hound] }),
   dancer: new GodRole({ night: { dancer: [k.dance] }, immune: ['poison'] }),
   magician: new GodRole({ night: { magician: [k.swap] } }),
+  dreamer: new GodRole({ night: { dreamer: [k.dream] }, mimicGives: [k.dream] }),
   /** 猎魔人 */
   witcher: new GodRole({ night: { witcher: [k.hunt] }, immune: ['poison'] }),
   /** 奇迹商人。luckyNotice 是大家一起看手机、确认自己是不是幸运儿；lucky 是幸运儿行动，排在当晚最后。 */

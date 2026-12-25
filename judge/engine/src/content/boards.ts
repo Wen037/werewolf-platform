@@ -5,7 +5,7 @@ import type { RoleName } from './roles.ts';
 export const nightOrder = [
   // 梦魇每晚最先睁眼：先封技能，别人才行动。然后是金宝宝互认、换号码、送技能
   'nightmare', 'goldenBaby', 'magician', 'merchant', 'luckyNotice',
-  'lonelyGirl', 'gravekeeper', 'dancer', 'masker', 'hiddenWolf', 'gargoyle', 'mirror', 'guard',
+  'lonelyGirl', 'gravekeeper', 'dancer', 'masker', 'hiddenWolf', 'gargoyle', 'mirror', 'dreamer', 'guard',
   'wolves', 'awakened', 'wolfBeauty', 'phantomKing', 'witch', 'witcher',
   // 看开枪状态，要排在用毒之后
   'hunter', 'dog', 'seer',
@@ -39,6 +39,8 @@ export const boards = {
   dance: twelve(['seer', 'witch', 'guard', 'dancer'], ['masker']),
   /** 狼王魔术师 */
   magician: twelve(['seer', 'witch', 'hunter', 'magician'], ['wolfKing']),
+  /** 狼王摄梦人 */
+  dreamer: twelve(['seer', 'witch', 'hunter', 'dreamer'], ['wolfKing']),
   /** 灯影预言家：灯影算平民 */
   lampSeer: twelve(['seer', 'witch', 'guard', 'knight'], ['wolfKing'], ['lampSeer']),
   /** 觉醒石像鬼：五神三狼，首夜转化一人后是四狼 */
