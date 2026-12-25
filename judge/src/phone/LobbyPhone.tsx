@@ -40,7 +40,6 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
   const empty = seats.filter((s) => s.name === null).map((s) => s.seat);
 
   const othersSit = seats.some((s) => s.name !== null && s.seat !== me.seat);
-  const watches = !isHost && me.seat === null && !empty.length;
 
   const pick = (n: number) => {
     const { name, robot = false } = seats[n - 1]!;
@@ -79,8 +78,8 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
     >
       <main className="flex flex-1 flex-col gap-4 px-5">
         <div>
-          <h1 className="text-[26px]">{room.test ? t.testLobby : isHost ? t.invite : benched ? t.benched : watches ? t.watchFull : t.findSeat}</h1>
-          {!room.test && <p className="mt-1 text-sm text-soft">{isHost ? (me.seat !== null && othersSit ? t.kickHint : t.inviteSub) : benched ? t.benchedSub(benched) : watches ? t.watchFullSub : t.findSeatSub}</p>}
+          <h1 className="text-[26px]">{room.test ? t.testLobby : isHost ? t.invite : benched ? t.benched : me.watching ? t.watchLobby : t.findSeat}</h1>
+          {!room.test && <p className="mt-1 text-sm text-soft">{isHost ? (me.seat !== null && othersSit ? t.kickHint : t.inviteSub) : benched ? t.benchedSub(benched) : me.watching ? (empty.length ? t.watchLobbySub : t.watchFullSub) : t.findSeatSub}</p>}
           {isCustom(room.board) && <p className="mt-1 text-sm"><strong>{t.players(seats.length)}{board.cardsEach > 1 && ` · ${t.cardsOf(seats.length * board.cardsEach)}`}{t.colon}</strong>{castText(board, lang)}</p>}
         </div>
         <SeatColumns seats={looks} robot={robotSeat(room.seats)} onPick={pick}>

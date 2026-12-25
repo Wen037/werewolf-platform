@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentProps, type RefObject } from
 import { roles, skillText } from '../../shared/boards.ts';
 import { artOf } from '../art.ts';
 import { GuideButton } from '../BoardGuide.tsx';
-import type { CardView, GameView } from '../../shared/protocol.ts';
+import type { CardView, GameView, SeatView } from '../../shared/protocol.ts';
 import { dayTexts } from '../day-text.ts';
 import { isWaiting, Label, useDone } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
@@ -20,7 +20,6 @@ export function CardsPhone({ room, live, waiting, done, error, send, game, me }:
   const two = me.cards.length > 1;
   const guess = !!me.neighbour;
   const isHost = room.me.kind === 'host';
-  const away = room.seats.filter((s) => !s.online).map((s) => s.seat);
 
   return (
     <PhoneFrame rose title={two ? t.yourCards : guess ? t.nextCard : t.yourCard} sub={`${t.seatNo(room.me.seat!)} · ${t.readyCount(game.ready, room.seats.length)}`}>
@@ -28,7 +27,7 @@ export function CardsPhone({ room, live, waiting, done, error, send, game, me }:
         <HoldCard me={me} seat={room.me.seat!} board={room.board} />
         {two && <p className="text-center text-sm text-soft">{t.orderNote}</p>}
         {!canStayAwake && <p className="text-center text-sm text-soft">{t.stayAwake}</p>}
-        {isHost && away.length > 0 && <p className="text-center text-sm font-bold">{t.awayNow(away)}</p>}
+        {isHost && <AwayNow seats={room.seats} />}
         <div className={`flex text-sm font-bold ${isHost ? 'justify-between gap-2' : 'justify-center'}`}>
           {isHost && <button type="button" className="min-h-11 underline" onClick={() => setAsk('end')}>{t.endGame}</button>}
           <GuideButton board={room.board} className="underline" />
@@ -48,11 +47,22 @@ export function CardsPhone({ room, live, waiting, done, error, send, game, me }:
         </BottomBar>
       </main>
       {ask === 'end' && <EndGame busy={waiting.length > 0} onNo={() => setAsk(null)} send={send} />}
-      {ask === 'night' && (
-        <Confirm title={guess ? t.talkNow : t.nightNow} text={guess ? t.talkNowAsk(missing) : t.nightNowAsk(missing)} yes={guess ? t.talkNowYes : t.nightNowYes} no={t.nightNowNo} busy={waiting.length > 0} onNo={() => setAsk(null)} onYes={() => send({ type: 'nightfall' })} />
-      )}
+      {ask === 'night' && <NightNow guess={guess} missing={missing} busy={waiting.length > 0} onNo={() => setAsk(null)} send={send} />}
     </PhoneFrame>
   );
+}
+
+/** Tells the host whose phone is away before the game goes on. */
+export function AwayNow({ seats }: { seats: SeatView[] }) {
+  const { t } = useLang();
+  const away = seats.filter((s) => !s.online).map((s) => s.seat);
+  return away.length > 0 && <p className="text-center text-sm font-bold">{t.awayNow(away)}</p>;
+}
+
+/** Goes on although some have not looked at their cards. `missing` is how many. */
+export function NightNow({ guess, missing, busy, onNo, send }: { guess: boolean; missing: number; busy: boolean; onNo: () => void; send: PhoneProps['send'] }) {
+  const { t } = useLang();
+  return <Confirm title={guess ? t.talkNow : t.nightNow} text={guess ? t.talkNowAsk(missing) : t.nightNowAsk(missing)} yes={guess ? t.talkNowYes : t.nightNowYes} no={t.nightNowNo} busy={busy} onNo={onNo} onYes={() => send({ type: 'nightfall' })} />;
 }
 
 export function EndGame({ busy, onNo, send }: { busy: boolean; onNo: () => void; send: PhoneProps['send'] }) {

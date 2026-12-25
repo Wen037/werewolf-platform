@@ -10,20 +10,28 @@ import { dayTexts } from '../day-text.ts';
 import { faceOf } from '../Face.tsx';
 import { useLang } from '../i18n.tsx';
 import { shownRole } from '../known.ts';
-import { Clock, DAY_AROUND, PhoneFrame, robotSeat, SeatColumns, seatSize, type SeatLook } from '../ui.tsx';
+import { Clock, Confirm, DAY_AROUND, PhoneFrame, robotSeat, SeatColumns, seatSize, type SeatLook } from '../ui.tsx';
 import { useSeconds } from '../useSeconds.ts';
+import { AwayNow, EndGame, NightNow } from './CardsPhone.tsx';
+import { HomeLink } from './LobbyPhone.tsx';
 import { NewPhone } from './NewPhone.tsx';
 import { OverPhone } from './OverPhone.tsx';
 import { PublicRecord } from './PublicRecord.tsx';
 import { StatusLine } from './StatusLine.tsx';
 import type { PhoneProps } from './types.ts';
 
-/** For someone without a seat in this game. The server sends them only what the whole table may know. */
+/**
+ * For someone without a seat in this game. The server sends them only what the whole table may know.
+ * A host who watches still leads the game, with the same buttons as a host who plays.
+ */
 export function WatchPhone({ game, clockGap, ...phone }: PhoneProps & { game: GameView; clockGap: number }) {
   const { room, live, waiting, error, send } = phone;
   const { lang, t } = useLang();
   const navigate = useNavigate();
   const [claiming, setClaiming] = useState(false);
+  const [ask, setAsk] = useState<'end' | 'night' | 'next' | null>(null);
+  const isHost = room.me.kind === 'host';
+  const busy = waiting.length > 0;
   const { stage } = game;
   const night = stage.kind === 'night';
   const step = night && (stage.part === 'act' || stage.part === 'wake') ? stage.step : null;
@@ -53,9 +61,12 @@ export function WatchPhone({ game, clockGap, ...phone }: PhoneProps & { game: Ga
   };
   return (
     <PhoneFrame night={night} rose title={stage.kind === 'cards' ? `${t.room} ${room.code}` : night ? t.night(stage.night) : day.day(stage.day)} sub={t.watching}
-      action={<button type="button" disabled={!live} onClick={leave} className="min-h-11 px-2 font-bold text-gold">{t.leave}</button>}>
+      action={isHost ? <HomeLink /> : <button type="button" disabled={!live} onClick={leave} className="min-h-11 px-2 font-bold text-gold">{t.leave}</button>}>
       <main className="over-rose flex flex-1 flex-col gap-2 px-5" style={seatSize(room.seats.length, DAY_AROUND)}>
-        <h1 className="flex min-h-11 items-center text-[26px]">{title}</h1>
+        <div className="flex min-h-11 flex-none items-center justify-between gap-3">
+          <h1 className="min-w-0 text-[26px]">{title}</h1>
+          {isHost && game.next && <button type="button" disabled={!live || busy} onClick={() => setAsk('next')} className="btn-gold min-h-11 flex-none rounded-xl px-4 text-[15px] font-bold whitespace-nowrap">{day.nextStage}</button>}
+        </div>
         <StatusLine live={live} waiting={waiting} error={error} />
         <SeatColumns seats={seats} robot={robotSeat(room.seats)}>
           {stage.kind !== 'cards' && !night && <PublicRecord game={game} dayFirst={!!findBoard(room.board)!.guess} day={stage.day} me={0} fresh={stage.kind === 'news' ? stage.events.length : 0} />}
@@ -64,11 +75,18 @@ export function WatchPhone({ game, clockGap, ...phone }: PhoneProps & { game: Ga
         </SeatColumns>
         <div className="flex-1" />
         <p className="text-center text-sm">{t.watchNote}</p>
-        <div className="mb-3 flex justify-center gap-6 text-sm">
+        {isHost && stage.kind === 'cards' && <AwayNow seats={room.seats} />}
+        {/* At night there is nothing for the host to press. */}
+        <div className={`mb-3 flex text-sm font-bold ${isHost && stage.kind === 'cards' ? 'justify-between gap-2' : 'justify-center gap-6'}`}>
+          {isHost && !night && <button type="button" className="min-h-11 underline" onClick={() => setAsk('end')}>{t.endGame}</button>}
           <GuideButton board={room.board} className="underline" />
-          <button type="button" className="min-h-11 font-bold underline" onClick={() => setClaiming(true)}>{t.newPhone}</button>
+          {isHost && stage.kind === 'cards' && <button type="button" className="min-h-11 underline" onClick={() => setAsk('night')}>{stage.guess ? t.talkNow : t.nightNow}</button>}
+          {!isHost && <button type="button" className="min-h-11 underline" onClick={() => setClaiming(true)}>{t.newPhone}</button>}
         </div>
       </main>
+      {ask === 'end' && !night && <EndGame busy={busy} onNo={() => setAsk(null)} send={send} />}
+      {ask === 'night' && stage.kind === 'cards' && <NightNow guess={!!stage.guess} missing={room.seats.length - game.ready} busy={busy} onNo={() => setAsk(null)} send={send} />}
+      {ask === 'next' && game.next && <Confirm title={day.nextAsk} text={day.nextIs(game.next)} busy={busy} onNo={() => setAsk(null)} onYes={() => send({ type: 'next' })} />}
     </PhoneFrame>
   );
 }
