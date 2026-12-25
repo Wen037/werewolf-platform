@@ -29,7 +29,7 @@ export const guide: Part[] = [
     title: { zh: '夜里', en: 'At night' },
     lines: [
       { zh: '全程闭眼，叫到你的角色再睁眼，照手机提示做。', en: 'Keep your eyes closed until your role is called, then follow your phone.' },
-      { zh: '看身份要按住屏幕，小心旁边的人看到。', en: 'Hold the screen to see your role, and mind who sits next to you.' },
+      { zh: '操作完把手机收起来，别让人看到。', en: 'When you are done, put your phone away, so that nobody sees it.' },
     ],
   },
   {
