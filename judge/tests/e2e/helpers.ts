@@ -7,6 +7,18 @@ export async function device(browser: Browser, screen = false): Promise<Page> {
   return context.newPage();
 }
 
+/** The home page has no link to the big screen of a room, so this joins as one directly. */
+export async function bigScreen(browser: Browser, room: { code: string; password: string }): Promise<Page> {
+  const page = await device(browser, true);
+  await page.goto('/');
+  await page.evaluate(async ({ code, password }) => {
+    const res = await fetch(`/api/rooms/${code}/join`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password, screen: true }) });
+    localStorage.setItem('ticket:screen', JSON.stringify(await res.json()));
+  }, room);
+  await page.goto(`/screen/${room.code}`);
+  return page;
+}
+
 export async function openRoom(page: Page) {
   await page.goto('/');
   await page.getByRole('link', { name: '创建房间' }).click();

@@ -1,16 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { device, openRoom, scan } from './helpers.ts';
+import { bigScreen, device, openRoom, scan } from './helpers.ts';
 import { headers } from './raw.ts';
 
 test('12 phones and a big screen fill one table', async ({ page: host, browser }) => {
   test.setTimeout(90_000);
   const room = await openRoom(host);
 
-  const screen = await device(browser, true);
-  await screen.goto('/');
-  await screen.getByLabel('房间号').fill(room.code);
-  await screen.getByLabel('密码').fill(room.password);
-  await screen.getByRole('button', { name: /开大屏/ }).click();
+  const screen = await bigScreen(browser, room);
   await expect(screen.getByText('已就座 0 / 12')).toBeVisible();
 
   await host.getByRole('button', { name: '1 号，空位', exact: true }).click();
