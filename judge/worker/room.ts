@@ -10,8 +10,8 @@ import {
 import { finishedGame, ReviewStore } from './review-store.ts';
 import { deviceView, isTestAction, newTestRoom, testAction, testTimeUp, watch, type Viewer } from './test-room.ts';
 
-/** An open page asks for a sign of life every 10 seconds. One that stopped asking is locked, closed or out of reach. */
-const SILENT_MS = 25_000;
+/** An open page asks for a sign of life every 5 seconds. One that stopped asking is locked, closed or out of reach. */
+const SILENT_MS = 16_000;
 const SWEEP_MS = 30_000;
 /** People at one table share an IP address, so this has to allow for several typos at once. */
 const WRONG_PASSWORDS_PER_MINUTE = 10;

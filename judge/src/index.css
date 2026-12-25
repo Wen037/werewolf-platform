@@ -401,6 +401,13 @@
     opacity: 0.5;
   }
 }
+/* Nobody has touched this phone for a while, or it is night: see power.tsx. One thing that moves costs as much battery as twenty. */
+[data-still] :is(.firefly, .turns) {
+  animation-play-state: paused;
+}
+[data-still][data-hints] [data-hint]:not(:disabled)::before {
+  animation: none;
+}
 /* The fireflies and the wolf in the logo are small and keep moving. Large movements and flashes stop. */
 @media (prefers-reduced-motion: reduce) {
   .mist {

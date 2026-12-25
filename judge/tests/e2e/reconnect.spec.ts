@@ -215,3 +215,31 @@ test('a host who stood up watches, and still leads the game', async ({ browser, 
   await expect(host.getByText('第 1 夜')).toBeVisible();
   await expect(host.getByRole('button', { name: '结束这局' })).toHaveCount(0);
 });
+
+test('a phone that nobody touches finds out by itself that the network is gone', async ({ browser, request }) => {
+  test.setTimeout(60_000);
+  const table = await rawTable(request);
+  const page = await takeOver(browser, table.phones[4]!);
+  const net = await cable(page);
+  await page.goto(`/r/${table.code}`);
+  await expect(page.getByRole('button', { name: '记住了' })).toBeEnabled();
+  net.cut = true;
+  // Nobody touches the phone, and it still notices by itself.
+  await expect(page.getByText('网断了')).toBeVisible({ timeout: 11_000 });
+  net.cut = false;
+  await expect(page.getByText('网断了')).toHaveCount(0, { timeout: 7_000 });
+});
+
+test('a tap finds a dead connection at once', async ({ browser, request }) => {
+  const table = await rawTable(request);
+  const page = await takeOver(browser, table.phones[4]!);
+  const net = await cable(page);
+  await page.goto(`/r/${table.code}`);
+  const ready = page.getByRole('button', { name: '记住了' });
+  await expect(ready).toBeEnabled();
+  net.cut = true;
+  await ready.click();
+  await page.waitForTimeout(500);
+  net.cut = false;
+  await expect.poll(() => table.host.room.game!.ready, { timeout: 6_000 }).toBe(1);
+});

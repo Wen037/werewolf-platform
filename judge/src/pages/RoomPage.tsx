@@ -15,6 +15,7 @@ import { NightPhone } from '../phone/NightPhone.tsx';
 import { ClaimSheet } from '../phone/NewPhone.tsx';
 import { TestBar } from '../phone/TestBar.tsx';
 import type { PhoneProps } from '../phone/types.ts';
+import { PowerSaver } from '../power.tsx';
 import { ErrorText, Loading, Notice, PhoneFrame, TitleNote } from '../ui.tsx';
 import { WaitingPhone } from '../phone/WaitingPhone.tsx';
 import { WatchPhone } from '../phone/WatchPhone.tsx';
@@ -158,7 +159,8 @@ function Stage({ voice, clockGap, ...phone }: PhoneProps & { voice: Voice; clock
       <Toast text={answered && phone.done?.type === 'answerClaim' ? (phone.done.ok ? t.claimAgreed : t.claimRefused) : null} />
       {voice.lost && !room.voice && <RestoreVoice voice={voice} />}
       {room.claims.map((c) => <ClaimSheet key={c.id} claim={c} {...phone} />)}
-      <Fireflies dim={game?.stage.kind === 'night'} />
+      <Fireflies key={String(night)} dim={night} />
+      <PowerSaver game={game} live={phone.live} />
     </>
   );
 }
