@@ -42,15 +42,18 @@ export const leftSince = (s: GameState, from: number): boolean =>
   });
 const GONE = new Set<PublicEvent['type']>(['nightDeaths', 'followed', 'exiled', 'selfDestruct', 'shoot', 'accuse', 'duel']);
 
-/** Somebody left in a night after the first, and it was announced since `from`. */
+/** Whoever leaves in the first night has last words. Not when the game begins by day: they have all had their talk. */
+const nightWords = (s: GameState, night: number): boolean => night === 1 && !s.rules.guessRoles;
+
+/** Somebody left in a night without last words, and it was announced since `from`. */
 export const silentNight = (s: GameState, from: number): boolean =>
   s.log.slice(from).some((raw) => {
     const e = toPublic(raw);
-    return e.type === 'nightDeaths' && raw.day! > 1 && e.seats.some((x) => s.players[x - 1]!.out);
+    return e.type === 'nightDeaths' && !nightWords(s, raw.day!) && e.seats.some((x) => s.players[x - 1]!.out);
   });
 
 /**
- * Who has last words for what happened since `from`: everyone who left in the first night, and by day whoever
+ * Who has last words for what happened since `from`: everyone who left in the first night (see `nightWords`), and by day whoever
  * was exiled, named by the detective, shot, taken along, or lost a duel. When a wolf broke off the day, only that
  * wolf and whoever was shot do.
  */
@@ -60,7 +63,7 @@ export function lastWordsSince(s: GameState, from: number): Seat[] {
   const seats = events.flatMap((raw) => {
     const e = toPublic(raw);
     switch (e.type) {
-      case 'nightDeaths': return raw.day === 1 && !broken ? e.seats : [];
+      case 'nightDeaths': return nightWords(s, raw.day!) && !broken ? e.seats : [];
       case 'selfDestruct':
       case 'exiled': return [e.seat];
       case 'followed': return e.seats;

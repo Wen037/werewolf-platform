@@ -86,6 +86,23 @@ describe('a game in which nobody knows their own role', () => {
     expect(t.view('screen').game!.seats[villager - 1]!.out).toBe('night');
   });
 
+  it('gives no last words to whoever left at night, not even the first, but does to whoever was exiled', () => {
+    const t = begin();
+    const [out, wrong] = t.s.game!.state.players.filter((p) => p.role === 'villager').map((p) => p.seat) as [number, number];
+    const spoke: number[] = [];
+    const go = (until: string) => { while (t.stage.kind !== until) { if (t.stage.kind === 'lastWords') spoke.push(...t.stage.seats); step(t); } };
+    go('exileVote');
+    for (const x of t.tokens) t.do(x, { type: 'vote', target: out });
+    go('night');
+    expect(spoke).toEqual([out]);
+    t.waitFor('witch', 'wake');
+    open(t, wrong, 'witch');
+    go('news');
+    expect(t.stage).toMatchObject({ dawn: true, events: [{ type: 'nightDeaths', seats: [wrong] }, { type: 'noLastWords' }] });
+    go('exileVote');
+    expect(spoke).toEqual([out]);
+  });
+
   it('gives the knife to the wolves who woke, and tells them only about each other', () => {
     const t = begin(2);
     day(t, seatOf(t, 'villager'));
