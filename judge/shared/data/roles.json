@@ -391,8 +391,8 @@
     },
     "camp": "god",
     "text": {
-      "zh": "第一次要出局时翻牌留下，到下一次放逐投票后才出局。",
-      "en": "The first time you would leave, you reveal and stay until after the next exile vote."
+      "zh": "第一次要出局时翻牌留下。夜里出局，天亮发完言才走。白天出局，到下一次放逐投票后才走。",
+      "en": "The first time you would leave, you reveal and stay: after a night, until the talk is over, and by day, until after the next exile vote."
     }
   },
   "sequencePrince": {

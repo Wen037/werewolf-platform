@@ -226,20 +226,20 @@ describe('the Pufferfish', () => {
 });
 
 describe('the White Cat', () => {
-  it('turns the card over at daybreak and leaves after the vote', () => {
+  it('turns the card over at daybreak, talks, and leaves before the vote with last words', () => {
     const t = Game.of({ wolf: 2, whiteCat: 1, seer: 1, villager: 5 });
     const cat = t.who('whiteCat');
     t.kill(cat);
     t.until('speech');
     expect(t.told.filter((e) => e.type !== 'signup' && e.type !== 'badgeLost')).toEqual([{ type: 'nightDeaths', seats: [] }, { type: 'catRevealed', seat: t.seat(cat) }]);
     expect(t.view('screen').game!.seats[t.seat(cat) - 1]).toMatchObject({ out: null, role: 'whiteCat' });
-    t.until('exileVote');
-    expect(t.stage).toMatchObject({ voters: expect.arrayContaining([t.seat(cat)]) });
-    expect((t.stage as { candidates: number[] }).candidates).not.toContain(t.seat(cat));
-    t.vote(t.who('villager'));
-    t.until('night');
+    t.until('lastWords');
+    expect(t.stage).toMatchObject({ seats: [t.seat(cat)] });
     expect(t.told).toContainEqual({ type: 'catLeaves', seat: t.seat(cat) });
     expect(t.isOut(cat)).toBe('late');
+    t.until('exileVote');
+    const { voters, candidates } = t.stage as { voters: number[]; candidates: number[] };
+    expect([...voters, ...candidates]).not.toContain(t.seat(cat));
   });
 
   it('is shot, stays, and the news says it in that order', () => {

@@ -105,7 +105,7 @@ function revoteIdle(s: GameState): boolean {
   const acts = board.filter((r) => (content.roles[r as RoleName] as Role).skills.some((k) => isDayUsable(k) && k.windows.includes('revote')));
   return acts.every((r) => s.players.some((p) => shown[p.seat] === r && (p.out || s.log.some((e) => e.type === 'rewind' && e['seat'] === p.seat))));
 }
-const mimics = (role: Role) => Object.values(role.night).flat().some((k) => k.id === 'mimic');
+export const mimics = (role: Role) => Object.values(role.night).flat().some((k) => k.id === 'mimic');
 
 /** Everyone else who is out has shot already. Otherwise the question stays open to all, because a shot cuts their time short. */
 function justShot(s: GameState): { named?: number } {
@@ -312,7 +312,7 @@ export function dayView(s: GameState, stage: DayStage, seat: Seat, ballots: Reco
     view.badge = m.present().filter((x) => m.can(x, 'badge'));
   }
   view.skills = daySkills(s, seat);
-  const ward = s.log.findLast((e) => ['guard', 'wardByDay'].includes(e.type) && e['by'] === seat && s.players[seat - 1]!.cards.some((c) => c.role === 'awakenedGuard'));
+  const ward = s.log.findLast((e) => ['guard', 'wardByDay'].includes(e.type) && e['by'] === seat && new Match(content, s).context.has(seat, 'ward'));
   if (ward && (ward.night ?? ward.day) === s.round) view.ward = ward['target'] as Seat;
   if (s.withheld) Object.assign(view, snake(s, seat));
   const blocked = engine.exitStatus(s, seat)?.blocked;

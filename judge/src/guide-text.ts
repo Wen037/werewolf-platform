@@ -191,7 +191,8 @@ export const rolePoints: Record<string, Point[]> = {
   ],
   whiteCat: [
     p('不管因为什么出局都会翻牌，不能不用。', 'It works whatever would remove you, and you cannot skip it.'),
-    p('留下的时候可以发言和投票，但谁都选不中你：不能被投，狼刀、毒药、开枪和别的技能也都不能选你。', 'While you stay you can talk and vote. Nobody can pick you: not in a vote, not with a kill, poison, shot or any other skill.'),
+    p('夜里出局，天亮发完言就走，不能投票。白天出局，留到下一个白天，投票后才走。', 'If it happens at night, you leave right after the talk, before the vote. If by day, you stay until after the next day\'s vote.'),
+    p('留下的时候谁都选不中你：不能被投，狼刀、毒药、开枪和别的技能也都不能选你。', 'While you stay, nobody can pick you: not in a vote, not with a kill, poison, shot or any other skill.'),
     p('白天有狼人自爆，你当天就跟着出局。最后出局时有遗言。', 'If a wolf breaks off the day, you leave right after. You have last words in the end.'),
   ],
   eclipseConsort: [

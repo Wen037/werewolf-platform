@@ -1,6 +1,6 @@
 import { content, engine, type CampId, type GameState, type Role, type Seat } from '../engine/src/index.ts';
 import { steps as stepInfo } from '../shared/steps.ts';
-import { publicRoles } from './day.ts';
+import { mimics, publicRoles } from './day.ts';
 import { TELLS, toAction, turnOf } from './night.ts';
 
 const roleOf = (id: string): Role => (content.roles as Record<string, Role>)[id]!;
@@ -25,7 +25,9 @@ export function idle(s: GameState, id: string, night: number): boolean {
   const yesterday = (type: string) => s.log.find((e) => e.public && e.type === type && e.day === night - 1);
 
   const holders = board.filter((r) => step in roleOf(r).night);
-  const known = s.players.filter((p) => holders.includes(shown[p.seat]!));
+  // Whoever mimicked somebody shows that role, so a card that was shown may not be the real one.
+  const mimicked = board.some((r) => mimics(roleOf(r)));
+  const known = mimicked ? [] : s.players.filter((p) => holders.includes(shown[p.seat]!));
   // The Phantom Wolf only shows its card when it leaves or when its one shield is used up.
   if (holders.length > 0 && known.length === holders.length && (step === 'phantomKing' || known.every((p) => p.out))) return true;
 
@@ -38,7 +40,7 @@ export function idle(s: GameState, id: string, night: number): boolean {
     // Everyone dances once at most, three each night from the second on.
     case 'dancer': return !board.some((r) => STOPS_DANCE.includes(r)) && s.players.length - DANCERS * (night - stepInfo.dancer!.nights!.from!) < DANCERS;
     // The mask only counts in the dance.
-    case 'masker': return idle(s, 'dancer', night);
+    case 'masker': return !mimicked && idle(s, 'dancer', night);
     default: return false;
   }
 }

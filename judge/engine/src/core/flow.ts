@@ -1,4 +1,4 @@
-import { isDayUsable, isDuskListener, isExileListener, isNightfallListener, isTieListener, type Seat, type Window } from '../contract/index.ts';
+import { isDayUsable, isDuskListener, isExileListener, isNightfallListener, isTalkEndListener, isTieListener, type Seat, type Window } from '../contract/index.ts';
 import type { Deaths, Elections, Exits, Flow, Judge, MatchBase } from './ports.ts';
 import { emptyNight } from './night-resolver.ts';
 
@@ -60,6 +60,9 @@ export class DayFlow implements Flow {
   /** 发言完：由一个人代替大家指定，或者投票 */
   vote() {
     const { s } = this.m;
+    // 有人只留到发言完：让他们出局，处理完再回到这里
+    const leaving = this.m.listeners(isTalkEndListener).flatMap((x) => x.skill.onTalkEnd(this.m.context, x.seat));
+    if (leaving.length) return this.m.exits.leave(leaving, 'vote');
     if (s.verdict && !this.m.at(s.verdict.seat).out) this.m.go({ kind: 'verdict', ...s.verdict });
     else this.openExile(1, this.m.present().filter((x) => this.m.can(x, 'beVoted')));
   }

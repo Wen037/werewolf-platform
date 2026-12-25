@@ -101,6 +101,11 @@ export interface DeathDelayer {
   delays(g: GameContext, me: Seat, cause: CauseId): boolean;
 }
 
+/** 白天发言完，放逐投票之前。返回因此出局的人。 */
+export interface TalkEndListener {
+  onTalkEnd(g: GameContext, me: Seat): Seat[];
+}
+
 /** 入夜之前。返回因此出局的人。 */
 export interface DuskListener {
   onDusk(g: GameContext, me: Seat): Seat[];
@@ -153,6 +158,7 @@ export const isExileListener = has<ExileListener>('onExile');
 export const isTieListener = has<TieListener>('onTie');
 export const isVoteAdder = has<VoteAdder>('extraVotes');
 export const isDeathDelayer = has<DeathDelayer>('delays');
+export const isTalkEndListener = has<TalkEndListener>('onTalkEnd');
 export const isDuskListener = has<DuskListener>('onDusk');
 export const isNewsListener = has<NewsListener>('onNews');
 export const isTargetedListener = has<TargetedListener>('onTargeted');

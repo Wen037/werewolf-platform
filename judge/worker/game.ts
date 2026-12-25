@@ -501,7 +501,7 @@ const WOLF_STEPS = new Set(Object.values(content.roles).filter((r) => r.camp ===
  * Everyone saw it happen, so the short night gives nothing away.
  */
 const onlyWolves = (s: GameState, night: number): boolean =>
-  s.log.some((e) => e.type === 'selfDestruct' && e.day === night - 1 && s.players[(e.seat as number) - 1]!.role === 'bloodMoon');
+  s.log.some((e) => e.type === 'selfDestruct' && e.day === night - 1 && s.log.some((x) => x.type === 'revealed' && x.role === 'bloodMoon' && x.seat === e.seat && x.day === e.day));
 
 /** The players whose step it is use their skills. */
 function act(g: Game, step: string, seconds: Seconds, now: number): Game {

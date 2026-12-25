@@ -25,7 +25,9 @@ export class DeathService implements Deaths {
   private fall(seat: Seat, cause: CauseId): Seat[] {
     const { m } = this;
     const p = m.at(seat);
-    if (m.context.roleOf(seat).immune.includes(cause) || m.owned(seat).some((k) => k.immune.includes(cause))) return [];
+    // 模仿来的身份不怕的，他也不怕
+    const immune = [m.context.roleOf(seat), ...(p.disguise ? [m.context.role(p.disguise)] : [])].some((r) => r.immune.includes(cause));
+    if (immune || m.owned(seat).some((k) => k.immune.includes(cause))) return [];
     const shields = this.protections(seat, cause);
     if (shields.length) {
       // 白天挡下的也算功劳。夜里的在夜晚结算时记。

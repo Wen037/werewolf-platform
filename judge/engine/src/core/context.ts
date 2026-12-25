@@ -166,8 +166,8 @@ export class SkillContext implements GameContext {
     const ph = this.s.phase;
     // 没有指定时，夜间技能就在得到它的这一步使用；白天得到的，用本人自己的第一步
     const own = ph.kind === 'night' ? this.stepAt(ph.step) : Object.keys(this.roleOf(seat).night)[0];
-    const from = isNight && !now ? this.s.round + 1 : this.s.round;
-    this.at(seat).granted.push({ skill, step: isNight ? step ?? (isNightUsable(k) ? k.step : undefined) ?? own ?? null : null, from, to: rounds ? from + rounds - 1 : null });
+    const from = (isNight || step) && !now ? this.s.round + 1 : this.s.round;
+    this.at(seat).granted.push({ skill, step: step ?? (isNight ? (isNightUsable(k) ? k.step : undefined) ?? own ?? null : null), from, to: rounds ? from + rounds - 1 : null });
   }
   private stepAt(i: number): StepId {
     const id = this.s.steps[i];
@@ -195,9 +195,10 @@ export class SkillContext implements GameContext {
     this.s.badgeLost = false;
     this.log(true, 'badgeTaken', { seat });
   }
+  /** 模仿过别人的，翻出来的也是模仿的身份 */
   reveal(seat: Seat) {
     this.markKnown(seat);
-    this.log(true, 'revealed', { seat, role: this.at(seat).role });
+    this.log(true, 'revealed', { seat, role: this.seenRole(seat) });
   }
   markKnown(seat: Seat) {
     this.at(seat).known = true;

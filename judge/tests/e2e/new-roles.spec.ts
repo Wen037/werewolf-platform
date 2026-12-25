@@ -200,3 +200,46 @@ test('the night is announced after the talk, and a vote can be undone', async ({
   await page.getByRole('button', { name: '投票记录' }).click();
   await expect(sheet).toContainText('放逐投票（作废）');
 });
+
+test('a Hidden Wolf who mimics the Magician swaps two seats the next night', async ({ page }) => {
+  test.setTimeout(120_000);
+  const step = await stepper(page);
+  await page.goto('/test');
+  await page.getByRole('radio', { name: /自定义板子/ }).check();
+  for (const name of ['女巫', '猎人', '魔术师', '觉醒隐狼']) {
+    const role = page.getByRole('button', { name, exact: true });
+    if ((await role.getAttribute('aria-pressed')) !== 'true') await role.click();
+  }
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  await page.getByRole('button', { name: '开始游戏' }).click();
+  const seats = page.getByRole('group', { name: '切换到谁的手机' });
+  const main = page.getByRole('main');
+  const watch = (role: string) => seats.getByRole('button', { name: new RegExp(role) }).first().click();
+  const all = async (role: string) => (await seats.getByRole('button', { name: new RegExp(role) }).allTextContents()).map((x) => x.match(/\d+/)![0]);
+  const on = (n: string) => main.getByRole('button', { name: new RegExp(`^${n} 号(，|$)`) });
+  const to = async (name: string) => {
+    const heading = main.getByRole('heading', { name });
+    for (let i = 0; i < 90 && !(await heading.count()); i++) await step();
+    await expect(heading).toBeVisible();
+  };
+  const [magician] = await all('魔术师');
+  const [eaten, left] = await all('平民');
+  const [exiled] = await all('猎人');
+  await watch('觉醒隐狼');
+  await to('今晚模仿谁？');
+  await on(magician!).click();
+  await page.getByRole('button', { name: '确定' }).click();
+  await expect(page.getByRole('heading', { name: `${magician} 号是魔术师，你学会了` })).toBeVisible();
+  await watch(' 狼人');
+  await to('今晚刀谁？');
+  await on(eaten!).click();
+  await watch('觉醒隐狼');
+  await to('放逐投票');
+  await on(exiled!).click();
+  await to('你学了魔术师，今晚换哪两个人？');
+  await on(magician!).click();
+  await on(left!).click();
+  if (shots) await page.screenshot({ path: `${shots}/24-mimic.png` });
+  await expect(main.getByText(/已选/).first()).toBeVisible();
+});

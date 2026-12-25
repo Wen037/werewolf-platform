@@ -1,6 +1,6 @@
 import {
   PassiveSkill, type BoardConfig, type CauseId, type DeathDelayer, type DuskListener, type ExileListener, type GameContext, type GameView, type NewsListener, type NightfallListener, type Seat,
-  type SkillId, type SkillReplacer, type TargetedListener, type TieListener, type VerdictListener,
+  type SkillId, type SkillReplacer, type TalkEndListener, type TargetedListener, type TieListener, type VerdictListener,
 } from '../../contract/index.ts';
 import { isWolf, otherWolfAlive } from '../camps.ts';
 
@@ -17,10 +17,11 @@ export class Flip extends PassiveSkill implements ExileListener {
 }
 
 /**
- * 白猫：第一次要出局时翻牌留下，到下一次放逐投票之后才出局，中间什么都伤不到他，不能被投，也不能被任何技能选中。
+ * 白猫：第一次要出局时翻牌留下。夜里要出局，天亮发完言就出局，不投票；白天要出局，到下一次放逐投票之后才出局。
+ * 中间什么都伤不到他，不能被投，也不能被任何技能选中。
  * 夜里翻的牌，公布死讯时才让大家知道。进了狼队以后不再翻牌。
  */
-export class ExtraLife extends PassiveSkill implements DeathDelayer, DuskListener, NewsListener {
+export class ExtraLife extends PassiveSkill implements DeathDelayer, TalkEndListener, DuskListener, NewsListener {
   readonly id = 'extraLife';
   delays(g: GameContext, me: Seat, cause: CauseId) {
     if (cause === LEAVES) return false;
@@ -42,9 +43,17 @@ export class ExtraLife extends PassiveSkill implements DeathDelayer, DuskListene
     g.markKnown(me);
     g.log(true, SHOWN, { seat: me });
   }
+  private turned(g: GameView, me: Seat) {
+    return g.s.log.find((e) => e.type === this.id && e.by === me);
+  }
+  onTalkEnd(g: GameContext, me: Seat) {
+    return this.turned(g, me)?.night === g.s.round ? this.leave(g, me) : [];
+  }
   onDusk(g: GameContext, me: Seat) {
-    const turned = g.s.log.find((e) => e.type === this.id && e.by === me);
-    if (!turned || (turned.until as number) > g.s.round) return [];
+    const turned = this.turned(g, me);
+    return turned && (turned.until as number) <= g.s.round ? this.leave(g, me) : [];
+  }
+  private leave(g: GameContext, me: Seat) {
     g.log(true, 'catLeaves', { seat: me });
     return g.strike(me, LEAVES);
   }

@@ -292,7 +292,7 @@ function useHead(turn: TurnView | null, active: SkillView | null, me: number, le
   }
   if (turn.gift !== undefined) return turn.gift ? t.giftAsk(t.gifts[turn.gift]!) : t.giftUsed;
   const words = t.skills[(active ?? turn.skills[0])?.skill ?? turn.used[0]?.skill ?? ''];
-  if (words) return (learned && !turn.votes && t.learnedAsk[turn.skills[0]?.skill ?? '']) || words.title;
+  if (words) return learned && !turn.votes && turn.skills.length && turn.skills[0]!.skill !== 'extraKnife' && turn.skills[0]!.skill !== 'knife' ? t.learnedAsk(roles[learned.role]!.name[lang], words.title) : words.title;
   if (!learned) return t.nothingToDo;
   return learned.role === 'witch' ? t.usedUp(t.skills.poison!.button) : t.nothingTonight;
 }

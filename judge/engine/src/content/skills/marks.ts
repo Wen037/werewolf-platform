@@ -106,7 +106,8 @@ export class Dance extends MarkSkill implements NightEndListener {
   }
   onNightEnd(g: GameContext, me: Seat) {
     // 选的人被封锁时，换成舞者自己，可能和他选的重复
-    const pool = [...new Set(g.pickedTonight(this.id))];
+    const { hit, lastRound } = g.usage(me, this.id);
+    const pool = lastRound === g.s.round ? [...new Set(hit)] : [];
     const masked = g.pickedTonight('mask');
     // 舞者自己也在舞池，三个人当晚都不怕狼刀
     if (pool.includes(me)) for (const x of pool) g.protect(x, ['knife'], me);
