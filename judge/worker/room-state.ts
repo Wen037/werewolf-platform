@@ -253,6 +253,8 @@ function act(s: RoomState, token: string, a: RoomAction, { now, seed, id, online
       return { ...s, game: play.goBack(gameOf(s), s.seconds, now) };
     case 'takeBack':
       return { ...s, game: play.takeBack(gameOf(s), seatOf(me), a.skill, now) };
+    case 'confirmKill':
+      return { ...s, game: play.confirmKill(gameOf(s), seatOf(me), now) };
     case 'chat':
       return { ...s, game: play.chat(gameOf(s), seatOf(me), a.text, now) };
     case 'carryOn':

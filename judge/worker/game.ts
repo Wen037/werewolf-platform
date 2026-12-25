@@ -3,7 +3,7 @@ import { CHAT_MAX, type CardView, type DrawnPick, type GameView, type Move, type
 import { COUNTDOWN, WAKE_SECONDS, daySteps, defaultSeconds, happens, stageSeconds, timerOf } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
 import { afterTalk, dayStage, dayView, firstAfter, isDayStage, lastCall, lastWordsSince, leftSince, newsSince, silentNight, skipExit, statuses, toDayAction, votesOf, type DayAction, type DayStage } from './day.ts';
-import { drawnAtEnd, type Drawn } from './chance.ts';
+import { drawnAtEnd, packKillAtEnd, type Drawn } from './chance.ts';
 import { RoomError } from './errors.ts';
 import { toAction, turnOf, type ChatLine } from './night.ts';
 import { decided, endNight, idle, matters } from './short-night.ts';
@@ -14,6 +14,8 @@ import type { Robot } from './robot.ts';
 const PAUSE_MS = 6_000;
 /** The judge says who closes their eyes, then two quiet seconds. */
 const CLOSE_MS = 4_000;
+/** The wolves may only now learn whom they kill. Every table waits this long, however early they agreed. */
+const CLOSE_WOLVES_MS = 6_000;
 /** The judge asks everyone to compose their faces, then counts down. */
 const DAWN_MS = 5_000 + COUNTDOWN * 1000;
 /** Time for the judge to finish asking before the countdown reaches the set number of seconds. */
@@ -48,6 +50,8 @@ export interface Game {
   chat: ChatLine[];
   /** What was picked in this step of the night. It counts when the step ends. */
   picks?: Record<Seat, Move[]>;
+  /** The wolves who confirmed their kill in this step. */
+  sure?: Seat[];
   /** How much of the engine's log has been announced. */
   told: number;
   /** What the whole table has been told. Missing in games from before there was a record. */
@@ -126,6 +130,7 @@ export function move(g: Game, seat: number, m: Move, seconds: Seconds, now: numb
   if (isFlowAction({ type: m.skill, seat })) throw new RoomError('badRequest');
   if (g.stage.kind !== 'night') return dayAction(g, seat, { type: 'move', ...m }, seconds, now);
   inTime(g, now, m.skill === OPEN_EYES ? 'wake' : 'act');
+  if (m.skill !== OPEN_EYES) g = unsettle(g, seat);
   const state = apply(g.state, toAction(seat, m));
   // Whoever wakes as the right role learns it at once.
   return m.skill === OPEN_EYES ? withState(g, state) : { ...g, state };
@@ -134,6 +139,7 @@ export function move(g: Game, seat: number, m: Move, seconds: Seconds, now: numb
 /** Picks a skill for the end of the step. The latest pick wins over an earlier one that it rules out, such as the other potion. */
 export function choose(g: Game, seat: number, { skill, targets, choice }: Move, now: number): Game {
   inTime(g, now);
+  g = unsettle(g, seat);
   const k = turnOf(g.state, seat, [])?.skills.find((x) => x.skill === skill);
   if (!k || k.team || k.confirm) throw new RoomError('notNow');
   const pick: Move = { skill, targets, ...(choice === undefined ? {} : { choice }) };
@@ -149,6 +155,7 @@ export function choose(g: Game, seat: number, { skill, targets, choice }: Move, 
 /** Picks and votes only count when the step ends, so until then they can be removed. */
 export function takeBack(g: Game, seat: number, skill: string | undefined, now: number): Game {
   inTime(g, now);
+  g = unsettle(g, seat);
   const turn = turnOf(g.state, seat, []);
   if (!turn) throw new RoomError('notNow');
   const picks = { ...g.picks, [seat]: (g.picks?.[seat] ?? []).filter((m) => skill !== undefined && m.skill !== skill) };
@@ -156,6 +163,52 @@ export function takeBack(g: Game, seat: number, skill: string | undefined, now: 
   const state = structuredClone(g.state);
   for (const votes of Object.values(state.night.teamVotes)) delete votes[seat];
   return { ...g, state, picks };
+}
+
+/** The kill of a wolf without a pack. */
+const LONE_KNIVES = ['knife', 'extraKnife'];
+
+/** The wolves who decide on a kill together with this one: the pack that is awake, or a wolf who kills alone. Null for anyone else. */
+function killers({ state }: Game, seat: Seat): { seats: Seat[]; pack: boolean } | null {
+  const has = (x: Seat, team: boolean) => !!turnOf(state, x, [])?.skills.some((k) => (team ? k.team : LONE_KNIVES.includes(k.skill)));
+  if (has(seat, true)) return { seats: state.players.map((p) => p.seat).filter((x) => has(x, true)), pack: true };
+  return has(seat, false) ? { seats: [seat], pack: false } : null;
+}
+
+/** Who of them has not confirmed yet, null for anyone who has no kill to decide on. */
+export function unsure(g: Game, seat: Seat): Seat[] | null {
+  return killers(g, seat)?.seats.filter((x) => !g.sure?.includes(x)) ?? null;
+}
+
+/** A wolf who changes anything has to confirm again. Once all of them have confirmed they know the result, so it stands. */
+function unsettle(g: Game, seat: Seat): Game {
+  if (!g.sure?.length) return g;
+  if (unsure(g, seat)?.length === 0) throw new RoomError('tooLate');
+  return { ...g, sure: g.sure.filter((x) => x !== seat) };
+}
+
+/** A wolf confirms their choice, which may be to kill nobody. The step still runs its full time, so nobody else can tell. */
+export function confirmKill(g: Game, seat: Seat, now: number): Game {
+  inTime(g, now);
+  const left = unsure(g, seat);
+  if (!left) throw new RoomError('notNow');
+  if (!left.includes(seat)) return g;
+  // A vote for nobody counts as a choice, no vote does not.
+  const { votes } = turnOf(g.state, seat, [])!;
+  if (votes && votes[seat] === undefined && seat !== g.robot?.seat) throw new RoomError('refused');
+  return { ...g, sure: [...(g.sure ?? []), seat] };
+}
+
+/** What this wolf sees of it: who has yet to confirm, and then whom they kill. */
+function killView(g: Game, seat: Seat): Pick<TurnView, 'unsure' | 'kill'> {
+  const who = killers(g, seat);
+  if (!who) return {};
+  const left = who.seats.filter((x) => !g.sure?.includes(x));
+  // The robot confirms by itself, after everyone else.
+  if (left.length) return { unsure: left.filter((x) => x !== g.robot?.seat) };
+  const target = who.pack ? packKillAtEnd(usePicks(g).state) : null;
+  const alone = (g.picks?.[seat] ?? []).filter((m) => LONE_KNIVES.includes(m.skill)).flatMap((m) => m.targets);
+  return { unsure: [], kill: who.pack ? (target == null ? [] : [target]) : alone };
 }
 
 /** Uses everything that was picked in this step. */
@@ -200,10 +253,10 @@ export function timeUp(before: Game, seconds: Seconds, now: number, voice: boole
       if (waiting(g)) return g;
       if (stage.part === 'dawn') return settle(g, endNight(state, stage.night), seconds, now);
       if (stage.part === 'wake') return act(g, stage.step, seconds, now);
-      const endsAt = voice || g.quiet ? now + (stage.part === 'act' ? CLOSE_MS : PAUSE_MS) : null;
+      const endsAt = voice || g.quiet ? now + (stage.part !== 'act' ? PAUSE_MS : stage.step === 'wolves' ? CLOSE_WOLVES_MS : CLOSE_MS) : null;
       if (stage.part !== 'act') return endsAt === null ? { ...g, endsAt } : openStep(g, seconds, now);
       const used = usePicks(g);
-      return { ...used, drawn: [...(used.drawn ?? []), ...drawnAtEnd(used.state)], seen: remember(g.seen ?? {}, used.state, g.chat), stage: { ...stage, part: 'close' }, endsAt };
+      return { ...used, drawn: [...(used.drawn ?? []), ...drawnAtEnd(used.state)], seen: remember(g.seen ?? {}, used.state, g.chat, packKillAtEnd(used.state)), stage: { ...stage, part: 'close' }, endsAt };
     }
     case 'news':
     case 'lastWords':
@@ -445,7 +498,7 @@ const onlyWolves = (s: GameState, night: number): boolean =>
 function act(g: Game, step: string, seconds: Seconds, now: number): Game {
   const { night } = g.stage as NightStage;
   const endsAt = now + Math.max(VOICE_MS + secondsFor(timerOf(step, night), seconds) * 1000, SHORTEST_STEP_MS);
-  return { ...g, stage: { kind: 'night', night, part: 'act', step, ...guessing(g.state) }, endsAt };
+  return { ...g, sure: undefined, stage: { kind: 'night', night, part: 'act', step, ...guessing(g.state) }, endsAt };
 }
 
 /** Opens the next step of the night. The step that just ended is only left here, because after the last one the engine knows who died. */
@@ -541,12 +594,13 @@ function knowsTurned({ state, stage }: Game, seat: Seat): boolean {
   return stage.kind !== 'night' || stage.night > when;
 }
 
-function turnView({ stage, state, chat, picks }: Game, seat: Seat): TurnView | null {
+function turnView(g: Game, seat: Seat): TurnView | null {
+  const { stage, state, chat, picks } = g;
   if (stage.kind !== 'night') return null;
   // Everyone who has not woken yet is asked the same, whatever their role.
   if (stage.part === 'wake') return engine.mayOpen(state, seat) ? { skills: [], picks: [], used: [], sealed: false, open: true, chat: null } : null;
   const turn = stage.part === 'act' ? turnOf(state, seat, chat) : null;
-  return turn && { ...turn, picks: picks?.[seat] ?? [] };
+  return turn && { ...turn, picks: picks?.[seat] ?? [], ...killView(g, seat) };
 }
 
 function inTime(g: Game, now: number, part: 'wake' | 'act' = 'act') {

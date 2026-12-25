@@ -5,7 +5,7 @@ export interface Step {
   seconds: number;
   /** Everyone knows this step does nothing on other nights, so skipping it gives nothing away. */
   nights?: { from?: number; to?: number };
-  /** Some skill here tells the player something at once, so it has to be confirmed. Any other choice counts when time is up. */
+  /** There is something to confirm here: a skill that tells the player something at once, or the wolves' kill, which also counts without. Any other choice counts when time is up. */
   confirm?: true;
 }
 
@@ -82,7 +82,7 @@ export const steps: Record<string, Step> = {
   mirror: { ...step('魔镜少女', 'Mirror Girl'), confirm: true },
   dreamer: step('摄梦人', 'Dreamer'),
   guard: step('守卫', 'Guard'),
-  wolves: step('狼人', 'Werewolves', 40),
+  wolves: { ...step('狼人', 'Werewolves', 40), confirm: true },
   awakened: { ...step('觉醒石像鬼', 'Awakened Gargoyle'), nights: { to: 1 } },
   wolfBeauty: step('狼美人', 'Wolf Beauty'),
   phantomKing: step('怪盗狼王', 'Phantom Wolf'),

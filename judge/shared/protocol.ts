@@ -98,6 +98,8 @@ export type RoomAction =
   | ({ type: 'choose' } & Move)
   /** Takes back a pick or a wolf's vote, as if there had been none. Without `skill`, everything of this step. */
   | { type: 'takeBack'; skill?: string }
+  /** A wolf confirms their choice of tonight's kill. When all who are awake have, they are told whom they kill. */
+  | { type: 'confirmKill' }
   | { type: 'chat'; text: string }
   | { type: 'signup'; join: boolean }
   | { type: 'withdraw' }
@@ -282,6 +284,10 @@ export interface TurnView {
   /** Which wolf each of the pack is, this player too, by seat. */
   packRoles?: Record<number, string>;
   votes?: Record<number, number | null>;
+  /** The wolves who have yet to confirm the kill. Only for a wolf who has one to decide on. */
+  unsure?: number[];
+  /** Whom they kill tonight, once all have confirmed; empty for nobody. It is final, also when chance decided a tie. */
+  kill?: number[];
   /** null: the antidote is gone, so the witch no longer sees who was attacked. */
   knives?: number[] | null;
   potions?: { save: boolean; poison: boolean };
@@ -348,7 +354,7 @@ export type PastNote = { night: number } & (
   | { kind: 'babies' | 'hit'; seats: number[] }
   /** What the pack or the Golden Babies wrote to each other. */
   | { kind: 'chat'; pack: boolean; lines: ChatText[] }
-  | { kind: 'pack'; mates: number[]; /** By seat. Missing in games from before it was told. */ roles?: Record<number, string>; votes: Record<number, number | null> }
+  | { kind: 'pack'; mates: number[]; /** By seat. Missing in games from before it was told. */ roles?: Record<number, string>; votes: Record<number, number | null>; /** Whom they killed in the end, null for nobody. Missing in games from before it was told. */ target?: number | null }
   | { kind: 'notFeared' }
   | { kind: 'lucky'; gift: string }
   | { kind: 'exiled'; seat: number; camp: string }
