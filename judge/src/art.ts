@@ -11,6 +11,21 @@ const files: Record<string, string> = {
   hiddenWolf: 'hidden',
   lurkingWolf: 'hidden',
   masker: 'masker',
+  whiteWolfKing: 'white-wolf-king',
+  awakenedWhiteWolfKing: 'awakened-white-wolf-king',
+  wolfWitch: 'wolf-witch',
+  pureLady: 'pure-lady',
+  awakenedGuard: 'awakened-guard',
+  crow: 'crow',
+  foxKit: 'fox-kit',
+  pufferfish: 'pufferfish',
+  whiteCat: 'white-cat',
+  alpaca: 'alpaca',
+  curseFox: 'curse-fox',
+  eclipseConsort: 'eclipse-consort',
+  ravenClaw: 'raven-claw',
+  sequencePrince: 'sequence-prince',
+  alchemist: 'alchemist',
   seer: 'seer',
   lampSeer: 'seer',
   witch: 'witch',
@@ -36,3 +51,5 @@ const files: Record<string, string> = {
 export const artOf = (role: string): string | null => (files[role] ? `/art/${files[role]}.webp` : null);
 /** Only the head, for a round seat. */
 export const headOf = (role: string): string | null => (files[role] ? `/avatars/${files[role] === 'wolf-pack' ? 'wolf' : files[role]}.webp` : null);
+/** The gold frame around the big pictures (`framed` in index.css). */
+export const frameFiles = ['/art/frame.webp', '/art/frame-sun.webp'];

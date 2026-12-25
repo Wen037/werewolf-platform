@@ -67,12 +67,13 @@ export class Engine<Board extends string = string> {
       revoked: [], turned: null, sealed: [], known: false,
     }));
     splitTurns(this.content, s);
+    const m = new Match(this.content, s);
     if (full.rules.guessRoles) {
       // 从白天开始：先发言、投票，再进第一夜
       s.round = 0;
       s.phase = { kind: 'speech' };
-      new Match(this.content, s).speaking.day();
-    }
+      m.speaking.day();
+    } else if (s.phase.kind === 'night') m.flow.nightfall();
     return s;
   }
 
@@ -170,6 +171,8 @@ export class Engine<Board extends string = string> {
   exitAsked(s: GameState): boolean {
     // 从白天开始的板子，第一夜之前谁都没有技能
     if (s.phase.kind !== 'skills' || s.round === 0 || s.phase.entries.every((e) => e.known)) return false;
+    // 因为死因得到技能的人，大家也都知道
+    if (s.phase.entries.some((e) => s.players[e.seat - 1]!.causes.some((c) => this.content.causes[c]!.gives))) return true;
     const dealt = s.players.flatMap((p) => [...p.lost, ...p.cards]);
     return dealt.some((c) => this.content.roles[c.role].allSkills().some(isExitUsable));
   }

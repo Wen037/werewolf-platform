@@ -1,20 +1,19 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { MyAccount } from '../../shared/protocol.ts';
-import { fetchMe, joinAsScreen, loadTicket, saveTicket, type Failure } from '../api.ts';
+import { fetchMe, loadTicket } from '../api.ts';
 import { Castle } from '../Castle.tsx';
 import { HintsButton } from '../HintsButton.tsx';
 import { useLang } from '../i18n.tsx';
 import { AccountButton } from '../ProfileSheet.tsx';
-import { Brand, ErrorText, LangButton } from '../ui.tsx';
+import { BetaBrand, HowToButton, SiteLinks } from '../SiteInfo.tsx';
+import { LangButton } from '../ui.tsx';
 
 export function HomePage() {
   const { t } = useLang();
   const navigate = useNavigate();
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<Failure | null>(null);
-  const [busy, setBusy] = useState(false);
   const [account, setAccount] = useState<MyAccount | null>(null);
   const load = () => void fetchMe().then((me) => me && setAccount(me.account));
   useEffect(load, []);
@@ -25,30 +24,20 @@ export function HomePage() {
     e.preventDefault();
     navigate(`/r/${code}#${password}`);
   };
-  const openScreen = async () => {
-    setBusy(true);
-    setError(null);
-    const result = await joinAsScreen(code, password);
-    setBusy(false);
-    if ('error' in result) return setError(result.error);
-    saveTicket('screen', result.ticket);
-    navigate(`/screen/${code}`);
-  };
 
   return (
-    <Castle className="min-h-dvh">
-      <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between px-5 py-3">
-        <Brand />
+    <Castle className="flex min-h-dvh flex-col">
+      <header className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between px-5 py-3">
+        <BetaBrand />
         <div className="flex items-center gap-1 whitespace-nowrap sm:gap-3">
           <Link to="/board" className="flex min-h-11 items-center px-2 text-center font-bold">{t.board}</Link>
           {account && <AccountButton account={account} onSaved={load} />}
           <LangButton />
         </div>
       </header>
-      <main className="mx-auto grid max-w-5xl items-center gap-8 px-5 pt-8 pb-12 md:min-h-[75dvh] md:grid-cols-[1fr_380px]">
+      <main className="mx-auto grid w-full max-w-5xl items-center gap-8 px-5 pt-8 pb-12 md:min-h-[75dvh] md:grid-cols-[1fr_380px]">
         <div>
           <h1 className="text-5xl break-keep md:text-7xl">{t.slogan}</h1>
-          <p className="mt-4 max-w-md text-lg font-bold text-balance [text-shadow:0_2px_14px_#041024]">{t.pitch}</p>
         </div>
         <div className="flex flex-col gap-4 frost p-5">
           {current && (
@@ -68,15 +57,15 @@ export function HomePage() {
             <button disabled={!ready} data-hint={ready || undefined} className="btn btn-line">
               {t.join}
             </button>
-            <button type="button" onClick={openScreen} disabled={!ready || busy} className="min-h-11 text-sm font-bold underline disabled:opacity-55">
-              {busy ? t.openingScreen : t.openScreen}
-            </button>
             <Link to="/test" className="flex min-h-11 items-center justify-center text-sm font-bold underline">{t.testLink}</Link>
-            <HintsButton />
-            <ErrorText error={error} />
+            <div className="grid grid-cols-2 gap-2 text-sm">
+              <HowToButton />
+              <HintsButton />
+            </div>
           </form>
         </div>
       </main>
+      <footer className="mt-auto px-5 pb-8 font-bold [text-shadow:0_1px_6px_#041024]"><SiteLinks /></footer>
     </Castle>
   );
 }

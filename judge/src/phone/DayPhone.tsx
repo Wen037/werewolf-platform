@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { stageSeconds } from '../../shared/steps.ts';
-import type { GameView, SkillView } from '../../shared/protocol.ts';
+import type { DayView, GameView, SkillView } from '../../shared/protocol.ts';
 import { GuideButton } from '../BoardGuide.tsx';
 import { daySeats } from '../day-seats.ts';
 import { dayTexts, type DayStage } from '../day-text.ts';
@@ -12,7 +12,6 @@ import { guessLook, knownTo } from '../known.ts';
 import { Clock, Confirm, DAY_AROUND, PhoneFrame, robotSeat, SeatColumns, seatSize, Sheet } from '../ui.tsx';
 import { useMarks } from '../useMarks.ts';
 import { useSeconds } from '../useSeconds.ts';
-import { skillLine } from '../review-text.ts';
 import { VoteList } from '../VoteList.tsx';
 import { EndGame, PeekButton } from './CardsPhone.tsx';
 import { MarkSheet } from './MarkSheet.tsx';
@@ -21,28 +20,31 @@ import { StatusLine } from './StatusLine.tsx';
 import { TalkTimer } from './TalkTimer.tsx';
 import type { Mine, PhoneProps } from './types.ts';
 
-/** From here on the player is told that nothing counts yet. */
+/** From here on the player is told that nothing is chosen yet. */
 const HURRY_SECONDS = 5;
 
 /** Nothing to choose here, so there is time to mark the others. */
-const TALKS = ['campaign', 'speech', 'exilePk', 'lastWords'];
+const TALKS = ['campaign', 'speech', 'exilePk', 'plea', 'lastWords'];
 
 type Props = PhoneProps & { game: GameView; me: Mine; stage: Exclude<DayStage, { kind: 'over' }>; clockGap: number };
 
 /** Stages in which some role may step in. Everyone still in the game gets the same button. */
-const SKILL_STAGES = ['signup', 'campaign', 'lastCall', 'sheriffVote', 'direction', 'speech', 'exilePk'];
+const SKILL_STAGES = ['signup', 'campaign', 'lastCall', 'sheriffVote', 'direction', 'speech', 'exilePk', 'rescue', 'revote', 'dusk'];
 
 export function DayPhone({ room, live, waiting, error, send, game, me, stage, clockGap }: Props) {
   const { lang, t: common } = useLang();
   const t = dayTexts[lang];
   const mySeat = room.me.seat!;
   const day = me.day!;
+  /** null is "nobody": do not shoot, or tear up the badge. It counts when time is up, so the server has it from the first tap. */
+  const drafted = waiting.findLast((m) => m.type === 'choose');
+  const draft = drafted ? { skill: drafted.skill, target: drafted.targets[0] ?? null } : day.draft;
   const isHost = room.me.kind === 'host';
   const out = game.seats[mySeat - 1]!.out !== null;
+  /** Before nightfall, whoever was exiled today still has a turn. */
+  const acts = !out || (stage.kind === 'dusk' && (game.record.some((e) => 'event' in e && e.day === stage.day && e.event.type === 'exiled' && e.event.seat === mySeat)));
   const most = stage.kind in room.seconds ? stageSeconds(stage, room.seconds) : 0;
   const left = useSeconds(game.endsAt, clockGap, most);
-  /** null is "nobody": abstain, do not shoot, or tear up the badge. */
-  const [pick, setPick] = useState<number | null | undefined>(undefined);
   const [sheet, setSheet] = useState<'skill' | 'end' | 'next' | 'withdraw' | 'votes' | 'back' | null>(null);
   const { marks, mark } = useMarks(game.at, mySeat);
   const [marking, setMarking] = useState<number | null>(null);
@@ -57,8 +59,11 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   const canVote = live && left > 0;
 
   const task = taskNow();
+  const pick = task && draft?.skill === task.skill ? draft.target : undefined;
+  /** Taps on seats can come faster than the answers to them. */
+  const canPick = live && left > 0 && waiting.every((m) => m.type === 'choose');
   const chosen = ballot ? vote : task ? pick : undefined;
-  const seats = ballot && canVote ? ballot.candidates : task && can ? task.seats : [];
+  const seats = ballot && canVote ? ballot.candidates : task && canPick ? task.seats : [];
   /** By day others can look at this phone, so what only this player knows shows while the button is held. */
   const [peeking, setPeeking] = useState(false);
   const secret = peeking ? knownTo(game, mySeat, lang) : {};
@@ -72,6 +77,8 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
     ...(chosen === look.seat ? { tone: 'picked' as const, tag: t.picked } : look.seat === mySeat && !look.tag ? { tag: t.you } : {}),
   }));
   const { title } = t.heading(stage);
+  /** Somebody may have been turned last night. */
+  const turns = stage.kind === 'signup' && !!stage.turns;
   /** An answer that is on its way. */
   const sending = isWaiting(waiting, 'move') || isWaiting(waiting, 'badge') || isWaiting(waiting, 'direction');
   /** Shown on the button itself, before the server has it. */
@@ -80,20 +87,21 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   const leads = isHost || !!room.tester;
 
   /** Choosing one player, when this player has to. */
-  function taskNow(): { title?: string; label: string; none: string | null; seats: number[]; confirm: string; go: (target: number | null) => void } | null {
+  function taskNow(): { skill: string; title?: string; label: string; none: string | null; seats: number[]; confirm: string; go: (target: number | null) => void } | null {
     const [skill] = day.skills;
     if ((stage.kind === 'exit' || stage.kind === 'verdict') && skill) {
       return {
+        skill: skill.skill,
         title: t.skills[skill.skill]!.button,
         label: stage.kind === 'exit' ? t.take : t.name,
-        none: stage.kind === 'exit' ? t.noShoot : null,
+        none: stage.kind !== 'exit' ? null : skill.skill === 'take' ? t.noTake : t.noShoot,
         seats: skill.seats,
         confirm: t.confirm,
-        go: (target) => { send({ type: 'move', skill: skill.skill, targets: target === null ? [] : [target] }); setPick(undefined); },
+        go: (target) => { send({ type: 'move', skill: skill.skill, targets: target === null ? [] : [target] }); },
       };
     }
     if (stage.kind === 'exit' && day.badge) {
-      return { title: t.badgeAsk, label: t.badgeTo, none: t.tear, seats: day.badge, confirm: t.confirm, go: (target) => { send({ type: 'badge', target }); setPick(undefined); } };
+      return { skill: 'badge', title: t.badgeAsk, label: t.badgeTo, none: t.tear, seats: day.badge, confirm: t.confirm, go: (target) => { send({ type: 'badge', target }); } };
     }
     return null;
   }
@@ -109,32 +117,40 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
       if (allowed && target !== vote) send({ type: 'vote', target });
       return;
     }
-    if (!can || !task) return;
+    if (!canPick || !task) return;
     const ok = target === null || task.seats.includes(target);
     setRefused(ok ? null : target);
-    if (ok) setPick(target);
+    if (ok && target !== pick) send({ type: 'choose', skill: task.skill, targets: target === null ? [] : [target] });
   };
   const note = () => {
     if (!task && !ballot) return undefined;
     if (refused !== null) return common.cannotPick(refused);
-    if (!ballot && stage.kind in room.seconds && left <= HURRY_SECONDS && (left > 0 || pick !== undefined)) return common.notSentSoon(left);
+    if (!ballot && stage.kind in room.seconds && pick === undefined && left <= HURRY_SECONDS && left > 0) return common.notPickedSoon(left);
     return undefined;
   };
   /** What to do now, for a newcomer. */
   const tip = () => {
-    if (task) return pick === undefined ? t.tips.pick : undefined;
-    if (ballot) return vote === undefined ? t.tips.vote : undefined;
-    if (stage.kind === 'signup' && !out) return signedUp === undefined ? t.tips.signup : undefined;
-    if (stage.kind === 'direction') return stage.sheriff === mySeat ? t.tips.direction : undefined;
-    return leads && game.next ? t.tips.talk : undefined;
+    if (task) return pick === undefined ? t.tips.pick : t.tips.sure;
+    if (ballot) return vote === undefined ? t.tips.vote : t.tips.voted;
+    if (stage.kind === 'lastWords' && stage.seats.includes(mySeat)) return t.tips.myWords;
+    if (leads && game.next) return t.tips.talk;
+    if (stage.kind === 'news') return stage.dawn ? t.tips.news : undefined;
+    if (stage.kind === 'exit') return undefined;
+    if (out) return t.tips.out;
+    if (stage.kind === 'signup') return signedUp === undefined ? t.tips.signup : t.tips.signedUp;
+    if (stage.kind === 'direction') return stage.sheriff === mySeat ? t.tips.direction : t.tips.orderWait;
+    if (stage.kind === 'lastCall' && stage.candidates.includes(mySeat)) return t.tips.withdraw;
+    if (stage.kind === 'sheriffVote' && stage.round === 1) return t.tips.ranNoVote;
+    // The same for everyone, so that it tells nobody who has a skill.
+    return ['campaign', 'speech', 'exilePk'].includes(stage.kind) ? t.tips.skill : undefined;
   };
 
   return (
     <PhoneFrame rose title={t.day(stage.day)} sub={`${common.seatNo(mySeat)} ${room.me.name}`} action={
       <>
-        {!out && SKILL_STAGES.includes(stage.kind) && <button type="button" onClick={() => setSheet('skill')} className="btn-line min-h-11 rounded-lg px-2.5 text-sm font-bold">{t.skill}</button>}
+        {acts && SKILL_STAGES.includes(stage.kind) && <button type="button" onClick={() => setSheet('skill')} className="btn-line min-h-11 rounded-lg px-2.5 text-sm font-bold">{t.skill}</button>}
         <TalkTimer at={game.at} />
-        <PeekButton me={me} seat={mySeat} seats={room.seats.length} board={room.board} onHeld={setPeeking} />
+        <PeekButton me={me} seat={mySeat} seats={room.seats.length} board={room.board} turns={turns} onHeld={setPeeking} />
       </>
     }>
       <main className="over-rose flex flex-1 flex-col gap-2 px-5 [&_button]:[text-shadow:none]" style={seatSize(room.seats.length, DAY_AROUND)}>
@@ -146,9 +162,8 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         <SeatColumns seats={looks} robot={robotSeat(room.seats)} onPick={choose} foot={foot()}>
           <PublicRecord game={game} dayFirst={!!me.neighbour} day={stage.day} me={mySeat} fresh={stage.kind === 'news' ? stage.events.length : 0} />
           {most > 0 && <Clock left={left} most={most} />}
-          {/* Small on purpose, so that nobody reads it in passing. */}
-          {me.drawn.map((d, i) => <span key={i} className="text-[13px] leading-snug">{t.drawn(skillLine(d, lang))}</span>)}
-          {stage.kind === 'signup' && stage.turns && <span className={`text-[13px] leading-snug ${me.turned ? 'text-[#ff8ba3]' : ''}`}>{me.turned ? t.turnedYes : t.turnedNo}</span>}
+          {/* The same on every phone. The answer only shows while the button is held. */}
+          {turns && <span className="text-[13px] leading-snug text-balance">{t.turnedLook}</span>}
           {task ? (
             <>
               <span className="text-sm">{task.label}</span>
@@ -159,7 +174,8 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
           {TALKS.includes(stage.kind) && <span className="text-sm">{t.markHint}</span>}
         </SeatColumns>
         <div className="flex-1" />
-        <div className={`mb-3 flex flex-wrap justify-center gap-x-6 whitespace-nowrap max-[379px]:gap-x-4 ${peeking ? 'invisible' : ''}`}>
+        {/* Stays at the bottom, because a big table pushes it off a small screen. */}
+        <div className={`sticky bottom-0 z-5 -mx-5 flex flex-wrap justify-center gap-x-6 bg-night/90 px-5 pb-3 whitespace-nowrap max-[379px]:gap-x-4 ${peeking ? 'invisible' : ''}`}>
           {game.votes.length > 0 && <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setSheet('votes')}>{t.voteRecord}</button>}
           <GuideButton board={room.board} className="text-sm underline" />
           {leads && game.back && <button type="button" disabled={!live || busy} className="min-h-11 text-sm font-bold underline" onClick={() => setSheet('back')}>{t.back}</button>}
@@ -168,7 +184,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
       </main>
       {marking !== null && <MarkSheet seat={marking} board={room.board} mark={marks[marking]} onMark={(role) => mark(marking, role)} onClose={() => setMarking(null)} />}
       {sheet === 'skill' && (
-        <SkillSheet skills={day.skills} onClose={() => setSheet(null)} onUse={(k, target) => { send({ type: 'move', skill: k.skill, targets: target === null ? [] : [target] }); setSheet(null); }} />
+        <SkillSheet skills={day.skills} day={day} onClose={() => setSheet(null)} onUse={(k, target) => { send({ type: 'move', skill: k.skill, targets: target === null ? [] : [target] }); setSheet(null); }} />
       )}
       {sheet === 'votes' && (
         <Sheet onClose={() => setSheet(null)}>
@@ -235,7 +251,13 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
       case 'exit':
         if (!day.blocked) return <span>{t.wait}</span>;
         return <span className="text-balance">{t.blocked(day.blocked)}</span>;
+      case 'rescue':
+      case 'revote':
+      case 'dusk':
+        // The same for everyone who may still have a skill.
+        return acts ? <Choice hint on={false} onClick={() => can && setSheet('skill')}>{t.skill}</Choice> : <span>{t.wait}</span>;
       case 'news':
+      case 'plea':
         return null;
       default:
         return <span>{t.wait}</span>;
@@ -247,12 +269,15 @@ function Choice({ on, hint, onClick, children }: { on: boolean; hint?: boolean; 
   return <button type="button" aria-pressed={on} data-hint={hint || undefined} onClick={onClick} className={`btn btn-small ${on ? 'btn-gold' : 'btn-dark'}`}>{children}{on && <Tick />}</button>;
 }
 
-function SkillSheet({ skills, onClose, onUse }: { skills: SkillView[]; onClose: () => void; onUse: (k: SkillView, target: number | null) => void }) {
+function SkillSheet({ skills, day, onClose, onUse }: { skills: SkillView[]; day: DayView; onClose: () => void; onUse: (k: SkillView, target: number | null) => void }) {
   const { lang, t: common } = useLang();
   const t = dayTexts[lang];
   const [target, setTarget] = useState<number | null>(null);
   return (
     <Sheet onClose={onClose}>
+      {day.ward !== undefined && <p>{t.warding(day.ward)}</p>}
+      {day.knives && <p>{t.knifed(day.knives)}</p>}
+      {day.revived !== undefined && <p>{t.revived(day.revived)}</p>}
       {!skills.length && <><h2 className="text-xl">{t.skillNone}</h2><p>{t.skillNoneText}</p></>}
       {skills.map((k) => (
         <section key={k.skill} className="flex flex-col gap-3">

@@ -1,10 +1,11 @@
-import { useEffect, useState, type FormEvent, type RefObject } from 'react';
+import { useState, type FormEvent } from 'react';
 import { roles } from '../../shared/boards.ts';
 import { CHAT_MAX, type ChatText, type ClientMessage, type GameView, type Move, type PastNote, type SkillView, type Stage, type TurnView } from '../../shared/protocol.ts';
 import { COUNTDOWN, nightSeconds, stepName, steps } from '../../shared/steps.ts';
 import { goneTag } from '../day-seats.ts';
 import { dayTexts } from '../day-text.ts';
 import { Label, Tick } from '../feedback.tsx';
+import { useHints } from '../hints.ts';
 import { useLang } from '../i18n.tsx';
 import { guessLook, knownTo } from '../known.ts';
 import { chatText, learnedFrom } from '../past-text.ts';
@@ -56,13 +57,11 @@ const picksNow = (picks: Move[], waiting: ClientMessage[]): Move[] =>
  * Every phone keeps this same layout all night, whether or not it is the player's turn,
  * so nobody can tell from across the table who is acting. The host's phone too.
  */
-export function NightPhone({ room, live, waiting, error, send, game, stage, turn: known, clockGap, draft }: PhoneProps & {
+export function NightPhone({ room, live, waiting, error, send, game, stage, turn: known, clockGap }: PhoneProps & {
   game: GameView;
   stage: NightStage;
   turn: TurnView | null;
   clockGap: number;
-  /** Outlives the step: where a choice was made but never confirmed. */
-  draft: RefObject<string>;
 }) {
   const { lang, t } = useLang();
   const me = room.me.seat!;
@@ -103,7 +102,9 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   const active = single ?? solo.find((k) => k.skill === choice.skill) ?? null;
   // Only the attacked player can be saved, so the witch does not have to point at them.
   const only = active?.skill === 'save' && active.seats.length === 1;
-  const finished = !!turn && !team && !solo.length && turn.used.length > 0;
+  /** Confirmed to use nothing. The server has nothing to know about that. */
+  const [passed, setPassed] = useState(false);
+  const finished = !!turn && !team && ((!solo.length && turn.used.length > 0) || passed);
   // Votes can change at any time; anything else waits until the last tap is confirmed.
   const canPick = live && !(sending && !team) && !!turn && !finished && !turn.kill && left > 0;
   /** A wolf confirms the kill, and then waits for the rest of the pack. */
@@ -113,11 +114,11 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   const killChosen = team ? vote !== undefined : choice.skip || !!turn?.picks.some((m) => isKnife(m.skill));
   const canConfirmKill = canPick && killing && !killSure && killChosen && !waiting.length;
 
-  /** Shows a choice. Unless it has to be confirmed, the server gets it as soon as it is complete, and loses it when it no longer is. */
+  /** Shows a choice. The server gets it as soon as it is complete, and loses it when it no longer is. */
   const change = (next: Choice, k: SkillView | null) => {
     setRefused(null);
     setChoice(next);
-    if (!turn || !k || k.confirm) return;
+    if (!turn || !k) return;
     if (next.seats.length === k.pick && (!k.choices.length || next.option !== null)) send({ type: 'choose', skill: k.skill, targets: next.seats, choice: next.option ?? undefined });
     else if (turn.picks.some((m) => m.skill === k.skill)) send({ type: 'takeBack', skill: k.skill });
   };
@@ -140,7 +141,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
       const picked = turn.picks.find((m) => m.skill === k.skill);
       // Nothing to point at, so a second tap takes it back.
       const whole = !k.pick || (k.skill === 'save' && k.seats.length === 1);
-      if (whole && !k.confirm && picked) {
+      if (whole && picked) {
         send({ type: 'takeBack', skill: k.skill });
         return setChoice(nothing);
       }
@@ -165,24 +166,35 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
     cancel: () => canPick && change({ ...choice, seats: [], option: null }, active),
   };
   const filled = !!active && choice.seats.length === active.pick && (!active.choices.length || choice.option !== null);
-  const canConfirm = canPick && !!active?.confirm && filled;
+  const canConfirm = canPick && (filled || choice.skip);
   const confirm = () => {
     setRefused(null);
     if (killing) return send({ type: 'confirmKill' });
+    if (choice.skip) return setPassed(true);
     send({ type: 'move', skill: active!.skill, targets: choice.seats, choice: choice.option ?? undefined });
   };
 
-  const unsent = !!active?.confirm && (choice.option !== null || choice.seats.length > 0);
   const here = `${me}:${stage.night}:${step}`;
-  const [missed] = useState(() => !acting && draft.current === here);
-  useEffect(() => {
-    if (acting) draft.current = unsent ? here : '';
-  });
-  const note = () => {
-    if (missed) return t.notSentLate;
-    if (finished || !canPick) return undefined;
-    if (refused !== null) return t.cannotPick(refused);
-    return unsent && left <= COUNTDOWN ? t.notSentSoon(left) : undefined;
+  const note = () => (canPick && refused !== null ? t.cannotPick(refused) : undefined);
+  const hints = useHints().on;
+  /** What to do now, for a newcomer. Every phone has a line here all night, so this one tells nobody who acts. */
+  const tip = () => {
+    const tips = t.nightTips;
+    if (dawn) return tips.dawn;
+    if (!turn) {
+      if (game.seats[me - 1]!.out) return tips.out;
+      if (waking && woke) return woke.right ? tips.awake : tips.seen;
+      return tips.asleep;
+    }
+    if (turn.open) return tips.openEyes;
+    if (finished && !turn.used.some((u) => FINDS.has(u.skill))) return tips.done;
+    if (onlyLook(turn) || turn.kill || finished) return tips.seen;
+    if (killing) return killSure ? tips.pack : killChosen ? tips.confirm : tips.tapConfirm;
+    if (team) return vote === undefined ? tips.tap : tips.change;
+    if (!solo.length) return tips.seen;
+    if (filled || choice.skip) return tips.confirm;
+    if (!active) return turn.potions ? tips.potion : tips.skill;
+    return tips.tapConfirm;
   };
   const failed = !!error && !sending && !team && filled;
 
@@ -194,6 +206,9 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   const ready = waking && !!game.me?.opened?.right && game.me.opened.step === step;
   // The pack may only learn this when its time is up, so it stays until dawn, like its words.
   const killed = turn ? turn.kill : killOf(game.me?.past ?? [], stage.night);
+  const byChance = isTie(turn ? turn.votes : game.me?.past.flatMap((n) => (n.kind === 'pack' && n.night === stage.night ? [n.votes] : [])).at(-1));
+  /** What a skill found out. When it was not confirmed the player only learns it now, so it stays until dawn too. */
+  const found = turn ? [] : (game.me?.past ?? []).flatMap((n) => (n.kind === 'skill' && n.night === stage.night && FINDS.has(n.skill) ? [n] : []));
   const head = dawn ? t.compose : ready ? t.actSoon : waking ? t.closeEyes : mine;
   // What came of waking up, until that night is over.
   const woke = game.me?.past.some((n) => n.kind === 'skill' && n.skill === OPEN && n.night === stage.night) && (acting || waking || !game.me.opened?.right) ? game.me.opened : null;
@@ -221,25 +236,24 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   // The pack's words stay in the middle until dawn, also after its step.
   const lines = turn ? turn.chat ?? [] : (game.me?.past ?? []).flatMap((n) => (n.kind === 'chat' && n.night === stage.night ? n.lines : []));
   const unsentLines = waiting.flatMap((m) => (m.type === 'chat' ? [m.text] : []));
-  /** Chosen, and nothing to confirm. */
-  const settled = killing ? killSure : !!turn && !active?.confirm && turn.picks.length > 0;
   /** Everyone knows which step it is, so the button is there on every phone or on none. */
   const foot = step && acting && steps[step]!.confirm ? (
-    <button type="button" disabled={!(canConfirm || canConfirmKill)} onClick={confirm} data-on={(killing ? killSent : sending) || finished || settled || undefined} data-ready={canConfirm || canConfirmKill || undefined} className="btn-seat w-auto! min-w-[60%] btn-night">
-      {!turn || onlyLook(turn) || turn.open ? t.wait : <Label sending={killing ? killSent : sending} done={finished || settled} doneText={finished || killing ? t.confirmed : t.picked}>{failed ? t.retry : t.confirm}</Label>}
+    <button type="button" disabled={!(canConfirm || canConfirmKill)} onClick={confirm} data-on={(killing ? killSent : sending) || finished || killSure || undefined} data-ready={canConfirm || canConfirmKill || undefined} className="btn-seat w-auto! min-w-[60%] btn-night">
+      {!turn || onlyLook(turn) || turn.open ? t.wait : <Label sending={killing ? killSent : sending} done={finished || killSure} doneText={t.confirmed}>{failed ? t.retry : t.confirm}</Label>}
     </button>
   ) : null;
 
   return (
     <PhoneFrame night rose title={t.night(stage.night)} sub={step ? t.phase(who) : t.closeEyes}>
       <main className="flex flex-1 flex-col gap-2 px-5 pb-3" style={seatSize(room.seats.length, '11.5rem')}>
-        <StatusLine live={live} waiting={waiting} error={error} note={note()} />
+        <StatusLine live={live} waiting={waiting} error={error} note={note() ?? (hints ? tip() : undefined)} />
         <SeatColumns seats={looks} robot={robotSeat(room.seats)} onPick={tap} foot={foot}>
           {/* The same on every phone, whoever is acting. */}
           <div className={counting ? '' : 'invisible'}><Clock night left={left} most={dawn ? COUNTDOWN : most} /></div>
           <h1 className="text-[22px]">{head}</h1>
           {game.me?.armed && !turn && <strong className="text-[17px] leading-snug text-balance text-[#f0708f]">{t.armed}</strong>}
-          {killed && !turn && <strong className="text-[17px] leading-snug text-balance text-[#f0708f]">{t.killTonight(killed)}</strong>}
+          {killed && !turn && <strong className="text-[17px] leading-snug text-balance text-[#f0708f]">{t.killTonight(killed, byChance)}</strong>}
+          {found.map((n, i) => <strong key={i} className="text-[17px] leading-snug text-balance text-[#f0708f]">{skillLine(n, lang)}</strong>)}
           {woke && <strong className={`text-[17px] leading-snug text-balance ${woke.right ? 'text-[#6fe0a5]' : 'text-[#f0708f]'}`}>{woke.right ? t.openRight(stepName(woke.step)[lang]) : t.ownWrong}</strong>}
           {/* Small on purpose, so that nobody reads it in passing. */}
           {!turn && game.me?.drawn.map((d, i) => <span key={i} className="text-[13px] text-[#a89eca]">{dayTexts[lang].drawn(skillLine(d, lang))}</span>)}
@@ -250,6 +264,17 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
       </main>
     </PhoneFrame>
   );
+}
+
+/** Skills that tell the player something. */
+const FINDS = new Set(['check', 'peek', 'mimic']);
+
+/** Several seats got the most votes of the pack, so chance picked one of them. */
+function isTie(votes: Record<number, number | null> = {}): boolean {
+  const count = new Map<number, number>();
+  for (const x of Object.values(votes)) if (x !== null) count.set(x, (count.get(x) ?? 0) + 1);
+  const most = Math.max(0, ...count.values());
+  return [...count.values()].filter((n) => n === most).length > 1;
 }
 
 /** Whom this wolf's side killed on that night, once its step is over. Undefined for everyone else. */
@@ -271,7 +296,7 @@ function useHead(turn: TurnView | null, active: SkillView | null, me: number, le
   if (turn.feared === false) return t.notBlocked;
   if (turn.babies) return t.babyYes;
   if (turn.sealed) return turn.teammates ? t.packBlocked : t.blocked;
-  if (turn.kill) return t.killTonight(turn.kill);
+  if (turn.kill) return t.killTonight(turn.kill, isTie(turn.votes));
   if (turn.teammates) return t.skills.knife!.title;
 
   const checked = turn.used.find((u) => u.skill === 'check')?.targets[0];
@@ -280,6 +305,7 @@ function useHead(turn: TurnView | null, active: SkillView | null, me: number, le
   if (learned && turn.used.some((u) => u.skill === 'mimic')) return t.learnedRole(learned.seat, roles[learned.role]!.name[lang], learned.role in t.mimicGives);
   if (turn.dancing) return active?.skill === 'mask' ? t.skills.mask!.title : t.dancing(turn.dancing.seat, turn.dancing.yes);
   if (turn.exiled !== undefined) return turn.exiled ? t.isRole(turn.exiled.seat, resultName(turn.exiled.camp, t, lang)) : t.nobodyExiled;
+  if (turn.worked) return t.eclipsed;
   if (skipped) return t.noPotion;
   const last = turn.used.at(-1);
   if (last && !turn.skills.length && t.did[last.skill]) return t.did[last.skill]!(last.targets);
@@ -291,7 +317,7 @@ function useHead(turn: TurnView | null, active: SkillView | null, me: number, le
   }
   if (turn.gift !== undefined) return turn.gift ? t.giftAsk(t.gifts[turn.gift]!) : t.giftUsed;
   const words = t.skills[(active ?? turn.skills[0])?.skill ?? turn.used[0]?.skill ?? ''];
-  if (words) return (learned && !turn.votes && t.learnedAsk[turn.skills[0]?.skill ?? '']) || words.title;
+  if (words) return learned && !turn.votes && turn.skills.length && turn.skills[0]!.skill !== 'extraKnife' && turn.skills[0]!.skill !== 'knife' ? t.learnedAsk(roles[learned.role]!.name[lang], words.title) : words.title;
   if (!learned) return t.nothingToDo;
   return learned.role === 'witch' ? t.usedUp(t.skills.poison!.button) : t.nothingTonight;
 }
@@ -343,7 +369,8 @@ function Middle({ turn, team, solo, single, active, me, vote, sheriff, choice, u
         {slaughter && !turn.kill && (
           <NightButton on={turn.picks.some((m) => m.skill === 'slaughter')} onClick={() => act.skill(slaughter)}>{t.slaughter}</NightButton>
         )}
-        {!turn.kill && <NightButton on={vote === null} onClick={act.voteNone}>{t.noKill}</NightButton>}
+        {turn.mist && !turn.kill && <span className="text-sm text-balance">{t.mistOn(turn.mist)}</span>}
+        {!turn.kill && !turn.mist && <NightButton on={vote === null} onClick={act.voteNone}>{t.noKill}</NightButton>}
       </>
     );
   }
@@ -390,7 +417,8 @@ function Middle({ turn, team, solo, single, active, me, vote, sheriff, choice, u
         <NightButton key={c} on={choice.option === c} onClick={() => act.option(c)}>{t.gifts[c] ?? c}</NightButton>
       ))}
       {turn.potions && solo.length > 0 && <NightButton on={choice.skip} onClick={act.noPotion}>{t.noPotion}</NightButton>}
-      {turn.unsure && <NightButton on={choice.skip} onClick={act.noKnife}>{t.noKill}</NightButton>}
+      {turn.mist && !turn.kill && <span className="text-sm text-balance">{t.mistOn(turn.mist)}</span>}
+      {turn.unsure && !turn.mist && <NightButton on={choice.skip} onClick={act.noKnife}>{t.noKill}</NightButton>}
       {active && canCancel(active) && <NightButton on={false} disabled={!choice.seats.length} onClick={act.cancel}>{t.cancel}</NightButton>}
     </>
   );
@@ -489,6 +517,8 @@ function lookOf(seat: number, me: number, turn: TurnView | null, mark: string | 
   if (seen) return look(seen.result === 'wolf' || roles[seen.result]?.camp === 'wolf' ? 'nightWolf' : 'nightGood', you);
   if (Object.values(turn.votes ?? {}).includes(seat)) return { ...look(turn.votes![me] === seat ? 'nightPicked' : 'nightHit', t.kill), mark: <SkillMark skill="knife" /> };
   if (turn.teammates?.includes(seat)) return look('nightWolf', you);
+  // Known to the pack, but not one of it yet.
+  if (turn.packRoles?.[seat]) return look('nightWolf', you);
   if (turn.babies?.includes(seat)) return look('nightGold', you);
   if (turn.knives?.includes(seat)) return look('nightHit', you || t.hit);
   if (turn.exiled?.seat === seat) return look(turn.exiled.camp === 'wolf' ? 'nightWolf' : 'nightGood', you);

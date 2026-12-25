@@ -1,13 +1,22 @@
 import { NightSkill, TeamSkill, type GameContext, type GameView, type Seat } from '../../contract/index.ts';
+import { mistTonight, wolfBewitched } from './marks.ts';
 
 /** 狼队一起刀人：得刀多者被杀，相同则随机，空刀不算刀数。队里有人被恐惧，整队当晚不能刀。 */
 export class PackKnife extends TeamSkill {
   readonly id = 'wolfVote';
+  override teamRefusal(g: GameView, members: Seat[]) {
+    return wolfBewitched(g) ? 'sealed' : super.teamRefusal(g, members);
+  }
+  override refusesTarget(g: GameView, target: Seat) {
+    return super.refusesTarget(g, target) ?? (mistTonight(g)?.includes(target) === false ? 'outsideMist' : null);
+  }
   settle(g: GameContext, votes: Record<Seat, Seat | null>) {
     const count = new Map<Seat, number>();
     for (const x of Object.values(votes)) if (x !== null) count.set(x, (count.get(x) ?? 0) + 1);
     const max = Math.max(0, ...count.values());
-    const top = [...count].filter(([, c]) => c === max).map(([x]) => x).sort((a, b) => a - b);
+    const voted = [...count].filter(([, c]) => c === max).map(([x]) => x).sort((a, b) => a - b);
+    // 有雾的晚上一定要刀，都没选就在圈定的人里随机
+    const top = voted.length ? voted : (mistTonight(g) ?? []).filter((x) => g.isAlive(x) && !this.refusesTarget(g, x));
     const target = top.length ? top[g.random(top.length)] : null;
     if (target !== null) g.attack(this.isSlaughter(g) ? 'slaughtered' : 'knife', g.aim(target));
     g.log(false, 'packKnife', { votes, target });
@@ -19,7 +28,12 @@ export class PackKnife extends TeamSkill {
   override info(g: GameView) {
     const teammates = g.s.players.map((p) => p.seat).filter((x) => g.has(x, this.id));
     const sealed = this.teamRefusal(g, teammates.filter((x) => g.isAlive(x))) !== null;
-    return { teammates, votes: { ...g.s.night.teamVotes[this.id] }, ...(sealed ? { sealed } : {}) };
+    const mist = mistTonight(g);
+    // 狼队知道狼鸦之爪是谁，他还没有入队也知道
+    const raven = g.s.players.map((p) => p.seat).filter((x) => g.has(x, 'ravenJoin') && !teammates.includes(x));
+    return {
+      teammates, votes: { ...g.s.night.teamVotes[this.id] }, ...(mist && { mist }), ...(raven.length && { raven }), ...(sealed ? { sealed } : {}),
+    };
   }
 }
 

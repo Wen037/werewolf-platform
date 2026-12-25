@@ -8,7 +8,11 @@ import type { Skill } from './skill.ts';
 /** 夜里轮到这一步，玩家出手 */
 export interface NightUsable {
   readonly required: boolean;
+  /** 今晚是不是必须用，例如狼队的目标被限定时 */
+  mustUse(g: GameView, me: Seat): boolean;
   readonly pick: number;
+  /** 封锁弹不回来，照样落在选的人身上 */
+  readonly direct: boolean;
   readonly choices?: readonly string[];
   /** 固定在哪一步用 */
   readonly step?: StepId;
@@ -26,14 +30,23 @@ export interface NightUsable {
 export interface TeamUsable {
   /** 整队现在能不能用 */
   teamRefusal(g: GameView, members: Seat[]): string | null;
+  /** 能不能选这个人 */
+  refusesTarget(g: GameView, target: Seat): string | null;
   settle(g: GameContext, votes: Record<Seat, Seat | null>): void;
 }
 
 export type DayResult =
   /** 这些人出局，然后继续发言或入夜 */
   | { out: Seat[]; then: 'speech' | 'night' }
-  /** 本人以这个死因出局，打断白天，立即入夜；在竞选中则按吞警徽规则处理 */
-  | { interrupt: CauseId }
+  /**
+   * 本人以这个死因出局，打断白天，立即入夜；在竞选中则按吞警徽规则处理。
+   * seat：换成这个人出局。log：公开记录的名字，不写就是操作的名字。takes：同时带走一人，本人夜里已经因为不许发动技能的死因死亡，或者对方不会出局时，带不走。
+   */
+  | { interrupt: CauseId; seat?: Seat; log?: string; takes?: { seat: Seat; cause: CauseId; log: string } }
+  /** 什么都不打断，继续现在的阶段 */
+  | { stays: true }
+  /** 刚才的投票作废：本人再发言一次，然后重投 */
+  | { rewinds: true }
   /** 继续发言；发言结束后，由本人用这个技能代替放逐投票。当天不能打断白天。 */
   | { verdict: SkillId };
 
@@ -41,6 +54,14 @@ export type DayResult =
 export interface DayUsable {
   readonly windows: Window[];
   readonly needsTarget: boolean;
+  /** 能不能选自己 */
+  readonly self: boolean;
+  /** 会不会打断白天。当天已经定下由谁代替放逐投票时，不能再打断。 */
+  readonly breaksDay: boolean;
+  /** 昨夜的结果还压着时，要先结算、公布昨夜，再执行 */
+  readonly settlesFirst: boolean;
+  /** 能不能选这个人 */
+  refusesTarget(g: GameView, me: Seat, target: Seat): string | null;
   dayRefusal(g: GameView, me: Seat): string | null;
   useByDay(g: GameContext, me: Seat, target: Seat): DayResult;
 }
@@ -70,9 +91,44 @@ export interface TieListener {
   onTie(g: GameContext, me: Seat): boolean;
 }
 
+/** 放逐投票计票时，给一些人各加一票。出局的人留下的也算。 */
+export interface VoteAdder {
+  extraVotes(g: GameView, me: Seat): Seat[];
+}
+
+/** 本人将要出局：返回 true 就先留在场上 */
+export interface DeathDelayer {
+  delays(g: GameContext, me: Seat, cause: CauseId): boolean;
+}
+
+/** 白天发言完，放逐投票之前。返回因此出局的人。 */
+export interface TalkEndListener {
+  onTalkEnd(g: GameContext, me: Seat): Seat[];
+}
+
+/** 入夜之前。返回因此出局的人。 */
+export interface DuskListener {
+  onDusk(g: GameContext, me: Seat): Seat[];
+}
+
+/** 昨夜的死讯公布之后。died：本人就在其中。 */
+export interface NewsListener {
+  onNews(g: GameContext, me: Seat, died: boolean): void;
+}
+
 /** 夜里被别人的技能选中 */
 export interface TargetedListener {
   onTargeted(g: GameContext, me: Seat, skill: SkillId, by: Seat): void;
+}
+
+/** 入夜的一刻，第一个人睁眼之前 */
+export interface NightfallListener {
+  onNightfall(g: GameContext, me: Seat): void;
+}
+
+/** 本人在场时，昨夜的结果等白天发言完才结算、公布 */
+export interface Withholder {
+  withholds(g: GameView, me: Seat): boolean;
 }
 
 /** 全部人行动完、开始结算之前 */
@@ -100,7 +156,14 @@ export const isVerdictUsable = has<VerdictUsable>('useAsVerdict');
 export const isDeathListener = has<DeathListener>('onDeath');
 export const isExileListener = has<ExileListener>('onExile');
 export const isTieListener = has<TieListener>('onTie');
+export const isVoteAdder = has<VoteAdder>('extraVotes');
+export const isDeathDelayer = has<DeathDelayer>('delays');
+export const isTalkEndListener = has<TalkEndListener>('onTalkEnd');
+export const isDuskListener = has<DuskListener>('onDusk');
+export const isNewsListener = has<NewsListener>('onNews');
 export const isTargetedListener = has<TargetedListener>('onTargeted');
+export const isNightfallListener = has<NightfallListener>('onNightfall');
+export const isWithholder = has<Withholder>('withholds');
 export const isNightEndListener = has<NightEndListener>('onNightEnd');
 export const isVerdictListener = has<VerdictListener>('onVerdict');
 export const isSkillReplacer = has<SkillReplacer>('keepsOnly');

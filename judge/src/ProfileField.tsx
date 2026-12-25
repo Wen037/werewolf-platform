@@ -5,8 +5,8 @@ import { Avatar } from './Avatar.tsx';
 import { AvatarPicker } from './AvatarPicker.tsx';
 import { useLang } from './i18n.tsx';
 
-/** `me` is the account in use, if any. Once it has a name, the name is only shown. `onPicking` says when the pictures open or close, and `onUpload` that the person has pressed Save for a picture of their own. */
-export function ProfileField({ value, me = null, onChange, onPicking, onUpload = onChange }: { value: Profile; me?: MyAccount | null; onChange: (p: Profile) => void; onPicking?: (open: boolean) => void; onUpload?: (p: Profile) => void }) {
+/** `me` is the account in use, if any. Once it has a name, the name is only shown. `optional` says so in the empty field. `onPicking` says when the pictures open or close, and `onUpload` that the person has pressed Save for a picture of their own. */
+export function ProfileField({ value, me = null, optional = false, onChange, onPicking, onUpload = onChange }: { value: Profile; me?: MyAccount | null; optional?: boolean; onChange: (p: Profile) => void; onPicking?: (open: boolean) => void; onUpload?: (p: Profile) => void }) {
   const { t } = useLang();
   const [picking, setPicking] = useState(false);
   return (
@@ -25,7 +25,7 @@ export function ProfileField({ value, me = null, onChange, onPicking, onUpload =
               className="field mt-1 font-normal"
               autoComplete="nickname"
               maxLength={NAME_MAX}
-              placeholder={t.nameHint}
+              placeholder={optional ? t.nameOptional : t.nameHint}
               value={value.name}
               onChange={(e) => onChange({ ...value, name: e.target.value })}
             />

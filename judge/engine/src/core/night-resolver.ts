@@ -1,11 +1,11 @@
 import { isNightEndListener, type NightRecord, type Seat } from '../contract/index.ts';
 import type { Deaths, MatchBase } from './ports.ts';
 
-export const emptyNight = (): NightRecord => ({ attacks: [], shields: [], heals: [], swaps: [], teamVotes: {}, groups: [] });
+export const emptyNight = (): NightRecord => ({ attacks: [], shields: [], heals: [], swaps: [], mirrors: [], teamVotes: {}, groups: [] });
 
 const actors = (list: { by: Seat | null }[]) => list.map((x) => x.by);
 
-type Needs = Pick<MatchBase, 's' | 'content' | 'context' | 'at' | 'listeners' | 'log'> & { deaths: Deaths };
+type Needs = Pick<MatchBase, 's' | 'content' | 'context' | 'at' | 'listeners' | 'log' | 'cause'> & { deaths: Deaths };
 
 /** 夜间结算：按死因的先后逐个结算，每有一人出局就判定一次胜负 */
 export class NightResolver {
@@ -14,17 +14,42 @@ export class NightResolver {
     this.m = m;
   }
 
-  resolve() {
+  /** 全部人行动完。昨夜的结果要压到白天时，只做这一步。 */
+  close() {
+    for (const { seat, skill } of this.m.listeners(isNightEndListener)) skill.onNightEnd(this.m.context, seat);
+  }
+
+  /** 压着的夜晚到白天才结算，但照样算夜里的事 */
+  settleLate() {
+    const { s } = this.m;
+    const { phase } = s;
+    s.withheld = false;
+    s.phase = { kind: 'night', step: s.steps.length - 1 };
+    this.settleAll();
+    s.phase = phase;
+  }
+
+  settleAll() {
     const { m } = this;
-    for (const { seat, skill } of m.listeners(isNightEndListener)) skill.onNightEnd(m.context, seat);
     const order = Object.keys(m.content.causes);
     const last = (seat: Seat) => (m.context.roleOf(seat).settlesLast ? 1 : 0);
     const attacks = [...m.s.night.attacks].sort(
       (a, b) => last(a.target) - last(b.target) || order.indexOf(a.cause) - order.indexOf(b.cause),
     );
+    // 当场出局的，提到比它晚发生的伤害前面。night.attacks 按发生的先后记
+    const at = (x: (typeof attacks)[number]) => m.s.night.attacks.indexOf(x);
+    for (const x of attacks.filter((a) => m.cause(a.cause).immediate)) {
+      attacks.splice(attacks.indexOf(x), 1);
+      const later = attacks.findIndex((a) => at(a) > at(x));
+      attacks.splice(later < 0 ? attacks.length : later, 0, x);
+    }
     const dead = attacks.flatMap((x) => this.settle(x));
     // 延后出局的人，等这一夜都结算完才出局
-    for (const { seat, cause } of m.s.doomed.splice(0)) dead.push(...m.deaths.strike(seat, cause));
+    for (const { seat, cause } of m.s.doomed.splice(0)) {
+      // 今天被守住，就再多留一天
+      if (m.context.isProtected(seat, cause)) m.s.doomed.push({ seat, cause });
+      else dead.push(...m.deaths.strike(seat, cause));
+    }
     m.s.unannounced = [...new Set(dead)].sort((a, b) => a - b);
     m.log(false, 'nightSettled', {
       dead: m.s.unannounced.map((seat) => ({

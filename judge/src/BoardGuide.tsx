@@ -28,14 +28,14 @@ function GuideSheet({ board: id, onClose }: { board: string; onClose: () => void
   const board = findBoard(id)!;
   const counts = campCounts(board);
   const intro = introOf(board);
-  const titles: Record<Camp, string> = { wolf: t.customWolves, god: t.customGods, villager: t.customVillagers };
+  const titles: Record<Camp, string> = { wolf: t.customWolves, god: t.customGods, villager: t.customVillagers, third: t.customThird };
   return (
     <Sheet onClose={onClose}>
       <div>
         <h2 className="text-2xl">{board.name[lang]}</h2>
         <p className="mt-1 text-[13px] text-muted">
           {t.players(board.players)}
-          {board.cardsEach === 1 && ` · ${t.camps(counts.wolf, counts.god, counts.villager)}`}
+          {board.cardsEach === 1 && ` · ${t.camps(counts.wolf, counts.god, counts.villager, counts.third)}`}
         </p>
       </div>
       {intro && <p className="text-[15px]">{intro[lang]}</p>}
@@ -47,14 +47,16 @@ function GuideSheet({ board: id, onClose }: { board: string; onClose: () => void
           </div>
         ))}
       </dl>
-      {(['wolf', 'god', 'villager'] as const).filter((camp) => counts[camp]).map((camp) => (
+      {(['wolf', 'god', 'villager', 'third'] as const).filter((camp) => counts[camp]).map((camp) => (
         <section key={camp}>
           <h3 className={`border-b border-rule pb-1 text-lg font-bold ${camp === 'wolf' ? 'text-wolf' : ''}`}>{titles[camp]}</h3>
           {Object.entries(board.roles).filter(([role]) => roles[role]!.camp === camp).map(([role, n]) => {
             const points = pointsOf(role, board, lang, t.mimicGives);
             return (
               <article key={role} className="flex gap-3 border-b border-rule py-3 last:border-0">
-                <span aria-hidden="true" className="size-14 flex-none rounded-xl bg-[#dcd5ea] bg-size-[170%] bg-top bg-no-repeat" style={{ backgroundImage: `url(${artOf(role)})` }} />
+                <span aria-hidden="true" className="framed h-32 w-20 flex-none">
+                  <span className="absolute inset-x-[8%] top-[11%] bottom-[8%] bg-contain bg-center bg-no-repeat" style={{ backgroundImage: `url(${artOf(role)})` }} />
+                </span>
                 <div className="min-w-0 flex-1">
                   <h4 className="font-bold">{roles[role]!.name[lang]}{n > 1 && ` ×${n}`}</h4>
                   <p className="text-[15px]">{skillText(role, id)[lang]}</p>

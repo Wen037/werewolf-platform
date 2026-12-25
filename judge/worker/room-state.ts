@@ -1,5 +1,5 @@
 import { engine } from '../engine/src/index.ts';
-import { boardProblem, findBoard, robotFits, type Board } from '../shared/boards.ts';
+import { boardProblem, findBoard, robotFits, type Board, type Lang } from '../shared/boards.ts';
 import { isAvatar, ROBOT, unlikeOthers } from '../shared/avatar.ts';
 import { BENCH_SECONDS, HOST_SEAT, NAME_MAX, type ClaimView, type Envelope, type RoomAction, type RoomView, type TestMove } from '../shared/protocol.ts';
 import { daySteps, timersOf, SECONDS_MAX, SECONDS_MIN, type DayStep } from '../shared/steps.ts';
@@ -21,6 +21,8 @@ export function migrate(saved: RoomState): RoomState | null {
 export interface Member {
   kind: 'host' | 'player' | 'screen';
   name: string;
+  /** Gave no name, so the name follows the seat, in this language. */
+  unnamed?: Lang;
   avatar: string;
   seat: number | null;
   /** Nobody's phone: a simulated player in a test room, or the robot player in any other. */
@@ -96,6 +98,19 @@ export function cleanName(raw: unknown): string {
   return name;
 }
 
+const PLAYER_NAME = { zh: '玩家', en: 'Player ' };
+/** Takes a seat, or none. The seat's number is in the name of someone who gave none, so that the table can tell them apart. */
+export const inSeat = <M extends Member>(m: M, seat: number | null): M => ({ ...m, seat, ...(m.unnamed && { name: `${PLAYER_NAME[m.unnamed]}${seat ?? ''}`.trim() }) });
+
+export const isBlank = (name: unknown) => typeof name === 'string' && !name.trim();
+
+/** Someone who comes into the room. `lang` is for whoever gives no name. */
+function newcomer(kind: 'host' | 'player', name: unknown, avatar: unknown, account?: number, lang?: unknown): Member {
+  const unnamed = isBlank(name) && (lang === 'zh' || lang === 'en') ? lang : undefined;
+  const rest = { kind, avatar: cleanAvatar(avatar), seat: null, account };
+  return unnamed ? inSeat({ ...rest, name: '', unnamed }, null) : { ...rest, name: cleanName(name) };
+}
+
 export function cleanAvatar(raw: unknown): string {
   if (!isAvatar(raw)) throw new RoomError('badRequest');
   return raw;
@@ -115,15 +130,15 @@ function stepsOf(board: string): string[] {
   const { roles } = findBoard(board)!;
   const night: string[] = engine.newGame({ board: engineBoard(board), seed: 1 }).steps.flatMap(timersOf);
   /** Day stages that only some boards have. */
-  const only: Partial<Record<DayStep, boolean>> = { verdict: !!roles['detective'] };
+  const only: Partial<Record<DayStep, boolean>> = { verdict: !!roles['detective'], dusk: !!roles['pufferfish'], revote: !!roles['sequencePrince'], rescue: !!roles['alchemist'] };
   const day = (Object.keys(daySteps) as DayStep[]).filter((id) => only[id] ?? true);
   const all = [...night, ...day];
   boardSteps.set(board, all);
   return all;
 }
 
-export function newRoom(code: string, password: string, board: unknown, token: string, hostName: unknown, avatar: unknown, account?: number): RoomState {
-  const host: Member = { kind: 'host', name: cleanName(hostName), avatar: cleanAvatar(avatar), seat: null, account };
+export function newRoom(code: string, password: string, board: unknown, token: string, hostName: unknown, avatar: unknown, account?: number, lang?: unknown): RoomState {
+  const host = newcomer('host', hostName, avatar, account, lang);
   return { version: STATE_VERSION, code, password, board: boardOf(board).id, seconds: {}, members: { [token]: host }, game: null };
 }
 
@@ -136,16 +151,16 @@ function leastNeeded(s: RoomState, online: ReadonlySet<string>): string | undefi
   return Object.entries(s.members).filter(([, m]) => m.kind !== 'host' && m.seat === null).sort((a, b) => need(a) - need(b))[0]?.[0];
 }
 
-export function addMember(s: RoomState, token: string, kind: 'player' | 'screen', name?: unknown, avatar?: unknown, account?: number, online: ReadonlySet<string> = new Set()): RoomState {
+export function addMember(s: RoomState, token: string, kind: 'player' | 'screen', name?: unknown, avatar?: unknown, account?: number, online: ReadonlySet<string> = new Set(), lang?: unknown): RoomState {
   // The host of a test room sees every role, so nobody may join it as a player.
   if (s.test && kind === 'player') throw new RoomError('testRoom');
-  const member: Member = kind === 'screen' ? { kind, name: '', avatar: '', seat: null } : { kind, name: cleanName(name), avatar: cleanAvatar(avatar), seat: null, account };
+  const member: Member = kind === 'screen' ? { kind, name: '', avatar: '', seat: null } : newcomer(kind, name, avatar, account, lang);
   const full = Object.keys(s.members).length >= MEMBER_LIMIT;
   const goes = full ? leastNeeded(s, online) : undefined;
   if (full && goes === undefined) throw new RoomError('roomFull');
   const stay = Object.fromEntries(Object.entries(s.members).filter(([t]) => t !== goes));
   // Someone who joins again keeps their face, although their old phone is still here.
-  const others = Object.values(stay).filter((m) => m.name !== member.name).map((m) => m.avatar);
+  const others = Object.values(stay).filter((m) => member.unnamed || m.name !== member.name).map((m) => m.avatar);
   return { ...s, members: { ...stay, [token]: { ...member, avatar: unlikeOthers(member.avatar, others) } } };
 }
 
@@ -382,7 +397,7 @@ function seatOf(m: Member): number {
 const withMember = (s: RoomState, token: string, m: Member): RoomState => ({ ...s, members: { ...s.members, [token]: m } });
 function withSeat(s: RoomState, token: string, seat: number | null): RoomState {
   const { claim: _settled, stood: _sits, ...me } = s.members[token]!;
-  return withMember(s, token, { ...me, seat, ...(seat === null && { stood: true }) });
+  return withMember(s, token, { ...inSeat(me, seat), ...(seat === null && { stood: true }) });
 }
 /** Simulated players leave the room. Anyone else goes on watching, and has to wait before sitting down again. */
 function kick(s: RoomState, seat: number, now: number): RoomState {
@@ -402,13 +417,13 @@ function benchedUntil(s: RoomState, token: string): number | null {
   const me = memberOf(s, token);
   if (me.kind !== 'player') return null;
   const mine = (s.benched ?? []).filter((b) =>
-    b.token === token || (b.account !== undefined && b.account === me.account) || (b.name === me.name && !Object.hasOwn(s.members, b.token)));
+    b.token === token || (b.account !== undefined && b.account === me.account) || (!me.unnamed && b.name === me.name && !Object.hasOwn(s.members, b.token)));
   return mine.length ? Math.max(...mine.map((b) => b.until)) : null;
 }
 function unseat(s: RoomState, match: (seat: number) => boolean): RoomState {
   const members = Object.fromEntries(
     // A robot has no reason to stay without a seat.
-    Object.entries(s.members).filter(([, m]) => !(m.bot && m.seat !== null && match(m.seat))).map(([t, m]) => [t, m.seat !== null && match(m.seat) ? { ...m, seat: null } : m]),
+    Object.entries(s.members).filter(([, m]) => !(m.bot && m.seat !== null && match(m.seat))).map(([t, m]) => [t, m.seat !== null && match(m.seat) ? inSeat(m, null) : m]),
   );
   return { ...s, members };
 }

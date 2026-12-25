@@ -1,4 +1,4 @@
-import { NightSkill, type ExileListener, type GameContext, type GameView, type Repeat, type Seat, type Target } from '../../contract/index.ts';
+import { isNightUsable, NightSkill, type ExileListener, type GameContext, type GameView, type Repeat, type Seat, type Target } from '../../contract/index.ts';
 import { isWolf } from '../camps.ts';
 
 /** 模仿：立即显示成对方的身份，并得到那个角色声明的 mimicGives */
@@ -8,7 +8,10 @@ export class Mimic extends NightSkill {
   protected use(g: GameContext, me: Seat, [target]: Target[]) {
     const { role } = g.at(target.seat);
     g.disguise(me, role);
-    for (const k of g.role(role).mimicGives) g.grant(me, k.id);
+    const { mimicGives, night } = g.role(role);
+    // 睁眼才看得到的，例如守墓，也要在夜里叫他；他总在自己这一步睁眼，不和对方见面
+    const seen = Object.values(night).flat();
+    for (const k of mimicGives) g.grant(me, k.id, isNightUsable(k) || !seen.includes(k) ? {} : { step: 'hiddenWolf' });
     return { result: role };
   }
   override info(g: GameView, me: Seat) {
@@ -19,6 +22,8 @@ export class Mimic extends NightSkill {
 /** 首夜选一人崇拜，胜负跟随他；不选就随机。对方不知情。 */
 export class Worship extends NightSkill {
   readonly id = 'worship';
+  /** 只改自己的胜负，不算对他用技能，狼妃弹不回 */
+  override readonly direct = true;
   override readonly nights = { to: 1 };
   override readonly perGame = { times: 1, code: 'alreadyDone' };
   override readonly required = true;
@@ -42,7 +47,7 @@ export class Cloak extends NightSkill implements ExileListener {
     return { canCloak: !this.spent(g, me) };
   }
   onExile(g: GameContext, me: Seat) {
-    if (!g.isProtected(me, 'exile')) return false;
+    if (!this.spent(g, me) || g.usage(me, this.id).lastRound !== g.s.round) return false;
     g.reveal(me);
     g.log(true, 'noExile');
     return true;
@@ -65,14 +70,14 @@ export class Swap extends NightSkill {
   }
 }
 
-/** 梦魇恐惧：最先行动，对方当晚不能用技能。首夜还不认识队友；之后不能恐惧队友。 */
+/** 梦魇恐惧：最先行动，对方当晚不能用技能。首夜还不认识队友；之后不能恐惧队友。模仿来的人不认识狼队，谁都能选。 */
 export class Fear extends NightSkill {
   readonly id = 'fear';
   protected override repeat(): Repeat {
     return { rule: 'consecutive', code: 'sameTargetTwice' };
   }
-  protected override allow(g: GameView, _me: Seat, target: Seat) {
-    return g.s.round > 1 && g.inTeam(target) ? 'notTeammate' : null;
+  protected override allow(g: GameView, me: Seat, target: Seat) {
+    return g.s.round > 1 && g.inTeam(me) && g.inTeam(target) ? 'notTeammate' : null;
   }
   protected use(g: GameContext, _me: Seat, [target]: Target[]) {
     g.seal(target.seat);

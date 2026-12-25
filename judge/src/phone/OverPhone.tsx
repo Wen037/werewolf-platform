@@ -23,7 +23,7 @@ export function OverPhone({ room, live, waiting, error, send, stage, review }: P
   const { title, sub } = t.heading(stage);
   /** Undefined for someone who only watched. */
   const mine = stage.players.find((p) => p.seat === room.me.seat);
-  useHintsDone(!!mine && !room.test);
+  useHintsDone(mine && !room.test ? room.game!.at : null);
   const name = (seat: number) => `${common.seatNo(seat)} ${room.seats[seat - 1]!.name}`;
   return (
     <PhoneFrame rose title={`${common.room} ${room.code}`} sub={t.ended}>

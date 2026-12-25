@@ -1,5 +1,5 @@
 import {
-  actionOf, isDayUsable, need, type FlowAction, type PhaseData, type SkillAction, type Window,
+  actionOf, isDayUsable, need, type DayUsable, type FlowAction, type PhaseData, type Seat, type Skill, type SkillAction, type Window,
 } from '../../contract/index.ts';
 import type { Match } from '../match.ts';
 
@@ -20,22 +20,52 @@ export abstract class Phase<K extends Kind = Kind> {
     need(false, 'notNow');
   }
 
+  /** 这个人现在还能不能用白天的技能 */
+  protected present(m: Match, seat: Seat): boolean {
+    return !m.at(seat).out;
+  }
+
+  /** 本人现在能用的白天技能 */
+  usable(m: Match, seat: Seat): (Skill & DayUsable)[] {
+    if (!this.window || !this.present(m, seat)) return [];
+    return m.skillsOf(seat).filter(isDayUsable)
+      .filter((k) => k.windows.includes(this.window!) && !k.dayRefusal(m.context, seat) && !(k.breaksDay && m.s.verdict))
+      .filter((k) => !k.needsTarget || this.targets(m, seat, k).length > 0);
+  }
+  /** 这个技能现在能选谁 */
+  targets(m: Match, seat: Seat, k: DayUsable): Seat[] {
+    return m.choosable().filter((x) => (k.self || x !== seat) && !k.refusesTarget(m.context, seat, x));
+  }
+
   /** 用技能，默认按白天技能处理 */
-  onSkill(m: Match, _ph: DataOf<K>, a: SkillAction): void {
-    const skill = m.at(a.seat).out ? undefined : m.skillsOf(a.seat).filter(isDayUsable).find((k) => actionOf(k) === a.type);
+  onSkill(m: Match, ph: DataOf<K>, a: SkillAction): void {
+    const skill = !this.present(m, a.seat) ? undefined : m.skillsOf(a.seat).filter(isDayUsable).find((k) => actionOf(k) === a.type);
     need(skill, 'noSkill');
     need(this.window && skill.windows.includes(this.window), 'notNow');
     const code = skill.dayRefusal(m.context, a.seat);
     if (code) need(false, code);
     const target = skill.needsTarget ? a.target ?? null : a.seat;
-    need(target !== null && m.at(target) && !m.at(target).out && (!skill.needsTarget || target !== a.seat), 'badTarget');
+    need(target !== null && (!skill.needsTarget || (m.choosable().includes(target) && (skill.self || target !== a.seat))), 'badTarget');
+    const refused = skill.needsTarget ? skill.refusesTarget(m.context, a.seat, target) : null;
+    if (refused) need(false, refused);
+
+    if (m.s.withheld && skill.settlesFirst) {
+      need(!(skill.breaksDay && m.s.verdict), 'noInterruptToday');
+      return m.go({ kind: 'rescue', pending: { type: a.type, seat: a.seat, target }, from: ph });
+    }
 
     const result = skill.useByDay(m.context, a.seat, target);
     m.context.record(a.seat, skill.id, skill.needsTarget ? [{ seat: target, named: target }] : []);
-    if ('verdict' in result) m.s.verdict = { seat: a.seat, skill: result.verdict };
+    if ('stays' in result) return;
+    if ('rewinds' in result) {
+      m.s.log.findLast((e) => e.type === 'exileVote')!.undone = true;
+      m.go({ kind: 'plea', seat: a.seat });
+    } else if ('verdict' in result) m.s.verdict = { seat: a.seat, skill: result.verdict };
     else if ('interrupt' in result) {
       need(!m.s.verdict, 'noInterruptToday');
-      m.exits.interrupt(a.seat, a.type, result.interrupt, this.window === 'election' ? 'election' : 'talk');
-    } else m.exits.leave(result.out, result.then);
+      m.exits.interrupt(result.seat ?? a.seat, result.log ?? a.type, result.interrupt, this.window === 'election' ? 'election' : 'talk', result.takes);
+    } else if (m.s.announced) m.exits.leave(result.out, result.then);
+    // 刚结算完昨夜，还没有公布
+    else m.exits.announce(result.then, result.out);
   }
 }

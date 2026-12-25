@@ -53,6 +53,10 @@ export class Match implements MatchBase {
   present(): Seat[] {
     return this.s.players.filter((p) => !p.out).map((p) => p.seat);
   }
+  /** 白天的技能能选的人 */
+  choosable(): Seat[] {
+    return this.present().filter((x) => this.context.canChoose(x));
+  }
   can(seat: Seat, right: Right): boolean {
     return !this.at(seat).revoked.includes(right);
   }
@@ -62,6 +66,8 @@ export class Match implements MatchBase {
   }
   /** 现在这张牌的出局技能能不能发动。死因不许，或者夜里出局时技能正被封着，就不能。 */
   exitState(seat: Seat, atNight: boolean): ExitState {
+    const given = this.at(seat).causes.flatMap((c) => this.cause(c).gives ?? []);
+    if (given.length) return { skills: given, blocked: [] };
     const skills = this.skillsOf(seat).filter(isExitUsable).map((k) => k.id);
     if (!skills.length) return { skills, blocked: [] };
     const blocked = this.at(seat).causes.filter((c) => this.cause(c).noExitSkill);

@@ -57,7 +57,8 @@ export function checkContent(content: Content) {
   const must = (ok: unknown, message: string) => {
     if (!ok) throw new Error(`内容定义有误：${message}`);
   };
-  must(causes.exile, '缺少死因 exile');
+  for (const id of ['exile', 'instead']) must(causes[id], `缺少死因 ${id}`);
+  for (const [id, c] of Object.entries(causes)) must(!c.gives || skills[c.gives], `死因 ${id} 提到不存在的技能 ${c.gives}`);
   for (const id of ['sheriff', 'sheriffVotes', 'guardSaveClash', 'verdictTimeout', 'badgeLostAtSelfDestruct']) must(content.options[id], `缺少规则 ${id}`);
   for (const [id, k] of Object.entries(skills)) {
     must(k.id === id, `技能 ${k.id} 登记成了 ${id}`);

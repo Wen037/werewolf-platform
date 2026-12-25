@@ -13,7 +13,7 @@ export class ExitSkillsPhase extends Phase<'skills'> {
     const skill = e && of(e);
     need(e && skill && isExitUsable(skill), 'noSkill');
     const target = a.target ?? null;
-    need(target === null || (target !== a.seat && m.at(target) && !m.at(target).out), 'badTarget');
+    need(target === null || (target !== a.seat && m.choosable().includes(target)), 'badTarget');
     e.skills.splice(e.skills.indexOf(skill.id), 1);
     if (target === null) return;
     m.log(true, a.type, { by: a.seat, target });

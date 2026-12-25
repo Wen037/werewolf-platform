@@ -11,7 +11,7 @@ import { PostStore } from './post-store.ts';
 import { postRoute } from './posts.ts';
 import { randomBelow } from './random.ts';
 import { ReviewStore } from './review-store.ts';
-import { cleanName } from './room-state.ts';
+import { cleanName, isBlank } from './room-state.ts';
 import type { Outcome, Room } from './room.ts';
 import { securityTxt } from './security-txt.ts';
 
@@ -70,7 +70,7 @@ export default {
       const name = nameIn(body, account);
       const made = await createRoom(rooms, { ...body, name }, account?.id);
       // The room has accepted both, so they can be kept for next time.
-      if (made.ok && account) await accounts.saveProfile(account.id, cleanName(name), String(body.avatar));
+      if (made.ok && account && !isBlank(name)) await accounts.saveProfile(account.id, cleanName(name), String(body.avatar));
       return reply(made);
     }
 
@@ -91,7 +91,7 @@ export default {
       if (!body) return fail('badRequest');
       const account = open ? await accountOf(request, accounts) : null;
       const kind = body.screen === true ? 'screen' : 'player';
-      return reply(await room.join(body.password, kind, nameIn(body, account), body.avatar, networkOf(request), account?.id));
+      return reply(await room.join(body.password, kind, nameIn(body, account), body.avatar, networkOf(request), account?.id, body.lang));
     }
     if (match[2] === 'ws' && request.headers.get('Upgrade') === 'websocket') {
       if (request.headers.get('Origin') !== url.origin) return new Response(null, { status: 403 });
@@ -107,7 +107,7 @@ const nameIn = (body: Record<string, unknown>, account: Account | null) => (acco
 async function createRoom(rooms: Rooms, body: Record<string, unknown>, account?: number) {
   for (let i = 0; i < CREATE_ATTEMPTS; i++) {
     const code = String(1000 + randomBelow(9000));
-    const made = await rooms.getByName(code).create(code, body.board, body.name, body.avatar, body.test === true, account);
+    const made = await rooms.getByName(code).create(code, body.board, body.name, body.avatar, body.test === true, account, body.lang);
     if (made) return made;
   }
   return { ok: false, error: 'noFreeRoom' } as const;

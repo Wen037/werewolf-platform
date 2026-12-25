@@ -170,7 +170,7 @@ test('the Hidden Wolf sees whom it became, at once and on its card later', async
   await reach(page.getByRole('heading', { name: '放逐投票' }));
   await seat(exiled).click();
   await expect(main.getByText(`你已投给 ${exiled} 号`)).toBeVisible();
-  await reach(page.getByRole('heading', { name: '你学了守卫，今晚要守谁？' }));
+  await reach(page.getByRole('heading', { name: '你学了守卫，今晚守谁？' }));
   await expect(page.locator('[data-known=guard]')).toBeVisible();
   await seat(guard).click();
   await expect(page.locator('[data-mark=guard]')).toBeVisible();
@@ -212,7 +212,9 @@ test('the witch changes her mind without confirming, and the last choice counts'
   await toWitch();
   await expect(page.getByRole('heading', { name: `今晚 ${victim} 号倒下了` })).toBeVisible();
   await expect(main.getByText('先选用哪瓶药')).toBeVisible();
-  await expect(main.getByRole('button', { name: /^(确定|取消)$/ })).toHaveCount(0);
+  await expect(main.getByRole('button', { name: '取消', exact: true })).toHaveCount(0);
+  const confirm = main.getByRole('button', { name: '确定', exact: true });
+  await expect(confirm).toBeDisabled();
   const save = main.getByRole('button', { name: '解药', exact: true });
 
   // The antidote is only for the victim, so there is nobody to pick, and tapping someone else changes nothing.
@@ -241,6 +243,23 @@ test('the witch changes her mind without confirming, and the last choice counts'
   const log = page.getByRole('dialog').getByRole('listitem').filter({ hasText: '你点的' });
   await expect(log.filter({ hasText: `${other} 号` })).toHaveCount(1);
   await expect(log.filter({ hasText: '解药' })).toHaveCount(0);
+  await page.getByRole('dialog').getByRole('button', { name: '关闭' }).click();
+
+  // Confirming sends it at once, and then it stands.
+  await confirm.click();
+  await expect(page.getByRole('heading', { name: `已毒 ${other} 号` })).toBeVisible();
+  await expect(main.getByRole('button', { name: '已确定' })).toBeVisible();
+  await expect(main.getByRole('button', { name: /^解药/ })).toBeDisabled();
+});
+
+test('the witch can confirm that she uses nothing', async ({ page }) => {
+  const { main, seatsOf, tap, toWitch } = await toWolves(page);
+  await tap((await seatsOf('平民'))[0]!);
+  await toWitch();
+  await main.getByRole('button', { name: '不用药' }).click();
+  await main.getByRole('button', { name: '确定', exact: true }).click();
+  await expect(main.getByRole('button', { name: '已确定' })).toBeVisible();
+  await expect(main.getByRole('status').first()).toHaveText('已经提交，可以闭眼了');
 });
 
 test('with no victim the witch can still poison', async ({ page }) => {

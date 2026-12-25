@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { boards, roles } from '../shared/boards.ts';
 import { act, seen } from './table.ts';
 import { addMember, newRoom, viewFor, type RoomState } from '../worker/room-state.ts';
+import { newTestRoom } from '../worker/test-room.ts';
 
 const room = () => addMember(addMember(newRoom('4821', '375', 'classic', 'H', '房主', 'a1'), 'A', 'player', '小满', 'a2'), 'S', 'screen');
 const sit = (s: RoomState, token: string, seat: number) => act(s, token, { type: 'sit', seat });
@@ -115,6 +116,22 @@ describe('host', () => {
 });
 
 describe('names and tokens', () => {
+  it('names someone without a name after the seat', () => {
+    const s = addMember(room(), 'B', 'player', ' ', 'a2', undefined, undefined, 'zh');
+    const name = (r: RoomState) => viewFor(r, 'B', seen()).me.name;
+    expect(name(s)).toBe('玩家');
+    expect(name(sit(s, 'B', 3))).toBe('玩家3');
+    expect(name(sit(sit(s, 'B', 3), 'B', 5))).toBe('玩家5');
+    expect(name(act(sit(s, 'B', 3), 'B', { type: 'stand' }))).toBe('玩家');
+    const host = newTestRoom('4821', '375', 'classic', 'H', '', 'a1', undefined, 'en');
+    expect(host.members.H!.name).toBe('Player 1');
+  });
+  it('does not take one person without a name for another', () => {
+    const joined = addMember(addMember(room(), 'B', 'player', '', 'a5', undefined, undefined, 'zh'), 'C', 'player', '', 'a5', undefined, undefined, 'zh');
+    expect(joined.members.C!.avatar).not.toBe(joined.members.B!.avatar);
+    const out = act(act(sit(joined, 'B', 3), 'H', { type: 'clearSeat', seat: 3 }), 'B', { type: 'leave' });
+    expect(viewFor(sit(out, 'C', 3), 'C', seen()).me).toMatchObject({ name: '玩家3', benched: null });
+  });
   it.each(['', '   ', '一二三四五六七八九十一', 5, null])('refuses name %j', (name) => {
     expect(() => addMember(room(), 'B', 'player', name, 'a2')).toThrow('badName');
   });

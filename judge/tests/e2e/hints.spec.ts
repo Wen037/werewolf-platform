@@ -3,7 +3,7 @@ import { openRoom, tapNext } from './helpers.ts';
 
 test('a newcomer sees what to tap next, and can turn that off', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByText('不用真人当法官')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '天黑，请闭眼。' })).toBeVisible();
   await expect(page.getByRole('link', { name: '创建房间' })).toHaveAttribute('data-hint');
   await openRoom(page);
   await expect(page.getByText('点闪光的空位坐下')).toBeVisible();
@@ -40,4 +40,51 @@ test('the host goes back a step by day, and the record says so', async ({ page }
   await expect(ask).toHaveCount(0);
   await expect(page.getByRole('log').getByText('房主退回到「白天发言」，从这里重新来。')).toBeVisible();
   await expect(page.getByRole('button', { name: '下一阶段' })).toHaveAttribute('data-hint');
+});
+
+test('at night every phone has one line of help, whoever acts', async ({ page }) => {
+  await page.goto('/test');
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  await page.getByRole('button', { name: '开始游戏' }).click();
+  const seats = page.getByRole('group', { name: '切换到谁的手机' });
+  const acting = seats.getByRole('button', { name: /正在行动/ });
+  const line = page.getByRole('main').getByRole('status');
+  await expect(async () => {
+    if (!(await acting.count())) await tapNext(page, { timeout: 1000 });
+    await expect(acting.first()).toBeVisible({ timeout: 700 });
+  }).toPass({ timeout: 20_000 });
+  await acting.first().click();
+  await expect(line).toHaveText(/先点|点头像/);
+  const height = (await line.boundingBox())!.height;
+  await seats.getByRole('button').filter({ hasNotText: '正在行动' }).first().click();
+  await expect(line).toHaveText('闭眼听，叫到你的角色再睁眼');
+  expect((await line.boundingBox())!.height).toBe(height);
+});
+
+test('no line of help at night wraps, even on the smallest phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/');
+  const wide = await page.evaluate(async () => {
+    const { texts } = await import(/* @vite-ignore */ '/src/i18n.tsx' as string);
+    const p = document.createElement('p');
+    p.style.cssText = 'position:fixed;font-size:15px;white-space:nowrap';
+    document.body.append(p);
+    return Object.values(texts as Record<string, { nightTips: Record<string, string> }>).flatMap((t) => Object.values(t.nightTips)).filter((line) => {
+      p.textContent = line;
+      return p.getBoundingClientRect().width > 280;
+    });
+  });
+  expect(wide).toEqual([]);
+});
+
+test('the hints stay for three whole games, then go away', async ({ page }) => {
+  await page.goto('/');
+  const after = (...games: string[]) => page.evaluate(async (list) => {
+    const { countGame } = await import(/* @vite-ignore */ '/src/hints.ts' as string);
+    list.forEach(countGame);
+    return document.documentElement.hasAttribute('data-hints');
+  }, games);
+  expect(await after('a:9', 'a:9', 'b:7')).toBe(true);
+  expect(await after('c:8')).toBe(false);
 });

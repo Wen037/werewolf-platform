@@ -1,18 +1,18 @@
 import { unlikeOthers } from '../shared/avatar.ts';
-import { content, engine, OPEN_EYES, type RoleName } from '../engine/src/index.ts';
+import { content, engine, OPEN_EYES, type GameState, type RoleName } from '../engine/src/index.ts';
 import { findBoard } from '../shared/boards.ts';
 import type { ClientMessage, RoomAction, RoomView, SkillView, TestAction, TesterView, TestMove } from '../shared/protocol.ts';
 import type { DayAction } from './day.ts';
 import { RoomError } from './errors.ts';
 import * as play from './game.ts';
 import { turnOf } from './night.ts';
-import { applyAction, memberOf, newRoom, requireHost, viewFor, type Outside, type Presence, type RoomState } from './room-state.ts';
+import { applyAction, inSeat, memberOf, newRoom, requireHost, viewFor, type Outside, type Presence, type RoomState } from './room-state.ts';
+import { checksKill } from './short-night.ts';
 
 /** A device, and in a test room the seat its host has switched to. */
 export interface Viewer {
   token: string;
   watching: number | null;
-  sound?: boolean;
 }
 
 /**
@@ -21,15 +21,16 @@ export interface Viewer {
  * also that of a wolf who kills alone, or its game might never end.
  */
 const HARMLESS = new Set(['check', 'peek', 'mimic']);
+const harmless = (state: GameState, skill: string) => HARMLESS.has(skill) && !(skill === 'check' && checksKill(state));
 const LONE_KILL = 'knife';
 /** More than any role can do in one step. */
 const MOVES_PER_STEP = 5;
 
 export const isTestAction = (m: ClientMessage): m is TestAction => m.type === 'watch' || m.type === 'skipStage' || m.type === 'redeal';
 
-export function newTestRoom(code: string, password: string, board: unknown, token: string, hostName: unknown, avatar: unknown, account?: number): RoomState {
-  const s: RoomState = { ...newRoom(code, password, board, token, hostName, avatar, account), test: { taken: [] } };
-  return fillSeats({ ...s, members: { [token]: { ...s.members[token]!, seat: 1 } } });
+export function newTestRoom(code: string, password: string, board: unknown, token: string, hostName: unknown, avatar: unknown, account?: number, lang?: unknown): RoomState {
+  const s: RoomState = { ...newRoom(code, password, board, token, hostName, avatar, account, lang), test: { taken: [] } };
+  return fillSeats({ ...s, members: { [token]: inSeat(s.members[token]!, 1) } });
 }
 
 /** What one device sees. In a real room, and for a test room's big screen, this is just `viewFor`. */
@@ -83,16 +84,18 @@ function nextStage(s: RoomState, viewers: Viewer[], outside: Outside): RoomState
   if (game.stage.kind === 'cards') return { ...s, test: { ...s.test, taken: [] }, game: play.nightfall(game, outside.now) };
 
   if (game.stage.kind !== 'night') {
+    // What the tester chose but did not confirm counts now.
+    for (const [seat, m] of Object.entries(game.drafts ?? {})) if (m.skill !== 'badge') s = note(s, game, { ...m, seat: Number(seat), you: true });
     const played = playDay(game, s.test!.lead, s.seconds, outside);
     // The last vote and a shot already open the next stage by themselves.
     const moved = played.stage.kind !== game.stage.kind;
-    return { ...s, test: { ...s.test, taken: [] }, game: moved ? played : play.timeUp(played, s.seconds, outside.now, true, viewers.some((v) => v.sound)) };
+    return { ...s, test: { ...s.test, taken: [] }, game: moved ? played : play.timeUp(played, s.seconds, outside.now, true) };
   }
 
   const free = freeSeats(s, viewers);
   const { part } = game.stage;
   const played = part === 'wake' ? wake(s, free, outside) : part === 'act' ? playSkills(packVotes(ownPicks(s), outside), free, outside) : s;
-  return { ...played, test: { ...played.test, taken: [] }, game: play.timeUp(played.game!, s.seconds, outside.now, true, viewers.some((v) => v.sound)) };
+  return { ...played, test: { ...played.test, taken: [] }, game: play.timeUp(played.game!, s.seconds, outside.now, true) };
 }
 
 /** What the tester picked in this step. It can still change, so it is only written down when the step ends. */
@@ -113,7 +116,7 @@ function playSkills(s: RoomState, free: number[], { seed }: Outside): RoomState 
   const now = s.game!.endsAt! - 1;
   for (const { seat } of s.game!.state.players) {
     for (let i = 0; i < MOVES_PER_STEP; i++) {
-      const skills = turnOf(s.game!.state, seat, [])?.skills.filter((k) => !k.team && k.seats.length >= k.pick && (k.required || ((HARMLESS.has(k.skill) || k.skill === LONE_KILL) && free.includes(seat)))) ?? [];
+      const skills = turnOf(s.game!.state, seat, [])?.skills.filter((k) => !k.team && k.seats.length >= k.pick && (k.required || ((harmless(s.game!.state, k.skill) || k.skill === LONE_KILL) && free.includes(seat)))) ?? [];
       if (!skills.length) break;
       const k = pickOne(skills, seed);
       const targets = pickSome(k.skill === LONE_KILL ? k.seats.filter((x) => x !== seat) : k.seats, k.pick, seed);
@@ -148,7 +151,7 @@ function playDay(g: play.Game, lead: { at: string; target: number } | undefined,
       const choices = stage.candidates.filter((x) => x !== seat);
       if (choices.length) act(seat, { type: 'vote', target: favourite === seat || (led === null && chance(3)) ? pickOne(choices, seed) : favourite });
     }
-    if (day.badge) act(seat, { type: 'badge', target: day.badge.length ? pickOne(day.badge, seed) : null });
+    if (day.badge && !day.draft) act(seat, { type: 'badge', target: day.badge.length ? pickOne(day.badge, seed) : null });
   }
   return g;
 }

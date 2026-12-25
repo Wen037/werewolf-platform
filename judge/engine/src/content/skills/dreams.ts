@@ -1,7 +1,7 @@
 import { NightSkill, type CauseId, type DeathListener, type GameContext, type GameView, type Seat, type Target } from '../../contract/index.ts';
 
 /** 梦游的人当晚不怕的死因。无视一切保护的（完杀）、跟着别人出局的（殉情）照样出局。 */
-const HARMLESS: CauseId[] = ['knife', 'poison', 'hunted', 'traded', 'bitten', 'danced'];
+const HARMLESS: CauseId[] = ['knife', 'poison', 'hunted', 'hexed', 'exposed', 'divined', 'traded', 'bitten', 'danced'];
 
 /**
  * 摄梦：每晚必须选一名其他人梦游，对方不知情，当晚不受伤害。连续两晚梦游就出局，不管是不是同一个人摄的。

@@ -38,8 +38,12 @@ export function turnOf(s: GameState, seat: number, chat: ChatLine[]): TurnView |
     turn.packRoles = Object.fromEntries(turn.teammates.map((x) => {
       return [x, m.context.roleOf(x).camp === 'wolf' ? m.at(x).role : 'wolf'];
     }));
+    // The pack knows who the Raven Claw is before he joins.
+    for (const x of (info.raven ?? []) as number[]) turn.packRoles[x] = m.at(x).role;
     turn.votes = info.votes as Record<number, number | null>;
   }
+  if ('mist' in info) turn.mist = (info.mist as number[]).toSorted((a, b) => a - b);
+  if (info.worked === true) turn.worked = true;
   if ('knives' in info) {
     turn.knives = info.knives as number[] | null;
     turn.potions = { save: m.context.usage(seat, 'save').times === 0, poison: info.poison === true };
@@ -62,14 +66,14 @@ function skillView(m: Match, seat: number, k: Skill): SkillView | null {
     const step = m.s.phase.kind === 'night' ? m.s.steps[m.s.phase.step]! : '';
     const team = living.filter((x) => m.skillsAt(x, step).includes(k));
     if (k.teamRefusal(m.context, team)) return null;
-    const seats = living.filter((x) => !m.context.isMisjudged(x) && !m.context.roleOf(x).untargetable[k.id]);
+    const seats = living.filter((x) => !k.refusesTarget(m.context, x));
     return { skill: actionOf(k), pick: 1, seats, choices: [], team: true, required: false, confirm: false };
   }
   if (!isNightUsable(k) || !(k instanceof NightSkill)) return null;
   if (m.context.usage(seat, k.id).lastRound === m.s.round || k.refusal(m.context, seat)) return null;
   const seats = k.pick ? living.filter((x) => !k.refusesTarget(m.context, seat, x)) : [];
   if (seats.length < k.pick) return null;
-  return { skill: actionOf(k), pick: k.pick, seats, choices: [...(k.choices ?? [])], team: false, required: k.required, confirm: TELLS.has(actionOf(k)) };
+  return { skill: actionOf(k), pick: k.pick, seats, choices: [...(k.choices ?? [])], team: false, required: k.mustUse(m.context, seat), confirm: TELLS.has(actionOf(k)) };
 }
 
 export function toAction(seat: number, { skill, targets, choice }: Move): SkillAction {

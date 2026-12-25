@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ComponentProps, type RefObject } from 'react';
 import { roles, skillText } from '../../shared/boards.ts';
-import { artOf } from '../art.ts';
+import { artOf, frameFiles } from '../art.ts';
 import { GuideButton } from '../BoardGuide.tsx';
 import type { CardView, GameView, SeatView } from '../../shared/protocol.ts';
 import { dayTexts } from '../day-text.ts';
+import { skillLine } from '../review-text.ts';
 import { isWaiting, Label, useDone } from '../feedback.tsx';
 import { useHints } from '../hints.ts';
 import { useLang } from '../i18n.tsx';
@@ -37,7 +38,7 @@ export function CardsPhone({ room, live, waiting, done, error, send, game, me }:
           <GuideButton board={room.board} className="underline" />
           {isHost && <button type="button" className="min-h-11 underline" onClick={() => setAsk('night')}>{guess ? t.talkNow : t.nightNow}</button>}
         </div>
-        <BottomBar live={live} waiting={waiting} error={error} note={swapped ? t.swappedNote : hints && !me.ready ? (looked ? t.tips.ready : t.tips.hold) : undefined}>
+        <BottomBar live={live} waiting={waiting} error={error} note={swapped ? t.swappedNote : !hints ? undefined : me.ready ? (guess ? t.tips.talkFirst : t.tips.dark) : looked ? undefined : t.tips.hold}>
           <div className="flex gap-3">
             {two && (
               <button type="button" disabled={!live || me.ready || waiting.length > 0} data-on={swapped || undefined} className="btn btn-line flex-1" onClick={() => send({ type: 'swapCards' })}>
@@ -45,7 +46,7 @@ export function CardsPhone({ room, live, waiting, done, error, send, game, me }:
               </button>
             )}
             <button type="button" disabled={!live || me.ready || waiting.length > 0} data-on={me.ready || undefined} data-hint={(looked && !me.ready) || undefined} className="btn btn-gold flex-1" onClick={() => send({ type: 'ready' })}>
-              <Label sending={isWaiting(waiting, 'ready')} done={me.ready} doneText={t.waitOthers}>{t.gotIt}</Label>
+              <Label sending={isWaiting(waiting, 'ready')} done={me.ready} doneText={t.waitOthers}>{t.getReady}</Label>
             </button>
           </div>
         </BottomBar>
@@ -89,7 +90,6 @@ export function HoldCard({ me, seat, board, hint, onHeld }: { me: Mine; seat: nu
       {held && <Shown me={me} seat={seat} board={board} record={record} />}
       <span className="mt-auto [text-shadow:0_1px_8px_#13112a]">
         <strong className="block font-serif text-2xl font-black">{t.hold}</strong>
-        <span className="text-sm">{t.shield}</span>
       </span>
     </button>
   );
@@ -99,7 +99,7 @@ export function HoldCard({ me, seat, board, hint, onHeld }: { me: Mine; seat: nu
  * The same card by day, from a button in the corner. While the button is held it floats between the two columns of seats,
  * where the labels of who is who come up too.
  */
-export function PeekButton({ me, seat, seats, board, onHeld }: { me: Mine; seat: number; seats: number; board: string; onHeld: (held: boolean) => void }) {
+export function PeekButton({ me, seat, seats, board, turns, onHeld }: { me: Mine; seat: number; seats: number; board: string; /** Tells a player who was not turned so. */ turns: boolean; onHeld: (held: boolean) => void }) {
   const { lang } = useLang();
   const { held, hold, record } = useHold(me);
   useEffect(() => onHeld(held), [held, onHeld]);
@@ -109,7 +109,7 @@ export function PeekButton({ me, seat, seats, board, onHeld }: { me: Mine; seat:
       {held && (
         <div className="fixed inset-x-0 top-[calc(var(--bar-top,0px)+3.75rem)] bottom-0 z-20 mx-auto flex max-w-md px-[calc(var(--seat)+1.875rem)] py-3" style={seatSize(seats, DAY_AROUND)}>
           <span className="flex min-w-0 flex-1 rounded-2xl bg-night px-1.5 pt-3">
-            <Shown me={me} seat={seat} board={board} record={record} />
+            <Shown me={me} seat={seat} board={board} turns={turns} record={record} />
           </span>
         </div>
       )}
@@ -127,7 +127,7 @@ export function useHold(me: Mine) {
   // Load the pictures before the first look, so holding the card never shows a blank.
   const next = me.neighbour?.role;
   useEffect(() => {
-    for (const role of [...me.cards.map((c) => c.role), ...(next ? [next] : [])]) new Image().src = artOf(role) ?? '';
+    for (const src of [...frameFiles, ...[...me.cards.map((c) => c.role), ...(next ? [next] : [])].map((role) => artOf(role) ?? '')]) new Image().src = src;
   }, [me.cards, next]);
   const hold: ComponentProps<'button'> = {
     onPointerDown: (e) => { e.currentTarget.setPointerCapture(e.pointerId); lastY.current = e.clientY; setHeld(true); },
@@ -147,9 +147,10 @@ export function useHold(me: Mine) {
 }
 
 /** Small, with the same layout and colours for every role, so a neighbour cannot tell them apart. */
-function Shown({ me, seat, board, record }: { me: Mine; seat: number; board: string; record: RefObject<HTMLSpanElement | null> }) {
+function Shown({ me, seat, board, turns = false, record }: { me: Mine; seat: number; board: string; turns?: boolean; record: RefObject<HTMLSpanElement | null> }) {
   const { lang, t } = useLang();
   const wolf = me.cards.some((c) => roles[c.role]!.camp === 'wolf');
+  const third = me.cards.some((c) => roles[c.role]!.camp === 'third');
   const two = me.cards.length > 1;
   const { neighbour, opened } = me;
   /** This player knows only the next one's role, not their own. */
@@ -158,15 +159,17 @@ function Shown({ me, seat, board, record }: { me: Mine; seat: number; board: str
   const learned = learnedFrom(me.past);
   return (
     <span className="flex min-h-0 min-w-0 flex-1 flex-col items-center gap-3 pb-3">
-      <span className="flex h-[min(224px,40dvh-110px)] max-w-full flex-none justify-center gap-3">
+      <span className="flex h-[min(240px,40dvh-110px)] max-w-full flex-none justify-center gap-3">
         {me.cards.map((c, i) => <SmallCard key={i} card={c} order={two ? (i ? t.secondCard : t.firstCard) : neighbour ? t.yourCard : null} number={c.role === 'seer' ? me.order : null} />)}
         {neighbour && <SmallCard card={{ role: neighbour.role, copied: false }} order={t.nextIs(neighbour.seat)} big={unaware} />}
         {learned && <SmallCard card={{ role: learned.role, copied: false }} order={t.mimicFrom(learned.seat)} />}
       </span>
       <span ref={record} className={`block w-full max-w-72 overflow-y-auto ${two ? 'min-h-36' : 'min-h-27'} rounded-xl bg-[#13112a]/85 px-3 py-2 text-left text-[13px] leading-snug text-soft`}>
         {me.turned && <strong className="block text-[15px] text-[#ff7d97]">{dayTexts[lang].turnedYes}</strong>}
+        {turns && !me.turned && <strong className="block">{dayTexts[lang].turnedNo}</strong>}
+        {me.drawn.map((d, i) => <strong key={i} className="block">{dayTexts[lang].drawn(skillLine(d, lang))}</strong>)}
         {unaware && <span className="block">{opened ? t.ownWrong + (lang === 'zh' ? '。' : '.') : t.ownUnknown}</span>}
-        {!unaware && <span className="block">{[...(me.turned ? [] : [wolf ? t.wolfCamp : t.goodCamp]), ...me.combos.map((c) => t.combo[c])].join(' · ')}</span>}
+        {!unaware && <span className="block">{[...(me.turned ? [] : [wolf ? t.wolfCamp : third ? t.thirdCamp : t.goodCamp]), ...me.combos.map((c) => t.combo[c])].join(' · ')}</span>}
         {me.cards.map((c, i) => (
           <span key={i} className="mt-1 block">
             {two && `${roles[c.role]!.name[lang]}${t.colon}`}{skillText(c.role, board)[lang]}
@@ -191,13 +194,16 @@ function SmallCard({ card, order, number = null, big = !order }: { card: CardVie
   const { lang, t } = useLang();
   const art = artOf(card.role);
   return (
-    <span className={`flex h-full min-w-0 flex-col glass p-2 text-center ${big ? 'w-[140px]' : 'w-28'}`}>
-      <span className="min-h-0 flex-1 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: art ? `url(${art})` : undefined }} />
-      {order && <span className="block text-xs text-muted">{order}{card.copied && ` · ${t.copied}`}</span>}
-      <strong className={`block font-serif leading-tight font-black ${big ? 'text-xl' : 'text-base'}`}>
-        {roles[card.role]!.name[lang]}
-        {number && <> <span className="align-[-0.12em] text-[1.9em] leading-none text-gold tabular-nums">{number}</span></>}
-      </strong>
+    <span className={`framed block h-full min-w-0 text-center ${big ? 'w-[140px]' : 'w-28'}`}>
+      {/* Below the sun, and the name above the corners. */}
+      <span className="flex h-full flex-col px-1 pt-[min(15cqw,12cqh)] pb-[min(15cqw,12cqh)]">
+        <span className="mx-[4cqw] min-h-0 flex-1 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: art ? `url(${art})` : undefined }} />
+        {order && <span className="block text-xs text-muted">{order}{card.copied && ` · ${t.copied}`}</span>}
+        <strong className={`block font-serif leading-tight font-black ${big ? 'text-xl' : 'text-base'}`}>
+          {roles[card.role]!.name[lang]}
+          {number && <> <span className="align-[-0.12em] text-[1.9em] leading-none text-gold tabular-nums">{number}</span></>}
+        </strong>
+      </span>
     </span>
   );
 }

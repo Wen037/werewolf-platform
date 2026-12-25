@@ -13,6 +13,7 @@ import { useHints } from '../hints.ts';
 import { useLang } from '../i18n.tsx';
 import { ShareButton } from '../ShareButton.tsx';
 import { ShareRoom, roomLink } from '../ShareRoom.tsx';
+import { HowToButton } from '../SiteInfo.tsx';
 import { Confirm, ErrorText, PhoneFrame, robotSeat, SeatColumns, Sheet, useNamedSeats } from '../ui.tsx';
 import { useSeconds } from '../useSeconds.ts';
 import { VoiceSheet, type Voice } from '../voice.tsx';
@@ -41,7 +42,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
   const empty = seats.filter((s) => s.name === null).map((s) => s.seat);
   const hints = useHints().on;
   /** What a newcomer should do next. */
-  const next = me.seat === null && empty.length ? (benched || sitting ? null : 'sit') : !isHost ? null : needsVoice ? 'voice' : empty.length ? 'invite' : 'start';
+  const next = me.seat === null && empty.length ? (benched || sitting ? null : 'sit') : !isHost ? (me.seat === null ? null : 'seated') : needsVoice ? 'voice' : empty.length ? 'invite' : 'start';
   const looks = useNamedSeats(seats, me.seat).map((s) => (s.seat === sitting ? { ...s, tag: t.sitting, mine: true } : benched ? { ...s, dim: true } : { ...s, open: hints && next === 'sit' && s.tone === 'empty' }));
 
   const othersSit = seats.some((s) => s.name !== null && s.seat !== me.seat);
@@ -115,6 +116,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
           )}
           <div className="grid auto-cols-fr grid-flow-col gap-2 text-sm">
             <GuideButton board={room.board} className="underline" />
+            <HowToButton />
             <HintsButton />
             {!isHost && me.seat === null && !room.test && (
               <button type="button" className="min-h-11 font-bold underline" onClick={() => setOpen('newPhone')}>{t.newPhone}</button>

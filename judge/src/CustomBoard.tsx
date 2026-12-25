@@ -32,6 +32,7 @@ export function CustomBoard({ board, onChange }: { board: Board; onChange: (id: 
     { camp: 'wolf', title: t.customWolves, note: two ? t.twoWolvesNote : t.customWolvesNote },
     { camp: 'god', title: t.customGods, note: two ? t.twoGodsNote : t.customGodsNote },
     { camp: 'villager', title: t.customVillagers, note: two ? t.twoVillagersNote : t.customVillagersNote },
+    ...(choicesOf('third', mode).length ? [{ camp: 'third', title: t.customThird, note: t.customThirdNote } as const] : []),
   ] as const;
 
   return (

@@ -10,7 +10,7 @@ import { ProfileField } from '../ProfileField.tsx';
 import { ErrorText, PhoneFrame } from '../ui.tsx';
 
 export function NewRoomPage({ test = false }: { test?: boolean }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const navigate = useNavigate();
   const [me, setMe] = useState<Me | null>(null);
   const [board, setBoard] = useState(boards[0]!.id);
@@ -31,7 +31,7 @@ export function NewRoomPage({ test = false }: { test?: boolean }) {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const result = await createRoom(board, name, profile.avatar, test);
+    const result = await createRoom(board, name, profile.avatar, test, lang);
     setBusy(false);
     if ('error' in result) return setError(result.error);
     saveProfile({ ...profile, name });
@@ -51,10 +51,10 @@ export function NewRoomPage({ test = false }: { test?: boolean }) {
           <BoardList value={board} onPick={setBoard} />
         </div>
         <div className="sticky bottom-0 flex flex-col gap-3 glass-bar px-5 pt-3 pb-5">
-          <ProfileField value={profile} me={me?.account} onChange={setProfile} />
+          <ProfileField optional value={profile} me={me?.account} onChange={setProfile} />
           <ProblemText board={board} />
           {error && <ErrorText error={error} />}
-          <button disabled={busy || !name.trim() || !!boardProblem(findBoard(board)!)} data-hint className="btn btn-gold">{busy ? t.opening : test ? t.testOpen : t.open}</button>
+          <button disabled={busy || !!boardProblem(findBoard(board)!)} data-hint className="btn btn-gold">{busy ? t.opening : test ? t.testOpen : t.open}</button>
           {me?.account && <button type="button" onClick={leave} className="min-h-11 text-sm font-bold underline">{t.signOut}</button>}
         </div>
       </form>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '../engine/src/index.ts';
-import { actionOf } from '../engine/src/contract/index.ts';
+import { isNightUsable, isTeamUsable } from '../engine/src/contract/index.ts';
 import type { PublicEvent, Stage } from '../shared/protocol.ts';
 import { stageSeconds, steps } from '../shared/steps.ts';
 import { dayTexts, type DayStage } from '../src/day-text.ts';
@@ -73,17 +73,34 @@ describe('picks at night', () => {
     expect(usage(t, witch, 'poison')).toBeUndefined();
   });
 
-  it('refuses what the rules do not allow, and what has to be confirmed', () => {
+  it('refuses what the rules do not allow', () => {
     const t = night('classic');
     const victim = t.seat(t.who('villager'));
     knife(t, victim);
     t.waitFor('witch');
     expect(() => t.do(t.who('witch'), { type: 'choose', skill: 'save', targets: [t.seat(t.who('seer'))] })).toThrow('refused');
     expect(() => t.do(t.who('villager'), { type: 'choose', skill: 'poison', targets: [1] })).toThrow('notNow');
-    t.waitFor('seer');
-    const seer = t.who('seer');
-    expect(t.turn(seer)!.skills[0]).toMatchObject({ skill: 'check', confirm: true });
-    expect(() => t.do(seer, { type: 'choose', skill: 'check', targets: [victim] })).toThrow('notNow');
+  });
+
+  it('counts a check that was not confirmed when time is up, and one that was only once', () => {
+    for (const confirms of [false, true]) {
+      const t = night('classic');
+      t.waitFor('seer');
+      const seer = t.who('seer');
+      const target = t.seat(t.who('wolf'));
+      expect(t.turn(seer)!.skills[0]).toMatchObject({ skill: 'check', confirm: true });
+      t.do(seer, { type: 'choose', skill: 'check', targets: [1] });
+      t.do(seer, { type: 'choose', skill: 'check', targets: [target] });
+      expect(t.turn(seer)).toMatchObject({ picks: [{ skill: 'check', targets: [target] }], used: [] });
+      // Nothing is told before it is confirmed.
+      expect(t.turn(seer)!.checked ?? []).toEqual([]);
+      if (confirms) {
+        t.do(seer, { type: 'move', skill: 'check', targets: [target] });
+        expect(t.turn(seer)).toMatchObject({ picks: [], checked: [{ seat: target, result: 'wolf' }] });
+      }
+      t.wait();
+      expect(t.view(seer).game!.me!.past.filter((n) => n.kind === 'skill')).toEqual([{ kind: 'skill', night: 1, skill: 'check', targets: [target], result: 'wolf' }]);
+    }
   });
 
   it('leaves a choice the player must make to chance only when none was made', () => {
@@ -96,12 +113,13 @@ describe('picks at night', () => {
     expect(usage(t, wolf, 'convert')!.last).toEqual([k!.seats.at(-1)]);
   });
 
-  it('marks every step in which something has to be confirmed', () => {
-    for (const role of Object.values(content.roles)) {
-      for (const [step, skills] of Object.entries(role.night)) {
-        if (skills.some((k) => ['check', 'peek', 'mimic'].includes(actionOf(k)))) expect(steps[step]!.confirm, step).toBe(true);
-      }
-    }
+  it('has a button to confirm in every step with something to choose, and in no other', () => {
+    // The skills of these steps are only granted during the game.
+    const choosing = new Set(['dog', 'lucky', 'ravenClaw']);
+    const all = Object.values(content.roles).flatMap((role) => Object.entries(role.night));
+    // The Raven Claw is in the step of the pack without a skill there, so one role alone does not decide it.
+    for (const [step, skills] of all) if (skills.some((k) => isNightUsable(k) || isTeamUsable(k))) choosing.add(step);
+    for (const [step] of all) expect(!!steps[step]!.confirm, step).toBe(choosing.has(step));
   });
 });
 
@@ -145,7 +163,7 @@ describe('who left at night and then blew up', () => {
     const { t, wolf, seat } = poisoned('classic');
     t.do(wolf, { type: 'move', skill: 'selfDestruct', targets: [] });
     expect(types(news(t))).toEqual(['selfDestruct', 'electionPaused', 'signup', 'nightDeaths']);
-    expect(words(t)).toContain(`昨晚 ${seat} 号玩家出局。`);
+    expect(words(t)).toContain(`昨晚 ${seat} 号出局。`);
     expect(words(t)).not.toContain('平安夜');
     t.wait();
     // Everyone knows that whoever blows up cannot shoot, so nobody is asked, even with a hunter on the board.
@@ -189,7 +207,7 @@ describe('exit skills', () => {
     t.do(victim, { type: 'signup', join: true });
     until(t, 'exit');
     expect(t.stage).toMatchObject({ badge: seat, asks: false });
-    expect(words(t)).toBe(`请 ${seat} 号警长移交警徽，或者撕掉。`);
+    expect(words(t)).toBe(`${seat} 号请移交警徽。`);
     expect(t.s.game!.endsAt! - t.now).toBe(14_000);
     const heir = t.view(victim).game!.me!.day!.badge![0]!;
     t.do(victim, { type: 'badge', target: heir });
@@ -211,7 +229,7 @@ describe('the end', () => {
     }
     const last = t.seat(wolves.at(-1)!);
     expect(t.stage).toMatchObject({ kind: 'over', winner: 'good', events: [{ type: 'exiled', seat: last }] });
-    expect(words(t)).toBe(`${last} 号被放逐出局。游戏结束，好人胜利。请在手机上看身份和得分。`);
+    expect(words(t)).toBe(`${last} 号被放逐。游戏结束，好人胜利。`);
     expect(dayTexts.en.say(t.stage as DayStage)).toMatch(new RegExp(`Seat ${last} .*The game is over`));
   });
 });

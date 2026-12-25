@@ -48,7 +48,9 @@ describe('the pack confirms its kill', () => {
       t.wait();
       expect(attacked(t)).toBe(kill![0]);
       results.add(prey.indexOf(kill![0]!));
-      expect(pastText(t, wolves[0]!)).toContain(`最后刀 ${kill![0]} 号`);
+      // Only the result: the card does not say which wolf chose whom.
+      expect(pastText(t, wolves[0]!)).toContain(`，狼队刀 ${kill![0]} 号\n`);
+      expect(pastText(t, wolves[0]!)).not.toMatch(/(你|号)刀/);
     }
     expect(results.size).toBeGreaterThan(1);
   });
