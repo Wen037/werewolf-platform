@@ -41,7 +41,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
   const empty = seats.filter((s) => s.name === null).map((s) => s.seat);
   const hints = useHints().on;
   /** What a newcomer should do next. */
-  const next = me.seat === null && empty.length ? (benched || sitting ? null : 'sit') : !isHost ? null : needsVoice ? 'voice' : empty.length ? 'invite' : 'start';
+  const next = me.seat === null && empty.length ? (benched || sitting ? null : 'sit') : !isHost ? (me.seat === null ? null : 'seated') : needsVoice ? 'voice' : empty.length ? 'invite' : 'start';
   const looks = useNamedSeats(seats, me.seat).map((s) => (s.seat === sitting ? { ...s, tag: t.sitting, mine: true } : benched ? { ...s, dim: true } : { ...s, open: hints && next === 'sit' && s.tone === 'empty' }));
 
   const othersSit = seats.some((s) => s.name !== null && s.seat !== me.seat);

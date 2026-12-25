@@ -37,7 +37,7 @@ export function CardsPhone({ room, live, waiting, done, error, send, game, me }:
           <GuideButton board={room.board} className="underline" />
           {isHost && <button type="button" className="min-h-11 underline" onClick={() => setAsk('night')}>{guess ? t.talkNow : t.nightNow}</button>}
         </div>
-        <BottomBar live={live} waiting={waiting} error={error} note={swapped ? t.swappedNote : hints && !me.ready ? (looked ? t.tips.ready : t.tips.hold) : undefined}>
+        <BottomBar live={live} waiting={waiting} error={error} note={swapped ? t.swappedNote : !hints ? undefined : me.ready ? (guess ? t.tips.talkFirst : t.tips.dark) : looked ? t.tips.ready : t.tips.hold}>
           <div className="flex gap-3">
             {two && (
               <button type="button" disabled={!live || me.ready || waiting.length > 0} data-on={swapped || undefined} className="btn btn-line flex-1" onClick={() => send({ type: 'swapCards' })}>

@@ -8,6 +8,7 @@ import { GuideButton } from '../BoardGuide.tsx';
 import { daySeats, goneTag } from '../day-seats.ts';
 import { dayTexts } from '../day-text.ts';
 import { faceOf } from '../Face.tsx';
+import { useHints } from '../hints.ts';
 import { useLang } from '../i18n.tsx';
 import { shownRole } from '../known.ts';
 import { Clock, Confirm, DAY_AROUND, PhoneFrame, robotSeat, SeatColumns, seatSize, type SeatLook } from '../ui.tsx';
@@ -28,6 +29,7 @@ export function WatchPhone({ game, clockGap, ...phone }: PhoneProps & { game: Ga
   const { room, live, waiting, error, send } = phone;
   const { lang, t } = useLang();
   const navigate = useNavigate();
+  const hints = useHints().on;
   const [claiming, setClaiming] = useState(false);
   const [ask, setAsk] = useState<'end' | 'night' | 'next' | 'back' | null>(null);
   const isHost = room.me.kind === 'host';
@@ -67,7 +69,7 @@ export function WatchPhone({ game, clockGap, ...phone }: PhoneProps & { game: Ga
           <h1 className="min-w-0 text-[26px]">{title}</h1>
           {isHost && game.next && <button type="button" disabled={!live || busy} data-hint onClick={() => setAsk('next')} className="btn-gold min-h-11 flex-none rounded-xl px-4 text-[15px] font-bold whitespace-nowrap">{day.nextStage}</button>}
         </div>
-        <StatusLine live={live} waiting={waiting} error={error} />
+        <StatusLine live={live} waiting={waiting} error={error} note={hints && isHost && game.next ? day.tips.talk : undefined} />
         <SeatColumns seats={seats} robot={robotSeat(room.seats)}>
           {stage.kind !== 'cards' && !night && <PublicRecord game={game} dayFirst={!!findBoard(room.board)!.guess} day={stage.day} me={0} fresh={stage.kind === 'news' ? stage.events.length : 0} />}
           {most > 0 && (!dawn || left <= COUNTDOWN) && <Clock left={left} most={most} night={night} />}

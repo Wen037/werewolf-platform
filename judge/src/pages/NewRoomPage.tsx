@@ -5,6 +5,7 @@ import type { Me } from '../../shared/protocol.ts';
 import { createRoom, fetchMe, loadProfile, saveProfile, saveTicket, signOut, type Failure } from '../api.ts';
 import { BoardList } from '../BoardList.tsx';
 import { ProblemText } from '../CustomBoard.tsx';
+import { useHints } from '../hints.ts';
 import { useLang } from '../i18n.tsx';
 import { ProfileField } from '../ProfileField.tsx';
 import { ErrorText, PhoneFrame } from '../ui.tsx';
@@ -12,6 +13,7 @@ import { ErrorText, PhoneFrame } from '../ui.tsx';
 export function NewRoomPage({ test = false }: { test?: boolean }) {
   const { t } = useLang();
   const navigate = useNavigate();
+  const hints = useHints().on;
   const [me, setMe] = useState<Me | null>(null);
   const [board, setBoard] = useState(boards[0]!.id);
   const [profile, setProfile] = useState(loadProfile);
@@ -55,6 +57,7 @@ export function NewRoomPage({ test = false }: { test?: boolean }) {
           <ProblemText board={board} />
           {error && <ErrorText error={error} />}
           <button disabled={busy || !name.trim() || !!boardProblem(findBoard(board)!)} data-hint className="btn btn-gold">{busy ? t.opening : test ? t.testOpen : t.open}</button>
+          {hints && !name.trim() && <p className="text-center text-[15px]">{t.tips.name}</p>}
           {me?.account && <button type="button" onClick={leave} className="min-h-11 text-sm font-bold underline">{t.signOut}</button>}
         </div>
       </form>

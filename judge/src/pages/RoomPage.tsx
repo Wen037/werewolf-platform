@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import type { MyAccount, Ticket } from '../../shared/protocol.ts';
 import { dropTicket, fetchMe, joinRoom, loadProfile, loadTicket, saveProfile, saveTicket, type Failure } from '../api.ts';
 import { Toast, useDone } from '../feedback.tsx';
+import { useHints } from '../hints.ts';
 import { useLang } from '../i18n.tsx';
 import { Lightning } from '../Lightning.tsx';
 import { Fireflies } from '../Fireflies.tsx';
@@ -37,6 +38,7 @@ export function RoomPage() {
 function JoinForm({ code, onJoined }: { code: string; onJoined: (ticket: Ticket) => void }) {
   const { t } = useLang();
   const { hash } = useLocation();
+  const hints = useHints().on;
   const [password, setPassword] = useState(/^#\d{3}$/.test(hash) ? hash.slice(1) : '');
   const [profile, setProfile] = useState(loadProfile);
   const [error, setError] = useState<Failure | null>(null);
@@ -84,6 +86,7 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (ticket: Ticket)
         <button disabled={busy || !name.trim() || password.length !== 3} data-hint className="btn btn-gold">
           {busy ? t.joining : t.join}
         </button>
+        {hints && !error && (!name.trim() || password.length !== 3) && <p className="text-center text-[15px]">{name.trim() ? t.tips.password : t.tips.name}</p>}
         <ErrorText error={error} />
         {error === 'noRoom' && <Link to="/" className="btn btn-line flex items-center justify-center">{t.fixCode}</Link>}
       </form>

@@ -122,11 +122,19 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   };
   /** What to do now, for a newcomer. */
   const tip = () => {
-    if (task) return pick === undefined ? t.tips.pick : undefined;
-    if (ballot) return vote === undefined ? t.tips.vote : undefined;
-    if (stage.kind === 'signup' && !out) return signedUp === undefined ? t.tips.signup : undefined;
-    if (stage.kind === 'direction') return stage.sheriff === mySeat ? t.tips.direction : undefined;
-    return leads && game.next ? t.tips.talk : undefined;
+    if (task) return pick === undefined ? t.tips.pick : t.tips.sure;
+    if (ballot) return vote === undefined ? t.tips.vote : t.tips.voted;
+    if (stage.kind === 'lastWords' && stage.seats.includes(mySeat)) return t.tips.myWords;
+    if (leads && game.next) return t.tips.talk;
+    if (stage.kind === 'news') return stage.dawn ? t.tips.news : undefined;
+    if (stage.kind === 'exit') return undefined;
+    if (out) return t.tips.out;
+    if (stage.kind === 'signup') return signedUp === undefined ? t.tips.signup : t.tips.signedUp;
+    if (stage.kind === 'direction') return stage.sheriff === mySeat ? t.tips.direction : t.tips.orderWait;
+    if (stage.kind === 'lastCall' && stage.candidates.includes(mySeat)) return t.tips.withdraw;
+    if (stage.kind === 'sheriffVote' && stage.round === 1) return t.tips.ranNoVote;
+    // The same for everyone, so that it tells nobody who has a skill.
+    return ['campaign', 'speech', 'exilePk'].includes(stage.kind) ? t.tips.skill : undefined;
   };
 
   return (
