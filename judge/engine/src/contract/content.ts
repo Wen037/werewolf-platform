@@ -9,6 +9,8 @@ export interface Cause {
   noExitSkill?: boolean;
   /** 一次掉光手上所有的牌 */
   takesAllCards?: boolean;
+  /** 当场出局：排在那之后才发生的伤害前面结算 */
+  immediate?: boolean;
 }
 
 /** 组合：每人几张牌时，看手牌算出来的身份，发牌时定下 */
