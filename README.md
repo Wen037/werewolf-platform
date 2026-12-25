@@ -1,76 +1,50 @@
-# Werewolf SG
+# 坡の狼人杀 · Werewolf SG
 
-Find & host in-person Werewolf game nights in Singapore. Browse open game events, discover venues (board game cafés, homes, schools, offices), and meet local players — offline gathering only.
+线下面杀用的电子法官：不用真人当法官，手机来发牌、主持、计票。6 到 18 人，每人一部手机，中英双语，免费，不用下载。
 
-🔗 [werewolf.sg](https://werewolf.sg)
+An automatic judge for in-person Werewolf games. Phones deal the roles, lead the night and count the votes, so everyone gets to play. 6 to 18 players, Chinese and English, free, nothing to install.
 
-## Features
+🔗 [werewolf.sg](https://werewolf.sg)（主页 / home） · [judge.werewolf.sg](https://judge.werewolf.sg)（开房 / play）
 
-- **Discover & join games** — browse open sessions on a map or list, filter by proficiency level, date, and availability
-- **Host control panel** — manage roster, approve/decline join requests, invite players, kick with reason, message attendees, mark attendance, cancel with tiered credit penalty
-- **Game spaces (venues)** — list a venue, owner approval flow for bookings, ratings, comments, photo carousel, social contact links
-- **Credit / reputation system** — 7-tier rank (Flagged → Grandmaster) based on attendance and punctuality
-- **Recurring events** — weekly / biweekly / monthly auto-created occurrences
-- **Comments, recap, sharing** — event Q&A, post-event recap, calendar export, share links
-- **Notifications** — in-app + email (24h reminder, approvals, invites)
-- **EN / 中文** — full i18n with persisted language preference
-- **Google OAuth + OTP email login**
+## 能做什么
 
-## Tech stack
+- **法官**：录好的中英文语音，夜里有背景音乐；桌上可以放一块大屏
+- **板子**：17 副预设板子，也可以自己选人数、狼人和神职
+- **玩法**：普通、金宝宝（每人两张牌）、谍影重重（只知道下家的身份）
+- **身份保密**：身份只由服务器发给本人的手机，按住才看得到
+- **断线重连**：刷新、锁屏、换手机，都能回到原来的座位
+- **退回上一步**：白天点错了，房主可以退回重来
+- **新手引导**：该点的地方会闪光，可以关掉
+- **复盘**：得分、MVP、每晚每天的记录，可以导出
+- **测试模式**：一个人也能试玩整局，其他座位由模拟玩家坐
+- **留言板**：约局、聊天、报告问题
 
-| | |
-|---|---|
-| **Frontend** | React 19, TypeScript, Vite, Tailwind CSS v4, React Router, Framer Motion, Leaflet / Google Maps |
-| **Backend** | Node.js, Express 5, TypeScript, MongoDB + Mongoose, JWT auth, Passport (Google OAuth) |
-| **Testing** | Vitest (unit/integration, 580+ tests), Playwright (E2E) |
-| **Infra** | Fly.io (API), Cloudflare Pages (frontend), Resend (email), Cloudinary (image uploads) |
+## 目录
 
-## Project structure
+| 位置 | 内容 |
+| --- | --- |
+| [`judge/`](judge/) | 现在的网站，主页、对局和留言板都在这里。规则、设计和上线说明见 [`judge/README.md`](judge/README.md) |
+| [`judge/engine/`](judge/engine/) | 结算引擎：角色、技能、胜负 |
+| `client/`、`server/` | 旧的约局网站，2026 年 12 月停用。代码留着，怎么恢复见 [`judge/README.md`](judge/README.md#旧网站) |
+| `docs/old-site/` | 旧网站的文档 |
 
-```
-client/   React frontend (Vite)
-server/   Express + MongoDB backend (modular: users, matches, player-spaces, notifications, map)
-docs/     Test standards & planning docs
-```
+## 在电脑上运行
 
-## Getting started
-
-### Prerequisites
-- Node.js ≥ 20
-- MongoDB (local via `docker-compose up`, or a connection string)
-
-### Setup
+需要 Node.js 22.18 以上。
 
 ```bash
 git clone https://github.com/Wen037/werewolf-platform.git
-cd werewolf-platform
-npm install                 # root: installs concurrently
-cd server && npm install && cd ..
-cd client && npm install && cd ..
+cd werewolf-platform/judge
+npm install
+npm run dev
 ```
 
-Create `server/.env` (see `server/src/server.ts` for required keys — at minimum `MONGO_URI`, `JWT_SECRET`).
+打开终端里显示的网址。测试用 `npm test` 和 `npm run test:e2e`。
 
-### Run locally
+## 用到的技术
 
-```bash
-npm run dev          # runs server (nodemon) + client (vite) concurrently
-```
-
-Or individually:
-
-```bash
-npm run server       # backend on its configured port
-npm run client       # frontend on http://localhost:5173
-```
-
-### Testing
-
-```bash
-cd server && npm test          # Vitest unit + integration suite
-cd client && npm run test:e2e  # Playwright E2E
-```
+React、TypeScript、Vite、Tailwind CSS；服务器是 Cloudflare Workers，每个房间一个 Durable Object，账号和复盘存在 D1。推到 `main` 后，GitHub Actions 测试通过就自动上线。
 
 ## License
 
-Apache License 2.0 — see [LICENSE](LICENSE).
+Apache License 2.0，见 [LICENSE](LICENSE)。

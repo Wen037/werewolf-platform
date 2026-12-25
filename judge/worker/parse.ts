@@ -38,6 +38,7 @@ const fields: Record<ClientMessage['type'], Record<string, Check>> = {
   direction: { clockwise: flag },
   badge: { target: seatOrNone },
   next: {},
+  goBack: {},
   endGame: {},
   carryOn: {},
   claim: { seat: seatOrNone },

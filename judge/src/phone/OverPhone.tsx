@@ -5,6 +5,7 @@ import type { SeatView } from '../../shared/protocol.ts';
 import { Avatar } from '../Avatar.tsx';
 import { dayTexts, type DayStage } from '../day-text.ts';
 import { isWaiting, Label } from '../feedback.tsx';
+import { useHintsDone } from '../hints.ts';
 import { useLang } from '../i18n.tsx';
 import { isWolf, pointsText, reviewTexts, roleNames, signed } from '../review-text.ts';
 import { reviewLink, ShareButton } from '../ShareButton.tsx';
@@ -22,6 +23,7 @@ export function OverPhone({ room, live, waiting, error, send, stage, review }: P
   const { title, sub } = t.heading(stage);
   /** Undefined for someone who only watched. */
   const mine = stage.players.find((p) => p.seat === room.me.seat);
+  useHintsDone(!!mine && !room.test);
   const name = (seat: number) => `${common.seatNo(seat)} ${room.seats[seat - 1]!.name}`;
   return (
     <PhoneFrame rose title={`${common.room} ${room.code}`} sub={t.ended}>

@@ -54,7 +54,7 @@ export function NewRoomPage({ test = false }: { test?: boolean }) {
           <ProfileField value={profile} me={me?.account} onChange={setProfile} />
           <ProblemText board={board} />
           {error && <ErrorText error={error} />}
-          <button disabled={busy || !name.trim() || !!boardProblem(findBoard(board)!)} className="btn btn-gold">{busy ? t.opening : test ? t.testOpen : t.open}</button>
+          <button disabled={busy || !name.trim() || !!boardProblem(findBoard(board)!)} data-hint className="btn btn-gold">{busy ? t.opening : test ? t.testOpen : t.open}</button>
           {me?.account && <button type="button" onClick={leave} className="min-h-11 text-sm font-bold underline">{t.signOut}</button>}
         </div>
       </form>

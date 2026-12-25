@@ -48,7 +48,7 @@ test('18 players fit a small phone and a laptop screen', async ({ page }) => {
   await expect(page.getByRole('button', { name: '人数增加' })).toBeDisabled();
   await page.getByLabel('你的名字').fill('房主');
   await page.getByRole('button', { name: '开测试房间' }).click();
-  await expect(page.getByText('人齐了')).toBeVisible();
+  await expect(page.getByText('人齐了', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   const start = page.getByRole('button', { name: '开始游戏' });
   await expect(start).toBeInViewport({ ratio: 1 });

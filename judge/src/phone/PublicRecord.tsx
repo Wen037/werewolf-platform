@@ -81,7 +81,7 @@ export function PublicRecord({ game, day, me, fresh, dayFirst }: {
   function line(entry: RecordEntry, i: number) {
     const event = 'event' in entry ? entry.event : null;
     const votes = event && 'votes' in event ? event : null;
-    const text = event ? t.newsShown(event) : 'order' in entry ? t.startsWith(entry.order) : 'tied' in entry ? t.tiedTalk(entry.tied) : '';
+    const text = event ? t.newsShown(event) : 'order' in entry ? t.startsWith(entry.order) : 'tied' in entry ? t.tiedTalk(entry.tied) : 'back' in entry ? t.wentBack(entry.back) : '';
     return (
       <div key={i} data-entry data-fresh={i >= record.length - fresh || undefined} className="record-entry flex flex-col gap-1.5 px-2.5 py-1.5 text-[14px] leading-snug">
         {votes && <span className="text-[12px] text-soft">{t.voteName(votes)}</span>}
