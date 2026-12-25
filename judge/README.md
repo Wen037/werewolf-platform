@@ -31,6 +31,7 @@ npm run dev
 | `src/feedback.tsx` | 所有画面共用的操作反馈：提交中、已确定、已取消。按钮样式在 `index.css`，要先问一次的事用 `ui.tsx` 的 `Confirm` |
 | `worker/index.ts` | 接口入口（Cloudflare Workers） |
 | `worker/room.ts` | 一个房间一个 Durable Object：连接、密码、保存、开房 3 小时后解散，正在打的局先打完；没开局又没人连着的房间 15 分钟就解散 |
+| `src/art.ts`、`index.css` 的 `framed` | 角色立绘和大图外面的金色画框。所有角色用同一个框，不按阵营变色，免得旁边的人看出身份；小头像不加框 |
 | `src/useRoom.ts` | 手机和大屏的连接：自动重连、确认、补发 |
 | `worker/room-state.ts` | 房间规则，以及每台设备能看到什么（`viewFor`） |
 | `worker/game.ts` | 一局的流程和计时：看身份、天黑、每个角色行动、天亮 |

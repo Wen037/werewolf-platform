@@ -54,7 +54,9 @@ function GuideSheet({ board: id, onClose }: { board: string; onClose: () => void
             const points = pointsOf(role, board, lang, t.mimicGives);
             return (
               <article key={role} className="flex gap-3 border-b border-rule py-3 last:border-0">
-                <span aria-hidden="true" className="size-14 flex-none rounded-xl bg-[#dcd5ea] bg-size-[170%] bg-top bg-no-repeat" style={{ backgroundImage: `url(${artOf(role)})` }} />
+                <span aria-hidden="true" className="framed h-32 w-20 flex-none">
+                  <span className="absolute inset-x-[8%] top-[11%] bottom-[8%] bg-contain bg-center bg-no-repeat" style={{ backgroundImage: `url(${artOf(role)})` }} />
+                </span>
                 <div className="min-w-0 flex-1">
                   <h4 className="font-bold">{roles[role]!.name[lang]}{n > 1 && ` ×${n}`}</h4>
                   <p className="text-[15px]">{skillText(role, id)[lang]}</p>

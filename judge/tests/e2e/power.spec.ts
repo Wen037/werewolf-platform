@@ -52,7 +52,7 @@ test('at night nothing moves on any phone, touched or not', async ({ browser, re
   const table = await rawTable(request);
   const page = await takeOver(browser, table.phones[4]!);
   await page.goto(`/r/${table.code}`);
-  await expect(page.getByRole('button', { name: '记住了' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: '准备' })).toBeEnabled();
   table.nightfall();
   await expect(page.getByRole('main').getByText('天黑请闭眼').first()).toBeVisible();
   expect(await moving(page)).not.toContain('firefly');

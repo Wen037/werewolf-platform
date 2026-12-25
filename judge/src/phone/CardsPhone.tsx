@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentProps, type RefObject } from 'react';
 import { roles, skillText } from '../../shared/boards.ts';
-import { artOf } from '../art.ts';
+import { artOf, frameFiles } from '../art.ts';
 import { GuideButton } from '../BoardGuide.tsx';
 import type { CardView, GameView, SeatView } from '../../shared/protocol.ts';
 import { dayTexts } from '../day-text.ts';
@@ -37,7 +37,7 @@ export function CardsPhone({ room, live, waiting, done, error, send, game, me }:
           <GuideButton board={room.board} className="underline" />
           {isHost && <button type="button" className="min-h-11 underline" onClick={() => setAsk('night')}>{guess ? t.talkNow : t.nightNow}</button>}
         </div>
-        <BottomBar live={live} waiting={waiting} error={error} note={swapped ? t.swappedNote : !hints ? undefined : me.ready ? (guess ? t.tips.talkFirst : t.tips.dark) : looked ? t.tips.ready : t.tips.hold}>
+        <BottomBar live={live} waiting={waiting} error={error} note={swapped ? t.swappedNote : !hints ? undefined : me.ready ? (guess ? t.tips.talkFirst : t.tips.dark) : looked ? undefined : t.tips.hold}>
           <div className="flex gap-3">
             {two && (
               <button type="button" disabled={!live || me.ready || waiting.length > 0} data-on={swapped || undefined} className="btn btn-line flex-1" onClick={() => send({ type: 'swapCards' })}>
@@ -45,7 +45,7 @@ export function CardsPhone({ room, live, waiting, done, error, send, game, me }:
               </button>
             )}
             <button type="button" disabled={!live || me.ready || waiting.length > 0} data-on={me.ready || undefined} data-hint={(looked && !me.ready) || undefined} className="btn btn-gold flex-1" onClick={() => send({ type: 'ready' })}>
-              <Label sending={isWaiting(waiting, 'ready')} done={me.ready} doneText={t.waitOthers}>{t.gotIt}</Label>
+              <Label sending={isWaiting(waiting, 'ready')} done={me.ready} doneText={t.waitOthers}>{t.getReady}</Label>
             </button>
           </div>
         </BottomBar>
@@ -89,7 +89,6 @@ export function HoldCard({ me, seat, board, hint, onHeld }: { me: Mine; seat: nu
       {held && <Shown me={me} seat={seat} board={board} record={record} />}
       <span className="mt-auto [text-shadow:0_1px_8px_#13112a]">
         <strong className="block font-serif text-2xl font-black">{t.hold}</strong>
-        <span className="text-sm">{t.shield}</span>
       </span>
     </button>
   );
@@ -127,7 +126,7 @@ export function useHold(me: Mine) {
   // Load the pictures before the first look, so holding the card never shows a blank.
   const next = me.neighbour?.role;
   useEffect(() => {
-    for (const role of [...me.cards.map((c) => c.role), ...(next ? [next] : [])]) new Image().src = artOf(role) ?? '';
+    for (const src of [...frameFiles, ...[...me.cards.map((c) => c.role), ...(next ? [next] : [])].map((role) => artOf(role) ?? '')]) new Image().src = src;
   }, [me.cards, next]);
   const hold: ComponentProps<'button'> = {
     onPointerDown: (e) => { e.currentTarget.setPointerCapture(e.pointerId); lastY.current = e.clientY; setHeld(true); },
@@ -159,7 +158,7 @@ function Shown({ me, seat, board, record }: { me: Mine; seat: number; board: str
   const learned = learnedFrom(me.past);
   return (
     <span className="flex min-h-0 min-w-0 flex-1 flex-col items-center gap-3 pb-3">
-      <span className="flex h-[min(224px,40dvh-110px)] max-w-full flex-none justify-center gap-3">
+      <span className="flex h-[min(240px,40dvh-110px)] max-w-full flex-none justify-center gap-3">
         {me.cards.map((c, i) => <SmallCard key={i} card={c} order={two ? (i ? t.secondCard : t.firstCard) : neighbour ? t.yourCard : null} number={c.role === 'seer' ? me.order : null} />)}
         {neighbour && <SmallCard card={{ role: neighbour.role, copied: false }} order={t.nextIs(neighbour.seat)} big={unaware} />}
         {learned && <SmallCard card={{ role: learned.role, copied: false }} order={t.mimicFrom(learned.seat)} />}
@@ -192,13 +191,16 @@ function SmallCard({ card, order, number = null, big = !order }: { card: CardVie
   const { lang, t } = useLang();
   const art = artOf(card.role);
   return (
-    <span className={`flex h-full min-w-0 flex-col glass p-2 text-center ${big ? 'w-[140px]' : 'w-28'}`}>
-      <span className="min-h-0 flex-1 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: art ? `url(${art})` : undefined }} />
-      {order && <span className="block text-xs text-muted">{order}{card.copied && ` · ${t.copied}`}</span>}
-      <strong className={`block font-serif leading-tight font-black ${big ? 'text-xl' : 'text-base'}`}>
-        {roles[card.role]!.name[lang]}
-        {number && <> <span className="align-[-0.12em] text-[1.9em] leading-none text-gold tabular-nums">{number}</span></>}
-      </strong>
+    <span className={`framed block h-full min-w-0 text-center ${big ? 'w-[140px]' : 'w-28'}`}>
+      {/* Below the sun, and the name above the corners. */}
+      <span className="flex h-full flex-col px-1 pt-[min(15cqw,12cqh)] pb-[min(15cqw,12cqh)]">
+        <span className="mx-[4cqw] min-h-0 flex-1 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: art ? `url(${art})` : undefined }} />
+        {order && <span className="block text-xs text-muted">{order}{card.copied && ` · ${t.copied}`}</span>}
+        <strong className={`block font-serif leading-tight font-black ${big ? 'text-xl' : 'text-base'}`}>
+          {roles[card.role]!.name[lang]}
+          {number && <> <span className="align-[-0.12em] text-[1.9em] leading-none text-gold tabular-nums">{number}</span></>}
+        </strong>
+      </span>
     </span>
   );
 }
