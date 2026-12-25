@@ -15,13 +15,13 @@ import { NightPhone } from '../phone/NightPhone.tsx';
 import { ClaimSheet } from '../phone/NewPhone.tsx';
 import { TestBar } from '../phone/TestBar.tsx';
 import type { PhoneProps } from '../phone/types.ts';
-import { ErrorText, Loading, Notice, PhoneFrame } from '../ui.tsx';
+import { ErrorText, Loading, Notice, PhoneFrame, TitleNote } from '../ui.tsx';
 import { WaitingPhone } from '../phone/WaitingPhone.tsx';
 import { WatchPhone } from '../phone/WatchPhone.tsx';
 import { reviewTexts } from '../review-text.ts';
 import { useRoom } from '../useRoom.ts';
 import { useWakeLock } from '../useWakeLock.ts';
-import { NightMusic } from '../MusicNote.tsx';
+import { useSoundNote } from '../SoundNote.tsx';
 import { RestoreVoice, useVoice, type Voice } from '../voice.tsx';
 
 export function RoomPage() {
@@ -93,10 +93,10 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (ticket: Ticket)
 
 function Phone({ ticket, onSignedOut }: { ticket: Ticket; onSignedOut: () => void }) {
   const { lang, t } = useLang();
-  const { room, status, error, waiting, done, clockGap, send } = useRoom(ticket);
+  const { room, status, error, waiting, done, clockGap, muted, send } = useRoom(ticket);
   const forget = () => dropTicket('phone', ticket.code);
   const live = status === 'live';
-  const voice = useVoice(ticket.code, room?.game, live, clockGap, send);
+  const voice = useVoice(ticket.code, room?.game, live, clockGap, muted, send);
   useWakeLock(!!room?.game);
 
   if (status === 'closed') {
@@ -133,6 +133,10 @@ function Stage({ voice, clockGap, ...phone }: PhoneProps & { voice: Voice; clock
   const { game } = room;
   const flash = game?.stage.kind === 'over' || (game?.stage.kind === 'news' && game.stage.events.some((e) => e.type === 'exiled'));
   const draft = useRef('');
+  const night = game?.stage.kind === 'night';
+  // A spectator cannot be the voice, unless it is the host. While the night waits for the voice, everybody may look.
+  const canSound = !!game && game.stage.kind !== 'over' && (room.me.seat !== null || room.me.kind === 'host');
+  const sound = useSoundNote(voice, { elsewhere: room.voice, exposed: night && game.endsAt !== null });
   const page = () => {
     if (!game) return <LobbyPhone {...phone} voice={voice} clockGap={clockGap} />;
     if (!game.me && !room.test) return <WatchPhone {...phone} game={game} clockGap={clockGap} />;
@@ -148,10 +152,11 @@ function Stage({ voice, clockGap, ...phone }: PhoneProps & { voice: Voice; clock
   const answered = useDone(phone.done, 'answerClaim');
   return (
     <>
-      <NightMusic value={voice.on ? voice.music : null}>{page()}</NightMusic>
+      <TitleNote value={canSound && sound.note}>{page()}</TitleNote>
+      {canSound && sound.question}
       {flash && <Lightning once />}
       <Toast text={answered && phone.done?.type === 'answerClaim' ? (phone.done.ok ? t.claimAgreed : t.claimRefused) : null} />
-      {voice.lost && <RestoreVoice voice={voice} />}
+      {voice.lost && !room.voice && <RestoreVoice voice={voice} />}
       {room.claims.map((c) => <ClaimSheet key={c.id} claim={c} {...phone} />)}
       <Fireflies dim={game?.stage.kind === 'night'} />
     </>

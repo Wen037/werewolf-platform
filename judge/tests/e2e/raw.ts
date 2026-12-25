@@ -10,6 +10,7 @@ export const headers = { Origin: ORIGIN };
 export class RawPhone {
   room!: RoomView;
   readonly errors: string[] = [];
+  muted = 0;
   private ws!: WebSocket;
   private timer?: NodeJS.Timeout;
   constructor(readonly ticket: Ticket, private sound = false) {}
@@ -22,6 +23,7 @@ export class RawPhone {
       if (e.data === 'pong') return;
       const m = JSON.parse(e.data) as ServerMessage;
       if (m.type === 'room') this.room = m.room;
+      if (m.type === 'muted') this.muted++;
       if (m.type === 'error') this.errors.push(m.error);
     };
     await new Promise((done, fail) => { ws.onopen = done; ws.onerror = fail; });

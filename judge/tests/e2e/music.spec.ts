@@ -79,7 +79,6 @@ test('the site’s music or the host’s own plays only at night, and a file sta
   const next = page.getByRole('button', { name: '下一步' });
   await expect(next).toBeVisible();
   expect(await sound()).toMatchObject({ rounds: [expect.any(Number)], stopped: 1 });
-  await expect(page.getByRole('button', { name: /^BGM/ })).toHaveCount(0);
   while (!(await page.getByText('第 1 夜', { exact: true }).isVisible())) {
     await tapNext(page);
     await page.waitForTimeout(300);

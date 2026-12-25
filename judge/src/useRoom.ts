@@ -35,6 +35,8 @@ export function useRoom({ code, token }: Ticket) {
   const [waiting, setWaiting] = useState<ClientMessage[]>([]);
   /** The action the server confirmed last. */
   const [done, setDone] = useState<ClientMessage | null>(null);
+  /** How often another device took over the judge's voice from this one. */
+  const [muted, setMuted] = useState(0);
   const post = useRef<(m: ClientMessage) => void>(() => {});
 
   useEffect(() => {
@@ -108,6 +110,7 @@ export function useRoom({ code, token }: Ticket) {
         if (e.data === 'pong') return;
         const m: ServerMessage = JSON.parse(e.data);
         if (m.type === 'closed') finish('closed');
+        else if (m.type === 'muted') setMuted((n) => n + 1);
         else if (m.type === 'done') setDone(settle(m.id) ?? null);
         else if (m.type === 'room') {
           at = m.room.game?.at ?? '';
@@ -205,5 +208,5 @@ export function useRoom({ code, token }: Ticket) {
   const at = room?.game?.at ?? '';
   useEffect(() => setError((e) => (e === 'tooLate' && at ? e : null)), [at]);
 
-  return { room, status, error, waiting, done, clockGap, send };
+  return { room, status, error, waiting, done, clockGap, muted, send };
 }

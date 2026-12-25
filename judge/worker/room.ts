@@ -169,6 +169,18 @@ export class Room extends DurableObject<Env> {
     if (!device) throw new RoomError('signedOut');
     const watcher = watchesOnly(memberOf(before, device.token));
     if (m.type === 'sound') {
+      // Two voices would echo. The last one to be tapped wins, and a page that comes back does not interrupt it.
+      const others = m.on && !watcher ? this.devices().filter((d) => d.ws !== ws && this.speaks(d)) : [];
+      if (others.length && !m.take) {
+        setDevice(ws, { ...device, sound: false });
+        send(ws, { type: 'muted' });
+        this.sendChanges(before, presence);
+        return;
+      }
+      for (const { ws: other, ...was } of others) {
+        setDevice(other, { ...was, sound: false });
+        send(other, { type: 'muted' });
+      }
       setDevice(ws, { ...device, sound: m.on });
       const next = m.on && !watcher ? voiceBack(before, Date.now()) : before;
       if (next !== before) await this.save(next);
@@ -297,12 +309,16 @@ export class Room extends DurableObject<Env> {
     return { now: Date.now(), seed: randomSeed, id: () => crypto.randomUUID(), online: this.presence().online };
   }
 
-  /** The game waits for the voice and follows it, so someone who only watches does not count as it. */
+  /** Is the judge's voice. The game waits for it and follows it, so someone who only watches does not count. */
+  private speaks(d: Device): boolean {
+    const member = this.state?.members[d.token];
+    return d.sound && !!member && !watchesOnly(member);
+  }
+
   private presenceOf(devices: Device[]): Presence {
-    const members = this.state?.members ?? {};
     return {
       online: new Set(devices.map((d) => d.token)),
-      voice: devices.some((d) => d.sound && members[d.token] && !watchesOnly(members[d.token]!)),
+      voice: devices.some((d) => this.speaks(d)),
     };
   }
 

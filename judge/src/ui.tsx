@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { renderSVG } from 'uqr';
 import { Avatar } from './Avatar.tsx';
 import { Face, type SeatFace } from './Face.tsx';
@@ -7,7 +7,6 @@ import { COUNTDOWN } from '../shared/steps.ts';
 import type { Failure } from './api.ts';
 import type { Guess, Known, Side } from './known.ts';
 import { dayTexts } from './day-text.ts';
-import { MusicNote } from './MusicNote.tsx';
 import { useLang } from './i18n.tsx';
 import { Lightning } from './Lightning.tsx';
 import { useHold } from './useHold.ts';
@@ -54,6 +53,9 @@ export function Rose({ big = false, dim = false }: { big?: boolean; dim?: boolea
   );
 }
 
+/** Shown next to the title of every page inside. */
+export const TitleNote = createContext<ReactNode>(null);
+
 export function PhoneFrame({ title, sub, action, night = false, stormy = false, rose = false, children }: {
   title: string;
   sub?: string;
@@ -75,9 +77,9 @@ export function PhoneFrame({ title, sub, action, night = false, stormy = false, 
               <strong className="block truncate text-[17px]">{title}</strong>
               {sub && <span className={`block truncate text-[13px] ${night ? 'text-[#a89eca]' : 'text-soft'}`}>{sub}</span>}
             </div>
-            {night && <MusicNote />}
+            {useContext(TitleNote)}
           </div>
-          <div className="flex flex-none items-center gap-2 max-[429px]:gap-1 max-[429px]:[&_.btn-line]:min-w-11 max-[429px]:[&_.btn-line]:px-1.5 max-[429px]:[&_.btn-line]:text-[13px]">
+          <div className="flex flex-none items-center gap-2 max-[429px]:gap-1 max-[429px]:[&_.btn-line]:min-w-11 max-[429px]:[&_.btn-line]:px-1.5 max-[429px]:[&_.btn-line]:text-[13px] max-[349px]:[&_.btn-line]:max-w-14 max-[349px]:[&_.btn-line]:leading-tight">
             {action}
             <LangButton />
           </div>

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openRoom, stepper } from './helpers.ts';
+import { rawTable, takeOver } from './raw.ts';
 
 /** Counts the recordings that start to play, and the lines that the device reads out itself. */
 async function countSounds(page: Page) {
@@ -89,4 +90,51 @@ test('the pause before daybreak is heard and seen in full, however fast the test
   // "请所有玩家整理表情。" and five numbers.
   expect((await sounds()).recorded).toBeGreaterThanOrEqual(before + 6);
   expect((await sounds()).readAloud).toEqual([]);
+});
+
+test('any player can take over the voice during a game, and only one device speaks', async ({ browser, request }) => {
+  test.setTimeout(60_000);
+  const { code, host: rawHost, screen, phones } = await rawTable(request);
+  const host = await takeOver(browser, rawHost);
+  const guest = await takeOver(browser, phones[1]!);
+  for (const page of [host, guest]) await page.setViewportSize({ width: 320, height: 568 });
+  await Promise.all([host, guest].map((page) => page.goto(`/r/${code}`)));
+  const silent = (page: Page) => page.getByRole('button', { name: '这台设备没开声音' });
+  const speaking = (page: Page) => page.getByRole('button', { name: 'BGM 已启用' });
+  const yes = (page: Page) => page.getByRole('dialog').getByRole('button', { name: '用这台放' });
+
+  // The big screen speaks. The guest's phone takes over, then the host's.
+  await silent(guest).click();
+  await expect(guest.getByRole('dialog')).toContainText('现在放声音的那台会停下。');
+  await yes(guest).click();
+  await expect(speaking(guest)).toBeVisible();
+  await expect.poll(() => screen.muted).toBe(1);
+  await silent(host).click();
+  await yes(host).click();
+  await expect(speaking(host)).toBeVisible();
+  await expect(silent(guest)).toBeVisible();
+
+  // A device that comes back and still thinks it is the voice does not interrupt.
+  screen.send({ type: 'sound', on: true });
+  await expect.poll(() => screen.muted).toBe(2);
+  await expect(speaking(host)).toBeVisible();
+
+  // At night a sound would tell whose eyes are open, so the phone asks first.
+  await host.getByRole('button', { name: '不等了，直接天黑' }).click();
+  await host.getByRole('dialog').getByRole('button', { name: '直接天黑' }).click();
+  await expect(guest.getByText('第 1 夜', { exact: true })).toBeVisible();
+  if (process.env.SHOTS) await guest.screenshot({ path: `${process.env.SHOTS}/sound-off.png` });
+  if (process.env.SHOTS) await host.screenshot({ path: `${process.env.SHOTS}/sound-on.png` });
+  await silent(guest).click();
+  await expect(guest.getByRole('dialog')).toContainText('轮到你睁眼时别换。');
+  if (process.env.SHOTS) await guest.screenshot({ path: `${process.env.SHOTS}/sound-ask.png` });
+  await guest.getByRole('dialog').getByRole('button', { name: '取消' }).click();
+  await expect(speaking(host)).toBeVisible();
+
+  // Nobody is the voice any more: the night stops, and one tap is enough.
+  await host.context().close();
+  await expect(guest.getByRole('heading', { name: '法官的声音断了' })).toBeVisible({ timeout: 40_000 });
+  await silent(guest).click();
+  await expect(speaking(guest)).toBeVisible();
+  await expect(guest.getByRole('heading', { name: '法官的声音断了' })).toHaveCount(0);
 });
