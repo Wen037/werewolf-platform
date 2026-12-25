@@ -222,8 +222,9 @@ describe('the election in detail', () => {
     expect(news(t).map((e) => e.type)).toEqual(['selfDestruct', 'electionPaused', 'signup', 'nightDeaths']);
     while (t.stage.kind !== 'night') {
       // Whoever died in the first night does not speak on a day that was broken off.
-      if (t.stage.kind === 'lastWords') expect(t.stage).toEqual({ kind: 'lastWords', day: 1, seats: [t.seat(wolves[0]!)], seconds: 20 });
-      t.wait();
+      if (t.stage.kind === 'lastWords') expect(t.stage).toEqual({ kind: 'lastWords', day: 1, seats: [t.seat(wolves[0]!)] });
+      if (t.stage.kind === 'lastWords') t.do('t1', { type: 'next' });
+      else t.wait();
     }
     while (t.stage.kind === 'night') t.wait();
     expect(t.stage).toMatchObject({ kind: 'campaign', day: 2, dawn: true, resumed: true });
@@ -355,10 +356,8 @@ describe('the talk and the exile', () => {
     t.do(wolves[0]!, { type: 'move', skill: 'selfDestruct', targets: [] });
     expect(news(t)).toEqual([{ type: 'selfDestruct', seat: t.seat(wolves[0]!) }]);
     t.wait();
-    expect(t.stage).toEqual({ kind: 'lastWords', day: 1, seats: [t.seat(wolves[0]!)], seconds: 20 });
-    // The question first, then twenty seconds from when it has been read.
-    expect(t.s.game!.endsAt! - t.now).toBe(24_000);
-    expect(lineRead(t.s, t.view('t1').game!.at, t.now).game!.endsAt! - t.now).toBe(20_600);
+    expect(t.stage).toEqual({ kind: 'lastWords', day: 1, seats: [t.seat(wolves[0]!)] });
+    expect(t.s.game!.endsAt).toBeNull();
     t.do('t1', { type: 'next' });
     expect(t.stage).toMatchObject({ night: 2 });
   });

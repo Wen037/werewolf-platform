@@ -137,31 +137,16 @@ describe('last words by day', () => {
   });
 });
 
-describe('last words of a wolf', () => {
-  it('last 20 seconds after losing a duel, and the good knight has no limit', () => {
-    for (const target of ['wolf', 'villager']) {
-      const t = Game.of('beauty', 12);
-      const [knight, other] = [t.who('knight'), t.living(target)[0]!];
-      t.until('speech').use(knight, 'duel', other);
-      t.until('lastWords');
-      const { stage } = t;
-      if (target === 'wolf') expect(stage).toEqual({ kind: 'lastWords', day: 1, seats: [t.seat(other)], seconds: 20 });
-      else expect(stage).toEqual({ kind: 'lastWords', day: 1, seats: [t.seat(knight)] });
-      expect(t.s.game!.endsAt === null).toBe(target !== 'wolf');
-    }
-  });
-
-  it('last 20 seconds when the detective turns the card over, but are not timed when nobody knows of the wolf', () => {
+describe('last words of a wolf that everyone knows of', () => {
+  it('have no countdown, and end when the host goes on', () => {
     const t = Game.of('detective', 12);
-    t.accuse(t.living('wolf')[0]!);
+    const wolf = t.living('wolf')[0]!;
+    t.accuse(wolf);
     t.until('lastWords');
-    expect(t.stage).toMatchObject({ seconds: 20 });
-    const exiled = Game.of('classic', 12);
-    exiled.until('exileVote');
-    for (const x of exiled.tokens) exiled.do(x, { type: 'vote', target: exiled.seat(exiled.living('wolf')[0]!) });
-    exiled.until('lastWords');
-    expect(exiled.stage).not.toHaveProperty('seconds');
-    expect(exiled.s.game!.endsAt).toBeNull();
+    expect(t.stage).toMatchObject({ kind: 'lastWords', seats: [t.seat(wolf)] });
+    expect(t.s.game!.endsAt).toBeNull();
+    t.do('t1', { type: 'next' });
+    expect(t.stage.kind).not.toBe('lastWords');
   });
 });
 
