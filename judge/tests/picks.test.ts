@@ -150,7 +150,7 @@ describe('who left at night and then blew up', () => {
     t.wait();
     // Everyone knows that whoever blows up cannot shoot, so nobody is asked, even with a hunter on the board.
     expect(t.stage).toEqual({ kind: 'lastWords', day: 1, seats: [seat] });
-    t.do(wolf, { type: 'endWords' });
+    t.do('t1', { type: 'next' });
     expect(t.stage).toMatchObject({ kind: 'night', night: 2 });
   });
 

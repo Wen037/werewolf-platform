@@ -220,14 +220,6 @@ export function next(g: Game, seconds: Seconds, now: number): Game {
   return timeUp(g, seconds, now, true, g.aloud);
 }
 
-/** A player is done with their last words, or has none. After the last of them the game goes on. */
-export function endWords(g: Game, seat: Seat, seconds: Seconds, now: number): Game {
-  const { stage } = g;
-  if (stage.kind !== 'lastWords' || !stage.seats.includes(seat)) throw new RoomError('notNow');
-  const seats = stage.seats.filter((x) => x !== seat);
-  return seats.length ? { ...g, stage: { ...stage, seats } } : timeUp(g, seconds, now, true, g.aloud);
-}
-
 /** The night has stopped between two steps until the voice is back. */
 export const waiting = (g: Game) => g.stage.kind === 'night' && g.endsAt === null;
 

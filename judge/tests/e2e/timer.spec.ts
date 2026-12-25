@@ -45,7 +45,7 @@ test('the talk timer counts 120 seconds, shakes for the last ten, and starts aga
   await expect(timer).toHaveText(/^1(20|1\d)$/);
 });
 
-test('a player ends their own last words, which have no countdown on the phones or the big screen', async ({ page }) => {
+test('last words have no countdown on the phones or the big screen, and end when the host goes on', async ({ page }) => {
   // Plays through a night, and the pause before daybreak takes ten seconds by itself.
   test.setTimeout(60_000);
   const go = await stepper(page);
@@ -67,9 +67,8 @@ test('a player ends their own last words, which have no countdown on the phones 
   await expect(screen.getByRole('heading', { name: /发表遗言$/ })).toBeVisible();
   await expect(screen.locator('strong.h-44')).toHaveCount(0);
   if (process.env.SHOTS) for (const [name, p] of Object.entries({ phone: page, screen })) await p.screenshot({ path: `${process.env.SHOTS}/words-${name}.png` });
-  await expect(page.getByRole('button', { name: '下一阶段' })).toBeVisible();
-  await page.getByRole('button', { name: '结束遗言' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: '结束遗言' }).click();
+  await page.getByRole('button', { name: '下一阶段' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '确定' }).click();
   await expect(words).toBeHidden();
   await expect(screen.getByRole('heading', { name: /发表遗言$/ })).toBeHidden();
 });

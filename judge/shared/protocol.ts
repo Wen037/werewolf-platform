@@ -105,8 +105,6 @@ export type RoomAction =
   | { type: 'direction'; clockwise: boolean }
   /** null tears the badge up. */
   | { type: 'badge'; target: number | null }
-  /** A player who may leave last words is done, or has none. */
-  | { type: 'endWords' }
   /** The host ends a stage that has no countdown, such as the talk. */
   | { type: 'next' }
   | { type: 'endGame' }
@@ -183,7 +181,6 @@ export type Stage =
   | { kind: 'verdict'; day: number; seat: number }
   | { kind: 'exileVote'; day: number; round: 1 | 2; candidates: number[]; voters: number[] }
   | { kind: 'exilePk'; day: number; tied: number[]; /** The robot is among them, and does not talk. */ silent?: number }
-  /** `seats`: who may still speak. Nobody is timed; each of them says when they are done. */
   | { kind: 'lastWords'; day: number; seats: number[] }
   | { kind: 'over'; day: number; winner: string; winners: number[]; players: Revealed[]; mvp: number[]; /** What ended the game. Missing in games stored before it was added. */ events?: PublicEvent[]; dawn?: boolean };
 

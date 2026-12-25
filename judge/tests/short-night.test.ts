@@ -137,37 +137,16 @@ describe('last words by day', () => {
   });
 });
 
-describe('the end of last words', () => {
-  it('is up to the player, also for a wolf that everyone knows of', () => {
+describe('last words of a wolf that everyone knows of', () => {
+  it('have no countdown, and end when the host goes on', () => {
     const t = Game.of('detective', 12);
     const wolf = t.living('wolf')[0]!;
     t.accuse(wolf);
     t.until('lastWords');
     expect(t.stage).toMatchObject({ kind: 'lastWords', seats: [t.seat(wolf)] });
     expect(t.s.game!.endsAt).toBeNull();
-    expect(() => t.do(t.tokens.find((x) => x !== wolf)!, { type: 'endWords' })).toThrow('notNow');
-    t.do(wolf, { type: 'endWords' });
+    t.do('t1', { type: 'next' });
     expect(t.stage.kind).not.toBe('lastWords');
-    expect(() => t.do(wolf, { type: 'endWords' })).toThrow('notNow');
-  });
-
-  it('comes when all of them are done, or when the host goes on', () => {
-    for (const host of [true, false]) {
-      const t = Game.of('beauty', 12);
-      const [beauty, lover] = [t.who('wolfBeauty'), t.living('villager')[0]!];
-      t.until('night', 'wolfBeauty').use(beauty, 'charm', lover);
-      t.until('exileVote');
-      for (const x of t.tokens) t.do(x, { type: 'vote', target: t.seat(beauty) });
-      t.until('lastWords');
-      const { at } = t.view(lover).game!;
-      t.do(lover, { type: 'endWords' });
-      expect(t.stage).toMatchObject({ kind: 'lastWords', seats: [t.seat(beauty)] });
-      // Still the same moment, so the judge does not ask again.
-      expect(t.view(lover).game!.at).toBe(at);
-      if (host) t.do('t1', { type: 'next' });
-      else t.do(beauty, { type: 'endWords' });
-      expect(t.stage).toMatchObject({ kind: 'night', night: 2 });
-    }
   });
 });
 

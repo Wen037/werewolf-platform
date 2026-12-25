@@ -41,7 +41,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   const left = useSeconds(game.endsAt, clockGap, most);
   /** null is "nobody": abstain, do not shoot, or tear up the badge. */
   const [pick, setPick] = useState<number | null | undefined>(undefined);
-  const [sheet, setSheet] = useState<'skill' | 'end' | 'next' | 'withdraw' | 'words' | 'votes' | null>(null);
+  const [sheet, setSheet] = useState<'skill' | 'end' | 'next' | 'withdraw' | 'votes' | null>(null);
   const { marks, mark } = useMarks(game.at, mySeat);
   const [marking, setMarking] = useState<number | null>(null);
   const busy = waiting.length > 0;
@@ -71,7 +71,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   }));
   const { title } = t.heading(stage);
   /** An answer that is on its way. */
-  const sending = isWaiting(waiting, 'move') || isWaiting(waiting, 'badge') || isWaiting(waiting, 'direction') || isWaiting(waiting, 'endWords');
+  const sending = isWaiting(waiting, 'move') || isWaiting(waiting, 'badge') || isWaiting(waiting, 'direction');
   /** Shown on the button itself, before the server has it. */
   const signedUp = waiting.findLast((m) => m.type === 'signup')?.join ?? day.signedUp;
   /** In a test room every seat is the host's own. */
@@ -169,7 +169,6 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
       )}
       {sheet === 'end' && <EndGame busy={busy} onNo={() => setSheet(null)} send={send} />}
       {sheet === 'next' && game.next && <Confirm title={t.nextAsk} text={t.nextIs(game.next)} busy={busy} onNo={() => setSheet(null)} onYes={() => send({ type: 'next' })} />}
-      {sheet === 'words' && <Confirm title={t.wordsAsk} text={t.wordsAskText} yes={t.wordsEnd} busy={busy} onNo={() => setSheet(null)} onYes={() => { send({ type: 'endWords' }); setSheet(null); }} />}
       {sheet === 'withdraw' && <Confirm title={t.withdrawAsk} text={t.withdrawAskText} yes={t.withdraw} busy={busy} onNo={() => setSheet(null)} onYes={() => send({ type: 'withdraw' })} />}
     </PhoneFrame>
   );
@@ -234,8 +233,6 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
             <span className="text-sm">{[...new Set(day.blocked.map((cause) => t.blocked[cause] ?? t.blockedOther))].join(common.list)}</span>
           </>
         );
-      case 'lastWords':
-        return stage.seats.includes(mySeat) ? <Choice on={false} onClick={() => can && setSheet('words')}>{t.wordsEnd}</Choice> : <span>{t.wait}</span>;
       case 'news':
         return null;
       default:
