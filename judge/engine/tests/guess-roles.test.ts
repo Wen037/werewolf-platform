@@ -64,13 +64,12 @@ test('不睁眼没有技能，但还是可能被刀', () => {
   assert.equal(u.alive(1), false);
 });
 
-test('预言家查到具体身份，每晚都可以查；别的板子还是只看好坏', () => {
+test('预言家只看到好人或狼人，按被查的人自己的身份算，不管那个人知不知道', () => {
   const t = day(start().assign(9, 'wolfKing'), 4);
   open(t, 1, 'seer').do({ type: 'check', seat: 1, target: 9 });
-  assert.equal(t.last('check')!.result, 'wolfKing');
+  assert.equal(t.last('check')!.result, 'wolf');
   day(t.toSpeech(), 5).to('seer').do({ type: 'check', seat: 1, target: 3 });
-  assert.equal(t.last('check')!.result, 'hunter');
-  assert.equal(new Table('classic').to('seer').do({ type: 'check', seat: 11, target: 3 }).last('check')!.result, 'good');
+  assert.equal(t.last('check')!.result, 'good');
 });
 
 test('女巫第一夜也不能自救', () => {
