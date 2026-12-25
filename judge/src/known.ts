@@ -13,8 +13,8 @@ export interface Known {
 }
 /** What this player thinks. */
 export interface Guess { text: string; short: string; side: Side }
-/** `plain` is for "good" without a role, and for a Golden Baby. */
-export type Side = 'wolf' | 'good' | 'plain';
+/** `plain` is for "good" without a role, `baby` for a Golden Baby. */
+export type Side = 'wolf' | 'good' | 'plain' | 'baby';
 
 /** A player who only seems to be on the good side. */
 export const GOOD = 'good';
@@ -51,7 +51,7 @@ export function knownTo(game: GameView, mySeat: number, lang: Lang): Record<numb
   const all: Record<number, Known> = {};
   const { me } = game;
   const put = (seat: number, role: string) => { all[seat] = known(role, lang); };
-  const baby = (seat: number) => { all[seat] = { role: 'baby', text: babyName[lang], full: babyName[lang], side: 'plain' }; };
+  const baby = (seat: number) => { all[seat] = { role: 'baby', text: babyName[lang], full: babyName[lang], side: 'baby' }; };
   const pack = (seats: number[], names: Record<number, string> | undefined) => seats.forEach((x) => put(x, names?.[x] ?? 'wolf'));
 
   for (const n of me?.past ?? []) {
