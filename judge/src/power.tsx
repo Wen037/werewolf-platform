@@ -32,8 +32,9 @@ function useUntouched(at: string, mayDarken: boolean) {
     };
     setDark(false);
     again();
-    const events = ['pointerdown', 'keydown', 'scroll'];
-    events.forEach((e) => document.addEventListener(e, again, true));
+    // Not 'scroll': the public record also scrolls by itself, and nobody touched the phone then.
+    const events = ['pointerdown', 'touchmove', 'wheel', 'keydown'];
+    events.forEach((e) => document.addEventListener(e, again, { capture: true, passive: true }));
     return () => {
       window.clearTimeout(resting);
       window.clearTimeout(sleeping);

@@ -22,6 +22,8 @@ test('a phone nobody touches goes dark during a talk, and a tap only lights it u
   // The page draws the change a moment after its clock has moved.
   await expect.poll(() => moving(page)).toEqual([]);
   await expect(dark).toHaveCount(0);
+  // The public record scrolls by itself when something is added, and that is not a touch.
+  await page.getByRole('log', { name: '公共记录' }).dispatchEvent('scroll');
   await page.clock.runFor(20_000);
   await expect(dark).toBeVisible();
   await expect(dark).toContainText('白天发言');
