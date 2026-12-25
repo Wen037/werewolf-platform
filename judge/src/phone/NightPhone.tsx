@@ -261,6 +261,7 @@ function useHead(turn: TurnView | null, active: SkillView | null, me: number, le
     if (!knives.length) return t.hitNobody;
     return knives.length === 1 && knives[0] === me ? t.hitYou : t.hitTonight(knives);
   }
+  if (turn.gift !== undefined) return turn.gift ? t.giftAsk(t.gifts[turn.gift]!) : t.giftUsed;
   const words = t.skills[(active ?? turn.skills[0])?.skill ?? turn.used[0]?.skill ?? ''];
   if (words) return (learned && !turn.votes && t.learnedAsk[turn.skills[0]?.skill ?? '']) || words.title;
   if (!learned) return t.nothingToDo;
@@ -293,7 +294,12 @@ function Middle({ turn, team, solo, single, active, me, vote, sheriff, choice, u
       {t.openEyes}
     </button>
   );
-  if (turn.lucky !== undefined) return big(t.luckyGift, turn.lucky ? t.gifts[turn.lucky]! : t.none);
+  if (turn.lucky !== undefined) return (
+    <>
+      {big(t.luckyGift, turn.lucky ? t.gifts[turn.lucky]! : t.none)}
+      {turn.lucky && <span className="text-sm text-balance">{t.giftKeeps}</span>}
+    </>
+  );
   if (turn.babies) return big(t.babyOthers, turn.babies.filter((x) => x !== me).map(t.seatNo).join(t.list) || t.none);
   if (turn.sealed) return big('', t.skillOff);
 
@@ -343,6 +349,7 @@ function Middle({ turn, team, solo, single, active, me, vote, sheriff, choice, u
       {turn.potions && <span className="text-sm">{t.potions(turn.potions.save, turn.potions.poison)}</span>}
       {!turn.potions && active && active.pick > 1 && <span className="text-sm">{t.pickN(active.pick)}</span>}
       {turn.dancing && active?.skill === 'mask' && <strong className="text-2xl leading-tight">{t.dancing(turn.dancing.seat, turn.dancing.yes)}</strong>}
+      {turn.gift && solo.length > 0 && <span className="text-sm text-balance">{t.giftLater}</span>}
       {turn.dreamt !== undefined && solo.length > 0 && <span className="text-sm text-balance">{t.dreamt(turn.dreamt)}</span>}
       {turn.dancing ? masked() : picked() && <strong className="text-2xl leading-tight">{picked()}</strong>}
       {turn.potions ? (['save', 'poison'] as const).map(bottle) : !single && solo.map((k) => (
