@@ -97,7 +97,7 @@ test('a new phone gets its seat back once the host agrees', async ({ browser, re
   await fresh.goto(`/r/${table.code}#${table.password}`);
   await fresh.getByLabel('你的名字').fill('换手机');
   await fresh.getByRole('button', { name: '加入房间' }).click();
-  await expect(fresh.getByText('你在旁观，只看得到公开信息。')).toBeVisible();
+  await expect(fresh.getByText('你在观战，只看得到公开信息。')).toBeVisible();
   await fresh.getByRole('button', { name: '换手机了？拿回原来的座位' }).click();
   await fresh.getByRole('button', { name: /^5 号/ }).click();
   await fresh.getByRole('button', { name: '申请拿回 5 号' }).click();
@@ -150,7 +150,7 @@ test('someone who comes after the start watches, and cannot act as the voice', a
   await page.goto(`/r/${table.code}#${table.password}`);
   await page.getByLabel('你的名字').fill('路人');
   await page.getByRole('button', { name: '加入房间' }).click();
-  const note = page.getByText('你在旁观，只看得到公开信息。');
+  const note = page.getByText('你在观战，只看得到公开信息。');
   await expect(note).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/watch-cards.png` });
   table.nightfall();
@@ -190,4 +190,28 @@ test('a connection that sends too much is closed, and the room goes on', async (
   for (let i = 0; i < 61; i++) loud.send('{}');
   expect(await closed).toBe(1008);
   await expect.poll(() => table.host.room.seats.every((s) => s.online)).toBe(true);
+});
+
+test('a host who stood up watches, and still leads the game', async ({ browser, request }) => {
+  test.setTimeout(90_000);
+  const table = await rawTable(request);
+  table.host.send({ type: 'endGame' });
+  await expect.poll(() => table.host.room.game).toBeNull();
+  table.host.send({ type: 'stand' });
+  const ticket: Ticket = await (await request.post(`/api/rooms/${table.code}/join`, { headers, data: { password: table.password, name: '替补', avatar: 'a' } })).json();
+  const spare = await new RawPhone(ticket).connect();
+  spare.send({ type: 'sit', seat: 1 });
+  await expect.poll(() => table.host.room.seats.every((s) => s.name)).toBe(true);
+  table.host.send({ type: 'start' });
+  await expect.poll(() => table.host.room.game?.stage.kind).toBe('cards');
+
+  const host = await takeOver(browser, table.host);
+  await host.goto(`/r/${table.code}`);
+  await expect(host.getByText('你在观战，只看得到公开信息。')).toBeVisible();
+  if (process.env.SHOTS) await host.screenshot({ path: `${process.env.SHOTS}/watch-host.png` });
+  await expect(host.getByRole('button', { name: '离开' })).toHaveCount(0);
+  await host.getByRole('button', { name: '不等了，直接天黑' }).click();
+  await host.getByRole('button', { name: '直接天黑', exact: true }).click();
+  await expect(host.getByText('第 1 夜')).toBeVisible();
+  await expect(host.getByRole('button', { name: '结束这局' })).toHaveCount(0);
 });

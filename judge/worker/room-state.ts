@@ -28,6 +28,8 @@ export interface Member {
   bot?: true;
   /** Whose games these are. Missing for someone who is not signed in. */
   account?: number;
+  /** Stood up or was moved out of a seat, and has not sat down since. */
+  stood?: true;
   /** Asks for another member's place, from a new phone. */
   claim?: { id: number; seat: number; agreed: string[] };
 }
@@ -215,8 +217,7 @@ function act(s: RoomState, token: string, a: RoomAction, { now, seed, id, online
     case 'start': {
       requireHost(me);
       lobbyOnly(s);
-      const seated = Object.values(s.members).filter((m) => m.seat !== null).length;
-      if (seated !== boardOf(s.board).players) throw new RoomError('notReady');
+      if (!isFull(s)) throw new RoomError('notReady');
       const robot = robotOf(s)?.seat;
       if (robot == null) return { ...s, game: play.newGame(s.board, seed(), now, id()) };
       return { ...s, game: robots.seated(play.newGame(s.board, seed(), now, id(), robots.dealWith(s.board, robot, seed())), robot, seed()) };
@@ -329,6 +330,8 @@ export function memberOf(s: RoomState, token: string): Member {
 /** A player without a seat. The big screen is on the table, so it counts as part of the game. */
 export const watchesOnly = (m: Member) => m.kind === 'player' && m.seat === null;
 
+const isFull = (s: RoomState) => Object.values(s.members).filter((m) => m.seat !== null).length === boardOf(s.board).players;
+
 export function requireHost(m: Member) {
   if (m.kind !== 'host') throw new RoomError('notHost');
 }
@@ -348,7 +351,7 @@ export function viewFor(s: RoomState, token: string, { online, voice }: Presence
       return { seat: i + 1, name: who?.name ?? null, avatar: who?.avatar ?? '', online: who?.online ?? false, ...(who?.robot && { robot: true }) };
     }),
     voice,
-    me: { kind: me.kind, name: me.name, avatar: me.avatar, seat: me.seat, claim: me.seat === null ? (me.claim?.seat ?? null) : null, benched: s.game ? null : benchedUntil(s, token) },
+    me: { kind: me.kind, name: me.name, avatar: me.avatar, seat: me.seat, claim: me.seat === null ? (me.claim?.seat ?? null) : null, benched: s.game ? null : benchedUntil(s, token), watching: watchesOnly(me) && (!!me.stood || !!s.game || isFull(s)) },
     claims: claimsFor(s, token),
     game: s.game && play.gameView(s.game, me.seat, s.board),
     test: !!s.test,
@@ -372,8 +375,8 @@ function seatOf(m: Member): number {
 }
 const withMember = (s: RoomState, token: string, m: Member): RoomState => ({ ...s, members: { ...s.members, [token]: m } });
 function withSeat(s: RoomState, token: string, seat: number | null): RoomState {
-  const { claim: _settled, ...me } = s.members[token]!;
-  return withMember(s, token, { ...me, seat });
+  const { claim: _settled, stood: _sits, ...me } = s.members[token]!;
+  return withMember(s, token, { ...me, seat, ...(seat === null && { stood: true }) });
 }
 /** Simulated players leave the room. Anyone else goes on watching, and has to wait before sitting down again. */
 function kick(s: RoomState, seat: number, now: number): RoomState {

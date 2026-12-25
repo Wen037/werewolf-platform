@@ -61,7 +61,7 @@ test('a player moved to the spectators can sit again after 20 seconds', async ({
   const seat = a.getByRole('button', { name: '2 号，空位', exact: true });
   await seat.click();
   await expect(host.getByRole('button', { name: '2 号，空位', exact: true })).toBeVisible();
-  await expect(a.getByRole('heading', { name: '找到你的座位' })).toBeVisible({ timeout: 25_000 });
+  await expect(a.getByRole('heading', { name: '你在观战' })).toBeVisible({ timeout: 25_000 });
   await seat.click();
   await expect(host.getByRole('button', { name: '2 号，甲', exact: true })).toBeVisible();
 });
@@ -87,6 +87,13 @@ test('a player leaves and the language switches', async ({ page: host, browser }
   const room = await openRoom(host);
   const a = await device(browser);
   await scan(a, room, '甲');
+  await a.getByRole('button', { name: '2 号，空位', exact: true }).click();
+  await expect(host.getByRole('button', { name: '2 号，甲', exact: true })).toBeVisible();
+  // Standing up is watching, until they sit down again.
+  await a.getByRole('button', { name: '站起来' }).click();
+  await expect(a.getByRole('heading', { name: '你在观战' })).toBeVisible();
+  await a.reload();
+  await expect(a.getByRole('heading', { name: '你在观战' })).toBeVisible();
   await a.getByRole('button', { name: '2 号，空位', exact: true }).click();
   await expect(host.getByRole('button', { name: '2 号，甲', exact: true })).toBeVisible();
   await a.getByRole('button', { name: '离开' }).click();

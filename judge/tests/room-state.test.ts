@@ -36,6 +36,31 @@ describe('seats', () => {
   });
 });
 
+describe('watching', () => {
+  const watching = (s: RoomState, token: string) => viewFor(s, token, seen()).me.watching;
+  const full = () => {
+    let s = sit(room(), 'H', 1);
+    for (let n = 2; n <= 12; n++) s = sit(addMember(s, `p${n}`, 'player', `玩家${n}`, 'a'), `p${n}`, n);
+    return s;
+  };
+  it('someone who stands up watches until they sit down again', () => {
+    expect(watching(room(), 'A')).toBe(false);
+    const up = act(sit(room(), 'A', 3), 'A', { type: 'stand' });
+    expect(watching(up, 'A')).toBe(true);
+    expect(watching(sit(up, 'A', 4), 'A')).toBe(false);
+    expect(watching(act(sit(room(), 'A', 3), 'H', { type: 'clearSeat', seat: 3 }), 'A')).toBe(true);
+  });
+  it('someone who comes to a full table or a running game watches, the players do not', () => {
+    const s = addMember(full(), 'L', 'player', '来晚了', 'a');
+    expect(watching(s, 'L')).toBe(true);
+    expect(watching(act(s, 'p2', { type: 'stand' }), 'L')).toBe(false);
+    const on = addMember(act(s, 'H', { type: 'start' }), 'M', 'player', '更晚', 'a');
+    expect(['L', 'M', 'H', 'p2', 'S'].map((t) => watching(on, t))).toEqual([true, true, false, false, false]);
+    expect(viewFor(on, 'M', seen()).game!.me).toBeNull();
+    expect(() => act(on, 'M', { type: 'sit', seat: 2 })).toThrow('gameOn');
+  });
+});
+
 describe('host', () => {
   it('can clear a seat, others cannot', () => {
     const s = sit(sit(room(), 'A', 3), 'H', 1);
