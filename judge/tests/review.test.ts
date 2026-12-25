@@ -45,7 +45,7 @@ describe('storing a finished game', () => {
       const review = (await reviews.find(id))!;
       expect(review).toMatchObject({ board: b.id, code: '4821', winner: stage.winner, lastDay: stage.day + (b.guess ? 1 : 0), endedAt: 5000 });
       expect(review.players).toEqual(stage.players.map((p) => ({
-        ...p, name: p.seat === 1 ? '房主' : `Bot ${p.seat}`, avatar: p.seat === 1 ? 'a1' : `bot-${p.seat}`, won: stage.winners.includes(p.seat), mvp: stage.mvp.includes(p.seat),
+        ...p, name: p.seat === 1 ? '房主' : `Bot ${p.seat}`, avatar: p.seat === 1 ? 'a1' : expect.stringMatching(`^bot-${p.seat}(-\\d+)?$`), won: stage.winners.includes(p.seat), mvp: stage.mvp.includes(p.seat),
       })));
       for (const lang of ['zh', 'en'] as const) for (const text of allText(review, lang)) {
         expect(text).not.toMatch(/undefined|null|NaN|\[object/);

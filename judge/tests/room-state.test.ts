@@ -36,6 +36,15 @@ describe('seats', () => {
   });
 });
 
+describe('random faces', () => {
+  it('differ between people, and stay the same for someone who joins again', () => {
+    const s = addMember(addMember(room(), 'B', 'player', '小明', 'a2'), 'C', 'player', '小满', 'a2');
+    const face = (token: string) => viewFor(s, token, seen()).me.avatar;
+    expect(face('B')).not.toBe('a2');
+    expect(face('C')).toBe('a2');
+  });
+});
+
 describe('watching', () => {
   const watching = (s: RoomState, token: string) => viewFor(s, token, seen()).me.watching;
   const full = () => {

@@ -1,3 +1,4 @@
+import { unlikeOthers } from '../shared/avatar.ts';
 import { content, engine, OPEN_EYES, type RoleName } from '../engine/src/index.ts';
 import { findBoard } from '../shared/boards.ts';
 import type { ClientMessage, RoomAction, RoomView, SkillView, TestAction, TesterView, TestMove } from '../shared/protocol.ts';
@@ -235,7 +236,7 @@ function fillSeats(s: RoomState): RoomState {
   const members = { ...s.members };
   const taken = new Set(Object.values(members).map((m) => m.seat));
   for (let seat = 1; seat <= findBoard(s.board)!.players; seat++) {
-    if (!taken.has(seat)) members[`bot-${seat}`] = { kind: 'player', name: `Bot ${seat}`, avatar: `bot-${seat}`, seat, bot: true };
+    if (!taken.has(seat)) members[`bot-${seat}`] = { kind: 'player', name: `Bot ${seat}`, avatar: unlikeOthers(`bot-${seat}`, Object.values(members).map((m) => m.avatar)), seat, bot: true };
   }
   return { ...s, members };
 }
