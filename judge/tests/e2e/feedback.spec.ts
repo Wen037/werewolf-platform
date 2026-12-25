@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { device, openRoom, scan, stepper } from './helpers.ts';
+import { device, openRoom, scan, stepper, tapNext } from './helpers.ts';
 
 /** Every tap must show at once what happened to it. These tests hold back the network to see the moments in between. */
 async function slowNet(page: Page) {
@@ -156,7 +156,7 @@ test('the shield counts as soon as it is chosen, and another tap lowers it', asy
   const main = page.getByRole('main');
   const shield = main.getByRole('button', { name: '顶盾', exact: true });
   await expect(async () => {
-    if (!(await shield.count())) await page.getByRole('button', { name: '下一步', exact: true }).click();
+    if (!(await shield.count())) await tapNext(page);
     await expect(shield).toBeVisible({ timeout: 700 });
   }).toPass({ timeout: 20_000 });
   await shield.click();

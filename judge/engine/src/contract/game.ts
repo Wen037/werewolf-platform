@@ -28,6 +28,8 @@ export interface GameView {
   /** 查具体身份看到的角色；模仿过就是模仿来的身份 */
   seenRole(seat: Seat): RoleId;
   isAlive(seat: Seat): boolean;
+  /** 谍影重重：睁错眼的人。天亮才公布出局，但马上不能再被选。 */
+  isMisjudged(seat: Seat): boolean;
   /** 开局有这类人，而且现在全部死亡 */
   allDead(kind: { camp?: CampId; group?: GroupId }): boolean;
   /** 本人拥有这个技能（不管现在有没有被停用） */

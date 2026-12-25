@@ -23,7 +23,7 @@ export class NightPhase extends Phase<'night'> {
       if (no) need(false, no);
       const target = a.target ?? null;
       if (target !== null) {
-        need(m.at(target)?.alive, 'badTarget');
+        need(m.at(target)?.alive && !m.context.isMisjudged(target), 'badTarget');
         const refused = m.context.roleOf(target).untargetable[skill.id];
         if (refused) need(false, refused);
       }
@@ -37,7 +37,7 @@ export class NightPhase extends Phase<'night'> {
     }
   }
 
-  /** 谍影重重：觉得自己是这一步的身份。对了马上有技能，错了当晚出局。 */
+  /** 谍影重重：觉得自己是这一步的身份。对了马上有技能；错了马上算出局，谁都不能再选他，天亮才公布。 */
   private openEyes(m: Match, me: Seat, step: StepId) {
     const p = m.at(me);
     need(p.alive && !p.opened, 'alreadyDone');

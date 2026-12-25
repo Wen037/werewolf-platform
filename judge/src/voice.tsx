@@ -19,7 +19,8 @@ export function lineFor(stage: Stage, t: Texts, lang: Lang): string {
   if (stage.part === 'dawn') return t.say.dawn;
   const step = steps[stage.step]!;
   if (stage.step === 'luckyNotice') return stage.part === 'act' ? t.say.notice : t.say.noticeClose;
-  if (stage.part === 'act' && stage.guess) return t.say.guess(step.name[lang]);
+  if (stage.part === 'wake') return t.say.guess(step.name[lang]);
+  if (stage.part === 'act' && stage.guess) return t.say.act(step.name[lang]);
   return stage.part === 'act' ? t.say.open(step.name[lang]) : t.say.close(step.name[lang]);
 }
 
@@ -112,7 +113,7 @@ export function useVoice(code: string, game: GameView | null | undefined, live: 
   }, [key, on, stage, t, lang, volume, told]);
 
   // Counts down the last seconds of a step and of the night, one number at a time so that it keeps to the clock.
-  const counted = stage && (stage.kind === 'night' ? stage.part === 'act' || stage.part === 'dawn' : COUNTED_BY_DAY.includes(stage.kind));
+  const counted = stage && (stage.kind === 'night' ? ['wake', 'act', 'dawn'].includes(stage.part) : COUNTED_BY_DAY.includes(stage.kind));
   const endsAt = counted ? (game?.endsAt ?? null) : null;
   useEffect(() => {
     if (!on || endsAt === null) return;

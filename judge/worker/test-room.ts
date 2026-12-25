@@ -1,4 +1,4 @@
-import { content, OPEN_EYES, type RoleName } from '../engine/src/index.ts';
+import { content, engine, OPEN_EYES, type RoleName } from '../engine/src/index.ts';
 import { findBoard } from '../shared/boards.ts';
 import type { ClientMessage, RoomAction, RoomView, SkillView, TestAction, TesterView, TestMove } from '../shared/protocol.ts';
 import type { DayAction } from './day.ts';
@@ -87,7 +87,9 @@ function nextStage(s: RoomState, viewers: Viewer[], outside: Outside): RoomState
     return { ...s, test: { ...s.test, taken: [] }, game: moved ? played : play.timeUp(played, s.seconds, outside.now, true, viewers.some((v) => v.sound)) };
   }
 
-  const played = game.stage.part === 'act' ? playSkills(packVotes(wake(ownPicks(s), freeSeats(s, viewers), outside), outside), freeSeats(s, viewers), outside) : s;
+  const free = freeSeats(s, viewers);
+  const { part } = game.stage;
+  const played = part === 'wake' ? wake(s, free, outside) : part === 'act' ? playSkills(packVotes(ownPicks(s), outside), free, outside) : s;
   return { ...played, test: { ...played.test, taken: [] }, game: play.timeUp(played.game!, s.seconds, outside.now, true, viewers.some((v) => v.sound)) };
 }
 
@@ -154,7 +156,7 @@ function wake(s: RoomState, free: number[], { seed }: Outside): RoomState {
   const { state, stage, endsAt } = s.game!;
   const step = 'step' in stage ? stage.step : '';
   for (const seat of free) {
-    if (!turnOf(state, seat, [])?.open || !(step in roleSteps(state.players[seat - 1]!.role)) || seed() % 2) continue;
+    if (!engine.mayOpen(state, seat) || !(step in roleSteps(state.players[seat - 1]!.role)) || seed() % 2) continue;
     const move = { skill: OPEN_EYES, targets: [], choice: step };
     s = note({ ...s, game: play.move(s.game!, seat, move, {}, endsAt! - 1) }, s.game, { seat, ...move, you: false });
   }

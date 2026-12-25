@@ -1,6 +1,6 @@
 import { content, engine, isFlowAction, mvp, OPEN_EYES, RuleError, type Action, type GameState, type RoleId, type Seat } from '../engine/src/index.ts';
 import { CHAT_MAX, type CardView, type DrawnPick, type GameView, type Move, type PublicEvent, type RecordEntry, type Stage, type TurnView } from '../shared/protocol.ts';
-import { COUNTDOWN, daySteps, defaultSeconds, happens, stageSeconds, timerOf } from '../shared/steps.ts';
+import { COUNTDOWN, WAKE_SECONDS, daySteps, defaultSeconds, happens, stageSeconds, timerOf } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
 import { afterTalk, dayStage, dayView, firstAfter, isDayStage, lastCall, lastWordsSince, leftSince, newsSince, silentNight, skipExit, statuses, toDayAction, votesOf, type DayAction, type DayStage } from './day.ts';
 import { drawnAtEnd, mayDraw, type Drawn } from './chance.ts';
@@ -29,7 +29,7 @@ const NEWS_MS = 5_000;
 const NEWS_EACH_MS = 3_000;
 /** After the last vote, so that also the last voter can still change a wrong tap. */
 const LAST_CHANGE_MS = 3_000;
-/** More for a vote, to see who voted for whom. The voice reads out every voter. */
+/** More for a vote, to see who voted for whom. The voice reads out every voter for the sheriff, but not in an exile vote. */
 const NEWS_VOTE_MS = 4_000;
 const NEWS_VOTER_MS = 1_100;
 const NEWS_ROW_MS = 2_500;
@@ -119,7 +119,7 @@ export function move(g: Game, seat: number, m: Move, seconds: Seconds, now: numb
   // A skill named "next" would otherwise end the step for the whole table, whoever sent it.
   if (isFlowAction({ type: m.skill, seat })) throw new RoomError('badRequest');
   if (g.stage.kind !== 'night') return dayAction(g, seat, { type: 'move', ...m }, seconds, now);
-  inTime(g, now);
+  inTime(g, now, m.skill === OPEN_EYES ? 'wake' : 'act');
   const state = apply(g.state, toAction(seat, m));
   // Whoever wakes as the right role learns it at once.
   return m.skill === OPEN_EYES ? withState(g, state) : { ...g, state };
@@ -193,6 +193,7 @@ export function timeUp(before: Game, seconds: Seconds, now: number, voice: boole
     case 'night': {
       if (waiting(g)) return g;
       if (stage.part === 'dawn') return daybreak(g, seconds, now);
+      if (stage.part === 'wake') return act(g, stage.step, seconds, now);
       const endsAt = voice || g.quiet ? now + (stage.part === 'act' ? CLOSE_MS : PAUSE_MS) : null;
       if (stage.part !== 'act') return endsAt === null ? { ...g, endsAt } : openStep(g, seconds, now);
       const used = usePicks(g);
@@ -239,7 +240,9 @@ export function carryOn(g: Game, now: number, quiet: boolean): Game {
 export function lineRead(g: Game, at: string, seconds: Seconds, now: number): Game {
   const { stage, endsAt } = g;
   if (endsAt === null || !isDayStage(stage) || momentOf(g) !== at) return g;
-  const end = stage.kind in daySteps ? now + stageSeconds(stage, seconds) * 1000 + COUNT_MS : now;
+  // Who voted for whom in an exile vote is not read out, so it stays a while longer.
+  const look = stage.kind === 'news' && stage.events.some((e) => e.type === 'exileVote') ? NEWS_VOTE_MS : 0;
+  const end = stage.kind in daySteps ? now + stageSeconds(stage, seconds) * 1000 + COUNT_MS : now + look;
   return end < endsAt ? { ...g, endsAt: end } : g;
 }
 
@@ -341,7 +344,7 @@ function stageOf({ robot }: Game, state: GameState): DayStage {
 
 /** What some news takes to say beyond the usual, measured on the recorded voice. */
 function longer(e: PublicEvent, aloud: boolean): number {
-  if ('votes' in e) return aloud ? Math.max(NEWS_VOTE_MS, e.rows.reduce((sum, r) => sum + NEWS_ROW_MS + NEWS_VOTER_MS * r.voters.length, 0)) : NEWS_VOTE_MS;
+  if ('votes' in e) return aloud && e.type === 'sheriffVote' ? Math.max(NEWS_VOTE_MS, e.rows.reduce((sum, r) => sum + NEWS_ROW_MS + NEWS_VOTER_MS * r.voters.length, 0)) : NEWS_VOTE_MS;
   return e.type === 'duel' || e.type === 'badgeTaken' ? 2_000 : 0;
 }
 
@@ -405,6 +408,13 @@ const WOLF_STEPS = new Set(Object.values(content.roles).filter((r) => r.camp ===
 const onlyWolves = (s: GameState, night: number): boolean =>
   s.log.some((e) => e.type === 'selfDestruct' && e.day === night - 1 && s.players[(e.seat as number) - 1]!.role === 'bloodMoon');
 
+/** The players whose step it is use their skills. */
+function act(g: Game, step: string, seconds: Seconds, now: number): Game {
+  const { night } = g.stage as NightStage;
+  const endsAt = now + Math.max(VOICE_MS + secondsFor(timerOf(step, night), seconds) * 1000, SHORTEST_STEP_MS);
+  return { ...g, stage: { kind: 'night', night, part: 'act', step, ...guessing(g.state) }, endsAt };
+}
+
 /** Opens the next step of the night. The step that just ended is only left here, because after the last one the engine knows who died. */
 function openStep(g: Game, seconds: Seconds, now: number): Game {
   const stage = g.stage as NightStage;
@@ -416,8 +426,9 @@ function openStep(g: Game, seconds: Seconds, now: number): Game {
   while (state.phase.kind === 'night' && state.round === night) {
     const step = state.steps[state.phase.step]!;
     if (happens(step, night) && (!short || WOLF_STEPS.has(step)) && !idle(state, step, night) && (!over || matters(state))) {
-      const endsAt = now + Math.max(VOICE_MS + secondsFor(timerOf(step, night), seconds) * 1000, SHORTEST_STEP_MS);
-      return { ...g, state, stage: { kind: 'night', night, part: 'act', step, ...guessing(state) }, endsAt };
+      if (!state.rules.guessRoles) return act({ ...g, state }, step, seconds, now);
+      // Always the same time, whether or not anyone is left who may wake.
+      return { ...g, state, stage: { kind: 'night', night, part: 'wake', step }, endsAt: now + VOICE_MS + WAKE_SECONDS * 1000 };
     }
     // `next` would use a skill that has to be used, such as the dance. In a short night only the wolves act.
     const { step: at } = state.phase;
@@ -507,12 +518,15 @@ function knowsTurned({ state, stage, woke }: Game, seat: Seat): boolean {
 }
 
 function turnView({ stage, state, chat, picks }: Game, seat: Seat): TurnView | null {
-  const turn = stage.kind === 'night' && stage.part === 'act' ? turnOf(state, seat, chat) : null;
+  if (stage.kind !== 'night') return null;
+  // Everyone who has not woken yet is asked the same, whatever their role.
+  if (stage.part === 'wake') return engine.mayOpen(state, seat) ? { skills: [], picks: [], used: [], sealed: false, open: true, chat: null } : null;
+  const turn = stage.part === 'act' ? turnOf(state, seat, chat) : null;
   return turn && { ...turn, picks: picks?.[seat] ?? [] };
 }
 
-function inTime(g: Game, now: number) {
-  if (g.stage.kind !== 'night' || g.stage.part !== 'act') throw new RoomError('notNow');
+function inTime(g: Game, now: number, part: 'wake' | 'act' = 'act') {
+  if (g.stage.kind !== 'night' || g.stage.part !== part) throw new RoomError('notNow');
   if (g.endsAt === null || now >= g.endsAt) throw new RoomError('tooLate');
 }
 
