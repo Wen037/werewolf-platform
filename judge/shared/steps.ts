@@ -10,6 +10,8 @@ export interface Step {
 }
 
 const DEFAULT_SECONDS = 15;
+/** On a board where nobody knows their own role: the time to open one's eyes before each step of the night. */
+export const WAKE_SECONDS = 10;
 
 /** Stages of the day that have a countdown. The talk has none. */
 export const daySteps = {
@@ -38,6 +40,13 @@ export const stepName = (id: string): Text => timed(id).name;
 /** As the host sees it among the settings. */
 export const timerName = (id: string): Text => firstNames[id] ?? stepName(id);
 export const defaultSeconds = (id: string): number => timed(id).seconds;
+
+/** How long this part of the night counts down on the screens. 0 when it does not. */
+export function nightSeconds(stage: { part: string; night: number; step?: string }, set: Record<string, number>): number {
+  if (stage.part === 'dawn') return COUNTDOWN + 1;
+  if (stage.part === 'wake') return WAKE_SECONDS;
+  return stage.part === 'act' ? stageSeconds({ kind: timerOf(stage.step!, stage.night) }, set) : 0;
+}
 
 /** Whoever has to pass the badge on gets this much longer. Everyone knows who the sheriff is. */
 const BADGE_SECONDS = 10;

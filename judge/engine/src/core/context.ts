@@ -65,6 +65,9 @@ export class SkillContext implements GameContext {
   isAlive(seat: Seat): boolean {
     return this.at(seat).alive;
   }
+  isMisjudged(seat: Seat): boolean {
+    return this.at(seat).opened?.right === false;
+  }
   allDead({ camp, group }: { camp?: CampId; group?: GroupId }): boolean {
     const set = this.s.players.filter((p) => (!camp || this.campOf(p.seat) === camp) && (!group || this.groupOf(p.seat) === group));
     return set.length > 0 && set.every((p) => !p.alive);

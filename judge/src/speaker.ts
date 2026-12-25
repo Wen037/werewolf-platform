@@ -75,6 +75,8 @@ export async function prepare(lines: string[], lang: Lang) {
 /** `done` is called once the whole line has been heard, and never if something else cut it short. */
 export function speak(line: string, lang: Lang, volume: number, done?: () => void) {
   hush();
+  // A tied vote is only shown, so there is nothing to wait for.
+  if (!line) return done?.();
   void say(line, lang, volume, latest, done);
 }
 

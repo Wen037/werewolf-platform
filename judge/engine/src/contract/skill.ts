@@ -93,6 +93,7 @@ export abstract class NightSkill extends Skill implements NightUsable {
   }
 
   refusesTarget(g: GameView, me: Seat, target: Seat): string | null {
+    if (g.isMisjudged(target)) return 'badTarget';
     if (this.self !== true && target === me) return this.self;
     const refused = g.roleOf(target).untargetable[this.id];
     if (refused) return refused;

@@ -290,19 +290,37 @@ describe('the news', () => {
     expect(lineRead(t.s, t.view('t1').game!.at, t.now + 2_000)).toBe(t.s);
   });
 
-  it('reads out who voted for whom, then who is exiled, then asks for last words', () => {
+  it('reads out who is exiled, but not who voted for whom, then asks for last words', () => {
     const { t, rest, cast } = morning();
     until(t, 'exileVote');
     const [out, other] = rest.filter((x) => cast[x] === 'villager').map(t.seat) as [number, number];
     const { voters } = t.stage as { voters: number[] };
     for (const seat of voters) t.do(`t${seat}`, { type: 'vote', target: seat === out ? other : out });
     t.wait();
-    const most = voters.filter((x) => x !== out);
-    expect(words(t)).toBe(`${most.join('、')} 号投给 ${out} 号。${out} 号投给 ${other} 号。${out} 号被放逐出局。`);
-    // Long enough to say it all, if nobody tells that it has been said.
-    expect(t.s.game!.endsAt! - t.now).toBeGreaterThan(20_000);
+    expect(words(t)).toBe(`${out} 号被放逐出局。`);
+    // The votes are on every screen, and stay for a moment after the judge has finished.
+    expect(news(t)[0]).toMatchObject({ type: 'exileVote', votes: { [out]: other } });
+    t.s = lineRead(t.s, t.view('t1').game!.at, t.now + 2_000);
+    expect(t.s.game!.endsAt! - t.now).toBe(6_000);
     until(t, 'lastWords');
     expect(words(t)).toBe(`请 ${out} 号发表遗言。`);
+  });
+});
+
+describe('a tied exile vote', () => {
+  it('is only shown, and the judge goes on with who tied', () => {
+    const { t } = morning();
+    until(t, 'exileVote');
+    const { voters, candidates } = t.stage as { voters: number[]; candidates: number[] };
+    const [a, b] = candidates as [number, number];
+    t.do(`t${voters[0]}`, { type: 'vote', target: a });
+    t.do(`t${voters[1]}`, { type: 'vote', target: b });
+    for (const seat of voters.slice(2)) t.do(`t${seat}`, { type: 'vote', target: null });
+    t.wait();
+    expect(t.stage.kind).toBe('news');
+    expect(words(t)).toBe('');
+    until(t, 'exilePk');
+    expect(words(t)).toBe(`${a} 号、${b} 号平票，请上 PK 台，每人发言一次。`);
   });
 });
 
@@ -536,15 +554,13 @@ describe('the shield of the Phantom Wolf', () => {
 });
 
 describe('time for the recorded voice', () => {
-  it('grows with the candidates and with the seats that got votes', () => {
-    const { t, rest } = morning({ signup: ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8'] });
+  it('grows with the candidates, and in a vote for sheriff with the seats that got votes', () => {
+    const { t } = morning({ signup: ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8'] });
     until(t, 'sheriffVote');
     // 5.5 s and 1.1 s for each of the eight, then five seconds to vote.
     expect(t.s.game!.endsAt! - t.now).toBe(19_300);
-    until(t, 'exileVote');
-    const { voters } = t.stage as Extract<Stage, { kind: 'exileVote' }>;
-    const targets = rest.map((x) => t.seat(x)).slice(0, 5);
-    voters.forEach((x, i) => t.do(`t${x}`, { type: 'vote', target: targets[i % 5]! }));
+    const { voters, candidates } = t.stage as Extract<Stage, { kind: 'sheriffVote' }>;
+    voters.forEach((x, i) => t.do(`t${x}`, { type: 'vote', target: candidates[i]! }));
     until(t, 'news');
     const rows = (news(t)[0] as { rows: unknown[] }).rows.length;
     expect(rows).toBeGreaterThanOrEqual(4);

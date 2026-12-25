@@ -130,7 +130,7 @@ export interface Envelope {
 export type TestAction =
   /** See and play this seat's phone. */
   | { type: 'watch'; seat: number }
-  /** Go to the next stage now. */
+  /** Go to the next stage now. Sent with `at`, so that a double tap does not skip two. */
   | { type: 'skipStage' }
   | { type: 'redeal' };
 
@@ -159,7 +159,9 @@ export type Stage =
   /** Everyone looks at their own cards. `guess`: or at the next player's, on a board where nobody knows their own. */
   | { kind: 'cards'; guess?: true }
   | { kind: 'night'; night: number; part: 'fall' }
-  /** `guess`: the judge calls whoever believes to have this role. */
+  /** Nobody knows their own role, so the judge first calls whoever believes to have this one. Those who are right act next. */
+  | { kind: 'night'; night: number; part: 'wake'; step: string }
+  /** `guess`: comes after a `wake`, so eyes are open already. */
   | { kind: 'night'; night: number; part: 'act' | 'close'; step: string; guess?: true }
   /** After the last step, everyone gets a moment to close their eyes and look the same as the others. */
   | { kind: 'night'; night: number; part: 'dawn' }

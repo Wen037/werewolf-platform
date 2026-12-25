@@ -24,6 +24,13 @@ export async function scan(page: Page, room: { code: string; password: string },
   await expect(page.getByRole('heading', { name: '找到你的座位' })).toBeVisible();
 }
 
+/** Taps "下一步". It asks before it ends a talk. */
+export async function tapNext(page: Page, options?: { timeout: number }) {
+  await page.getByRole('button', { name: '下一步', exact: true }).click(options);
+  const ask = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: '是否进入下一阶段？' }) });
+  if (await ask.isVisible()) await ask.getByRole('button', { name: '确定' }).click(options);
+}
+
 /**
  * Taps "下一步" and waits until the page shows the stage that follows. A fixed wait is not enough on a slow machine:
  * the next look would still see the old stage, and tapping again would skip the one the test wants.
@@ -48,7 +55,7 @@ export async function stepper(page: Page): Promise<() => Promise<void>> {
     const before = await stage();
     const next = page.getByRole('button', { name: '下一步' });
     // The pause before daybreak cannot be skipped, it ends by itself.
-    if (await next.isEnabled()) await next.click();
+    if (await next.isEnabled()) await tapNext(page);
     await expect.poll(stage, { intervals: [20], timeout: 13_000 }).not.toBe(before);
     await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
   };

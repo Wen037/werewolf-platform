@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openRoom, stepper } from './helpers.ts';
+import { openRoom, stepper, tapNext } from './helpers.ts';
 import { headers } from './raw.ts';
 
 const shots = process.env.SHOTS;
@@ -54,7 +54,7 @@ test('one person plays a test room from any seat, with the big screen open', asy
         continue;
       }
       const before = await screen.locator('main').textContent();
-      await next.click();
+      await tapNext(page);
       await expect.poll(async () => (await screen.locator('main').textContent()) !== before).toBe(true);
     }
     await expect(heading).toHaveText(name);
@@ -86,7 +86,7 @@ test('one person plays a test room from any seat, with the big screen open', asy
   await expect(page.getByRole('log').getByText(/。$|号投 \d+ 号$/).first()).toBeVisible();
   await expect(async () => {
     // The game can end just before this tap, and then the button never opens again: look again instead of waiting for it.
-    if (!(await next.isDisabled())) await next.click({ timeout: 1000 });
+    if (!(await next.isDisabled())) await tapNext(page, { timeout: 1000 });
     await expect(title).toHaveText(/胜利$/, { timeout: 100 });
   }).toPass({ timeout: 120_000, intervals: [50] });
   await expect(next).toBeDisabled();
@@ -319,6 +319,8 @@ test('the morning follows from what was tapped: guarded and saved at once, seat 
 });
 
 test('by day the tester runs for sheriff, votes and exiles from any seat', async ({ page }) => {
+  // A whole night with its pauses, then a whole day. That takes half of the usual limit even on a fast machine.
+  test.setTimeout(60_000);
   const step = await stepper(page);
   await page.goto('/test');
   await page.getByLabel('你的名字').fill('房主');
@@ -383,13 +385,12 @@ test('a player marks what the others might be, and only their own phone shows it
   await page.getByRole('button', { name: '开测试房间' }).click();
   await page.getByRole('button', { name: '开始游戏' }).click();
   const seats = page.getByRole('group', { name: '切换到谁的手机' });
-  const next = page.getByRole('button', { name: '下一步' });
   const main = page.getByRole('main');
   const seat = (n: number) => main.getByRole('button', { name: new RegExp(`^${n} 号(，|$)`) });
   await seats.getByRole('button', { name: /^1 / }).click();
   const talk = page.getByText('点座位，标记他的身份');
   await expect(async () => {
-    if (!(await talk.isVisible())) await next.click();
+    if (!(await talk.isVisible())) await tapNext(page);
     await expect(talk).toBeVisible({ timeout: 300 });
   }).toPass({ timeout: 30_000 });
 
@@ -423,7 +424,7 @@ test('a player marks what the others might be, and only their own phone shows it
   const gone = main.getByRole('button', { name: /^\d+ 号，(夜间|放逐)/ }).first();
   const voting = main.getByRole('button', { name: '弃票', exact: true });
   await expect(async () => {
-    if (!(await gone.isVisible())) await next.click();
+    if (!(await gone.isVisible())) await tapNext(page);
     await expect(gone).toBeVisible({ timeout: 300 });
   }).toPass({ timeout: 30_000 });
   // Each step waits for the new stage: a click too early would skip the vote, and the next one is a whole night away.

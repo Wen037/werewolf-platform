@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { tapNext } from './helpers.ts';
 
 type Sound = { rounds: number[]; stopped: number };
 
@@ -83,7 +84,7 @@ test('the site’s music or the host’s own plays only at night, and a file sta
   expect(await sound()).toMatchObject({ rounds: [expect.any(Number)], stopped: 1 });
   // Night falls: one start, which lasts through every step until the day.
   for (let i = 0; i < 60 && (await sound()).stopped < 2; i++) {
-    await next.click();
+    await tapNext(page);
     await page.waitForTimeout(300);
   }
   const heard = await sound();

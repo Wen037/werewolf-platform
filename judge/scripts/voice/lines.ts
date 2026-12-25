@@ -81,6 +81,6 @@ export interface Clip { words: string; lang: Lang; path: string }
 export const allClips: Clip[] = (['zh', 'en'] as const).flatMap((lang) => {
   const t = texts[lang];
   const lines = [t.voiceSample, lineFor({ kind: 'cards' }, t, lang), lineFor({ kind: 'cards', guess: true }, t, lang),
-    ...guessed.map((step) => lineFor({ kind: 'night', night: 1, part: 'act', step, guess: true }, t, lang)), ...nightLines(t, lang), ...allStages.map((s) => lineFor(s, t, lang))];
+    ...guessed.flatMap((step) => [lineFor({ kind: 'night', night: 1, part: 'wake', step }, t, lang), lineFor({ kind: 'night', night: 1, part: 'act', step, guess: true }, t, lang)]), ...nightLines(t, lang), ...allStages.map((s) => lineFor(s, t, lang))];
   return [...new Set(lines.flatMap(clipsOf))].map((words) => ({ words, lang, path: clipPath(words, lang) }));
 });
