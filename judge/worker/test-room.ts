@@ -1,3 +1,4 @@
+import { content, OPEN_EYES, type RoleName } from '../engine/src/index.ts';
 import { findBoard } from '../shared/boards.ts';
 import type { ClientMessage, RoomAction, RoomView, SkillView, TestAction, TesterView, TestMove } from '../shared/protocol.ts';
 import type { DayAction } from './day.ts';
@@ -86,7 +87,7 @@ function nextStage(s: RoomState, viewers: Viewer[], outside: Outside): RoomState
     return { ...s, test: { ...s.test, taken: [] }, game: moved ? played : play.timeUp(played, s.seconds, outside.now, true, viewers.some((v) => v.sound)) };
   }
 
-  const played = game.stage.part === 'act' ? playSkills(packVotes(ownPicks(s), outside), freeSeats(s, viewers), outside) : s;
+  const played = game.stage.part === 'act' ? playSkills(packVotes(wake(ownPicks(s), freeSeats(s, viewers), outside), outside), freeSeats(s, viewers), outside) : s;
   return { ...played, test: { ...played.test, taken: [] }, game: play.timeUp(played.game!, s.seconds, outside.now, true, viewers.some((v) => v.sound)) };
 }
 
@@ -148,6 +149,19 @@ function playDay(g: play.Game, lead: { at: string; target: number } | undefined,
   return g;
 }
 
+/** Simulated players who do not know their own role: half of those who are called wake up, and nobody is ever wrong. */
+function wake(s: RoomState, free: number[], { seed }: Outside): RoomState {
+  const { state, stage, endsAt } = s.game!;
+  const step = 'step' in stage ? stage.step : '';
+  for (const seat of free) {
+    if (!turnOf(state, seat, [])?.open || !(step in roleSteps(state.players[seat - 1]!.role)) || seed() % 2) continue;
+    const move = { skill: OPEN_EYES, targets: [], choice: step };
+    s = note({ ...s, game: play.move(s.game!, seat, move, {}, endsAt! - 1) }, s.game, { seat, ...move, you: false });
+  }
+  return s;
+}
+const roleSteps = (role: string) => content.roles[role as RoleName].night;
+
 /** If nobody in the pack has voted when its step ends, all of it votes for one player outside the pack. */
 function packVotes(s: RoomState, { seed }: Outside): RoomState {
   const now = s.game!.endsAt! - 1;
@@ -193,7 +207,7 @@ const votedByTester = (s: RoomState, seat: number, skill: string) =>
 function note(s: RoomState, before: play.Game | null, m: Pick<TestMove, 'seat' | 'skill' | 'targets' | 'choice' | 'you'>): RoomState {
   const at = play.momentOf(before);
   const log = (s.test!.log ?? []).filter((x) => x.at !== at || x.seat !== m.seat || x.skill !== m.skill);
-  return { ...s, test: { ...s.test!, log: [...log, { ...m, at, round: before!.state.round, night: before!.stage.kind === 'night' }] } };
+  return { ...s, test: { ...s.test!, log: [...log, { ...m, at, round: before!.state.round + (before!.stage.kind === 'night' ? 0 : play.firstDay(before!.state)), night: before!.stage.kind === 'night' }] } };
 }
 
 function everyoneReady(s: RoomState, now: number): RoomState {
@@ -231,7 +245,8 @@ function testerView(s: RoomState, watching: number | null): TesterView {
     log: game ? [...(s.test!.log ?? []), ...picked(game)] : [],
     seats: game ? game.state.players.map(({ seat }) => ({
       seat,
-      roles: game.hands[seat]!.cards.map((c) => c.role),
+      // Somebody who does not know their own role still shows it to the tester.
+      roles: (game.state.rules.guessRoles ? game.state.players[seat - 1]! : game.hands[seat]!).cards.map((c) => c.role),
       acting: isActing(game, seat),
     })) : [],
   };
@@ -241,7 +256,8 @@ function testerView(s: RoomState, watching: number | null): TesterView {
 function isActing(g: play.Game, seat: number): boolean {
   const { turn, day } = play.ownView(g, seat);
   const { stage } = g;
-  if (!day) return turn !== null;
+  // Everyone may wake at any step, so that marks nobody.
+  if (!day) return turn !== null && !turn.open;
   if (stage.kind === 'exit') return !!day.badge || day.skills.length > 0;
   return (stage.kind === 'direction' && stage.sheriff === seat) || (stage.kind === 'verdict' && stage.seat === seat);
 }

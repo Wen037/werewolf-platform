@@ -90,9 +90,11 @@ export class SeerScore implements ScoreRule {
   }
   items(g: GameView): Item[] {
     const mine = seats(g).filter((x) => playedAs(g, x, this.roles) && isGood(g, x));
+    // 从白天开始的板子，第一天是 0
+    const first = g.s.rules.guessRoles ? 0 : 1;
     return mine.flatMap((seat) => g.s.log.flatMap((e): Item[] => {
       if (e.day === 1 && e.seat === seat && e.type === 'sheriffElected') return [{ seat, key: 'seerSheriff', day: 1 }];
-      if (e.day === 1 && e.seat === seat && e.type === 'exiled') return [{ seat, key: 'seerExiled', day: 1 }];
+      if (e.day === first && e.seat === seat && e.type === 'exiled') return [{ seat, key: 'seerExiled', day: first }];
       const lived = e.type === 'nightSettled' && e.night! > 1 && !e.over && (e.alive as Seat[]).includes(seat);
       return lived ? [{ seat, key: 'seerSurvived', day: e.night }] : [];
     }));

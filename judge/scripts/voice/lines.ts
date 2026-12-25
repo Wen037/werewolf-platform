@@ -1,4 +1,5 @@
-import { PLAYERS_MAX, roles, type Lang } from '../../shared/boards.ts';
+import { content, type RoleName } from '../../engine/src/index.ts';
+import { choicesOf, PLAYERS_MAX, roles, type Lang } from '../../shared/boards.ts';
 import type { PublicEvent, SpeechStart, VoteRow } from '../../shared/protocol.ts';
 import type { DayStage } from '../../src/day-text.ts';
 import { texts } from '../../src/i18n.tsx';
@@ -71,11 +72,15 @@ const stages: Stages = {
 };
 const allStages = Object.entries(stages).flatMap(([kind, list]) => list.map((s) => ({ kind, day, ...s }) as DayStage));
 
+/** Whom the judge calls when everyone has to guess their own role. */
+const guessed = [...new Set((['wolf', 'god', 'villager'] as const).flatMap((camp) => choicesOf(camp, true)).flatMap((role) => Object.keys(content.roles[role as RoleName].night)))];
+
 export interface Clip { words: string; lang: Lang; path: string }
 
 /** Every recording the judge needs. */
 export const allClips: Clip[] = (['zh', 'en'] as const).flatMap((lang) => {
   const t = texts[lang];
-  const lines = [t.voiceSample, lineFor({ kind: 'cards' }, t, lang), ...nightLines(t, lang), ...allStages.map((s) => lineFor(s, t, lang))];
+  const lines = [t.voiceSample, lineFor({ kind: 'cards' }, t, lang), lineFor({ kind: 'cards', guess: true }, t, lang),
+    ...guessed.map((step) => lineFor({ kind: 'night', night: 1, part: 'act', step, guess: true }, t, lang)), ...nightLines(t, lang), ...allStages.map((s) => lineFor(s, t, lang))];
   return [...new Set(lines.flatMap(clipsOf))].map((words) => ({ words, lang, path: clipPath(words, lang) }));
 });

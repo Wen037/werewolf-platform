@@ -59,6 +59,8 @@ export function endNight(state: GameState, night: number): GameState {
  */
 export function decided(s: GameState): boolean {
   const { round } = s;
+  // Anyone may still wake up as the wrong role and leave.
+  if (s.rules.guessRoles) return false;
   if (round === 1 || s.phase.kind !== 'night' || s.steps.indexOf('wolves') >= s.phase.step) return false;
   const winner = (x: GameState): CampId | null => endNight(x, round).winner;
   const won = winner(s);

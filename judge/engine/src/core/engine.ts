@@ -67,6 +67,12 @@ export class Engine<Board extends string = string> {
       revoked: [], turned: null, sealed: [], known: false,
     }));
     splitTurns(this.content, s);
+    if (full.rules.guessRoles) {
+      // 从白天开始：先发言、投票，再进第一夜
+      s.round = 0;
+      s.phase = { kind: 'speech' };
+      new Match(this.content, s).speaking.day();
+    }
     return s;
   }
 
@@ -111,9 +117,23 @@ export class Engine<Board extends string = string> {
     return this.content.roles[role].selfRole ?? role;
   }
 
+  /** 谍影重重：本人看到的下家身份；别的板子是 null。只能发给本人。 */
+  neighbour(s: GameState, seat: Seat): { seat: Seat; role: RoleId } | null {
+    if (!s.rules.guessRoles) return null;
+    const next = s.players[seat % s.players.length];
+    return { seat: next.seat, role: next.role };
+  }
+
+  /** 谍影重重：夜里这一步，本人能不能选择睁眼。睁过一次就不再问。只能发给本人。 */
+  mayOpen(s: GameState, seat: Seat): boolean {
+    const p = s.players[seat - 1];
+    return !!s.rules.guessRoles && s.phase.kind === 'night' && p.alive && !p.absent && !p.opened;
+  }
+
   /** 本人还在手上的牌、掉了的牌和组合，只能发给本人。每人一张牌的板子用 selfRole 就够了。 */
   hand(s: GameState, seat: Seat): { cards: Card[]; lost: RoleId[]; combos: ComboId[] } {
     const { cards, lost, combos, alive } = s.players[seat - 1];
+    if (new Match(this.content, s).unaware(seat)) return { cards: [], lost: [], combos: [] };
     const shown = (role: RoleId) => this.content.roles[role].selfRole ?? role;
     return { cards: alive ? cards.map((c) => ({ ...c, role: shown(c.role) })) : [], lost: lost.map((x) => shown(x.role)), combos };
   }
@@ -148,7 +168,8 @@ export class Engine<Board extends string = string> {
    * 所以问不问都不透露谁有技能。
    */
   exitAsked(s: GameState): boolean {
-    if (s.phase.kind !== 'skills' || s.phase.entries.every((e) => e.known)) return false;
+    // 从白天开始的板子，第一夜之前谁都没有技能
+    if (s.phase.kind !== 'skills' || s.round === 0 || s.phase.entries.every((e) => e.known)) return false;
     const dealt = s.players.flatMap((p) => [...p.lost, ...p.cards]);
     return dealt.some((c) => this.content.roles[c.role].allSkills().some(isExitUsable));
   }

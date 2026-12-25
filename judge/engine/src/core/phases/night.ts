@@ -1,4 +1,4 @@
-import { actionOf, isNightUsable, isTargetedListener, isTeamUsable, need, type SkillAction, type StepId } from '../../contract/index.ts';
+import { actionOf, OPEN_EYES, isNightUsable, isTargetedListener, isTeamUsable, need, type Seat, type SkillAction, type StepId } from '../../contract/index.ts';
 import type { Match } from '../match.ts';
 import { Phase, type DataOf } from './phase.ts';
 
@@ -9,6 +9,7 @@ export class NightPhase extends Phase<'night'> {
   override onSkill(m: Match, ph: DataOf<'night'>, a: SkillAction) {
     const me = a.seat;
     const step = m.s.steps[ph.step];
+    if (m.s.rules.guessRoles && a.type === OPEN_EYES) return this.openEyes(m, me, step);
     const mine = m.at(me).alive ? m.skillsAt(me, step) : [];
     need(mine.length > 0, 'notYourTurn');
     const same = mine.filter((k) => (isNightUsable(k) || isTeamUsable(k)) && actionOf(k) === a.type);
@@ -34,6 +35,16 @@ export class NightPhase extends Phase<'night'> {
     for (const x of m.context.usage(me, skill.id).hit) {
       for (const k of m.skillsOf(x).filter(isTargetedListener)) k.onTargeted(m.context, x, skill.id, me);
     }
+  }
+
+  /** 谍影重重：觉得自己是这一步的身份。对了马上有技能，错了当晚出局。 */
+  private openEyes(m: Match, me: Seat, step: StepId) {
+    const p = m.at(me);
+    need(p.alive && !p.opened, 'alreadyDone');
+    const right = step in m.context.roleOf(me).night;
+    p.opened = { step, right };
+    m.log(false, OPEN_EYES, { by: me, choice: step, result: right });
+    if (!right) m.context.attack('misjudged', me);
   }
 
   override onTimeout(m: Match, ph: DataOf<'night'>) {

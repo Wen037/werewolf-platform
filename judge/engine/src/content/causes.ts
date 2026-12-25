@@ -8,6 +8,8 @@ export const causes = {
   poison: { noExitSkill: true },
   /** 猎魔人狩猎 */
   hunted: { noExitSkill: true },
+  /** 谍影重重：觉得自己是这个身份而睁眼，但不是。守护和解药都无效。 */
+  misjudged: { noExitSkill: true },
   /** 奇迹商人送给了狼 */
   traded: { noExitSkill: true },
   /** 警犬咬人 */

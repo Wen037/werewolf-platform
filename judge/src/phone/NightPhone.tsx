@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type RefObject } from 'react';
 import { roles } from '../../shared/boards.ts';
 import { CHAT_MAX, type ChatText, type ClientMessage, type GameView, type Move, type SkillView, type Stage, type TurnView } from '../../shared/protocol.ts';
-import { COUNTDOWN, steps, timerOf } from '../../shared/steps.ts';
+import { COUNTDOWN, stepName, steps, timerOf } from '../../shared/steps.ts';
 import { goneTag } from '../day-seats.ts';
 import { dayTexts } from '../day-text.ts';
 import { Label, Tick } from '../feedback.tsx';
@@ -26,6 +26,8 @@ interface Choice {
   /** The witch keeps her potions tonight. */
   skip: boolean;
 }
+/** Waking up without being sure to be the one who is called. A player whose eyes are open has decided, so one tap is enough and nothing is asked. */
+const OPEN = 'openEyes';
 const nothing: Choice = { skill: null, seats: [], option: null, skip: false };
 
 /** What the buttons in the middle do. */
@@ -34,6 +36,7 @@ interface Actions {
   option: (choice: string) => void;
   voteNone: () => void;
   noPotion: () => void;
+  open: () => void;
   cancel: () => void;
 }
 /** Several seats at once, or a kill. Anything else is taken back with a second tap on the seat. */
@@ -142,6 +145,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
       if (turn.picks.length) send({ type: 'takeBack' });
       change({ ...nothing, skip: true }, null);
     },
+    open: () => canPick && send({ type: 'move', skill: OPEN, targets: [], choice: step! }),
     cancel: () => canPick && change({ ...choice, seats: [], option: null }, active),
   };
   const filled = !!active && choice.seats.length === active.pick && (!active.choices.length || choice.option !== null);
@@ -170,6 +174,8 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   const learned = turn && turn.lucky === undefined ? learnedFrom(game.me?.past ?? []) : null;
   const mine = useHead(turn, active, me, learned, choice.skip, step, acting, who);
   const head = dawn ? t.compose : mine;
+  // What came of waking up, until that night is over.
+  const woke = game.me?.past.some((n) => n.kind === 'skill' && n.skill === OPEN && n.night === stage.night) && (acting || !game.me.opened?.right) ? game.me.opened : null;
   const marks = marksOf(turn, me);
   const { marks: guesses } = useMarks(game.at, me);
   /** Seats that can be picked, only on the phone of who acts. */
@@ -199,7 +205,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   /** Everyone knows which step it is, so the button is there on every phone or on none. */
   const foot = step && acting && steps[step]!.confirm ? (
     <button type="button" disabled={!canConfirm} onClick={confirm} data-on={sending || finished || settled || undefined} data-ready={canConfirm || undefined} className="btn-seat w-auto! min-w-[60%] btn-night">
-      {!turn || onlyLook(turn) ? t.wait : <Label sending={sending} done={finished || settled} doneText={finished ? t.confirmed : t.picked}>{failed ? t.retry : t.confirm}</Label>}
+      {!turn || onlyLook(turn) || turn.open ? t.wait : <Label sending={sending} done={finished || settled} doneText={finished ? t.confirmed : t.picked}>{failed ? t.retry : t.confirm}</Label>}
     </button>
   ) : null;
 
@@ -212,6 +218,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
           <div className={counting ? '' : 'invisible'}><Clock night left={left} most={dawn ? COUNTDOWN : most} /></div>
           <h1 className="text-[22px]">{head}</h1>
           {game.me?.armed && !turn && <strong className="text-[17px] leading-snug text-balance text-[#f0708f]">{t.armed}</strong>}
+          {woke && <strong className={`text-[17px] leading-snug text-balance ${woke.right ? 'text-[#6fe0a5]' : 'text-[#f0708f]'}`}>{woke.right ? t.openRight(stepName(woke.step)[lang]) : t.ownWrong}</strong>}
           {/* Small on purpose, so that nobody reads it in passing. */}
           {!turn && game.me?.drawn.map((d, i) => <span key={i} className="text-[13px] text-[#a89eca]">{dayTexts[lang].drawn(skillLine(d, lang))}</span>)}
           {turn && <Middle turn={turn} team={team} solo={solo} single={single} active={active} me={me} vote={vote} sheriff={game.sheriff} choice={choice} used={turn.used} act={act} />}
@@ -228,6 +235,7 @@ function useHead(turn: TurnView | null, active: SkillView | null, me: number, le
   const { lang, t } = useLang();
   if (!acting && step) return step === 'luckyNotice' ? t.allClose : t.whoClose(who);
   if (!turn) return t.closeEyes;
+  if (turn.open) return t.closeEyes;
   if (turn.lucky !== undefined) return turn.lucky ? t.luckyYes : t.luckyNo;
   if (turn.canShoot !== undefined) return turn.canShoot ? t.canShoot : t.cannotShoot;
   if (turn.babies) return t.babyYes;
@@ -274,6 +282,12 @@ function Middle({ turn, team, solo, single, active, me, vote, sheriff, choice, u
       <span className="text-sm">{label}</span>
       <strong className="text-2xl leading-tight">{value}</strong>
     </>
+  );
+  if (turn.open) return (
+    <button type="button" onClick={act.open} className="btn-night flex min-h-24 min-w-32 flex-col items-center justify-center gap-1 rounded-2xl px-4 py-3 text-xl font-bold">
+      <ClosedEye />
+      {t.openEyes}
+    </button>
   );
   if (turn.lucky !== undefined) return big(t.luckyGift, turn.lucky ? t.gifts[turn.lucky]! : t.none);
   if (turn.babies) return big(t.babyOthers, turn.babies.filter((x) => x !== me).map(t.seatNo).join(t.list) || t.none);
@@ -343,6 +357,14 @@ function NightButton({ on, disabled, onClick, children }: { on: boolean; disable
     <button type="button" aria-pressed={on} disabled={disabled} onClick={onClick} data-on={on || undefined} className="btn-night min-h-11 min-w-[60%] rounded-lg px-3 py-1 text-[15px] font-bold">
       {children}{on && <Tick />}
     </button>
+  );
+}
+
+function ClosedEye() {
+  return (
+    <svg viewBox="0 0 48 28" aria-hidden="true" className="h-9" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+      <path d="M4 6c10 14 30 14 40 0M9 12l-4 6M19 16l-2 7M29 16l2 7M39 12l4 6" />
+    </svg>
   );
 }
 

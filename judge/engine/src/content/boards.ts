@@ -59,6 +59,11 @@ export const boards = {
       'seer', 'witch', 'hunter', 'guard', 'idiot', 'scapegoat',
     ],
   },
+  /** 谍影重重：9 人，只看到下家的身份，夜里自己判断要不要睁眼 */
+  guessRoles: {
+    rules: { guessRoles: true, sheriff: false, witchSelfSave: 'never' },
+    roles: ['seer', 'witch', 'hunter', ...Array<RoleName>(3).fill('villager'), ...Array<RoleName>(3).fill('wolf')],
+  },
 } satisfies Record<string, BoardConfig>;
 
 export type BoardId = keyof typeof boards;

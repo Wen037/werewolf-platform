@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { findBoard } from '../../shared/boards.ts';
 import { COUNTDOWN, stageSeconds, stepName, timerOf } from '../../shared/steps.ts';
 import type { GameView } from '../../shared/protocol.ts';
 import { dropTicket } from '../api.ts';
@@ -34,7 +35,7 @@ export function WatchPhone({ game, clockGap, ...phone }: PhoneProps & { game: Ga
 
   const day = dayTexts[lang];
   const stopped = night && game.endsAt === null;
-  const title = stage.kind === 'cards' ? t.screenCards : !night ? day.heading(stage).title : stopped ? t.voiceGone : step ? stepName(step)[lang] : dawn ? t.compose : t.closeEyes;
+  const title = stage.kind === 'cards' ? (stage.guess ? t.screenNext : t.screenCards) : !night ? day.heading(stage).title : stopped ? t.voiceGone : step ? stepName(step)[lang] : dawn ? t.compose : t.closeEyes;
   const faces = room.seats.map((s, i) => ({ seat: s.seat, face: faceOf(s, game.seats[i]!) }));
   const seats: SeatLook[] = stage.kind === 'cards'
     ? faces.map((s) => ({ ...s, tone: 'normal', tag: '' }))
@@ -56,7 +57,7 @@ export function WatchPhone({ game, clockGap, ...phone }: PhoneProps & { game: Ga
         <h1 className="flex min-h-11 items-center text-[26px]">{title}</h1>
         <StatusLine live={live} waiting={waiting} error={error} />
         <SeatColumns seats={seats} robot={robotSeat(room.seats)}>
-          {stage.kind !== 'cards' && !night && <PublicRecord game={game} day={stage.day} me={0} fresh={stage.kind === 'news' ? stage.events.length : 0} />}
+          {stage.kind !== 'cards' && !night && <PublicRecord game={game} dayFirst={!!findBoard(room.board)!.guess} day={stage.day} me={0} fresh={stage.kind === 'news' ? stage.events.length : 0} />}
           {most > 0 && (!dawn || left <= COUNTDOWN) && <Clock left={left} most={most} night={night} />}
           {stage.kind === 'cards' && <span className="text-xl">{t.readyCount(game.ready, room.seats.length)}</span>}
         </SeatColumns>

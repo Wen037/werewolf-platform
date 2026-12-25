@@ -11,12 +11,14 @@ let reading: { key: string; top: number; count: number } | null = null;
 const NEAR = 24;
 
 /** Everything the judge has told the whole table, newest at the bottom. */
-export function PublicRecord({ game, day, me, fresh }: {
+export function PublicRecord({ game, day, me, fresh, dayFirst }: {
   game: GameView;
   day: number;
   me: number;
   /** So many entries at the end are being announced right now. */
   fresh: number;
+  /** The game began by day, so night 1 comes after day 1. */
+  dayFirst: boolean;
 }) {
   const { lang, t: common } = useLang();
   const t = dayTexts[lang];
@@ -60,7 +62,7 @@ export function PublicRecord({ game, day, me, fresh }: {
         <div ref={list} className="flex flex-col gap-1.5 p-2">
           {days.map((d) => (
             <div key={d} className="contents">
-              <Divider night text={common.night(d)} />
+              {!dayFirst ? <Divider night text={common.night(d)} /> : d > 1 && <Divider night text={common.night(d - 1)} />}
               <Divider text={t.day(d)} />
               {record.map((e, i) => e.day === d && line(e, i))}
             </div>

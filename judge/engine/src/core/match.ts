@@ -93,8 +93,13 @@ export class Match implements MatchBase {
       ...combos.map((id) => this.content.combos[id].night ?? {}),
     ];
   }
+  /** 谍影重重：还没有睁对眼，不知道自己是谁，什么技能都没有 */
+  unaware(seat: Seat): boolean {
+    return !!this.s.rules.guessRoles && !this.at(seat).opened?.right;
+  }
   /** 本人拥有的全部技能，不管有没有被停用 */
   owned(seat: Seat): Skill[] {
+    if (this.unaware(seat)) return [];
     const role = this.context.roleOf(seat);
     return [...this.nights(seat).flatMap((x) => Object.values(x).flat()), ...role.skills, ...this.grants(seat).map((x) => this.skill(x.skill))];
   }
@@ -104,6 +109,7 @@ export class Match implements MatchBase {
   }
   /** 本人在夜里这一步能用的技能 */
   skillsAt(seat: Seat, id: StepId): Skill[] {
+    if (this.unaware(seat)) return [];
     const turn = this.s.turns[id];
     if (turn && turn.seat !== seat) return [];
     const step = turn?.step ?? id;

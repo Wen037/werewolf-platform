@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { engine } from '../engine/src/index.ts';
-import { boardProblem, boards, customId, findBoard, skillText } from '../shared/boards.ts';
+import { boardProblem, boards, customId, findBoard, skillText, withGuess } from '../shared/boards.ts';
 import { engineBoard } from '../worker/board.ts';
 import { newRoom, viewFor } from '../worker/room-state.ts';
 import { customBoards } from './custom-boards.ts';
@@ -41,6 +41,25 @@ describe('custom boards', () => {
       expect(typeof board !== 'string' && engine.boardProblems(board), b.id).toEqual([]);
       expect(skillText('witch', b.id).zh, b.id).toContain(words[engine.newGame({ board, seed: 1 }).rules.witchSelfSave as keyof typeof words]);
     }
+  });
+
+  it('can be played without knowing the own role, with the roles that fit', () => {
+    const id = customId({ wolf: 2, wolfKing: 1, seer: 1, guard: 1, villager: 3 }, true);
+    expect(id).toBe('custom:guess:wolf2-wolfKing1-seer1-guard1-villager3');
+    expect(findBoard(id)).toMatchObject({ id, players: 8, guess: true, name: { zh: '自定义谍影重重 3 狼 2 神 3 民' } });
+    expect(boardProblem(findBoard(id)!)).toBeNull();
+    expect(engineBoard(id)).toMatchObject({ rules: { guessRoles: true, sheriff: false, witchSelfSave: 'never' } });
+    expect(skillText('witch', id).zh).toContain('不能自救');
+    expect(boardProblem(findBoard(customId({ wolf: 3, knight: 1, villager: 5 }, true))!)).toEqual({ code: 'noGuess', role: 'knight' });
+    expect(() => room(customId({ wolf: 3, knight: 1, villager: 5 }, true))).toThrow('badRequest');
+  });
+
+  it('keep their size and wolves when the way to play changes', () => {
+    const mixed = findBoard(customId({ wolf: 1, nightmare: 1, wolfKing: 1, seer: 1, knight: 1, villager: 4 }))!;
+    const guess = findBoard(withGuess(mixed, true))!;
+    expect(guess).toMatchObject({ guess: true, players: 9, roles: { wolf: 2, wolfKing: 1, seer: 1, villager: 5 } });
+    expect(guess.roles).not.toHaveProperty('knight');
+    expect(withGuess(guess, false)).toBe(customId({ wolf: 2, wolfKing: 1, seer: 1, villager: 5 }));
   });
 
   it('can be chosen in the lobby, and then have their own seats and stages', () => {

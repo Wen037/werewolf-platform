@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { boardProblem, campCounts, castText, choicesOf, customId, findBoard, partners, PLAYERS_MAX, PLAYERS_MIN, roles, skillText, type Board, type Camp } from '../shared/boards.ts';
+import { boardProblem, campCounts, castText, choicesOf, customId, findBoard, partners, PLAYERS_MAX, PLAYERS_MIN, roles, skillText, withGuess, type Board, type Camp } from '../shared/boards.ts';
 import { artOf } from './art.ts';
 import { useLang } from './i18n.tsx';
 
@@ -12,9 +12,10 @@ export function CustomBoard({ board, onChange }: { board: Board; onChange: (id: 
   /** What was tapped last, to say what it does. */
   const [last, setLast] = useState<string | null>(null);
   const counts = campCounts(board);
+  const guess = !!board.guess;
   const have = (role: string) => board.roles[role] ?? 0;
   const { wolf = 0, villager = 0 } = board.roles;
-  const change = (by: Record<string, number>) => onChange(customId({ ...board.roles, ...Object.fromEntries(Object.entries(by).map(([r, n]) => [r, have(r) + n])) }));
+  const change = (by: Record<string, number>) => onChange(customId({ ...board.roles, ...Object.fromEntries(Object.entries(by).map(([r, n]) => [r, have(r) + n])) }, guess));
 
   /** Whose place a role takes, and who comes back when it is taken out. */
   const plain = (camp: Camp) => (camp === 'wolf' ? 'wolf' : 'villager');
@@ -34,6 +35,13 @@ export function CustomBoard({ board, onChange }: { board: Board; onChange: (id: 
 
   return (
     <div className="flex flex-col gap-4 pb-4">
+      <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
+        <span>
+          <strong className="block text-lg">{t.guessMode}</strong>
+          <span className="block text-[13px] text-muted">{t.guessModeNote}</span>
+        </span>
+        <input type="checkbox" checked={guess} onChange={() => { setLast(null); onChange(withGuess(board, !guess)); }} className="size-5 flex-none accent-wolf" />
+      </label>
       <Count name={t.customPlayers} value={board.players} less={board.players > PLAYERS_MIN && villager > 0} more={board.players < PLAYERS_MAX} onChange={(n) => change({ villager: n })} />
       {groups.map(({ camp, title, note }) => (
         <section key={camp} aria-label={title}>
@@ -42,7 +50,7 @@ export function CustomBoard({ board, onChange }: { board: Board; onChange: (id: 
             : <h3 className="flex min-h-11 items-center justify-between text-lg font-bold">{title}<span className="w-33 text-center tabular-nums">{counts[camp]}</span></h3>}
           <p className="pb-2 text-[13px] text-muted">{note}</p>
           <div className="grid grid-cols-2 gap-2">
-            {choicesOf(camp).map((role) => {
+            {choicesOf(camp, guess).map((role) => {
               const on = have(role) > 0;
               return (
                 <button key={role} type="button" aria-pressed={on} disabled={!on && !have(swapsWith(camp))} onClick={() => toggle(role, camp)}
@@ -58,7 +66,7 @@ export function CustomBoard({ board, onChange }: { board: Board; onChange: (id: 
       ))}
       {villager === 0 && <p className="text-[13px] font-bold">{t.customNoRoom}</p>}
       <p className="text-sm"><strong>{t.players(board.players)}{t.colon}</strong>{castText(board, lang)}</p>
-      <p className="text-[13px] text-muted">{t.customRules(board.players < 12)}</p>
+      <p className="text-[13px] text-muted">{guess ? t.guessRules : t.customRules(board.players < 12)}</p>
     </div>
   );
 }

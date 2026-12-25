@@ -134,7 +134,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         </div>
         <StatusLine live={live} waiting={waiting} error={error} note={note()} />
         <SeatColumns seats={looks} robot={robotSeat(room.seats)} onPick={choose} foot={foot()}>
-          <PublicRecord game={game} day={stage.day} me={mySeat} fresh={stage.kind === 'news' ? stage.events.length : 0} />
+          <PublicRecord game={game} dayFirst={!!me.neighbour} day={stage.day} me={mySeat} fresh={stage.kind === 'news' ? stage.events.length : 0} />
           {most > 0 && <Clock left={left} most={most} />}
           {task ? (
             <>

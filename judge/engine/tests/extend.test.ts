@@ -192,7 +192,7 @@ test('自定义板子：人数、角色随便配，夜间顺序和默认规则�
   const six = newGame({ board: { roles: ['seer', 'witch', 'villager', 'villager', 'wolf', 'gargoyle'] }, seed: 1 });
   assert.equal(six.players.length, 6);
   assert.deepEqual(six.steps, ['gargoyle', 'wolves', 'witch', 'seer']);
-  assert.deepEqual(six.rules, { sheriff: true, sheriffVotes: 1.5, guardSaveClash: true, verdictTimeout: 'disqualify', badgeLostAtSelfDestruct: 1, witchSelfSave: 'firstNight' });
+  assert.deepEqual(six.rules, { sheriff: true, sheriffVotes: 1.5, guardSaveClash: true, verdictTimeout: 'disqualify', badgeLostAtSelfDestruct: 1, guessRoles: false, witchSelfSave: 'firstNight' });
   assert.equal(newGame({ board: 'classic', seed: 1 }).rules.witchSelfSave, 'never');
 });
 test('自定义板子有问题时不能开局，并说明原因', () => {

@@ -14,6 +14,8 @@ export interface ChatLine extends ChatText { step: string; night: number }
  * Returns null for everyone whose turn it is not. Add a field here only if that player may know it.
  */
 export function turnOf(s: GameState, seat: number, chat: ChatLine[]): TurnView | null {
+  // Everyone who has not woken yet is asked the same, whatever their role.
+  if (engine.mayOpen(s, seat)) return { skills: [], picks: [], used: [], sealed: false, open: true, chat: null };
   const info = engine.nightInfo(s, seat);
   if (!info || s.phase.kind !== 'night') return null;
   const step = s.steps[s.phase.step]!;

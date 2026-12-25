@@ -13,12 +13,13 @@ type Texts = ReturnType<typeof useLang>['t'];
 
 /** What the judge says in this stage. The big screen shows the same words. */
 export function lineFor(stage: Stage, t: Texts, lang: Lang): string {
-  if (stage.kind === 'cards') return t.say.cards;
+  if (stage.kind === 'cards') return stage.guess ? t.say.next : t.say.cards;
   if (stage.kind !== 'night') return dayTexts[lang].say(stage);
   if (stage.part === 'fall') return t.say.fall;
   if (stage.part === 'dawn') return t.say.dawn;
   const step = steps[stage.step]!;
   if (stage.step === 'luckyNotice') return stage.part === 'act' ? t.say.notice : t.say.noticeClose;
+  if (stage.part === 'act' && stage.guess) return t.say.guess(step.name[lang]);
   return stage.part === 'act' ? t.say.open(step.name[lang]) : t.say.close(step.name[lang]);
 }
 
