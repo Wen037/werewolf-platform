@@ -63,8 +63,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   const looks = daySeats(game, stage, lang).map((look) => ({ ...look, known: secret[look.seat] ?? look.known })).map((look) => ({
     ...look,
     face: faceOf(room.seats[look.seat - 1]!, game.seats[look.seat - 1]!),
-    // A role that everyone was shown needs no guess.
-    ...(game.seats[look.seat - 1]!.role ? {} : guessLook(marks[look.seat], look.known, lang)),
+    ...guessLook(marks[look.seat], look.known, game.seats[look.seat - 1]!.role, lang),
     mine: look.seat === mySeat,
     open: chosen === undefined && seats.includes(look.seat),
     ...(look.seat === mySeat && me.turned && peeking ? { label: t.turned } : {}),

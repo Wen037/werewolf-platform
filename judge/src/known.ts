@@ -63,7 +63,10 @@ export function knownTo(game: GameView, mySeat: number, lang: Lang): Record<numb
   for (const c of turn?.checked ?? []) put(c.seat, c.result);
   if (turn?.exiled) put(turn.exiled.seat, turn.exiled.camp);
   turn?.babies?.forEach(baby);
-  for (const s of game.seats) if (s.role) put(s.seat, s.role);
+  for (const { seat, role } of game.seats) {
+    // A role that this player learned says more than "good".
+    if (role && !(role === GOOD && all[seat] && all[seat].side !== 'wolf')) put(seat, role);
+  }
   // The pack knows which kind of wolf each of them is, which the table may not.
   if (me?.armed) pack(me.armed, undefined);
   for (const n of me?.past ?? []) {
@@ -83,6 +86,6 @@ export function knownTo(game: GameView, mySeat: number, lang: Lang): Record<numb
   return all;
 }
 
-/** The player's own guess, for the corner of a seat. Left out where it would repeat what is known. */
-export const guessLook = (role: string | undefined, known: Known | undefined, lang: Lang): { guess?: Guess } =>
-  role && shortNames[role] && role !== known?.role ? { guess: { text: roleName(role, lang), short: shortNames[role][lang], side: sideOf(role) } } : {};
+/** The player's own guess, for the corner of a seat. Left out where everyone was shown the role, or where it would repeat what is known. */
+export const guessLook = (role: string | undefined, known: Known | undefined, shown: string | null, lang: Lang): { guess?: Guess } =>
+  (!shown || shown === GOOD) && role && shortNames[role] && role !== known?.role ? { guess: { text: roleName(role, lang), short: shortNames[role][lang], side: sideOf(role) } } : {};

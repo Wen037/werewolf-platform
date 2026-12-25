@@ -92,13 +92,13 @@ describe('the role shown on a seat', () => {
     expect(shownRoles(t)).toEqual([]);
   });
 
-  it('is the Knight after a duel, and a wolf of no kind for whom he hit', () => {
+  it('is the Knight after a duel, and only "wolf" or "good" for the other player', () => {
     for (const target of ['wolfBeauty', 'villager']) {
       const { t, who } = start('beauty');
       until(t, 'speech');
       t.do(who('knight'), { type: 'move', skill: 'duel', targets: [t.seat(who(target))] });
       expect(seen(t, who('knight'))).toMatchObject({ role: 'knight', out: target === 'villager' ? 'duel' : null });
-      expect(seen(t, who(target)).role).toBe(target === 'villager' ? null : 'wolf');
+      expect(seen(t, who(target)).role).toBe(target === 'villager' ? 'good' : 'wolf');
     }
   });
 
