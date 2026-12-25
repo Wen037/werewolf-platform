@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { stageSeconds } from '../../shared/steps.ts';
 import type { GameView, SkillView } from '../../shared/protocol.ts';
+import { GuideButton } from '../BoardGuide.tsx';
 import { daySeats } from '../day-seats.ts';
 import { dayTexts, type DayStage } from '../day-text.ts';
 import { faceOf } from '../Face.tsx';
@@ -146,8 +147,9 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
           {TALKS.includes(stage.kind) && <span className="text-sm">{t.markHint}</span>}
         </SeatColumns>
         <div className="flex-1" />
-        <div className={`mb-3 flex justify-center gap-6 ${peeking ? 'invisible' : ''}`}>
+        <div className={`mb-3 flex justify-center gap-6 max-[379px]:gap-3 ${peeking ? 'invisible' : ''}`}>
           {game.votes.length > 0 && <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setSheet('votes')}>{t.voteRecord}</button>}
+          <GuideButton board={room.board} className="text-sm underline" />
           {isHost && <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setSheet('end')}>{common.endGame}</button>}
         </div>
       </main>

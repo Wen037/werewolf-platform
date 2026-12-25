@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentProps, type RefObject } from 'react';
 import { roles, skillText } from '../../shared/boards.ts';
 import { artOf } from '../art.ts';
+import { GuideButton } from '../BoardGuide.tsx';
 import type { CardView, GameView } from '../../shared/protocol.ts';
 import { dayTexts } from '../day-text.ts';
 import { isWaiting, Label, useDone } from '../feedback.tsx';
@@ -28,12 +29,11 @@ export function CardsPhone({ room, live, waiting, done, error, send, game, me }:
         {two && <p className="text-center text-sm text-soft">{t.orderNote}</p>}
         {!canStayAwake && <p className="text-center text-sm text-soft">{t.stayAwake}</p>}
         {isHost && away.length > 0 && <p className="text-center text-sm font-bold">{t.awayNow(away)}</p>}
-        {isHost && (
-          <div className="flex justify-between text-sm font-bold">
-            <button type="button" className="min-h-11 underline" onClick={() => setAsk('end')}>{t.endGame}</button>
-            <button type="button" className="min-h-11 underline" onClick={() => setAsk('night')}>{guess ? t.talkNow : t.nightNow}</button>
-          </div>
-        )}
+        <div className={`flex text-sm font-bold ${isHost ? 'justify-between gap-2' : 'justify-center'}`}>
+          {isHost && <button type="button" className="min-h-11 underline" onClick={() => setAsk('end')}>{t.endGame}</button>}
+          <GuideButton board={room.board} className="underline" />
+          {isHost && <button type="button" className="min-h-11 underline" onClick={() => setAsk('night')}>{guess ? t.talkNow : t.nightNow}</button>}
+        </div>
         <BottomBar live={live} waiting={waiting} error={error} note={swapped ? t.swappedNote : undefined}>
           <div className="flex gap-3">
             {two && (

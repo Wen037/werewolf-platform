@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { device, openRoom, scan } from './helpers.ts';
+import { device, openRoom, scan, stepper } from './helpers.ts';
 
 test('read about any board before choosing it', async ({ page }) => {
   await page.goto('/new');
@@ -32,4 +32,30 @@ test('everyone can read about the board while waiting, and closing it keeps the 
   // The guide follows the board.
   await player.getByRole('button', { name: '狼美人骑士：板子说明' }).click();
   await expect(player.getByRole('dialog').getByRole('heading', { name: '狼美人', exact: true })).toBeVisible();
+});
+
+test('any player can read about the board during a game, but not at night', async ({ page }) => {
+  test.setTimeout(60_000);
+  const next = await stepper(page);
+  await page.goto('/test');
+  await page.getByRole('radio', { name: /狼美人骑士/ }).check();
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  await page.getByRole('button', { name: '开始游戏' }).click();
+  const link = page.getByRole('button', { name: '狼美人骑士：板子说明' });
+  const read = async () => {
+    await link.click();
+    const guide = page.getByRole('dialog');
+    await expect(guide.getByRole('heading', { name: '狼美人', exact: true })).toBeVisible();
+    await guide.getByRole('button', { name: '关闭' }).click();
+    await expect(guide).toHaveCount(0);
+  };
+  await page.getByRole('group', { name: '切换到谁的手机' }).getByRole('button', { name: /^2 / }).click();
+  await read();
+  await next();
+  await expect(page.getByText('第 1 夜')).toBeVisible();
+  await expect(link).toHaveCount(0);
+  const title = page.getByRole('main').locator('..').locator('header');
+  while (!/第 \d+ 天/.test((await title.textContent())!)) await next();
+  await read();
 });

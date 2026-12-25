@@ -5,7 +5,10 @@ import { boardRules, comboGuide, introOf, pointsOf } from './guide-text.ts';
 import { useLang } from './i18n.tsx';
 import { Sheet } from './ui.tsx';
 
-/** Opens what the board is about and what each of its roles does. Shows only the public list of roles, never who has which. */
+/**
+ * Opens what the board is about and what each of its roles does. Shows only the public list of roles, never who has which.
+ * Not on the phones of players at night: the bright page would give away whose eyes are open.
+ */
 export function GuideButton({ board, className = '' }: { board: string; className?: string }) {
   const { lang, t } = useLang();
   const [open, setOpen] = useState(false);
