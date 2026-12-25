@@ -21,7 +21,11 @@ test('in Shadow Spies you see the next player’s role, talk, vote, and guess at
   // The bar for the tester names everyone's real role.
   const seats = page.getByRole('group', { name: '切换到谁的手机' });
   const roles = (await seats.getByRole('button').allTextContents()).map((x) => x.replace(/^\d+ | ·.*$/g, '').trim());
-  const to = async (seat: number) => { await seats.getByRole('button').nth(seat - 1).click(); };
+  // The other phone only shows once the server has answered. A tap before that lands on the old one.
+  const to = async (seat: number) => {
+    await seats.getByRole('button').nth(seat - 1).click();
+    await expect(seats.getByRole('button').nth(seat - 1)).toHaveAttribute('aria-pressed', 'true');
+  };
 
   await to(1);
   await expect(page.getByText('下家的身份', { exact: true })).toBeVisible();
@@ -74,6 +78,7 @@ test('in Shadow Spies you see the next player’s role, talk, vote, and guess at
   const wolf = seats.getByRole('button', { name: /正在行动/ }).first();
   if (await wolf.count()) {
     await wolf.click();
+    await expect(seats.getByRole('button', { pressed: true })).toHaveText(/正在行动/);
     await page.getByRole('main').getByRole('button', { name: new RegExp(`^${wrong} 号`) }).click();
     await expect(page.getByText(`${wrong} 号这次不能选`)).toBeVisible();
     await shot(page, 'guess-night-wolf');
