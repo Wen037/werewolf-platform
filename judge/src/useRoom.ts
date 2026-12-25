@@ -170,7 +170,8 @@ export function useRoom({ code, token }: Ticket) {
     post.current = (m) => {
       setError(null);
       const open = socket?.readyState === WebSocket.OPEN ? socket : null;
-      if (untracked.has(m.type)) return open?.send(JSON.stringify(m));
+      // Meant for the stage on this screen: the second of two quick taps would skip the next one.
+      if (untracked.has(m.type)) return open?.send(JSON.stringify(m.type === 'skipStage' ? { ...m, at } : m));
       const id = newId();
       const full = { ...m, id, at };
       pending.set(id, full);

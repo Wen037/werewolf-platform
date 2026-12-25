@@ -132,7 +132,7 @@ const zh = {
         ? `仍在警上的玩家有 ${seatsZh(s.candidates)}，请警下玩家给心目中的警长投票。`
         : `请除 ${eachZh(s.candidates)}以外的玩家投警徽票。`;
       case 'lastCall': return '退水自爆环节。';
-      case 'news': return dawnZh(s) + s.events.map(zh.news).join('');
+      case 'news': return dawnZh(s) + s.events.map(zh.newsSaid).join('');
       case 'exit': return `${s.asks === false ? '' : `${s.named ? `${s.named} 号` : ''}是否发动技能？`}${s.badge === null ? '' : `请 ${s.badge} 号警长移交警徽，${s.keeps ? '也可以留给自己' : '或者撕掉'}。`}`;
       case 'direction': return `请 ${s.sheriff} 号警长选择，顺时针 ${s.first.clockwise} 号，逆时针 ${s.first.counter} 号玩家发言。`;
       case 'speech': return s.start === 'again' ? '请继续发言。' : orderZh(s) || `请 ${s.order[0]} 号先发言，${turnZh(s.clockwise)}。`;
@@ -145,6 +145,8 @@ const zh = {
   },
   /** On a phone the list of who voted for whom is right below, so the totals are left out. */
   newsShown: (e: PublicEvent): string => ('votes' in e && e.rows.length ? (tiedAgain(e) ? '再次平票。' : '') : zh.news(e)),
+  /** Who voted for whom in an exile vote is only shown. The judge goes on with who is out, or who tied. */
+  newsSaid: (e: PublicEvent): string => (e.type === 'exileVote' ? zh.newsShown(e) : zh.news(e)),
   news(e: PublicEvent): string {
     switch (e.type) {
       case 'signup': return e.seats.length ? `${seatsZh(e.seats)}上警。` : '没有人上警。';
@@ -319,7 +321,7 @@ const en: typeof zh = {
         ? `Still running: ${seatsEn(s.candidates).toLowerCase()}. If you did not run, vote for your sheriff.`
         : `Everyone except ${seatsEn(s.candidates).toLowerCase()}, vote for the sheriff.`;
       case 'lastCall': return 'Withdraw or self-destruct now.';
-      case 'news': return dawnEn(s) + s.events.map(en.news).join(' ');
+      case 'news': return dawnEn(s) + s.events.map(en.newsSaid).filter(Boolean).join(' ');
       case 'exit': return [s.asks === false ? '' : s.named ? `Seat ${s.named}, use a skill?` : 'Use a skill?', s.badge === null ? '' : `Sheriff, seat ${s.badge}, pass the badge or ${s.keeps ? 'keep it' : 'tear it up'}.`].filter(Boolean).join(' ');
       case 'direction': return `Seat ${s.sheriff}, choose who speaks first: clockwise seat ${s.first.clockwise}, counterclockwise seat ${s.first.counter}.`;
       case 'speech': return s.start === 'again' ? 'Please go on talking.' : orderEn(s) || `Seat ${s.order[0]} speaks first, ${way(s.clockwise)}.`;
@@ -331,6 +333,7 @@ const en: typeof zh = {
     }
   },
   newsShown: (e) => ('votes' in e && e.rows.length ? (tiedAgain(e) ? 'Tied again.' : '') : en.news(e)),
+  newsSaid: (e) => (e.type === 'exileVote' ? en.newsShown(e) : en.news(e)),
   news(e) {
     switch (e.type) {
       case 'signup': return e.seats.length ? `${seatsEn(e.seats)} running for sheriff.` : 'Nobody runs for sheriff.';

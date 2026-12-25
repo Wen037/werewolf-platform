@@ -6,13 +6,15 @@ import { Tick, useFlash } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
 import { dayTexts } from '../day-text.ts';
 import { reviewTexts, skillLine } from '../review-text.ts';
-import { Sheet } from '../ui.tsx';
+import { Confirm, Sheet } from '../ui.tsx';
 
 /** Only in a test room: switch to anyone's phone, move on, or deal again. */
 export function TestBar({ room, live, send }: { room: RoomView; live: boolean; send: (m: ClientMessage) => void }) {
   const { lang, t } = useLang();
   const [wanted, setWanted] = useState<number | null>(null);
   const [showLog, setShowLog] = useState(false);
+  /** The talk that is about to be ended. */
+  const [ending, setEnding] = useState('');
   const { tester, game } = room;
 
   // The server forgets the chosen seat when the connection drops.
@@ -50,8 +52,9 @@ export function TestBar({ room, live, send }: { room: RoomView; live: boolean; s
         <span className="flex">
           {game && (
             <>
+              {/* A talk only ends when the host says so, as in a real room. */}
               {/* The pause before daybreak always runs in full. Going on fast through the night would skip it unseen. */}
-              <button type="button" className={link} disabled={!live || game.stage.kind === 'over' || dawn} onClick={() => send({ type: 'skipStage' })}>{t.testNext}</button>
+              <button type="button" className={link} disabled={!live || game.stage.kind === 'over' || dawn} onClick={() => (game.next ? setEnding(game.at) : send({ type: 'skipStage' }))}>{t.testNext}</button>
               <button type="button" className={link} disabled={!live} onClick={() => { asked.current = true; send({ type: 'redeal' }); }}>{dealt.on ? <>{t.testRedealt}<Tick /></> : t.testRedeal}</button>
             </>
           )}
@@ -80,6 +83,7 @@ export function TestBar({ room, live, send }: { room: RoomView; live: boolean; s
           })}
         </div>
       )}
+      {game?.next && ending === game.at && <Confirm title={dayTexts[lang].nextAsk} text={dayTexts[lang].nextIs(game.next)} onNo={() => setEnding('')} onYes={() => send({ type: 'next' })} />}
       {showLog && tester && <MoveLog tester={tester} onClose={() => setShowLog(false)} />}
     </aside>
   );

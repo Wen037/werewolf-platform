@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type RefObject } from 'react';
 import { roles } from '../../shared/boards.ts';
 import { CHAT_MAX, type ChatText, type ClientMessage, type GameView, type Move, type SkillView, type Stage, type TurnView } from '../../shared/protocol.ts';
-import { COUNTDOWN, stepName, steps, timerOf } from '../../shared/steps.ts';
+import { COUNTDOWN, nightSeconds, stepName, steps } from '../../shared/steps.ts';
 import { goneTag } from '../day-seats.ts';
 import { dayTexts } from '../day-text.ts';
 import { Label, Tick } from '../feedback.tsx';
@@ -65,10 +65,12 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   const me = room.me.seat!;
   const step = 'step' in stage ? stage.step : null;
   const acting = stage.part === 'act';
+  /** Nobody acts yet: whoever believes to be called opens their eyes. */
+  const waking = stage.part === 'wake';
   const dawn = stage.part === 'dawn';
-  const most = step ? room.seconds[timerOf(step, stage.night)]! : dawn ? COUNTDOWN + 1 : 0;
-  const left = useSeconds(acting || dawn ? game.endsAt : null, clockGap, most);
-  const counting = acting || (dawn && left <= COUNTDOWN);
+  const most = nightSeconds(stage, room.seconds);
+  const left = useSeconds(most ? game.endsAt : null, clockGap, most);
+  const counting = acting || waking || (dawn && left <= COUNTDOWN);
   const [choice, setChoice] = useState<Choice>(() => {
     // What was picked before the page was opened again.
     const last = known?.picks.at(-1);
@@ -173,9 +175,11 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   // Whom the Hidden Wolf mimicked, as long as the game lasts.
   const learned = turn && turn.lucky === undefined ? learnedFrom(game.me?.past ?? []) : null;
   const mine = useHead(turn, active, me, learned, choice.skip, step, acting, who);
-  const head = dawn ? t.compose : mine;
+  /** Was right about this step, tonight or on an earlier night. */
+  const ready = waking && !!game.me?.opened?.right && game.me.opened.step === step;
+  const head = dawn ? t.compose : ready ? t.actSoon : waking ? t.closeEyes : mine;
   // What came of waking up, until that night is over.
-  const woke = game.me?.past.some((n) => n.kind === 'skill' && n.skill === OPEN && n.night === stage.night) && (acting || !game.me.opened?.right) ? game.me.opened : null;
+  const woke = game.me?.past.some((n) => n.kind === 'skill' && n.skill === OPEN && n.night === stage.night) && (acting || waking || !game.me.opened?.right) ? game.me.opened : null;
   const marks = marksOf(turn, me);
   const { marks: guesses } = useMarks(game.at, me);
   /** Seats that can be picked, only on the phone of who acts. */

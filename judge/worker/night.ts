@@ -14,8 +14,6 @@ export interface ChatLine extends ChatText { step: string; night: number }
  * Returns null for everyone whose turn it is not. Add a field here only if that player may know it.
  */
 export function turnOf(s: GameState, seat: number, chat: ChatLine[]): TurnView | null {
-  // Everyone who has not woken yet is asked the same, whatever their role.
-  if (engine.mayOpen(s, seat)) return { skills: [], picks: [], used: [], sealed: false, open: true, chat: null };
   const info = engine.nightInfo(s, seat);
   if (!info || s.phase.kind !== 'night') return null;
   const step = s.steps[s.phase.step]!;
@@ -62,7 +60,7 @@ function skillView(m: Match, seat: number, k: Skill): SkillView | null {
     const step = m.s.phase.kind === 'night' ? m.s.steps[m.s.phase.step]! : '';
     const team = living.filter((x) => m.skillsAt(x, step).includes(k));
     if (k.teamRefusal(m.context, team)) return null;
-    const seats = living.filter((x) => !m.context.roleOf(x).untargetable[k.id]);
+    const seats = living.filter((x) => !m.context.isMisjudged(x) && !m.context.roleOf(x).untargetable[k.id]);
     return { skill: actionOf(k), pick: 1, seats, choices: [], team: true, required: false, confirm: false };
   }
   if (!isNightUsable(k) || !(k instanceof NightSkill)) return null;

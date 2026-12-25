@@ -33,8 +33,8 @@ export class Table {
     this.now = this.s.game!.endsAt!;
     this.s = timeUp(this.s, this.now, this.voice);
   }
-  waitFor(step: string) {
-    while (!(this.stage.kind === 'night' && this.stage.part === 'act' && this.stage.step === step)) this.wait();
+  waitFor(step: string, part: 'wake' | 'act' = 'act') {
+    while (!(this.stage.kind === 'night' && this.stage.part === part && this.stage.step === step)) this.wait();
   }
   roleOf = (token: string) => this.view(token).game!.me!.cards[0]!.role;
   who = (role: string) => this.tokens.find((t) => this.roleOf(t) === role)!;

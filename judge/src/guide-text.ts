@@ -56,8 +56,8 @@ const guessRules: { title: Text; text: Text }[] = [
   {
     title: { zh: '夜里睁眼', en: 'Waking up at night' },
     text: {
-      zh: '觉得自己是谁，叫到时睁眼，在手机上点「睁眼」，马上知道猜对没有。一局只能睁一次。猜对了，马上有技能，以后每晚照常行动。猜错了，天亮时出局，守护和解药都救不了。不睁眼就没有技能，但还是可能被刀、被毒。',
-      en: 'When you think your role is called, open your eyes and tap the button. You learn at once whether you were right. You get one try a game. If you are right, you have the skill at once and on every later night. If you are wrong, you are out at daybreak, and neither guard nor antidote helps. If you stay asleep you have no skill, and can still be killed or poisoned.',
+      zh: '觉得自己是谁，叫到时睁眼，在手机上点「睁眼」，马上知道猜对没有。每个身份有 10 秒睁眼，倒数完才轮到猜对的人行动。一局只能睁一次。猜对了，以后每晚照常行动。猜错了马上算出局，谁都不能再选你，天亮时公布，守护和解药都救不了。不睁眼就没有技能，但还是可能被刀、被毒。',
+      en: 'When you think your role is called, open your eyes and tap the button. You learn at once whether you were right. Each role has 10 seconds to wake, and those who were right act after the countdown. You get one try a game. If you are right, you have the skill on every later night too. If you are wrong, you are out: nobody can choose you any more, it is announced at daybreak, and neither guard nor antidote helps. If you stay asleep you have no skill, and can still be killed or poisoned.',
     },
   },
   { title: { zh: '没有猜对的人', en: 'Until you wake as the right role' }, text: { zh: '猎人不能开枪，狼人不能自爆，也没有刀。狼队只看得到已经猜对的狼人。', en: 'A Hunter cannot shoot, and a wolf has no knife and cannot self-destruct. The pack only sees wolves who woke up too.' } },

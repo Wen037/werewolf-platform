@@ -4,7 +4,7 @@ import { Match } from '../engine/src/core/match.ts';
 import { boards, findBoard, roles } from '../shared/boards.ts';
 import { customBoards } from './custom-boards.ts';
 import type { RoomAction, TestAction } from '../shared/protocol.ts';
-import { addMember, newRoom, type RoomState } from '../worker/room-state.ts';
+import { addMember, newRoom, once, type RoomState } from '../worker/room-state.ts';
 import { deviceView, newTestRoom, testAction, testTimeUp, watch, type Viewer } from '../worker/test-room.ts';
 import { act, seen } from './table.ts';
 
@@ -63,6 +63,18 @@ describe('a real room', () => {
 });
 
 describe('a test room', () => {
+  it('ends the talk only when the host says so, and night comes only after a vote', () => {
+    const t = new Tester('guessRoles');
+    t.do({ type: 'start' });
+    const at = t.view.game!.at;
+    t.do({ type: 'skipStage' });
+    expect(t.stage.kind).toBe('speech');
+    expect(t.s.game!.endsAt).toBeNull();
+    // The second of two quick taps was still meant for the cards.
+    expect(() => once(t.s, { at }, () => t.s)).toThrow('tooLate');
+    t.do({ type: 'next' });
+    expect(t.stage.kind).toBe('exileVote');
+  });
   it('keeps every seat filled when the tester moves, stands or changes the board', () => {
     const t = new Tester();
     const full = () => t.view.seats.length === findBoard(t.s.board)!.players && t.view.seats.every((x) => x.name && (x.online || x.name === '房主'));
