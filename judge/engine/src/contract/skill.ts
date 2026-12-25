@@ -145,6 +145,8 @@ export abstract class TeamSkill extends Skill implements TeamUsable {
 export abstract class DaySkill extends Skill implements DayUsable {
   abstract readonly windows: Window[];
   readonly needsTarget: boolean = false;
+  readonly self: boolean = false;
+  readonly breaksDay: boolean = false;
   readonly perGame?: Quota;
 
   protected ready(_g: GameView, _me: Seat): string | null {
@@ -152,6 +154,9 @@ export abstract class DaySkill extends Skill implements DayUsable {
   }
   override spent(g: GameView, me: Seat): boolean {
     return usedUp(g, me, this, this.perGame);
+  }
+  refusesTarget(_g: GameView, _me: Seat, _target: Seat): string | null {
+    return null;
   }
   dayRefusal(g: GameView, me: Seat): string | null {
     return this.spent(g, me) ? this.perGame!.code : this.ready(g, me);

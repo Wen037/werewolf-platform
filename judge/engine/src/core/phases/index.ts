@@ -4,7 +4,7 @@ import { CampaignPhase, SheriffVotePhase, SignupPhase } from './election.ts';
 import { ExitSkillsPhase } from './exit.ts';
 import { NightPhase } from './night.ts';
 import type { Phase } from './phase.ts';
-import { EndedPhase, ExilePkPhase, ExileVotePhase, SpeechPhase, VerdictPhase } from './speech.ts';
+import { DuskPhase, EndedPhase, ExilePkPhase, ExileVotePhase, SpeechPhase, VerdictPhase } from './speech.ts';
 
 const phases: { [K in PhaseData['kind']]: Phase<K> } = {
   arrange: new ArrangePhase(),
@@ -17,6 +17,7 @@ const phases: { [K in PhaseData['kind']]: Phase<K> } = {
   verdict: new VerdictPhase(),
   exileVote: new ExileVotePhase(),
   exilePk: new ExilePkPhase(),
+  dusk: new DuskPhase(),
   ended: new EndedPhase(),
 };
 

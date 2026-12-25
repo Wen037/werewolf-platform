@@ -1,8 +1,12 @@
 import { NightSkill, TeamSkill, type GameContext, type GameView, type Seat } from '../../contract/index.ts';
+import { wolfBewitched } from './marks.ts';
 
 /** 狼队一起刀人：得刀多者被杀，相同则随机，空刀不算刀数。队里有人被恐惧，整队当晚不能刀。 */
 export class PackKnife extends TeamSkill {
   readonly id = 'wolfVote';
+  override teamRefusal(g: GameView, members: Seat[]) {
+    return wolfBewitched(g) ? 'sealed' : super.teamRefusal(g, members);
+  }
   settle(g: GameContext, votes: Record<Seat, Seat | null>) {
     const count = new Map<Seat, number>();
     for (const x of Object.values(votes)) if (x !== null) count.set(x, (count.get(x) ?? 0) + 1);

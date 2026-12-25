@@ -5,11 +5,11 @@ import { apply, BOARDS, content, newGame, OPEN_EYES, RuleError, score, sideOf, t
 
 /** 每个板子跑几局；交付前可以加大，例如 FUZZ_GAMES=40 */
 const GAMES = Number(process.env.FUZZ_GAMES ?? 10);
-const TYPES = ['wolfVote', 'knife', 'extraKnife', 'mimic', 'check', 'guard', 'charm', 'save', 'poison', 'signup', 'withdraw', 'vote', 'selfDestruct', 'duel', 'shoot', 'badge', 'worship', 'dance', 'peek', 'mask', 'cloak', 'bite', 'investigate', 'accuse', 'swap', 'fear', 'convert', 'hunt', 'gift', 'dream', 'direction', 'arrange', 'slaughter'];
+const TYPES = ['wolfVote', 'knife', 'extraKnife', 'mimic', 'check', 'guard', 'charm', 'save', 'poison', 'signup', 'withdraw', 'vote', 'selfDestruct', 'duel', 'shoot', 'badge', 'worship', 'dance', 'peek', 'mask', 'cloak', 'bite', 'investigate', 'accuse', 'swap', 'fear', 'convert', 'hunt', 'gift', 'dream', 'direction', 'arrange', 'slaughter', 'boomTake', 'induce', 'take', 'sting', 'wardByDay', 'curse', 'bewitch'];
 
 const run = (name: string, boardOf: (rnd: (n: number) => number) => BoardId | BoardConfig) => {
   test(`随机对局 ${name}`, () => {
-    const wins = { good: 0, wolf: 0 };
+    const wins = { good: 0, wolf: 0, fox: 0 };
     for (let g = 0; g < GAMES; g++) {
       let x = g * 7919 + 1;
       const rnd = (n: number) => ((x = (x * 48271) % 2147483647), x % n);
@@ -20,7 +20,7 @@ const run = (name: string, boardOf: (rnd: (n: number) => number) => BoardId | Bo
         assert.ok(++turns < 10000, `第 ${g} 局没有结束`);
         for (let i = 0; i < 40 && s.phase.kind !== 'ended'; i++) {
           const type = s.rules.guessRoles && !rnd(12) ? OPEN_EYES : TYPES[rnd(TYPES.length)];
-          if (type === 'selfDestruct' && rnd(8)) continue;
+          if (['selfDestruct', 'boomTake', 'induce'].includes(type) && rnd(8)) continue;
           const a = { type, seat: 1 + rnd(seats), target: 1 + rnd(seats), ...(type === 'dance' ? { targets: [1 + rnd(seats), 1 + rnd(seats), 1 + rnd(seats)] } : type === 'swap' ? { targets: [1 + rnd(seats), 1 + rnd(seats)] } : {}), choice: ['check', 'poison', 'guard'][rnd(3)], join: rnd(3) === 0, clockwise: rnd(2) === 0, order: rnd(2) ? [0, 1] : [1, 0] } as Action;
           // 谍影重重里乱猜的人马上就死光了，所以猜错的大多不算
           if (type === OPEN_EYES && s.phase.kind === 'night' && !(s.steps[s.phase.step] in content.roles[s.players[a.seat! - 1].role as RoleName].night) && rnd(30)) continue;
@@ -41,7 +41,7 @@ const run = (name: string, boardOf: (rnd: (n: number) => number) => BoardId | Bo
       assert.ok(scores.length === seats && scores.every((x) => Number.isFinite(x.total)));
       const wolvesLeft = s.players.some((p) => p.alive && (p.turned?.camp ?? sideOf(p.role as RoleName)) === 'wolf');
       if (s.winner === 'good') assert.equal(wolvesLeft, false);
-      wins[s.winner as 'good' | 'wolf']++;
+      wins[s.winner as 'good' | 'wolf' | 'fox']++;
     }
     assert.ok(wins.good > 0 && wins.wolf > 0, JSON.stringify(wins));
   });
@@ -57,6 +57,7 @@ run('自定义板子', (rnd) => {
   const size = 6 + rnd(13);
   const wolves = Math.max(1, Math.floor(size / 3));
   const roles = [...pick(single.filter((r) => sideOf(r) === 'wolf'), wolves), ...pick(single.filter((r) => sideOf(r) === 'good'), size - wolves)];
+  if (!rnd(3)) roles[roles.length - 1] = 'curseFox';
   return { roles, rules: { witchSelfSave: ['never', 'firstNight', 'always'][rnd(3)], sheriff: rnd(3) > 0 } };
 });
 // 谍影重重，人数和身份自己定

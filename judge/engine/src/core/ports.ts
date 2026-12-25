@@ -44,13 +44,15 @@ export interface Deaths {
 }
 export interface Elections {
   open(): void;
-  interruptedBy(seat: Seat, answers?: Record<Seat, boolean>): void;
+  interruptedBy(seats: Seat[], answers?: Record<Seat, boolean>): void;
 }
 export interface Exits {
   announce(then: Then, alsoOut?: Seat[]): void;
   leave(seats: Seat[], then: Then, atNight?: Seat[]): void;
 }
 export interface Flow {
+  /** 白天结束：入夜之前还有人能用技能就先等他们 */
+  dusk(): void;
   startNight(): void;
   end(): void;
 }

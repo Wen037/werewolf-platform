@@ -13,7 +13,7 @@ export type StepId = string;
 /** 资格：投票、被投、持有警徽 */
 export type Right = 'vote' | 'beVoted' | 'badge';
 /** 白天可以用技能的时段 */
-export type Window = 'election' | 'speech' | 'pk';
+export type Window = 'election' | 'speech' | 'pk' | 'dusk';
 /** 按手上几张牌算出来的组合，例如两张都是平民 */
 export type ComboId = string;
 export type RuleValue = string | number | boolean;
@@ -168,6 +168,8 @@ export type PhaseData =
   | { kind: 'exileVote'; round: 1 | 2; candidates: Seat[]; voters: Seat[]; votes: Votes }
   /** 平票的人发言，之后第二轮投票 */
   | { kind: 'exilePk'; tied: Seat[] }
+  /** 放逐投票的结果都处理完了，入夜之前。板子上有角色在这时能用技能才会有。 */
+  | { kind: 'dusk' }
   | { kind: 'ended' };
 
 export interface Election {

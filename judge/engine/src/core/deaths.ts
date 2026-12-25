@@ -1,4 +1,4 @@
-import { isDeathListener, type CauseId, type Deed, type Seat } from '../contract/index.ts';
+import { isDeathDelayer, isDeathListener, type CauseId, type Deed, type Seat } from '../contract/index.ts';
 import type { Deaths, Judge, MatchBase } from './ports.ts';
 
 type Needs = Pick<MatchBase, 's' | 'context' | 'at' | 'skillsOf' | 'cause' | 'now' | 'loseCard'> & { judge: Pick<Judge, 'check'> };
@@ -31,6 +31,7 @@ export class DeathService implements Deaths {
       if (!p.out && !p.causes.includes(cause)) p.causes.push(cause);
       return [];
     }
+    if (m.skillsOf(seat).filter(isDeathDelayer).some((k) => k.delays(m.context, seat, cause))) return [];
     p.causes.push(cause);
     const followers = m.skillsOf(seat).filter(isDeathListener).flatMap((k) => k.onDeath(m.context, seat, cause));
     let rest: Seat[] = [];
@@ -49,6 +50,7 @@ export class DeathService implements Deaths {
 
   /** 现在有效的限时免疫 */
   protections(seat: Seat, cause: CauseId) {
+    if (this.m.cause(cause).unstoppable) return [];
     return this.m.at(seat).protections.filter((x) => x.round === this.m.s.round && (x.causes?.includes(cause) ?? true));
   }
 

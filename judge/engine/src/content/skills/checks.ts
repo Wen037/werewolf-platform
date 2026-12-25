@@ -1,5 +1,5 @@
-import { NightSkill, PassiveSkill, type GameContext, type GameView, type Repeat, type Seat, type Target } from '../../contract/index.ts';
-import { GOOD, WOLF } from '../camps.ts';
+import { NightSkill, PassiveSkill, type CauseId, type GameContext, type GameView, type Repeat, type Seat, type Target } from '../../contract/index.ts';
+import { GOOD, isWolf, WOLF } from '../camps.ts';
 
 /** 查验：当场知道结果 */
 export abstract class CheckSkill extends NightSkill {
@@ -48,6 +48,41 @@ export class CheckRole extends CheckSkill {
   }
   protected result(g: GameView, target: Seat) {
     return g.seenRole(target);
+  }
+}
+
+/** 查具体身份，每晚都能查，也可以重复查。从第二夜起，查到某种人会让对方出局，守护和解药都救不了。 */
+abstract class DeadlyCheck extends CheckSkill {
+  protected abstract readonly cause: CauseId;
+  /** 查到这个人会不会让他出局 */
+  protected abstract kills(g: GameView, target: Seat): boolean;
+  protected result(g: GameView, target: Seat) {
+    return g.seenRole(target);
+  }
+  protected override use(g: GameContext, me: Seat, targets: Target[]) {
+    if (g.s.round >= 2 && this.kills(g, targets[0].seat)) g.attack(this.cause, targets[0], me);
+    return super.use(g, me, targets);
+  }
+}
+
+/** 纯白之女：查到狼就让他出局。模仿成好人的狼查不出来，所以没事。 */
+export class Purge extends DeadlyCheck {
+  readonly id = 'purge';
+  protected readonly cause = 'exposed';
+  protected kills(g: GameView, target: Seat) {
+    return g.role(g.seenRole(target)).camp === WOLF;
+  }
+}
+
+/** 狼巫：只能查狼队以外的人，查到纯白之女就让对方出局 */
+export class Hex extends DeadlyCheck {
+  readonly id = 'hex';
+  protected readonly cause = 'hexed';
+  protected override allow(g: GameView, _me: Seat, target: Seat) {
+    return g.inTeam(target) ? 'notTeammate' : null;
+  }
+  protected kills(g: GameView, target: Seat) {
+    return g.seenRole(target) === 'pureLady' && !isWolf(g, target);
   }
 }
 

@@ -32,8 +32,13 @@ export interface TeamUsable {
 export type DayResult =
   /** 这些人出局，然后继续发言或入夜 */
   | { out: Seat[]; then: 'speech' | 'night' }
-  /** 本人以这个死因出局，打断白天，立即入夜；在竞选中则按吞警徽规则处理 */
-  | { interrupt: CauseId }
+  /**
+   * 本人以这个死因出局，打断白天，立即入夜；在竞选中则按吞警徽规则处理。
+   * seat：换成这个人出局。log：公开记录的名字，不写就是操作的名字。takes：同时带走一人，本人夜里已经因为不许发动技能的死因死亡，或者对方不会出局时，带不走。
+   */
+  | { interrupt: CauseId; seat?: Seat; log?: string; takes?: { seat: Seat; cause: CauseId; log: string } }
+  /** 什么都不打断，继续现在的阶段 */
+  | { stays: true }
   /** 继续发言；发言结束后，由本人用这个技能代替放逐投票。当天不能打断白天。 */
   | { verdict: SkillId };
 
@@ -41,6 +46,12 @@ export type DayResult =
 export interface DayUsable {
   readonly windows: Window[];
   readonly needsTarget: boolean;
+  /** 能不能选自己 */
+  readonly self: boolean;
+  /** 会不会打断白天。当天已经定下由谁代替放逐投票时，不能再打断。 */
+  readonly breaksDay: boolean;
+  /** 能不能选这个人 */
+  refusesTarget(g: GameView, me: Seat, target: Seat): string | null;
   dayRefusal(g: GameView, me: Seat): string | null;
   useByDay(g: GameContext, me: Seat, target: Seat): DayResult;
 }
@@ -68,6 +79,26 @@ export interface ExileListener {
 /** 放逐投票再次平票：返回 true 就由本人出局 */
 export interface TieListener {
   onTie(g: GameContext, me: Seat): boolean;
+}
+
+/** 放逐投票计票时，给一些人各加一票。出局的人留下的也算。 */
+export interface VoteAdder {
+  extraVotes(g: GameView, me: Seat): Seat[];
+}
+
+/** 本人将要出局：返回 true 就先留在场上 */
+export interface DeathDelayer {
+  delays(g: GameContext, me: Seat, cause: CauseId): boolean;
+}
+
+/** 入夜之前。返回因此出局的人。 */
+export interface DuskListener {
+  onDusk(g: GameContext, me: Seat): Seat[];
+}
+
+/** 昨夜的死讯公布之后。died：本人就在其中。 */
+export interface NewsListener {
+  onNews(g: GameContext, me: Seat, died: boolean): void;
 }
 
 /** 夜里被别人的技能选中 */
@@ -100,6 +131,10 @@ export const isVerdictUsable = has<VerdictUsable>('useAsVerdict');
 export const isDeathListener = has<DeathListener>('onDeath');
 export const isExileListener = has<ExileListener>('onExile');
 export const isTieListener = has<TieListener>('onTie');
+export const isVoteAdder = has<VoteAdder>('extraVotes');
+export const isDeathDelayer = has<DeathDelayer>('delays');
+export const isDuskListener = has<DuskListener>('onDusk');
+export const isNewsListener = has<NewsListener>('onNews');
 export const isTargetedListener = has<TargetedListener>('onTargeted');
 export const isNightEndListener = has<NightEndListener>('onNightEnd');
 export const isVerdictListener = has<VerdictListener>('onVerdict');

@@ -72,11 +72,11 @@ export class ElectionService implements Elections {
   }
 
   /** 竞选中有人打断白天。answers 是报名阶段已经收到的回答。 */
-  interruptedBy(seat: Seat, answers?: Record<Seat, boolean>) {
+  interruptedBy(seats: Seat[], answers?: Record<Seat, boolean>) {
     this.e.selfDestructs += 1;
     // 报名到此为止：已经上警的人就是候选人，没选的算不上警
     if (answers) this.closeSignup(answers);
-    this.e.candidates = this.e.candidates.filter((x) => x !== seat);
+    this.e.candidates = this.e.candidates.filter((x) => !seats.includes(x));
     if (this.e.selfDestructs >= this.m.s.rules.badgeLostAtSelfDestruct) this.loseBadge();
     else if (answers || !this.settled()) this.e.status = 'suspended'; // 第二天继续
   }

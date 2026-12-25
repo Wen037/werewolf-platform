@@ -1,7 +1,7 @@
-import type { CauseId, ExitEntry, Seat } from '../contract/index.ts';
+import { isNewsListener, type CauseId, type ExitEntry, type Seat } from '../contract/index.ts';
 import type { Deaths, Elections, Exits, Flow, MatchBase, Speaking, Then } from './ports.ts';
 
-type Needs = Pick<MatchBase, 's' | 'context' | 'at' | 'exitState' | 'log' | 'go'> & {
+type Needs = Pick<MatchBase, 's' | 'context' | 'at' | 'cause' | 'skillsOf' | 'exitState' | 'log' | 'go'> & {
   deaths: Pick<Deaths, 'strike'>; election: Pick<Elections, 'interruptedBy'>; flow: Flow; speaking: Pick<Speaking, 'day'>;
 };
 
@@ -17,10 +17,18 @@ export class ExitService implements Exits {
     const { s } = this.m;
     this.m.go({ kind: 'speech' });
     const dead = s.unannounced;
-    if (!s.announced) this.m.log(true, 'nightDeaths', { seats: dead });
+    const first = !s.announced;
+    if (first) this.m.log(true, 'nightDeaths', { seats: dead });
     s.announced = true;
     s.unannounced = [];
+    if (first) this.news(dead);
     this.leave([...alsoOut, ...dead], then, dead.filter((x) => !alsoOut.includes(x)));
+  }
+
+  private news(dead: Seat[]) {
+    for (const { seat, out } of this.m.s.players) {
+      if (!out) for (const k of this.m.skillsOf(seat).filter(isNewsListener)) k.onNews(this.m.context, seat, dead.includes(seat));
+    }
   }
 
   /** 让这些人正式出局：先看胜负，没有结束才轮到出局技能和警徽。atNight 是其中夜里出局的人。 */
@@ -42,7 +50,7 @@ export class ExitService implements Exits {
   }
 
   resume(then: Then) {
-    if (then === 'night') this.m.flow.startNight();
+    if (then === 'night') this.m.flow.dusk();
     else {
       this.m.go({ kind: 'speech' });
       this.m.speaking.day();
@@ -72,21 +80,32 @@ export class ExitService implements Exits {
     return false;
   }
 
-  /** 本人出局并打断白天：先公布昨夜死讯，再入夜，当天不再发言和投票 */
-  interrupt(seat: Seat, action: string, cause: CauseId, during: 'election' | 'talk') {
-    const { s } = this.m;
+  /** seat 出局并打断白天：先公布昨夜死讯，再入夜，当天不再发言和投票。takes 是同时带走的人。 */
+  interrupt(seat: Seat, action: string, cause: CauseId, during: 'election' | 'talk', takes?: { seat: Seat; cause: CauseId; log: string }) {
+    const { s, deaths } = this.m;
     const p = this.m.at(seat);
     // 夜里已死、死讯未公布的人也能打断：死讯照样公布，出局改按这次的死因算
     const atNight = s.unannounced.includes(seat);
+    const blocked = p.causes.some((c) => this.m.cause(c).noExitSkill) || (takes && this.m.context.isProtected(takes.seat, takes.cause));
+    // 先结算被带走的人，再到本人
+    const taken = takes && !blocked ? deaths.strike(takes.seat, takes.cause, [seat]) : [];
     p.causes = [];
-    const followers = p.alive ? this.m.deaths.strike(seat, cause).filter((x) => x !== seat) : [];
+    const fallen = p.alive ? deaths.strike(seat, cause) : [];
     if (!p.alive && !p.causes.length) p.causes.push(cause);
     p.out = !p.alive;
+    if (takes && !blocked) this.m.context.reveal(seat);
     this.m.log(true, action, { seat });
-    if (during === 'election') this.m.election.interruptedBy(seat, s.phase.kind === 'signup' ? s.phase.answers : undefined);
-    this.announce('night', [seat, ...followers]);
-    // 大家都知道打断的人不能发动技能，不用问。夜里还掉过一张牌的人例外，那张牌也许能发动。
-    if (atNight && p.lost.length) return;
+    if (takes && !blocked) this.m.log(true, takes.log, { by: seat, target: takes.seat });
+    const followers = [...taken, ...fallen].filter((x) => x !== seat && x !== takes?.seat);
+    if (followers.length) this.m.log(true, 'followed', { seats: followers });
+    const mine = !p.alive || fallen.includes(seat) ? [seat] : [];
+    if (during === 'election') {
+      const out = [...mine, ...taken, ...fallen, ...(takes && !this.m.at(takes.seat).alive ? [takes.seat] : [])];
+      this.m.election.interruptedBy(out, s.phase.kind === 'signup' ? s.phase.answers : undefined);
+    }
+    this.announce('night', [...mine, ...taken, ...fallen]);
+    // 大家都知道打断的人不能发动技能，不用问。夜里还掉过一张牌的人例外，那张牌也许能发动；因为这个死因得到技能的人也要问。
+    if ((atNight && p.lost.length) || this.m.cause(cause).gives) return;
     for (const e of s.phase.kind === 'skills' ? s.phase.entries : []) if (e.seat === seat) e.known = true;
   }
 }

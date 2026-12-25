@@ -1,5 +1,6 @@
 import { NightSkill, type CauseId, type GameContext, type GameView, type Quota, type Repeat, type Seat, type Target } from '../../contract/index.ts';
 import { isWolf } from '../camps.ts';
+import { wolfBewitched } from './marks.ts';
 
 /** 伤害：夜里记下，天亮前结算 */
 export abstract class AttackSkill extends NightSkill {
@@ -53,13 +54,14 @@ export class KnifeSkill extends AttackSkill {
   override readonly replacesTeam = true;
   override readonly self = true;
   protected override ready(g: GameView, _me: Seat) {
-    return g.teamAlive() ? 'noKnife' : null;
+    if (g.teamAlive()) return 'noKnife';
+    return wolfBewitched(g) ? 'sealed' : null;
   }
   protected override allow(g: GameView, _me: Seat, target: Seat) {
     return g.attacked('knife').includes(target) ? 'sameTargetTwice' : null;
   }
   override info(g: GameView, me: Seat): Record<string, unknown> {
-    return { [this.id]: !this.ready(g, me) && !this.spent(g, me) };
+    return { [this.id]: !this.ready(g, me) && !this.spent(g, me), ...(this.ready(g, me) === 'sealed' && { sealed: true }) };
   }
 }
 

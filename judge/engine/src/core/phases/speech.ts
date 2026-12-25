@@ -1,4 +1,4 @@
-import { actionOf, isTieListener, isVerdictListener, isVerdictUsable, need, type SkillAction } from '../../contract/index.ts';
+import { actionOf, isTieListener, isVerdictListener, isVerdictUsable, isVoteAdder, need, type SkillAction } from '../../contract/index.ts';
 import type { Match } from '../match.ts';
 import { castVote } from './ballot.ts';
 import { Phase, type DataOf, type PlayerFlow } from './phase.ts';
@@ -42,7 +42,7 @@ export class VerdictPhase extends Phase<'verdict'> {
       m.log(true, 'disqualified', { seat: ph.seat });
     }
     m.log(true, 'noExile');
-    m.flow.startNight();
+    m.flow.dusk();
   }
 }
 
@@ -54,14 +54,15 @@ export class ExileVotePhase extends Phase<'exileVote'> {
     if (castVote(ph.votes, ph.voters, ph.candidates, a.seat, a.target)) this.onTimeout(m, ph);
   }
   onTimeout(m: Match, ph: DataOf<'exileVote'>) {
-    const { rows, top } = VoteCounter.tally(ph.candidates, ph.votes, (v) => (v === m.s.sheriff ? m.s.rules.sheriffVotes : 1));
+    const extra = m.s.players.flatMap(({ seat }) => m.skillsOf(seat).filter(isVoteAdder).flatMap((k) => k.extraVotes(m.context, seat)));
+    const { rows, top } = VoteCounter.tally(ph.candidates, ph.votes, (v) => (v === m.s.sheriff ? m.s.rules.sheriffVotes : 1), extra);
     m.log(true, 'exileVote', { round: ph.round, votes: VoteCounter.fill(ph.voters, ph.votes), rows });
     if (top.length > 1 && ph.round === 1) return m.go({ kind: 'exilePk', tied: top });
     if (top.length === 1) return m.flow.exile(top[0]);
     const stand = top.length > 1 ? m.listeners(isTieListener).find((x) => x.skill.onTie(m.context, x.seat)) : undefined;
     if (stand) return m.flow.exile(stand.seat, true);
     m.log(true, 'noExile');
-    m.flow.startNight();
+    m.flow.dusk();
   }
 }
 
@@ -71,6 +72,18 @@ export class ExilePkPhase extends Phase<'exilePk'> {
   override readonly window = 'pk';
   onTimeout(m: Match, ph: DataOf<'exilePk'>) {
     m.flow.openExile(2, ph.tied);
+  }
+}
+
+/** 入夜之前：今天被放逐的人也还能用技能 */
+export class DuskPhase extends Phase<'dusk'> {
+  readonly kind = 'dusk';
+  override readonly window = 'dusk';
+  protected override present(m: Match, seat: number) {
+    return super.present(m, seat) || m.s.exiledToday === seat;
+  }
+  onTimeout(m: Match) {
+    m.flow.startNight();
   }
 }
 

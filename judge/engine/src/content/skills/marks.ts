@@ -1,5 +1,5 @@
 import {
-  NightSkill, type CauseId, type DeathListener, type GameContext, type GameView, type NightEndListener, type Repeat, type Seat,
+  NightSkill, type CauseId, type DeathListener, type GameContext, type GameView, type NightEndListener, type Repeat, type Seat, type VoteAdder,
 } from '../../contract/index.ts';
 import { isWolf, WOLF } from '../camps.ts';
 
@@ -14,15 +14,46 @@ export class Charm extends MarkSkill implements DeathListener {
   protected override repeat(): Repeat {
     return { rule: 'consecutive', code: 'sameTargetTwice' };
   }
+  protected override ready(g: GameView, me: Seat) {
+    return g.pickedTonight('bewitch').includes(me) ? 'sealed' : null;
+  }
+  /** 被子狐迷惑，和被恐惧看到的一样 */
+  override info(g: GameView, me: Seat): Record<string, unknown> {
+    return this.ready(g, me) ? { sealed: true } : {};
+  }
   onDeath(g: GameContext, me: Seat, cause: CauseId) {
     const { hit: [lover], lastRound } = g.usage(me, this.id);
-    return lover && lastRound === g.s.round && cause !== 'duel' ? [{ seat: lover, cause: 'lovesick' }] : [];
+    // 河豚被刀后翻牌，当天带不走人
+    const stopped = g.s.phase.kind !== 'night' && g.s.log.some((e) => e.type === 'venom' && e.day === g.s.round);
+    return lover && lastRound === g.s.round && cause !== 'duel' && !stopped ? [{ seat: lover, cause: 'lovesick' }] : [];
   }
   /** 真的带走了人才算发挥作用 */
   override worked(g: GameView, me: Seat) {
     return g.usage(me, this.id).hit.some((x) => g.at(x).causes.includes('lovesick'));
   }
 }
+
+/** 乌鸦诅咒：第二天放逐投票时对方多一票，自己出局了也算 */
+export class Curse extends MarkSkill implements VoteAdder {
+  readonly id = 'curse';
+  override readonly self = true;
+  protected override repeat(): Repeat {
+    return { rule: 'consecutive', code: 'sameTargetTwice' };
+  }
+  extraVotes(g: GameView, me: Seat) {
+    const { hit, lastRound } = g.usage(me, this.id);
+    return lastRound === g.s.round ? hit : [];
+  }
+}
+
+/** 子狐迷惑：对方是狼，所有狼当晚都不能刀；是狼美人，她当晚也不能魅惑 */
+export class Bewitch extends MarkSkill {
+  readonly id = 'bewitch';
+  override readonly nights = { from: 2 };
+  override readonly perGame = { times: 1, code: 'alreadyDone' };
+}
+/** 今晚有狼被迷惑 */
+export const wolfBewitched = (g: GameView) => g.pickedTonight('bewitch').some((x) => isWolf(g, x));
 
 /** 起舞：每晚选三人进舞池，每人一局只能进一次。天亮前结算，人少的一方出局。 */
 export class Dance extends MarkSkill implements NightEndListener {

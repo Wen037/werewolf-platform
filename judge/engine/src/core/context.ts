@@ -54,10 +54,12 @@ export class SkillContext implements GameContext {
     return this.campOf(seat);
   }
   seenCamp(seat: Seat): CampId {
-    const { turned, cards, lost } = this.at(seat);
+    const { turned, cards, lost, disguise } = this.at(seat);
     const waiting = cards.slice(1).map((c) => this.role(c.role)).filter((r) => !r.concealed);
     const seen = [...lost.map((c) => this.role(c.role)), this.roleOf(seat), ...waiting];
-    return turned?.camp ?? this.roleOf(seat).seenAs ?? this.m.content.campOfCards(seen);
+    // 模仿来的身份查起来是什么阵营，也跟着一样
+    const mimicked = disguise === null ? undefined : this.role(disguise).seenAs;
+    return turned?.camp ?? this.roleOf(seat).seenAs ?? mimicked ?? this.m.content.campOfCards(seen);
   }
   seenRole(seat: Seat): RoleId {
     return this.at(seat).disguise ?? this.at(seat).role;

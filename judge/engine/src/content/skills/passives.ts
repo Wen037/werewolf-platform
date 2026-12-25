@@ -1,14 +1,75 @@
-import { PassiveSkill, type BoardConfig, type ExileListener, type GameContext, type GameView, type Seat, type SkillReplacer, type TieListener, type VerdictListener } from '../../contract/index.ts';
+import {
+  PassiveSkill, type BoardConfig, type CauseId, type DeathDelayer, type DuskListener, type ExileListener, type GameContext, type GameView, type NewsListener, type Seat,
+  type SkillId, type SkillReplacer, type TargetedListener, type TieListener, type VerdictListener,
+} from '../../contract/index.ts';
 import { isWolf, otherWolfAlive } from '../camps.ts';
 
 /** 白痴：被放逐时翻牌免死，之后不能投票、不能被投、不能持有警徽 */
 export class Flip extends PassiveSkill implements ExileListener {
   readonly id = 'flip';
   onExile(g: GameContext, me: Seat) {
+    if (g.isProtected(me, 'exile')) return false;
     g.revoke(me, ['vote', 'beVoted', 'badge']);
     g.markKnown(me);
     g.log(true, 'idiotRevealed', { seat: me });
     return true;
+  }
+}
+
+/**
+ * 白猫：第一次要出局时翻牌留下，到下一次放逐投票之后才出局，中间什么都伤不到他，也不能被投。
+ * 夜里翻的牌，公布死讯时才让大家知道。进了狼队以后不再翻牌。
+ */
+export class ExtraLife extends PassiveSkill implements DeathDelayer, DuskListener, NewsListener {
+  readonly id = 'extraLife';
+  delays(g: GameContext, me: Seat, cause: CauseId) {
+    if (cause === LEAVES) return false;
+    if (stays(g, me)) return true;
+    if (g.at(me).turned) return false;
+    const { phase, round } = g.s;
+    // 今天的放逐投票还没过，就留到今天；已经过了，或者白天在这一刻被打断，就留到明天
+    const until = phase.kind === 'night' || (phase.kind === 'skills' && phase.then === 'speech') ? round : round + 1;
+    g.record(me, this.id, []);
+    g.revoke(me, ['beVoted']);
+    g.log(false, this.id, { by: me, until });
+    if (phase.kind !== 'night') this.show(g, me);
+    return true;
+  }
+  onNews(g: GameContext, me: Seat) {
+    if (stays(g, me) && !g.s.log.some((e) => e.type === SHOWN && e.seat === me)) this.show(g, me);
+  }
+  private show(g: GameContext, me: Seat) {
+    g.markKnown(me);
+    g.log(true, SHOWN, { seat: me });
+  }
+  onDusk(g: GameContext, me: Seat) {
+    const turned = g.s.log.find((e) => e.type === this.id && e.by === me);
+    if (!turned || (turned.until as number) > g.s.round) return [];
+    g.log(true, 'catLeaves', { seat: me });
+    return g.strike(me, LEAVES);
+  }
+}
+const LEAVES = 'departed';
+const SHOWN = 'catRevealed';
+/** 翻了牌、还留在场上的白猫 */
+export const stays = (g: GameView, seat: Seat) => g.usage(seat, 'extraLife').times > 0;
+
+/** 河豚夜里被狼刀出局：公布死讯时翻牌，狼美人当天带不走人。被毒就不翻。 */
+export class Venom extends PassiveSkill implements NewsListener {
+  readonly id = 'venom';
+  onNews(g: GameContext, me: Seat, died: boolean) {
+    const { causes } = g.at(me);
+    if (!died || !causes.includes('knife') || causes.includes('poison')) return;
+    g.markKnown(me);
+    g.log(true, this.id, { seat: me });
+  }
+}
+
+/** 咒狐：被预言家或幸运儿查好坏就出局 */
+export class Divined extends PassiveSkill implements TargetedListener {
+  readonly id = 'divined';
+  onTargeted(g: GameContext, me: Seat, skill: SkillId, by: Seat) {
+    if (['checkCamp', 'giftCheck'].includes(skill)) g.attack('divined', me, by);
   }
 }
 
@@ -24,7 +85,7 @@ export class Hound extends PassiveSkill implements VerdictListener {
 export class LastStand extends PassiveSkill implements ExileListener {
   readonly id = 'lastStand';
   onExile(g: GameContext, me: Seat) {
-    if (otherWolfAlive(g, me)) return false;
+    if (otherWolfAlive(g, me) || g.isProtected(me, 'exile')) return false;
     g.reveal(me);
     g.log(true, 'lastStand', { seat: me });
     g.doom(me, 'bloodMoon');
