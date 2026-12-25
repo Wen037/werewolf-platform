@@ -1,17 +1,17 @@
 import { roles, type Lang } from '../shared/boards.ts';
 import type { ChatText, PastNote, RobotReply } from '../shared/protocol.ts';
-import { grouped, reviewTexts, skillLine } from './review-text.ts';
+import { reviewTexts, skillLine } from './review-text.ts';
 
 const words = {
   zh: {
-    you: '你', babies: (s: string) => `金宝宝：${s}`, mates: (s: string) => `狼队：${s}`, unused: '没用技能', noCharm: '空连', noVotes: '空刀',
+    you: '你', babies: (s: string) => `金宝宝：${s}`, mates: (s: string) => `狼队：${s}`, unused: '没用技能', noCharm: '空连', kill: (s: string | null) => (s ? `狼队刀 ${s}` : '狼队空刀'),
     hit: (s: string) => `被刀的是 ${s}`, nobodyHit: '没有人被刀', notFeared: '没有被恐惧',
     lucky: (gift: string) => `收到${gift}`, exiled: (s: string, camp: string) => `昨天放逐的 ${s}是${camp}`,
     chat: '聊天', says: (who: string, text: string) => `${who}：${text}`,
     sealed: '被恐惧，不能用技能', packSealed: '狼队不能刀',
   },
   en: {
-    you: 'you', babies: (s: string) => `Golden Babies: ${s}`, mates: (s: string) => `the pack: ${s}`, unused: 'skill not used', noCharm: 'nobody charmed', noVotes: 'no kill',
+    you: 'you', babies: (s: string) => `Golden Babies: ${s}`, mates: (s: string) => `the pack: ${s}`, unused: 'skill not used', noCharm: 'nobody charmed', kill: (s: string | null) => (s ? `the pack killed ${s}` : 'the pack killed nobody'),
     hit: (s: string) => `attacked: ${s}`, nobodyHit: 'nobody was attacked', notFeared: 'not blocked',
     lucky: (gift: string) => `you got ${gift}`, exiled: (s: string, camp: string) => `yesterday’s exile, ${s}, is ${camp}`,
     chat: 'chat', says: (who: string, text: string) => `${who}: ${text}`,
@@ -62,14 +62,8 @@ export function pastLines(all: PastNote[], me: number, lang: Lang): { night: str
     switch (n.kind) {
       case 'skill': return skillLine(n, lang);
       case 'babies': return w.babies(t.seats(n.seats));
-      case 'pack': {
-        const groups = grouped(n.votes);
-        const agreed = groups.length === 1 && groups[0]![1].length === n.mates.length ? groups[0]![0] : undefined;
-        const kills = agreed !== undefined ? [agreed === null ? w.noVotes : t.pack('', t.seats([agreed]))] : groups.map(([target, by]) => t.pack(by.map((x) => (x === me ? w.you : t.seats([x]))).join(lang === 'zh' ? '、' : ', '), target === null ? null : t.seats([target])));
-        // Unless all chose alike, the votes alone do not say who was attacked.
-        const end = agreed === undefined && kills.length && n.target !== undefined ? [t.packEnd(n.target === null ? null : t.seats([n.target]))] : [];
-        return [...packLine(n), ...(kills.length ? kills : [w.noVotes]), ...end].join(t.list);
-      }
+      // Only the result. Who chose whom was on the screen that night.
+      case 'pack': return [...packLine(n), ...(n.target === undefined ? [] : [w.kill(n.target === null ? null : t.seats([n.target]))])].join(t.list);
       case 'hit': return n.seats.length ? w.hit(t.seats(n.seats)) : w.nobodyHit;
       case 'notFeared': return w.notFeared;
       case 'lucky': return w.lucky(t.gifts[n.gift] ?? n.gift);

@@ -216,7 +216,7 @@ describe('a night that decides the game', () => {
     t.goOn();
     expect(t.stage).toMatchObject({ kind: 'over', winner: 'wolf', dawn: true });
     expect(t.called[2]).toEqual(['guard', 'wolves', 'witch', 'witcher']);
-    expect(t.words).toMatch(/^天亮了，请睁眼。昨晚 .*玩家出局。游戏结束，狼人/);
+    expect(t.words).toMatch(/^天亮了，请睁眼。昨晚 .*号出局。游戏结束，狼人/);
     expect(items(t, witch)).toContain('skillGood');
     expect(items(t, witcher)).toContain('skillBad');
     expect(t.isOut(second)).toBe(true);

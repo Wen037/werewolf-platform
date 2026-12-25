@@ -45,7 +45,7 @@ describe('the election', () => {
     const { t, victim, rest } = morning({ signup: ['t1', 't2'] });
     expect(t.s.game!.endsAt! - t.now).toBe(14_000);
     t.wait();
-    expect(words(t)).toMatch(/^上警的玩家有 1、2 号。随机由 [12] 号玩家(顺|逆)时针开始发言。$/);
+    expect(words(t)).toMatch(/^[12] 号先发言，(顺|逆)时针。$/);
     expect(t.stage).toMatchObject({ kind: 'campaign', candidates: [1, 2] });
     expect(t.s.game!.endsAt).toBeNull();
     expect(() => t.do('t3', { type: 'next' })).toThrow('notHost');
@@ -54,7 +54,7 @@ describe('the election', () => {
     expect(words(t)).toBe('退水自爆环节。');
     expect(t.s.game!.endsAt! - t.now).toBe(9_000);
     t.wait();
-    expect(words(t)).toBe('仍在警上的玩家有 1、2 号，请警下玩家给心目中的警长投票。');
+    expect(words(t)).toBe('请警下投票。');
     expect(t.stage).toMatchObject({ kind: 'sheriffVote', voters: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12] });
     const before = JSON.stringify(t.view('t4'));
     t.do('t3', { type: 'vote', target: 2 });
@@ -114,7 +114,7 @@ describe('what the judge announces', () => {
       until(t, 'news');
       while (!news(t).some((e) => e.type === 'nightDeaths')) t.wait();
       expect(news(t).at(-1)).toEqual({ type: 'nightDeaths', seats: guarded ? [victim] : [] });
-      expect(words(t)).toContain(guarded ? `昨晚 ${victim} 号玩家出局。` : '昨晚是平安夜。');
+      expect(words(t)).toContain(guarded ? `昨晚 ${victim} 号出局。` : '昨晚平安夜。');
     }
   });
 
@@ -137,7 +137,7 @@ describe('what the judge announces', () => {
     const target = t.seat(t.tokens.find((x) => !t.view('screen').game!.seats[t.seat(x) - 1]!.out && !t.turn(x))!);
     for (const x of t.tokens) if (t.turn(x)) t.do(x, { type: 'move', skill: 'wolfVote', targets: [target] });
     until(t, 'news');
-    expect(words(t)).toBe(`天亮了，请睁眼。昨晚 ${target} 号玩家出局。没有遗言。`);
+    expect(words(t)).toBe(`天亮了，请睁眼。昨晚 ${target} 号出局。没有遗言。`);
     t.wait();
     expect(t.stage.kind).toBe('exit');
     expect(words(t)).toBe('是否发动技能？');
@@ -200,10 +200,10 @@ describe('the election in detail', () => {
     expect(news(t).map((e) => e.type)).toEqual(['sheriffVote']);
     t.wait();
     expect(t.stage).toMatchObject({ kind: 'campaign', round: 2, candidates: [1, 2] });
-    expect(words(t)).toBe('1 号、2 号平票，请上 PK 台，每人发言一次。');
+    expect(words(t)).toBe('1、2 号平票，请再发言。');
     t.do('t1', { type: 'next' });
     expect(t.stage).toMatchObject({ kind: 'sheriffVote', round: 2, voters: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12] });
-    expect(words(t)).toBe('请除 1 号、2 号以外的玩家投警徽票。');
+    expect(words(t)).toBe('请再投票。');
     allVote(t, (seat) => (seat % 2 ? 1 : 2));
     expect(news(t).map((e) => e.type)).toEqual(['sheriffVote', 'badgeLost', 'nightDeaths']);
     expect(words(t)).toContain('再次平票。');
@@ -228,10 +228,10 @@ describe('the election in detail', () => {
     }
     while (t.stage.kind === 'night') t.wait();
     expect(t.stage).toMatchObject({ kind: 'campaign', day: 2, dawn: true, resumed: true });
-    expect(words(t)).toMatch(/^天亮了，继续昨天的竞选。仍在警上的玩家有 /);
+    expect(words(t)).toMatch(/^天亮了，继续竞选。\d+ 号先发言，(顺|逆)时针。$/);
   });
 
-  it('lets the sheriff choose a side, and says so when the choice was left to chance', () => {
+  it('lets the sheriff choose a side, and shows when the choice was left to chance', () => {
     for (const choose of [true, false]) {
       const { t, rest } = morning();
       t.do(rest[0]!, { type: 'signup', join: true });
@@ -239,18 +239,18 @@ describe('the election in detail', () => {
       const sheriff = t.seat(rest[0]!);
       // The buttons name who would speak first. That skips the player who died in the night.
       const { first } = t.stage as { first: { clockwise: number; counter: number } };
-      expect(words(t)).toBe(`请 ${sheriff} 号警长选择，顺时针 ${first.clockwise} 号，逆时针 ${first.counter} 号玩家发言。`);
+      expect(words(t)).toBe('请警长选发言顺序。');
       if (choose) t.do(rest[0]!, { type: 'direction', clockwise: true });
       else t.wait();
       expect(t.stage).toMatchObject({ kind: 'speech', start: choose ? 'chosen' : 'silent' });
       const { order, clockwise } = t.stage as { order: number[]; clockwise: boolean };
       expect(order[0]).toBe(clockwise ? first.clockwise : first.counter);
       expect((t.stage as { order: number[] }).order.at(-1)).toBe(sheriff);
-      const said = `${choose ? '警长选择' : '警长未选择，随机由'}${clockwise ? '顺' : '逆'}时针 ${order[0]} 号开始发言。`;
-      expect(words(t)).toBe(said);
+      expect(words(t)).toBe(`${order[0]} 号先发言，${clockwise ? '顺' : '逆'}时针。`);
+      const shown = `${choose ? '警长选择' : '警长未选择，随机由'}${clockwise ? '顺' : '逆'}时针 ${order[0]} 号开始发言。`;
       // It stays on the screen during the talk.
       const last = t.view('t1').game!.record.at(-1)!;
-      expect('order' in last && dayTexts.zh.startsWith(last.order)).toBe(said);
+      expect('order' in last && dayTexts.zh.startsWith(last.order)).toBe(shown);
     }
   });
 
@@ -259,7 +259,7 @@ describe('the election in detail', () => {
     t.do(victim, { type: 'signup', join: true });
     until(t, 'exit');
     const seat = t.seat(victim);
-    expect(words(t)).toBe(`是否发动技能？请 ${seat} 号警长移交警徽，或者撕掉。`);
+    expect(words(t)).toBe(`是否发动技能？${seat} 号请移交警徽。`);
     // Longer than the 5 seconds for a skill alone.
     expect(t.s.game!.endsAt! - t.now).toBe(19_000);
     const heir = day(t, victim).badge![0]!;
@@ -310,7 +310,7 @@ describe('the news', () => {
     const { voters } = t.stage as { voters: number[] };
     for (const seat of voters) t.do(`t${seat}`, { type: 'vote', target: seat === out ? other : out });
     t.wait();
-    expect(words(t)).toBe(`${out} 号被放逐出局。`);
+    expect(words(t)).toBe(`${out} 号被放逐。`);
     // The votes are on every screen, and stay for a moment after the judge has finished.
     expect(news(t)[0]).toMatchObject({ type: 'exileVote', votes: { [out]: other } });
     t.s = lineRead(t.s, t.view('t1').game!.at, t.now + 2_000);
@@ -333,7 +333,7 @@ describe('a tied exile vote', () => {
     expect(t.stage.kind).toBe('news');
     expect(words(t)).toBe('');
     until(t, 'exilePk');
-    expect(words(t)).toBe(`${a} 号、${b} 号平票，请上 PK 台，每人发言一次。`);
+    expect(words(t)).toBe(`${a}、${b} 号平票，请再发言。`);
   });
 });
 
@@ -635,18 +635,16 @@ describe('the shield of the Phantom Wolf', () => {
   });
 });
 
-describe('time for the recorded voice', () => {
-  it('grows with the candidates, and in a vote for sheriff with the seats that got votes', () => {
-    const { t } = morning({ signup: ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8'] });
+describe('a vote for sheriff', () => {
+  it('is not read out, only who is elected, and stays on the screens for a moment', () => {
+    const { t } = morning({ signup: ['t1', 't2', 't3'] });
     until(t, 'sheriffVote');
-    // 5.5 s and 1.1 s for each of the eight, then five seconds to vote.
-    expect(t.s.game!.endsAt! - t.now).toBe(19_300);
-    const { voters, candidates } = t.stage as Extract<Stage, { kind: 'sheriffVote' }>;
-    voters.forEach((x, i) => t.do(`t${x}`, { type: 'vote', target: candidates[i]! }));
-    until(t, 'news');
-    const rows = (news(t)[0] as { rows: unknown[] }).rows.length;
-    expect(rows).toBeGreaterThanOrEqual(4);
-    expect(t.s.game!.endsAt! - t.now).toBeGreaterThanOrEqual(3_300 + 2_500 * rows);
+    allVote(t, (seat) => (seat === 12 ? 2 : 1));
+    expect(news(t).map((e) => e.type).slice(0, 2)).toEqual(['sheriffVote', 'sheriffElected']);
+    expect(words(t)).toMatch(/^1 号当选警长。/);
+    expect(words(t)).not.toContain('投给');
+    t.s = lineRead(t.s, t.view('t1').game!.at, t.now + 1_000);
+    expect(t.s.game!.endsAt! - t.now).toBe(5_000);
   });
 });
 

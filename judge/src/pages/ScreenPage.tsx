@@ -131,8 +131,8 @@ function Judge({ room, game, clockGap, note }: { room: RoomView; game: GameView;
   const day = dayTexts[lang];
   const waiting = stage.kind === 'night' && game.endsAt === null;
   const away = stage.kind === 'cards' ? room.seats.filter((s) => !s.online).map((s) => s.seat) : [];
-  // Who voted for whom is listed below.
-  const line = waiting ? t.voiceGoneScreen : stage.kind === 'news' && stage.events.some((e) => 'votes' in e) ? stage.events.map(day.newsShown).join('') : lineFor(stage, t, lang);
+  // The judge says less than what is written here. Who voted for whom is listed below.
+  const line = waiting ? t.voiceGoneScreen : stage.kind === 'news' ? stage.events.map(day.newsShown).join(lang === 'zh' ? '' : ' ') : lineFor(stage, t, lang);
   const words = stage.kind === 'cards'
     ? { top: t.readyCount(game.ready, room.seats.length), title: stage.guess ? t.screenNext : t.screenCards, foot: t.screenCardsText }
     : stage.kind === 'night'

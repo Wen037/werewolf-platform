@@ -3,8 +3,8 @@ import type { Lang } from '../shared/boards.ts';
 /** Seats and votes in a line. Two of them in one recording would need a recording for every pair, so a line is cut between them. */
 const NUMBER = /\d+(?:\.\d+)?/g;
 
-/** Every role can follow the first three, so the role is a recording of its own. The last sentence is long, and clearer in two. */
-const CUT = /(?<=翻牌，|: )|(?<=翻牌为)(?!.*顶盾)|(?=请警下玩家)/;
+/** Every role can follow the first three, so the role is a recording of its own. */
+const CUT = /(?<=翻牌，|: )|(?<=翻牌为)(?!.*顶盾)/;
 
 /** Cuts a line into the parts that are recorded one by one: whole sentences, and no part with more than one number. */
 export function clipsOf(line: string): string[] {
