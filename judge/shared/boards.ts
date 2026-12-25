@@ -3,7 +3,8 @@ import roleData from './data/roles.json' with { type: 'json' };
 
 export type Lang = 'zh' | 'en';
 export type Text = Record<Lang, string>;
-export type Camp = 'wolf' | 'god' | 'villager';
+/** `third` is on nobody's side. */
+export type Camp = 'wolf' | 'god' | 'villager' | 'third';
 
 /** Names and role counts to show. The ids are the engine's, and a test keeps the counts equal to the engine's boards. */
 export interface Board {
@@ -41,15 +42,21 @@ const TWO_CARDS = ['copycat', 'lurkingWolf'];
 /** Who can do nothing without someone else. */
 export const partners: Record<string, string> = { dog: 'detective', lampSeer: 'seer', masker: 'dancer' };
 /** These wolves do not wake with the pack. */
-const LONERS = ['gargoyle', 'hiddenWolf', 'masker'];
+const LONERS = ['gargoyle', 'hiddenWolf', 'masker', 'ravenClaw'];
 /**
  * Who can be played without knowing it. A player finds out by waking when the role is called, so the role needs one call
  * of its own every night. Whoever acts by day, meets nobody, changes others or is only called on some nights does not fit.
  */
 const GUESSABLE = ['wolf', 'wolfKing', 'seer', 'witch', 'hunter', 'guard', 'magician', 'mirror', 'villager'];
 
-/** Turning the last Golden Baby into a wolf would leave the wolves no way to win. */
-const ONE_CARD = ['awakenedGargoyle'];
+/**
+ * Turning the last Golden Baby into a wolf would leave the wolves no way to win.
+ * What the others do on losing one card of two has never been decided.
+ */
+const ONE_CARD = [
+  'awakenedGargoyle', 'whiteWolfKing', 'awakenedWhiteWolfKing', 'wolfWitch', 'pureLady', 'awakenedGuard', 'crow', 'foxKit', 'pufferfish', 'whiteCat', 'alpaca', 'curseFox',
+  'eclipseConsort', 'ravenClaw', 'sequencePrince', 'alchemist',
+];
 const fits = (role: string, mode: Mode) => (mode === 'two' ? !ONE_CARD.includes(role) : !TWO_CARDS.includes(role) && (mode === 'usual' || GUESSABLE.includes(role)));
 
 /** What the host can choose from, besides plain wolves and villagers. */
@@ -99,7 +106,7 @@ function readCustom(id: unknown): Board | undefined {
   const board: Board = { id, name: { zh: '', en: '' }, players: Object.values(counts).reduce((a, n) => a + n) / cardsEach, cardsEach, roles: counts, ...(mode === 'guess' && { guess: true }) };
   const way = { usual: { zh: '', en: '' }, guess: { zh: '谍影重重', en: ' Shadow Spies' }, two: { zh: '金宝宝', en: ' Golden Baby' } }[mode];
   const c = campCounts(board);
-  return { ...board, name: { zh: `自定义${way.zh} ${c.wolf} 狼 ${c.god} 神 ${c.villager} 民`, en: `Custom${way.en}: ${count(c.wolf, 'wolf', 'wolves')}, ${count(c.god, 'special', 'specials')}, ${count(c.villager, 'villager', 'villagers')}` } };
+  return { ...board, name: { zh: `自定义${way.zh} ${c.wolf} 狼 ${c.god} 神 ${c.villager} 民${c.third ? ` ${c.third} 第三方` : ''}`, en: `Custom${way.en}: ${count(c.wolf, 'wolf', 'wolves')}, ${count(c.god, 'special', 'specials')}, ${count(c.villager, 'villager', 'villagers')}${c.third ? `, ${c.third} on no side` : ''}` } };
 }
 
 export type BoardProblem = 'badPlayers' | 'badRoles' | 'tooManyWolves' | 'noPack' | 'noPartner' | 'noGuess' | 'tooManyWolfCards' | 'noBabies';
@@ -126,7 +133,7 @@ export const castText = (board: Board, lang: Lang) =>
   Object.entries(board.roles).map(([id, n]) => roles[id]!.name[lang] + (n > 1 ? `×${n}` : '')).join(lang === 'zh' ? '、' : ', ');
 
 export function campCounts(board: Board): Record<Camp, number> {
-  const counts = { wolf: 0, god: 0, villager: 0 };
+  const counts = { wolf: 0, god: 0, villager: 0, third: 0 };
   for (const [role, n] of Object.entries(board.roles)) counts[roles[role]!.camp] += n;
   return counts;
 }

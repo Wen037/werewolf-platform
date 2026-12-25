@@ -1,5 +1,5 @@
 import type { CampId, GameView, Option, WinCondition } from '../contract/index.ts';
-import { GOOD, WOLF } from './camps.ts';
+import { FOX, GOOD, WOLF } from './camps.ts';
 
 /** 板子可以调的规则。界面可以直接按这张表列出选项。 */
 export const options = {
@@ -39,7 +39,17 @@ export class NoWolfCards implements WinCondition {
   }
 }
 
-export const wins = {
+/** 咒狐赢：别的阵营达成条件时，咒狐还在场 */
+export class FoxSurvives implements WinCondition {
+  readonly camp = FOX;
+  reached(g: GameView) {
+    const others = (Object.entries(wins) as [string, WinCondition][]).filter(([id, w]) => w !== this && g.s.wins.includes(id));
+    return g.s.players.some((p) => p.alive && g.campOf(p.seat) === FOX) && others.some(([, w]) => w.reached(g));
+  }
+}
+
+export const wins: Record<'wolfKillSide' | 'wolfKillAll' | 'goodKillWolves' | 'wolfKillBabies' | 'goodKillWolfCards' | 'foxSurvives', WinCondition> = {
+  foxSurvives: new FoxSurvives(),
   /** 屠边：平民全部出局，或神职全部出局 */
   wolfKillSide: new AllDead('wolf', { group: 'villager' }, { group: 'god' }),
   /** 屠城：好人全部出局 */
@@ -48,7 +58,7 @@ export const wins = {
   /** 双身份：金宝宝全部彻底出局 */
   wolfKillBabies: new AllDead('wolf', { group: 'goldenBaby' }),
   goodKillWolfCards: new NoWolfCards(),
-} satisfies Record<string, WinCondition>;
+};
 
 /** 狼先行动，所以同一刻同时达成时狼人赢，狼人的条件排在前面 */
 export const defaultWins = ['wolfKillSide', 'goodKillWolves'];

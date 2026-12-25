@@ -7,6 +7,10 @@ import type { BoardConfig, CampId, CauseId, ComboId, GroupId, RoleId, RuleValue,
 export interface Cause {
   /** 因此出局的人不能发动出局技能 */
   noExitSkill?: boolean;
+  /** 因此出局的人，另外得到这个出局技能，不受 noExitSkill 限制 */
+  gives?: SkillId;
+  /** 限时免疫（GameContext.protect）挡不住 */
+  unstoppable?: boolean;
   /** 一次掉光手上所有的牌 */
   takesAllCards?: boolean;
   /** 当场出局：排在那之后才发生的伤害前面结算 */

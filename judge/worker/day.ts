@@ -23,24 +23,28 @@ export function newsSince(s: GameState, told: number): PublicEvent[] {
     events.splice(from, shield + 2 - from, { ...(events[shield] as Extract<PublicEvent, { type: 'revealed' }>), shielded: true });
   }
   // Whom the detective names turns the card over and leaves, which is one line too.
-  const named = events.findIndex((e, i) => { const next = events[i + 1]; return e.type === 'accuse' && next?.type === 'revealed' && next.seat === e.target; });
+  const named = events.findIndex((e, i) => { const next = events[i + 1]; return e.type === 'accuse' && next?.type === 'revealed' && next.seat === e.target && m.at(e.target).out; });
   if (named >= 0) events.splice(named, 2, { ...(events[named + 1] as Extract<PublicEvent, { type: 'revealed' }>), dead: true });
+  // The White Cat turns the card over because of what is said next.
+  for (const [i, e] of events.entries()) {
+    const next = events[i + 1];
+    if (e.type === 'catRevealed' && next && 'target' in next && next.target === e.seat) events.splice(i, 2, next, e);
+  }
   return events.flatMap((e): PublicEvent[] => {
+    const hit = e.type === 'shoot' || e.type === 'take' || e.type === 'accuse' ? e.target : e.type === 'duel' ? (e.hit ? e.target : e.by) : null;
+    if (hit !== null && stood(m, hit, events)) return [e.type === 'duel' ? { ...e, held: true } : e, { type: 'stayed', seat: hit }];
     if (e.type === 'cardLost') return [{ ...e, muted: m.muted(e.seat) }];
-    if (e.type === 'selfDestruct' && s.election.status === 'suspended') return [e, { type: 'electionPaused' }];
+    if (e.type === (events.some((x) => x.type === 'take') ? 'take' : 'selfDestruct') && s.election.status === 'suspended') return [e, { type: 'electionPaused' }];
     return [e];
   });
 }
 
-/** Somebody left the game since `from`, for all to see. */
-export const leftSince = (s: GameState, from: number): boolean =>
-  s.log.slice(from).some((raw) => {
-    if (!raw.public) return false;
-    const e = toPublic(raw);
-    const seats = 'seats' in e ? e.seats : 'target' in e ? [e.target] : 'seat' in e ? [e.seat] : [];
-    return GONE.has(e.type) && seats.some((x) => s.players[x - 1]!.out);
-  });
-const GONE = new Set<PublicEvent['type']>(['nightDeaths', 'followed', 'exiled', 'selfDestruct', 'shoot', 'accuse', 'duel']);
+/** Was shot or named and is still in, and nothing else in the news says why. */
+const stood = (m: Match, seat: Seat, news: PublicEvent[]): boolean =>
+  !m.at(seat).out && !m.at(seat).lost.length && !news.some((e) => e.type === 'noExile' || ('seat' in e && e.seat === seat));
+
+/** Somebody left the game by day since `from`. */
+export const leftSince = (s: GameState, from: number): boolean => s.players.some((p) => p.out && p.left && !p.left.night && p.left.at > from);
 
 /** Whoever leaves in the first night has last words. Not when the game begins by day: they have all had their talk. */
 const nightWords = (s: GameState, night: number): boolean => night === 1 && !s.rules.guessRoles;
@@ -53,52 +57,68 @@ export const silentNight = (s: GameState, from: number): boolean =>
   });
 
 /**
- * Who has last words for what happened since `from`: everyone who left in the first night (see `nightWords`), and by day whoever
- * was exiled, named by the detective, shot, taken along, or lost a duel. When a wolf broke off the day, only that
- * wolf and whoever was shot do.
+ * Who has last words for what happened since `from`: everyone who left by day, whatever the reason and whatever the role,
+ * and everyone who left in the first night (see `nightWords`) if no wolf broke off the day. This looks at when somebody left
+ * and never at how, so a new role or a new way out needs nothing here. Only whoever broke a rule and had to go is not there to speak.
  */
 export function lastWordsSince(s: GameState, from: number): Seat[] {
-  const events = s.log.slice(from).filter((e) => e.public);
-  const broken = events.some((e) => toPublic(e).type === 'selfDestruct');
-  const seats = events.flatMap((raw) => {
-    const e = toPublic(raw);
-    switch (e.type) {
-      case 'nightDeaths': return nightWords(s, raw.day!) && !broken ? e.seats : [];
-      case 'selfDestruct':
-      case 'exiled': return [e.seat];
-      case 'followed': return e.seats;
-      case 'accuse': return [e.target];
-      case 'shoot': return [e.target, ...tookAlong(s, e.target)];
-      case 'duel': return [e.hit ? e.target : e.by];
-      default: return [];
-    }
-  });
-  return [...new Set(seats)].filter((x) => s.players[x - 1]!.out && !s.players[x - 1]!.absent);
+  const broken = s.log.slice(from).some((e) => e.public && BREAKS.has(toPublic(e).type));
+  return s.players
+    .filter((p) => p.out && !p.absent && p.left && p.left.at > from && (!p.left.night || (nightWords(s, p.left.round) && !broken)))
+    .sort((a, b) => a.left!.order - b.left!.order)
+    .map((p) => p.seat);
 }
 
-/** Nothing in the log says that somebody left with a player who was shot, but everyone sees it. */
-const tookAlong = (s: GameState, seat: Seat): Seat[] =>
-  s.deeds.filter((d) => d.kind === 'out' && d.cause === 'lovesick' && d.by === seat && d.day !== undefined).map((d) => d.target);
+/** Ends the talk and the vote of the day. */
+const BREAKS = new Set<PublicEvent['type']>(['selfDestruct', 'induced']);
+/** What `followed` can come after. */
+const LEADS = new Set<PublicEvent['type']>(['exiled', 'accuse', ...BREAKS, 'take', 'sting']);
 
 function toPublic({ public: _p, night: _n, day: _d, ...event }: LogEvent): PublicEvent {
   // The Blood Moon's self-destruct is the same for everyone at the table; its role is a separate event.
   return (event.type === 'bloodMoon' ? { ...event, type: 'selfDestruct' } : event) as unknown as PublicEvent;
 }
 
-/** Passes over the exit skills when the board has none, or when everyone knows that they cannot be used. The badge still has to be passed on. */
+/** Passes over the exit skills, and then those before nightfall, when the board has none, or when everyone knows that they cannot be used. The badge still has to be passed on. */
 export function skipExit(s: GameState): GameState {
-  if (s.phase.kind !== 'skills' || engine.exitAsked(s) || s.phase.entries.some((e) => e.hasBadge)) return s;
-  return engine.apply(s, { type: 'next' });
+  const { phase } = s;
+  const pass = phase.kind === 'skills' ? !engine.exitAsked(s) && !phase.entries.some((e) => e.hasBadge) : phase.kind === 'dusk' ? duskIdle(s) : phase.kind === 'revote' && revoteIdle(s);
+  return pass ? skipExit(engine.apply(s, { type: 'next' })) : s;
 }
+
+/** Everyone can tell that nobody has a skill to use before nightfall. From public events and the board alone, never from the cards. */
+function duskIdle(s: GameState): boolean {
+  const board = s.players.flatMap((p) => [...p.lost, ...p.cards]).map((c) => c.role);
+  const today = s.log.filter((e) => e.public && e.type === 'exileVote' && e.day === s.round);
+  if (!today.some((e) => Object.values(e['votes'] as VoteNote['votes']).some((target) => target !== null))) return true;
+  // Whoever mimics somebody may have learned the skill.
+  if (board.some((r) => mimics(content.roles[r as RoleName]))) return false;
+  const shown = publicRoles(s, board);
+  const acts = board.filter((r) => (content.roles[r as RoleName] as Role).skills.some((k) => isDayUsable(k) && k.windows.includes('dusk')));
+  return acts.every((r) => s.players.some((p) => shown[p.seat] === r && ((p.out && s.exiledToday !== p.seat) || s.log.some((e) => e.type === 'sting' && e['seat'] === p.seat))));
+}
+/** The one who can undo a vote has done so, or is out, for all to see. */
+function revoteIdle(s: GameState): boolean {
+  const board = s.players.flatMap((p) => [...p.lost, ...p.cards]).map((c) => c.role);
+  if (board.some((r) => mimics(content.roles[r as RoleName]))) return false;
+  const shown = publicRoles(s, board);
+  const acts = board.filter((r) => (content.roles[r as RoleName] as Role).skills.some((k) => isDayUsable(k) && k.windows.includes('revote')));
+  return acts.every((r) => s.players.some((p) => shown[p.seat] === r && (p.out || s.log.some((e) => e.type === 'rewind' && e['seat'] === p.seat))));
+}
+export const mimics = (role: Role) => Object.values(role.night).flat().some((k) => k.id === 'mimic');
 
 /** Everyone else who is out has shot already. Otherwise the question stays open to all, because a shot cuts their time short. */
 function justShot(s: GameState): { named?: number } {
   const last = s.log.findLast((e) => e.public && e.type !== 'cardLost');
-  if (last?.type !== 'shoot' || s.phase.kind !== 'skills') return {};
+  if (!last || !shotBy(s, last) || s.phase.kind !== 'skills') return {};
   const seat = last['target'] as Seat;
-  const shot = s.log.filter((e) => e.public && e.type === 'shoot').map((e) => e['by']);
+  const shot = s.log.filter((e) => shotBy(s, e)).map((e) => e['by']);
   return s.phase.entries.every((e) => e.seat === seat || shot.includes(e.seat)) ? { named: seat } : {};
 }
+
+/** Somebody who is out took another player along in the time for exit skills. A White Wolf King does it with the self-destruct. */
+const shotBy = (s: GameState, e: LogEvent): boolean =>
+  e.public && (e.type === 'shoot' || (e.type === 'take' && s.log.some((x) => x.type === 'induced' && x['seat'] === e['by'])));
 
 export const firstAfter = (s: GameState, sheriff: Seat, clockwise: boolean) => new Match(content, s).speaking.after(sheriff, clockwise)[0] ?? sheriff;
 
@@ -122,13 +142,26 @@ export function dayStage(s: GameState): DayStage {
     case 'speech':
       return speaking!.chosenBy !== null
         ? { kind: 'direction', day, sheriff: speaking!.chosenBy, first: { clockwise: firstAfter(s, speaking!.chosenBy, true), counter: firstAfter(s, speaking!.chosenBy, false) } }
-        : { kind: 'speech', day, order: order(), clockwise: speaking!.clockwise, start: s.sheriff === null ? 'random' : s.players[s.sheriff - 1]!.absent ? 'absent' : 'chosen' };
+        : { kind: 'speech', day, ...(s.withheld && { late: true as const }), order: order(), clockwise: speaking!.clockwise, start: s.sheriff === null ? 'random' : s.players[s.sheriff - 1]!.absent ? 'absent' : 'chosen' };
     case 'verdict':
       return { kind: 'verdict', day, seat: phase.seat };
     case 'exileVote':
       return { kind: 'exileVote', day, round: phase.round, candidates: phase.candidates, voters: phase.voters };
     case 'exilePk':
       return { kind: 'exilePk', day, tied: phase.tied };
+    case 'revote':
+      return { kind: 'revote', day };
+    case 'plea':
+      return { kind: 'plea', day, seat: phase.seat };
+    case 'rescue': {
+      const p = phase.pending;
+      if (!p) return { kind: 'rescue', day };
+      // Who induced somebody stays unknown: the table only sees who self-destructs.
+      const target = p.target as Seat;
+      return { kind: 'rescue', day, broke: p.type === 'duel' ? { seat: p.seat, duel: target } : { seat: p.type === 'induce' ? target : p.seat } };
+    }
+    case 'dusk':
+      return { kind: 'dusk', day };
     case 'ended':
       return over(s);
     default:
@@ -140,8 +173,11 @@ export function dayStage(s: GameState): DayStage {
 export function afterTalk(s: GameState, stage: Stage): Stage['kind'] | null {
   switch (stage.kind) {
     case 'campaign': return stage.round === 1 ? 'lastCall' : 'sheriffVote';
-    case 'speech': return s.verdict && !s.players[s.verdict.seat - 1]!.out ? 'verdict' : 'exileVote';
-    case 'exilePk': return 'exileVote';
+    case 'speech':
+      if (s.withheld) return 'rescue';
+      return s.verdict && !s.players[s.verdict.seat - 1]!.out ? 'verdict' : 'exileVote';
+    case 'exilePk':
+    case 'plea': return 'exileVote';
     case 'lastWords': return s.phase.kind === 'night' ? 'night' : dayStage(s).kind;
     default: return null;
   }
@@ -184,7 +220,7 @@ export function votesOf(s: GameState): VoteNote[] {
       case 'badgeTorn':
       case 'badgeLost': sheriff = null; return [];
       case 'sheriffVote':
-      case 'exileVote': return [{ day: e.day!, type: e.type, round: e.round as 1 | 2, votes: e.votes as VoteNote['votes'], rows: e.rows as VoteNote['rows'], sheriff }];
+      case 'exileVote': return [{ day: e.day!, type: e.type, round: e.round as 1 | 2, votes: e.votes as VoteNote['votes'], rows: e.rows as VoteNote['rows'], sheriff, ...(e['undone'] === true && { undone: true as const }) }];
       default: return [];
     }
   });
@@ -195,8 +231,7 @@ function shootersOf(board: string[]): string[] {
   const all = [...new Set(board)].map((id) => ({ id, role: content.roles[id as RoleName] as Role }));
   // Who mimics a shooter can shoot too.
   const copied = all.some(({ role }) => role.mimicGives.some(isExitUsable));
-  const mimics = (role: Role) => copied && Object.values(role.night).flat().some((k) => k.id === 'mimic');
-  return all.filter(({ role }) => role.skills.some(isExitUsable) || mimics(role)).map(({ id }) => id);
+  return all.filter(({ role }) => role.skills.some(isExitUsable) || (copied && mimics(role))).map(({ id }) => id);
 }
 
 /**
@@ -212,6 +247,7 @@ export function statuses(s: GameState, board: string): SeatStatus[] {
     role: shown[p.seat] ?? null,
     // A card lost at night stays secret until the judge has announced it.
     hurt: !p.out && p.lost.length > 0 && !s.unannounced.includes(p.seat),
+    ...(s.log.some((e) => (e.type === 'boomFailed' || e.type === 'induceFailed') && e['seat'] === p.seat && e.day === s.round) && { shielded: true as const }),
   }));
 }
 
@@ -223,17 +259,28 @@ function seenByAll(s: GameState, board: string[]): { ways: Record<Seat, WayOut>;
   const shown: Record<Seat, string> = {};
   const wolf = (x: Seat) => { if (!shown[x] || shown[x] === 'good') shown[x] = 'wolf'; };
   const shooters = shootersOf(board);
+  /** Whoever left through this took somebody along, which only the Wolf Beauty does. */
+  let lead: Seat[] = [];
   for (const event of s.log) {
     if (!event.public) continue;
     const e = toPublic(event);
+    if (LEADS.has(e.type)) lead = e.type === 'sting' ? e.targets : 'target' in e ? [e.target] : 'seat' in e ? [e.seat] : [];
     if (e.type === 'nightDeaths') for (const x of e.seats) ways[x] = 'night';
     else if (e.type === 'followed') {
       for (const x of e.seats) ways[x] = 'love';
-      // Only the Wolf Beauty takes somebody along when sent away.
-      const from = s.log.slice(0, s.log.indexOf(event)).findLast((x) => x.public && (x.type === 'exiled' || x.type === 'accuse'));
-      if (from) shown[(from.type === 'exiled' ? from.seat : from.target) as Seat] = 'wolfBeauty';
+      // With several taken at once, nobody can tell which of them it was.
+      if (lead.length === 1) shown[lead[0]!] = 'wolfBeauty';
     } else if (e.type === 'exiled') ways[e.seat] = 'exile';
     else if (e.type === 'selfDestruct') { ways[e.seat] = 'boom'; wolf(e.seat); }
+    // Everyone sees that it happened to them, and not who they are.
+    else if (e.type === 'induced') ways[e.seat] = 'blown';
+    else if (e.type === 'boomFailed') wolf(e.seat);
+    else if (e.type === 'take') ways[e.target] = 'taken';
+    else if (e.type === 'sting') { for (const x of e.targets) ways[x] = 'taken'; shown[e.seat] = 'pufferfish'; }
+    else if (e.type === 'venom') shown[e.seat] = 'pufferfish';
+    else if (e.type === 'rewind') shown[e.seat] = 'sequencePrince';
+    else if (e.type === 'catRevealed') shown[e.seat] = 'whiteCat';
+    else if (e.type === 'catLeaves') ways[e.seat] = 'late';
     else if (e.type === 'duel') {
       ways[e.hit ? e.target : e.by] = 'duel';
       shown[e.by] = 'knight';
@@ -248,7 +295,7 @@ function seenByAll(s: GameState, board: string[]): { ways: Record<Seat, WayOut>;
     else if (e.type === 'standIn') shown[e.seat] = 'scapegoat';
   }
   // Nothing in the log says that somebody left with a player who was shot, but everyone sees it.
-  const shots = s.log.filter((x) => x.public && x.type === 'shoot');
+  const shots = s.log.filter((x) => shotBy(s, x));
   if (shots.length === 1 && s.players.some((p) => p.out && !ways[p.seat])) shown[shots[0]!.target as Seat] = 'wolfBeauty';
   return { ways, shown };
 }
@@ -266,6 +313,9 @@ export function dayView(s: GameState, stage: DayStage, seat: Seat, ballots: Reco
   }
   view.skills = daySkills(s, seat);
   if (draft) view.draft = { skill: draft.skill, target: draft.targets[0] ?? null };
+  const ward = s.log.findLast((e) => ['guard', 'wardByDay'].includes(e.type) && e['by'] === seat && new Match(content, s).context.has(seat, 'ward'));
+  if (ward && (ward.night ?? ward.day) === s.round) view.ward = ward['target'] as Seat;
+  if (s.withheld) Object.assign(view, snake(s, seat));
   const blocked = engine.exitStatus(s, seat)?.blocked;
   if (blocked?.length) {
     // With a Dreamer on the board, nobody is told whether it was poison or a dream.
@@ -275,23 +325,28 @@ export function dayView(s: GameState, stage: DayStage, seat: Seat, ballots: Reco
   return view;
 }
 
+/** What the Alchemist knows of last night, as long as it has not been announced. */
+function snake(s: GameState, seat: Seat): Pick<DayView, 'knives' | 'revived'> {
+  const m = new Match(content, s);
+  const k = m.skillsOf(seat).find((x) => x.id === 'revive');
+  if (!k || m.context.isSealed(seat)) return {};
+  const used = m.context.usage(seat, 'revive');
+  if (used.times) return used.lastRound === s.round ? { revived: used.last[0] } : {};
+  return { knives: m.context.attacked('knife') };
+}
+
 function daySkills(s: GameState, seat: Seat): SkillView[] {
   const m = new Match(content, s);
   const { phase } = s;
   if (m.at(seat).absent) return [];
-  const others = m.present().filter((x) => x !== seat);
-  const show = (k: Skill, target: boolean): SkillView => ({ skill: actionOf(k), pick: target ? 1 : 0, seats: target ? others : [], choices: [], team: false, required: false, confirm: true });
+  const others = m.choosable().filter((x) => x !== seat);
+  const show = (k: Skill, target: boolean, seats = others): SkillView => ({ skill: actionOf(k), pick: target ? 1 : 0, seats: target ? seats : [], choices: [], team: false, required: false, confirm: true });
   if (phase.kind === 'skills') {
     return phase.entries.filter((e) => e.seat === seat).flatMap((e) => e.skills.map((id) => m.skill(id))).filter(isExitUsable).map((k) => show(k, true));
   }
   if (phase.kind === 'verdict') return phase.seat === seat ? [m.skill(phase.skill)].filter(isVerdictUsable).map((k) => show(k, true)) : [];
-  const { window } = phaseOf(phase);
-  if (!window || m.at(seat).out) return [];
-  return m.skillsOf(seat).filter(isDayUsable)
-    .filter((k) => k.windows.includes(window) && !k.dayRefusal(m.context, seat))
-    // After the detective steps forward nobody can break off the day.
-    .filter((k) => k.needsTarget || !s.verdict)
-    .map((k) => show(k, k.needsTarget));
+  const now = phaseOf(phase);
+  return now.usable(m, seat).map((k) => show(k, k.needsTarget, k.needsTarget ? now.targets(m, seat, k) : []));
 }
 
 export function toDayAction(seat: Seat, a: DayAction): Action {

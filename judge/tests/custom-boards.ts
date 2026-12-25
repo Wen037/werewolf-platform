@@ -4,7 +4,7 @@ import { boardProblem, choicesOf, customId, findBoard, PLAYERS_MAX, PLAYERS_MIN,
 export function customBoards(n: number, mode: Mode = 'usual'): Board[] {
   let r = 20261223;
   const below = (max: number) => (r = (r * 48271) % 2147483647) % max;
-  const unused = new Set((['wolf', 'god', 'villager'] as const).flatMap((camp) => choicesOf(camp, mode)));
+  const unused = new Set((['wolf', 'god', 'villager', 'third'] as const).flatMap((camp) => choicesOf(camp, mode)));
   const found: Board[] = [];
   const each = mode === 'two' ? 2 : 1;
   while (found.length < n || unused.size) {
@@ -13,14 +13,14 @@ export function customBoards(n: number, mode: Mode = 'usual'): Board[] {
     const add = (role: string) => { counts[role] = (counts[role] ?? 0) + 1; };
     const cards = players * each;
     const wolves = 1 + below(Math.ceil(players / 2) - 1);
-    const special = (camp: 'wolf' | 'god' | 'villager', max: number) => {
+    const special = (camp: 'wolf' | 'god' | 'villager' | 'third', max: number) => {
       const list = choicesOf(camp, mode).sort((a, b) => Number(unused.has(b)) - Number(unused.has(a)) || below(3) - 1);
       return list.slice(0, below(Math.min(max, list.length) + 1));
     };
     const picked = special('wolf', wolves);
     picked.forEach(add);
     counts.wolf = wolves - picked.length;
-    const rest = [...special('god', cards - wolves), ...special('villager', 2)].slice(0, cards - wolves);
+    const rest = [...special('god', cards - wolves), ...special('villager', 2), ...special('third', 1)].slice(0, cards - wolves);
     rest.forEach(add);
     counts.villager = cards - wolves - rest.length;
     const board = findBoard(customId(counts, mode))!;

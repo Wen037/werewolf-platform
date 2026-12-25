@@ -1,4 +1,4 @@
-import { actionOf, isTieListener, isVerdictListener, isVerdictUsable, need, type SkillAction } from '../../contract/index.ts';
+import { actionOf, isVerdictListener, isVerdictUsable, isVoteAdder, need, type SkillAction } from '../../contract/index.ts';
 import type { Match } from '../match.ts';
 import { castVote } from './ballot.ts';
 import { Phase, type DataOf, type PlayerFlow } from './phase.ts';
@@ -13,9 +13,10 @@ export class SpeechPhase extends Phase<'speech'> {
     m.speaking.choose(a.seat, a.clockwise);
   }
   onTimeout(m: Match) {
-    const v = m.s.verdict;
-    if (v && !m.at(v.seat).out) m.go({ kind: 'verdict', ...v });
-    else m.flow.openExile(1, m.present().filter((x) => m.can(x, 'beVoted')));
+    if (m.s.withheld) m.go({ kind: 'rescue', pending: null, from: null });
+    // 压着的夜晚已经结算，但打断的人没有成功：还是要公布
+    else if (!m.s.announced && m.s.round > 0) m.exits.announce('vote');
+    else m.flow.vote();
   }
 }
 
@@ -26,7 +27,7 @@ export class VerdictPhase extends Phase<'verdict'> {
     const skill = m.skill(ph.skill);
     need(isVerdictUsable(skill) && a.seat === ph.seat && a.type === actionOf(skill), 'noSkill');
     const target = a.target ?? null;
-    need(target !== null && target !== a.seat && m.at(target) && !m.at(target).out, 'badTarget');
+    need(target !== null && target !== a.seat && m.choosable().includes(target), 'badTarget');
     m.log(true, a.type, { by: a.seat, target });
     const dead = skill.useAsVerdict(m.context, a.seat, target);
     m.context.record(a.seat, skill.id, [{ seat: target, named: target }]);
@@ -42,7 +43,7 @@ export class VerdictPhase extends Phase<'verdict'> {
       m.log(true, 'disqualified', { seat: ph.seat });
     }
     m.log(true, 'noExile');
-    m.flow.startNight();
+    m.flow.dusk();
   }
 }
 
@@ -54,14 +55,27 @@ export class ExileVotePhase extends Phase<'exileVote'> {
     if (castVote(ph.votes, ph.voters, ph.candidates, a.seat, a.target)) this.onTimeout(m, ph);
   }
   onTimeout(m: Match, ph: DataOf<'exileVote'>) {
-    const { rows, top } = VoteCounter.tally(ph.candidates, ph.votes, (v) => (v === m.s.sheriff ? m.s.rules.sheriffVotes : 1));
+    const extra = m.s.players.flatMap(({ seat }) => m.skillsOf(seat).filter(isVoteAdder).flatMap((k) => k.extraVotes(m.context, seat)));
+    const { rows, top } = VoteCounter.tally(ph.candidates, ph.votes, (v) => (v === m.s.sheriff ? m.s.rules.sheriffVotes : 1), extra);
     m.log(true, 'exileVote', { round: ph.round, votes: VoteCounter.fill(ph.voters, ph.votes), rows });
-    if (top.length > 1 && ph.round === 1) return m.go({ kind: 'exilePk', tied: top });
-    if (top.length === 1) return m.flow.exile(top[0]);
-    const stand = top.length > 1 ? m.listeners(isTieListener).find((x) => x.skill.onTie(m.context, x.seat)) : undefined;
-    if (stand) return m.flow.exile(stand.seat, true);
-    m.log(true, 'noExile');
-    m.flow.startNight();
+    m.flow.counted(top, ph.round, ph.again);
+  }
+}
+
+/** 票数出来了，结果还没有生效：最后的机会退回重投 */
+export class RevotePhase extends Phase<'revote'> {
+  readonly kind = 'revote';
+  override readonly window = 'revote';
+  onTimeout(m: Match, ph: DataOf<'revote'>) {
+    m.flow.decide(ph.top, 1);
+  }
+}
+
+/** 退回以后，重投之前，由一个人发言 */
+export class PleaPhase extends Phase<'plea'> {
+  readonly kind = 'plea';
+  onTimeout(m: Match) {
+    m.flow.voteAgain();
   }
 }
 
@@ -71,6 +85,18 @@ export class ExilePkPhase extends Phase<'exilePk'> {
   override readonly window = 'pk';
   onTimeout(m: Match, ph: DataOf<'exilePk'>) {
     m.flow.openExile(2, ph.tied);
+  }
+}
+
+/** 入夜之前：今天被放逐的人也还能用技能 */
+export class DuskPhase extends Phase<'dusk'> {
+  readonly kind = 'dusk';
+  override readonly window = 'dusk';
+  protected override present(m: Match, seat: number) {
+    return super.present(m, seat) || m.s.exiledToday === seat;
+  }
+  onTimeout(m: Match) {
+    m.flow.startNight();
   }
 }
 

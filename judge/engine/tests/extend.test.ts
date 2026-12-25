@@ -1,4 +1,4 @@
-// 加新角色：预女猎白混、狼王守卫，以及只在测试里定义的猎魔人和咒狐
+// 加新角色：预女猎白混、狼王守卫，以及只在测试里定义的第三方
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -87,32 +87,31 @@ test('胜利优先级：先行动的先达成；同时出局只判一次，狼�
 });
 
 // ── 只加内容，不改流程 ──
-/** 咒狐：被预言家查验就出局 */
-class Exposed extends PassiveSkill implements TargetedListener {
-  readonly id = 'exposed';
-  onTargeted(g: GameContext, me: number, skill: string, by: number) {
-    if (skill === 'checkCamp') g.attack('exposed', me, by);
-  }
-}
-/** 任一方达成条件时，咒狐还在场就是咒狐赢 */
-class FoxSurvives implements WinCondition {
-  readonly camp = 'fox';
+/** 换一个名字的第三方：排在最后结算，自己有胜利条件 */
+class LonerSurvives implements WinCondition {
+  readonly camp = 'loner';
   reached(g: GameView) {
-    const others = Object.values(content.wins).filter((w, i) => g.s.wins.includes(Object.keys(content.wins)[i]));
-    return g.s.players.some((p) => p.alive && g.campOf(p.seat) === 'fox') && others.some((w) => w.reached(g));
+    const others = Object.entries(content.wins).filter(([id]) => g.s.wins.includes(id)).map(([, w]) => w);
+    return g.s.players.some((p) => p.alive && g.campOf(p.seat) === 'loner') && others.some((w) => w.reached(g));
   }
 }
-const exposed = new Exposed();
+class Shy extends PassiveSkill implements TargetedListener {
+  readonly id = 'shy';
+  onTargeted(g: GameContext, me: number, skill: string, by: number) {
+    if (skill === 'checkCamp') g.attack('shamed', me, by);
+  }
+}
+const shy = new Shy();
 const more = {
   ...content,
-  causes: { ...content.causes, exposed: {} },
-  skills: { ...content.skills, exposed },
-  wins: { ...content.wins, foxSurvives: new FoxSurvives() },
+  causes: { ...content.causes, shamed: {} },
+  skills: { ...content.skills, shy },
+  wins: { ...content.wins, lonerSurvives: new LonerSurvives() },
   roles: {
     ...content.roles,
-    fox: new ThirdPartyRole('fox', { seenAs: 'good', immune: ['knife'], skills: [exposed], wins: ['foxSurvives'], settlesLast: true }),
+    loner: new ThirdPartyRole('loner', { seenAs: 'good', immune: ['knife'], skills: [shy], wins: ['lonerSurvives'], settlesLast: true }),
   },
-  boards: { demo: { roles: ['seer', 'witch', 'witcher', 'fox', 'villager', 'villager', 'wolf', 'wolf'] } },
+  boards: { demo: { roles: ['seer', 'witch', 'witcher', 'loner', 'villager', 'villager', 'wolf', 'wolf'] } },
 } satisfies Content;
 const engine = new Engine(more);
 const play = (...acts: (Action | string)[]) => {
@@ -133,14 +132,14 @@ test('猎魔人：放进自定义板子也一样', () => {
   assert.equal(play('dawn', 'night', 'witcher', { type: 'hunt', seat: 3, target: 7 }, 'dawn').players[6].alive, false);
   assert.equal(play('dawn', 'night', 'witcher', { type: 'hunt', seat: 3, target: 5 }, 'dawn').players[2].alive, false);
 });
-test('咒狐：第三方，刀不死，查出局；别人达成条件时他还在场就是他赢', () => {
+test('另加一个第三方：刀不死，查出局；别人达成条件时他还在场就是他赢', () => {
   assert.equal(play('wolves', ...wolves(4), 'dawn').players[3].alive, true);
   assert.equal(play('seer', { type: 'check', seat: 1, target: 4 }, 'dawn').players[3].alive, false);
   const end = play('wolves', ...wolves(5), 'dawn', 'night', 'wolves', ...wolves(6), 'dawn');
-  assert.equal(end.winner, 'fox');
-  // 狼刀最后一民，同夜咒狐被毒：按咒狐最后出局算，还是咒狐胜
+  assert.equal(end.winner, 'loner');
+  // 狼刀最后一民，同夜他被毒：按他最后出局算，还是他赢
   const same = play('wolves', ...wolves(5), 'dawn', 'night', 'wolves', ...wolves(6), 'witch', { type: 'poison', seat: 2, target: 4 }, 'dawn');
-  assert.equal(same.winner, 'fox');
+  assert.equal(same.winner, 'loner');
 });
 test('流程代码里没有任何角色、技能、板子的名字', () => {
   const names = [...Object.keys(content.roles), ...Object.keys(content.skills), ...Object.keys(content.boards)];

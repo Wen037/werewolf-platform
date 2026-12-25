@@ -17,7 +17,8 @@ export function packKillAtEnd(s: GameState): Seat | null | undefined {
 export function drawnAtEnd(s: GameState): Drawn[] {
   const after = engine.apply(s, { type: 'next' });
   return after.log.slice(s.log.length).flatMap((e): Drawn[] => {
-    if (e.public || !actions.has(e.type) || typeof e.by !== 'number') return [];
+    // In the Alchemist's mist a lone wolf has to kill as well.
+    if (e.public || !(actions.has(e.type) || e.type === 'knife') || typeof e.by !== 'number') return [];
     const targets = (e.targets as Seat[] | undefined) ?? (typeof e.target === 'number' ? [e.target] : []);
     return [{ seat: e.by, night: s.round, skill: e.type, targets, ...(typeof e.choice === 'string' && { choice: e.choice }) }];
   });

@@ -1,7 +1,7 @@
 import { need } from './errors.ts';
 import type { GameContext, GameView, Target } from './game.ts';
 import type { DayResult, DayUsable, NightUsable, TeamUsable } from './hooks.ts';
-import type { BoardConfig, Seat, SkillId, StepId, Window } from './types.ts';
+import type { BoardConfig, CauseId, Seat, SkillId, StepId, Window } from './types.ts';
 
 /** 使用次数的限制。code 是拒绝时的代号。 */
 export interface Quota {
@@ -20,6 +20,9 @@ export abstract class Skill {
   abstract readonly id: SkillId;
   /** 玩家操作的名字，不写就是 id。几个技能可以共用，例如查好坏和查身份都是 check。 */
   readonly action?: string;
+
+  /** 有这个技能的人不会因这些死因出局 */
+  readonly immune: readonly CauseId[] = [];
 
   /** 轮到自己时，本人能看到什么 */
   info(_g: GameView, _me: Seat): Info {
@@ -53,6 +56,8 @@ export abstract class NightSkill extends Skill implements NightUsable {
   readonly pick: number = 1;
   /** 必须使用：时间到还没选就随机；能选的人不够就不能用。违规离场的人：必须的随机，其余都不发动 */
   readonly required: boolean = false;
+  /** 不受 GameContext.mirror 影响，照样落在选的人身上 */
+  readonly direct: boolean = false;
   /** 要另外选的东西 */
   readonly choices?: readonly string[];
   /** 固定在哪一步用；不写就在角色声明的那一步，或得到它的那一步 */
@@ -80,6 +85,9 @@ export abstract class NightSkill extends Skill implements NightUsable {
   override spent(g: GameView, me: Seat): boolean {
     return usedUp(g, me, this, this.perGame);
   }
+  mustUse(_g: GameView, _me: Seat): boolean {
+    return this.required;
+  }
 
   refusal(g: GameView, me: Seat): string | null {
     if (g.isSealed(me)) return 'sealed';
@@ -93,7 +101,7 @@ export abstract class NightSkill extends Skill implements NightUsable {
   }
 
   refusesTarget(g: GameView, me: Seat, target: Seat): string | null {
-    if (g.isMisjudged(target)) return 'badTarget';
+    if (!g.canChoose(target)) return 'badTarget';
     if (this.self !== true && target === me) return this.self;
     const refused = g.roleOf(target).untargetable[this.id];
     if (refused) return refused;
@@ -124,7 +132,7 @@ export abstract class NightSkill extends Skill implements NightUsable {
     if (no) need(false, no);
     if (this.choices) need(choice !== undefined && this.choices.includes(choice), 'badChoice');
 
-    const aims = picked.map((x) => g.aim(x));
+    const aims = picked.map((x) => g.aim(x, this.direct ? undefined : me));
     const extra = this.use(g, me, aims, choice) ?? {};
     g.record(me, this.id, aims);
     if (this.oneOf) g.s.night.groups.push(`${me}:${this.oneOf.group}`);
@@ -138,6 +146,9 @@ export abstract class TeamSkill extends Skill implements TeamUsable {
   teamRefusal(g: GameView, members: Seat[]): string | null {
     return members.some((x) => g.isSealed(x)) ? 'sealed' : null;
   }
+  refusesTarget(g: GameView, target: Seat): string | null {
+    return !g.canChoose(target) ? 'badTarget' : g.roleOf(target).untargetable[this.id] ?? null;
+  }
   abstract settle(g: GameContext, votes: Record<Seat, Seat | null>): void;
 }
 
@@ -145,6 +156,11 @@ export abstract class TeamSkill extends Skill implements TeamUsable {
 export abstract class DaySkill extends Skill implements DayUsable {
   abstract readonly windows: Window[];
   readonly needsTarget: boolean = false;
+  readonly self: boolean = false;
+  readonly breaksDay: boolean = false;
+  get settlesFirst(): boolean {
+    return this.breaksDay;
+  }
   readonly perGame?: Quota;
 
   protected ready(_g: GameView, _me: Seat): string | null {
@@ -152,6 +168,9 @@ export abstract class DaySkill extends Skill implements DayUsable {
   }
   override spent(g: GameView, me: Seat): boolean {
     return usedUp(g, me, this, this.perGame);
+  }
+  refusesTarget(_g: GameView, _me: Seat, _target: Seat): string | null {
+    return null;
   }
   dayRefusal(g: GameView, me: Seat): string | null {
     return this.spent(g, me) ? this.perGame!.code : this.ready(g, me);

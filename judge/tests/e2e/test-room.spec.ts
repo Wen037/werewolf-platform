@@ -170,7 +170,7 @@ test('the Hidden Wolf sees whom it became, at once and on its card later', async
   await reach(page.getByRole('heading', { name: '放逐投票' }));
   await seat(exiled).click();
   await expect(main.getByText(`你已投给 ${exiled} 号`)).toBeVisible();
-  await reach(page.getByRole('heading', { name: '你学了守卫，今晚要守谁？' }));
+  await reach(page.getByRole('heading', { name: '你学了守卫，今晚守谁？' }));
   await expect(page.locator('[data-known=guard]')).toBeVisible();
   await seat(guard).click();
   await expect(page.locator('[data-mark=guard]')).toBeVisible();

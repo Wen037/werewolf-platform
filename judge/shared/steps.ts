@@ -21,7 +21,10 @@ export const daySteps = {
   exit: day('出局技能', 'Exit skills', 5),
   direction: day('选发言顺序', 'Speaking order', 10),
   verdict: day('侦探指定', 'Detective names'),
+  rescue: day('公布昨夜之前', 'Before the news of the night', 10),
   exileVote: day('放逐投票', 'Exile vote', 10),
+  revote: day('退回重投', 'Vote again', 10),
+  dusk: day('放逐后技能', 'After the exile vote', 10),
 } satisfies Record<string, Pick<Step, 'name' | 'seconds'>>;
 export type DayStep = keyof typeof daySteps;
 
@@ -62,13 +65,15 @@ export const SECONDS_MAX = 90;
 export const SECONDS_STEP = 5;
 /** The judge counts down the last seconds of every step of the night, and of these stages of the day. */
 export const COUNTDOWN = 5;
-export const COUNTED_BY_DAY = ['signup', 'lastCall', 'sheriffVote', 'exit', 'exileVote'];
+export const COUNTED_BY_DAY = ['signup', 'lastCall', 'sheriffVote', 'exit', 'exileVote', 'revote', 'dusk', 'rescue'];
 
 /** Night steps, named as in the engine. */
 export const steps: Record<string, Step> = {
   goldenBaby: step('金宝宝', 'Golden Baby'),
   nightmare: { ...step('梦魇', 'Nightmare'), confirm: true },
   magician: { ...step('魔术师', 'Magician'), confirm: true },
+  eclipseConsort: { ...step('蚀时狼妃', 'Eclipse Consort'), confirm: true },
+  alchemist: { ...step('炼金魔女', 'Alchemist'), confirm: true },
   // The gift has to be given in the first night, so later nights go without these two.
   merchant: { ...step('奇迹商人', 'Merchant'), nights: { to: 1 }, confirm: true },
   luckyNotice: { ...step('看手机', 'Phone check'), nights: { to: 1 } },
@@ -80,10 +85,15 @@ export const steps: Record<string, Step> = {
   hiddenWolf: { ...step('觉醒隐狼', 'Hidden Wolf'), confirm: true },
   gargoyle: { ...step('石像鬼', 'Gargoyle'), confirm: true },
   mirror: { ...step('魔镜少女', 'Mirror Girl'), confirm: true },
+  pureLady: { ...step('纯白之女', 'Pure Lady'), confirm: true },
   dreamer: { ...step('摄梦人', 'Dreamer'), confirm: true },
   guard: { ...step('守卫', 'Guard'), confirm: true },
+  awakenedGuard: { ...step('觉醒守卫', 'Awakened Guard'), confirm: true },
+  crow: { ...step('乌鸦', 'Crow'), confirm: true },
+  foxKit: { ...step('子狐', 'Fox Kit'), nights: { from: 2 }, confirm: true },
   wolves: { ...step('狼人', 'Werewolves', 40), confirm: true },
   awakened: { ...step('觉醒石像鬼', 'Awakened Gargoyle'), nights: { to: 1 }, confirm: true },
+  wolfWitch: { ...step('狼巫', 'Wolf Witch'), confirm: true },
   wolfBeauty: { ...step('狼美人', 'Wolf Beauty'), confirm: true },
   phantomKing: { ...step('怪盗狼王', 'Phantom Wolf'), confirm: true },
   witch: { ...step('女巫', 'Witch'), confirm: true },
@@ -91,6 +101,7 @@ export const steps: Record<string, Step> = {
   hunter: step('猎人', 'Hunter', 10),
   dog: { ...step('警犬', 'Police Dog'), nights: { from: 2 }, confirm: true },
   seer: { ...step('预言家', 'Seer'), confirm: true },
+  ravenClaw: { ...step('狼鸦之爪', 'Raven Claw'), confirm: true },
   // Two players believe to be the Seer on some boards, so they wake one after the other.
   seer1: { ...step('预言家 1', 'Seer 1'), confirm: true },
   seer2: { ...step('预言家 2', 'Seer 2'), confirm: true },

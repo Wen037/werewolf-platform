@@ -127,6 +127,8 @@ export interface SeatLook {
   avatar?: string;
   /** During a game. */
   face?: SeatFace;
+  /** A shield held off this player's own self-destruct today. */
+  shielded?: boolean;
   /** Wears the sheriff's badge. */
   sheriff?: boolean;
   /** Runs for sheriff: a raised hand at the seat. */
@@ -216,7 +218,7 @@ export function SeatColumns({ seats, robot, big = false, onPick, foot, children 
           </>
         );
         const about = s.seat === robot;
-        const inside = <>{about && held && <span role="status" className={`absolute top-0 z-20 w-44 rounded-xl border-[1.5px] border-[#4a3f70] bg-[#1a1433] p-3 text-left text-[15px] leading-snug font-normal text-white shadow-lg [text-shadow:none] ${side === 'left' ? 'left-full ml-2' : 'right-full mr-2'}`}>{t.robotAbout}</span>}{s.open && <span aria-hidden="true" data-open className="seat-ring" />}{face}{s.sheriff && <Badge big={big} outer={!big && s.face ? side : null} />}{s.runs && <Hand big={big} side={side} />}{s.known && <KnownLabel known={s.known} big={big} side={side} dark={dark} />}{s.guess && <GuessBadge guess={s.guess} side={side} dark={dark} />}{s.label && (big || !s.face) && <span className="absolute -bottom-3 rounded-full bg-[#c81e4a] px-1.5 text-[11px] leading-4 font-bold whitespace-nowrap text-white">{s.label}</span>}</>;
+        const inside = <>{about && held && <span role="status" className={`absolute top-0 z-20 w-44 rounded-xl border-[1.5px] border-[#4a3f70] bg-[#1a1433] p-3 text-left text-[15px] leading-snug font-normal text-white shadow-lg [text-shadow:none] ${side === 'left' ? 'left-full ml-2' : 'right-full mr-2'}`}>{t.robotAbout}</span>}{s.open && <span aria-hidden="true" data-open className="seat-ring" />}{face}{s.shielded && <Shield big={big} />}{s.sheriff && <Badge big={big} outer={!big && s.face ? side : null} />}{s.runs && <Hand big={big} side={side} />}{s.known && <KnownLabel known={s.known} big={big} side={side} dark={dark} />}{s.guess && <GuessBadge guess={s.guess} side={side} dark={dark} />}{s.label && (big || !s.face) && <span className="absolute -bottom-3 rounded-full bg-[#c81e4a] px-1.5 text-[11px] leading-4 font-bold whitespace-nowrap text-white">{s.label}</span>}</>;
         return onPick ? (
           <button key={s.seat} type="button" {...(about && hold)} aria-description={about ? t.robotAbout : undefined} onClick={() => onPick(s.seat)} aria-label={s.tag || s.label || s.known || s.guess ? t.seatLabel(s.seat, [s.spoken ?? s.tag, s.known?.full, s.guess?.text, s.label].filter(Boolean).join(t.list)) : t.seatNo(s.seat)} className={className}>
             {inside}
@@ -268,8 +270,8 @@ export function Clock({ left, most, night = false }: { left: number; most: numbe
 }
 
 /** Pills on top for what is known, six corners below for a guess, so nobody takes one for the other. */
-const knownFill: Record<Side, string> = { wolf: 'border-[#e58aa5] bg-[#7a1238]', good: 'border-[#8fc4ea] bg-[#1d4f7c]', plain: 'border-[#8fdcb2] bg-[#1b6b43]', baby: 'border-[#f0d79a] bg-[#7d5a12]' };
-const guessFill: Record<Side, string> = { wolf: 'bg-[#8a1f45]', good: 'bg-[#2b6f9c]', plain: 'bg-[#237a4f]', baby: 'bg-[#b8892b]' };
+const knownFill: Record<Side, string> = { wolf: 'border-[#e58aa5] bg-[#7a1238]', good: 'border-[#8fc4ea] bg-[#1d4f7c]', plain: 'border-[#8fdcb2] bg-[#1b6b43]', baby: 'border-[#f0d79a] bg-[#7d5a12]', third: 'border-[#d3b0f0] bg-[#5b2c86]' };
+const guessFill: Record<Side, string> = { wolf: 'bg-[#8a1f45]', good: 'bg-[#2b6f9c]', plain: 'bg-[#237a4f]', baby: 'bg-[#b8892b]', third: 'bg-[#6f3aa3]' };
 
 function KnownLabel({ known, big, side, dark }: { known: Known; big: boolean; side: 'left' | 'right'; dark: boolean }) {
   return (
@@ -294,6 +296,16 @@ function Badge({ big, outer }: { big: boolean; outer: 'left' | 'right' | null })
     <span className={`absolute ${outer ? `top-1/2 z-1 -translate-y-1/2 ${outer === 'left' ? '-left-3' : '-right-3'}` : '-top-1 -right-1.5'} grid place-content-center rounded-full border-[1.5px] border-night bg-gold ${big ? 'size-8' : 'size-5.5'}`}>
       <svg viewBox="0 0 24 24" aria-hidden className={`fill-ink ${big ? 'size-5' : 'size-3.5'}`}><path d="M12 2l3 6.6 7.2.8-5.3 4.9 1.5 7.1L12 17.8 5.6 21.4l1.5-7.1L1.8 9.4 9 8.6z" /></svg>
     </span>
+  );
+}
+
+/** A shield on the body, below the face and above the line of text. */
+function Shield({ big }: { big: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" data-shield aria-hidden="true" className={`absolute left-1/2 z-1 w-[46%] -translate-x-1/2 drop-shadow-[0_1px_3px_#000a] ${big ? 'bottom-[16%]' : 'bottom-[3%]'}`}>
+      <path d="M12 2 4 5v7c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V5z" fill="#9cc9ee" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M12 4.4 6.2 6.6V12c0 3.8 2.5 6.4 5.8 7.7z" fill="#5f9fd4" />
+    </svg>
   );
 }
 
