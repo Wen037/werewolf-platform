@@ -106,3 +106,23 @@ test('two cards each: the host sets the real number of players, and everyone get
   await expect(page.getByRole('button', { name: '交换先后' })).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test('on a big custom board on a small phone, what each role does is in reach all day', async ({ page }) => {
+  test.setTimeout(90_000);
+  const next = await stepper(page);
+  await page.setViewportSize({ width: 360, height: 600 });
+  await custom(page, '/test');
+  for (let i = 9; i < 18; i++) await page.getByRole('button', { name: '人数增加' }).click();
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  await page.getByRole('button', { name: '开始游戏' }).click();
+  const link = page.getByRole('button', { name: /：板子说明和角色介绍$/ });
+  await expect(link).toBeInViewport({ ratio: 1 });
+  const title = page.getByRole('main').locator('..').locator('header');
+  while (!/第 \d+ 天/.test((await title.textContent())!)) await next();
+  await expect(link).toBeInViewport({ ratio: 1 });
+  await link.click();
+  await expect(page.getByRole('dialog').getByText('每晚查验')).toBeVisible();
+  // Every line wraps, so nothing is cut off on the right.
+  expect(await page.getByRole('dialog').locator('> div').evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
+});

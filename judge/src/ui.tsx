@@ -345,7 +345,7 @@ export function Sheet({ onClose, children }: { onClose: () => void; children: Re
       onClose={onClose}
       onPointerDown={(e) => { outside.current = e.target === e.currentTarget; }}
       onClick={(e) => outside.current && e.target === e.currentTarget && onClose()}
-      className="m-auto w-[min(92vw,380px)] frost p-0 backdrop:bg-black/70"
+      className="m-auto whitespace-normal w-[min(92vw,380px)] frost p-0 backdrop:bg-black/70"
     >
       <div className="flex max-h-[84dvh] flex-col gap-4 overflow-y-auto p-5">{children}</div>
     </dialog>
