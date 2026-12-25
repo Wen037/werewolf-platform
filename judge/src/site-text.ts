@@ -58,7 +58,9 @@ export const releases: Release[] = [
     version: '0.4',
     date: '2026-12-26',
     lines: [
-      { zh: '主页加上「怎么玩」和更新记录', en: 'The home page has a guide and a list of updates' },
+      { zh: '自定义板子多了十五个新角色', en: 'Fifteen new roles for your own sets' },
+      { zh: '主页有「怎么玩」，每一步都有新手提示，夜里选人的步骤都有「确定」', en: 'A guide on the home page, a tip at every step, and a Confirm button for every choice at night' },
+      { zh: '法官说得更短，掉线后更快连回来，手机更省电', en: 'The judge says less, phones reconnect faster and use less power' },
     ],
   },
   {

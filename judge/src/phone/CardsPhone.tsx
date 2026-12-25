@@ -4,6 +4,7 @@ import { artOf, frameFiles } from '../art.ts';
 import { GuideButton } from '../BoardGuide.tsx';
 import type { CardView, GameView, SeatView } from '../../shared/protocol.ts';
 import { dayTexts } from '../day-text.ts';
+import { skillLine } from '../review-text.ts';
 import { isWaiting, Label, useDone } from '../feedback.tsx';
 import { useHints } from '../hints.ts';
 import { useLang } from '../i18n.tsx';
@@ -98,7 +99,7 @@ export function HoldCard({ me, seat, board, hint, onHeld }: { me: Mine; seat: nu
  * The same card by day, from a button in the corner. While the button is held it floats between the two columns of seats,
  * where the labels of who is who come up too.
  */
-export function PeekButton({ me, seat, seats, board, onHeld }: { me: Mine; seat: number; seats: number; board: string; onHeld: (held: boolean) => void }) {
+export function PeekButton({ me, seat, seats, board, turns, onHeld }: { me: Mine; seat: number; seats: number; board: string; /** Tells a player who was not turned so. */ turns: boolean; onHeld: (held: boolean) => void }) {
   const { lang } = useLang();
   const { held, hold, record } = useHold(me);
   useEffect(() => onHeld(held), [held, onHeld]);
@@ -108,7 +109,7 @@ export function PeekButton({ me, seat, seats, board, onHeld }: { me: Mine; seat:
       {held && (
         <div className="fixed inset-x-0 top-[calc(var(--bar-top,0px)+3.75rem)] bottom-0 z-20 mx-auto flex max-w-md px-[calc(var(--seat)+1.875rem)] py-3" style={seatSize(seats, DAY_AROUND)}>
           <span className="flex min-w-0 flex-1 rounded-2xl bg-night px-1.5 pt-3">
-            <Shown me={me} seat={seat} board={board} record={record} />
+            <Shown me={me} seat={seat} board={board} turns={turns} record={record} />
           </span>
         </div>
       )}
@@ -146,7 +147,7 @@ export function useHold(me: Mine) {
 }
 
 /** Small, with the same layout and colours for every role, so a neighbour cannot tell them apart. */
-function Shown({ me, seat, board, record }: { me: Mine; seat: number; board: string; record: RefObject<HTMLSpanElement | null> }) {
+function Shown({ me, seat, board, turns = false, record }: { me: Mine; seat: number; board: string; turns?: boolean; record: RefObject<HTMLSpanElement | null> }) {
   const { lang, t } = useLang();
   const wolf = me.cards.some((c) => roles[c.role]!.camp === 'wolf');
   const third = me.cards.some((c) => roles[c.role]!.camp === 'third');
@@ -165,6 +166,8 @@ function Shown({ me, seat, board, record }: { me: Mine; seat: number; board: str
       </span>
       <span ref={record} className={`block w-full max-w-72 overflow-y-auto ${two ? 'min-h-36' : 'min-h-27'} rounded-xl bg-[#13112a]/85 px-3 py-2 text-left text-[13px] leading-snug text-soft`}>
         {me.turned && <strong className="block text-[15px] text-[#ff7d97]">{dayTexts[lang].turnedYes}</strong>}
+        {turns && !me.turned && <strong className="block">{dayTexts[lang].turnedNo}</strong>}
+        {me.drawn.map((d, i) => <strong key={i} className="block">{dayTexts[lang].drawn(skillLine(d, lang))}</strong>)}
         {unaware && <span className="block">{opened ? t.ownWrong + (lang === 'zh' ? '。' : '.') : t.ownUnknown}</span>}
         {!unaware && <span className="block">{[...(me.turned ? [] : [wolf ? t.wolfCamp : third ? t.thirdCamp : t.goodCamp]), ...me.combos.map((c) => t.combo[c])].join(' · ')}</span>}
         {me.cards.map((c, i) => (

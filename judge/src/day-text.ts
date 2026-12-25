@@ -52,6 +52,7 @@ const zh = {
   /** After the pick itself. */
   drawn: (did: string) => `你没有选，随机${did}`,
   turnedNo: '你没有被转化',
+  turnedLook: '按住看身份，看自己有没有被转化',
   run: '上警',
   notRun: '不上警',
   runAsk: '你要上警吗？',
@@ -317,6 +318,7 @@ const en: typeof zh = {
   turnedYes: 'You were turned. You are on the wolf side now',
   drawn: (did) => `You did not choose. Drawn at random: ${did}`,
   turnedNo: 'You were not turned',
+  turnedLook: 'Hold for role to see whether you were turned',
   run: 'Run',
   notRun: 'Do not run',
   runAsk: 'Run for sheriff?',

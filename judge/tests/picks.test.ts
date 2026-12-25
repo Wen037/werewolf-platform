@@ -114,12 +114,12 @@ describe('picks at night', () => {
   });
 
   it('has a button to confirm in every step with something to choose, and in no other', () => {
-    for (const role of Object.values(content.roles)) {
-      for (const [step, skills] of Object.entries(role.night)) {
-        // These two only get their skills from another player, during the game.
-        expect(!!steps[step]!.confirm, step).toBe(['dog', 'lucky'].includes(step) || skills.some((k) => isNightUsable(k) || isTeamUsable(k)));
-      }
-    }
+    // The skills of these steps are only granted during the game.
+    const choosing = new Set(['dog', 'lucky', 'ravenClaw']);
+    const all = Object.values(content.roles).flatMap((role) => Object.entries(role.night));
+    // The Raven Claw is in the step of the pack without a skill there, so one role alone does not decide it.
+    for (const [step, skills] of all) if (skills.some((k) => isNightUsable(k) || isTeamUsable(k))) choosing.add(step);
+    for (const [step] of all) expect(!!steps[step]!.confirm, step).toBe(choosing.has(step));
   });
 });
 

@@ -273,7 +273,7 @@ describe('the election in detail', () => {
     t.do(victim, { type: 'signup', join: true });
     until(t, 'exit');
     const seat = t.seat(victim);
-    expect(words(t)).toBe(`是否发动技能？请 ${seat} 号警长移交警徽，或者撕掉。`);
+    expect(words(t)).toBe(`是否发动技能？${seat} 号请移交警徽。`);
     // Longer than the 5 seconds for a skill alone.
     expect(t.s.game!.endsAt! - t.now).toBe(19_000);
     const heir = day(t, victim).badge![0]!;

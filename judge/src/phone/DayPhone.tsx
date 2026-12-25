@@ -12,7 +12,6 @@ import { guessLook, knownTo } from '../known.ts';
 import { Clock, Confirm, DAY_AROUND, PhoneFrame, robotSeat, SeatColumns, seatSize, Sheet } from '../ui.tsx';
 import { useMarks } from '../useMarks.ts';
 import { useSeconds } from '../useSeconds.ts';
-import { skillLine } from '../review-text.ts';
 import { VoteList } from '../VoteList.tsx';
 import { EndGame, PeekButton } from './CardsPhone.tsx';
 import { MarkSheet } from './MarkSheet.tsx';
@@ -78,6 +77,8 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
     ...(chosen === look.seat ? { tone: 'picked' as const, tag: t.picked } : look.seat === mySeat && !look.tag ? { tag: t.you } : {}),
   }));
   const { title } = t.heading(stage);
+  /** Somebody may have been turned last night. */
+  const turns = stage.kind === 'signup' && !!stage.turns;
   /** An answer that is on its way. */
   const sending = isWaiting(waiting, 'move') || isWaiting(waiting, 'badge') || isWaiting(waiting, 'direction');
   /** Shown on the button itself, before the server has it. */
@@ -149,7 +150,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
       <>
         {acts && SKILL_STAGES.includes(stage.kind) && <button type="button" onClick={() => setSheet('skill')} className="btn-line min-h-11 rounded-lg px-2.5 text-sm font-bold">{t.skill}</button>}
         <TalkTimer at={game.at} />
-        <PeekButton me={me} seat={mySeat} seats={room.seats.length} board={room.board} onHeld={setPeeking} />
+        <PeekButton me={me} seat={mySeat} seats={room.seats.length} board={room.board} turns={turns} onHeld={setPeeking} />
       </>
     }>
       <main className="over-rose flex flex-1 flex-col gap-2 px-5 [&_button]:[text-shadow:none]" style={seatSize(room.seats.length, DAY_AROUND)}>
@@ -161,9 +162,8 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         <SeatColumns seats={looks} robot={robotSeat(room.seats)} onPick={choose} foot={foot()}>
           <PublicRecord game={game} dayFirst={!!me.neighbour} day={stage.day} me={mySeat} fresh={stage.kind === 'news' ? stage.events.length : 0} />
           {most > 0 && <Clock left={left} most={most} />}
-          {/* Small on purpose, so that nobody reads it in passing. */}
-          {me.drawn.map((d, i) => <span key={i} className="text-[13px] leading-snug">{t.drawn(skillLine(d, lang))}</span>)}
-          {stage.kind === 'signup' && stage.turns && <span className={`text-[13px] leading-snug ${me.turned ? 'text-[#ff8ba3]' : ''}`}>{me.turned ? t.turnedYes : t.turnedNo}</span>}
+          {/* The same on every phone. The answer only shows while the button is held. */}
+          {turns && <span className="text-[13px] leading-snug text-balance">{t.turnedLook}</span>}
           {task ? (
             <>
               <span className="text-sm">{task.label}</span>
