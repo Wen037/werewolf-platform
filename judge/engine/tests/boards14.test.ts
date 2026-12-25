@@ -280,7 +280,7 @@ test('狩猎和商人送错：普通守卫、解药挡不住；以后的特殊�
     const m = new Match(content, structuredClone(s));
     m.context.attack('hunted', 9, 4);
     m.context.shield(9, k.blocks, 1);
-    m.night.resolve();
+    m.night.settleAll();
     return m.at(9).alive;
   };
   assert.deepEqual([run(special), run(new GuardSkill('plain', ['knife'])), run(new GuardSkill('all', ['knife', 'poison']))], [true, false, false]);

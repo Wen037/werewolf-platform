@@ -53,6 +53,8 @@ export abstract class NightSkill extends Skill implements NightUsable {
   readonly pick: number = 1;
   /** 必须使用：时间到还没选就随机；能选的人不够就不能用。违规离场的人：必须的随机，其余都不发动 */
   readonly required: boolean = false;
+  /** 不受 GameContext.mirror 影响，照样落在选的人身上 */
+  readonly direct: boolean = false;
   /** 要另外选的东西 */
   readonly choices?: readonly string[];
   /** 固定在哪一步用；不写就在角色声明的那一步，或得到它的那一步 */
@@ -79,6 +81,9 @@ export abstract class NightSkill extends Skill implements NightUsable {
 
   override spent(g: GameView, me: Seat): boolean {
     return usedUp(g, me, this, this.perGame);
+  }
+  mustUse(_g: GameView, _me: Seat): boolean {
+    return this.required;
   }
 
   refusal(g: GameView, me: Seat): string | null {
@@ -124,7 +129,7 @@ export abstract class NightSkill extends Skill implements NightUsable {
     if (no) need(false, no);
     if (this.choices) need(choice !== undefined && this.choices.includes(choice), 'badChoice');
 
-    const aims = picked.map((x) => g.aim(x));
+    const aims = picked.map((x) => g.aim(x, this.direct ? undefined : me));
     const extra = this.use(g, me, aims, choice) ?? {};
     g.record(me, this.id, aims);
     if (this.oneOf) g.s.night.groups.push(`${me}:${this.oneOf.group}`);
@@ -138,6 +143,9 @@ export abstract class TeamSkill extends Skill implements TeamUsable {
   teamRefusal(g: GameView, members: Seat[]): string | null {
     return members.some((x) => g.isSealed(x)) ? 'sealed' : null;
   }
+  refusesTarget(g: GameView, target: Seat): string | null {
+    return g.isMisjudged(target) ? 'badTarget' : g.roleOf(target).untargetable[this.id] ?? null;
+  }
   abstract settle(g: GameContext, votes: Record<Seat, Seat | null>): void;
 }
 
@@ -147,6 +155,9 @@ export abstract class DaySkill extends Skill implements DayUsable {
   readonly needsTarget: boolean = false;
   readonly self: boolean = false;
   readonly breaksDay: boolean = false;
+  get settlesFirst(): boolean {
+    return this.breaksDay;
+  }
   readonly perGame?: Quota;
 
   protected ready(_g: GameView, _me: Seat): string | null {

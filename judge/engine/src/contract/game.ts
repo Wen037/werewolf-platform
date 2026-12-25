@@ -46,8 +46,8 @@ export interface GameView {
   pickedTonight(skill: SkillId): Seat[];
   /** 今晚已经记下的某种伤害，返回出手时选的号码，按座位排序 */
   attacked(cause: CauseId): Seat[];
-  /** 今晚选这个号码会落在谁身上 */
-  aim(named: Seat): Target;
+  /** 今晚选这个号码会落在谁身上。写了 by，就算上 mirror：可能落回 by 自己身上。 */
+  aim(named: Seat, by?: Seat): Target;
   isProtected(seat: Seat, cause: CauseId): boolean;
   /** 今晚技能是否被封 */
   isSealed(seat: Seat): boolean;
@@ -63,6 +63,10 @@ export interface GameContext extends GameView {
   heal(target: Target | Seat, cures: CauseId[], by?: Seat): void;
   /** 互换两个人的号码，只在今晚 */
   swap(a: Seat, b: Seat): void;
+  /** 今晚 camp 的人对 target 用的技能，改为落在自己身上 */
+  mirror(target: Target, camp: CampId, by: Seat): void;
+  /** 取消昨夜对这个号码的伤害，只在昨夜还没有结算时有用 */
+  undo(cause: CauseId, named: Seat, by: Seat): void;
 
   /** 立即出局，算上跟随的人，再判定胜负。传多个人就是同时出局，只判定一次。返回新出局的人。 */
   strike(target: Seat | Seat[], cause: CauseId, by?: Seat): Seat[];

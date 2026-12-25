@@ -456,7 +456,8 @@ function opening(g: Game, stage: DayStage): RecordEntry[] {
 
 function enter(g: Game, seconds: Seconds, now: number): Game {
   const { state } = g;
-  if (state.phase.kind === 'night' || state.phase.kind === 'speech') {
+  // On a day that began before the news of the night, whoever left in the first one speaks before the vote.
+  if (['night', 'speech', 'exileVote', 'verdict'].includes(state.phase.kind)) {
     const seats = lastWordsSince(state, g.heard).filter((x) => x !== g.robot?.seat);
     g = { ...g, heard: state.log.length };
     if (seats.length) return open(g, { kind: 'lastWords', day: dayOf(state), seats }, seconds, now);
@@ -469,10 +470,12 @@ function enter(g: Game, seconds: Seconds, now: number): Game {
   // Nothing came of it, so the last call before the vote goes on as well.
   if (stage.kind === 'campaign' && goesOn(g) && g.back?.at(-1)?.stage.kind === 'lastCall') return open(g, lastCall(state), seconds, now);
   if (stage.kind === 'campaign') return open(g, { ...stage, dawn }, seconds, now);
-  if (stage.kind !== 'speech') return open(g, stage, seconds, now);
+  // Nothing about the night has been told, so nobody has said yet that it is over.
+  const morning = dawn && (stage.kind === 'speech' || stage.kind === 'direction') ? { dawn: true as const } : {};
+  if (stage.kind !== 'speech') return open(g, { ...stage, ...morning }, seconds, now);
   const again = g.talked === state.round;
   g = { ...g, talked: state.round };
-  return open(g, again ? { ...stage, start: 'again' } : stage, seconds, now);
+  return open(g, again ? { ...stage, start: 'again' } : { ...stage, ...morning }, seconds, now);
 }
 
 /** The engine counts the coming night as soon as the day is over. */
@@ -536,9 +539,9 @@ function openStep(g: Game, seconds: Seconds, now: number): Game {
 export const draw = (g: Game, seat: Seat, { skill, targets, choice }: Move): Game =>
   ({ ...g, drawn: [...(g.drawn ?? []), { seat, night: g.state.round, skill, targets, ...(choice === undefined ? {} : { choice }) }] });
 
-/** In the morning, during the sign-up or the news of the night, each player may see what chance picked for them. Who was turned is shown to the one who did it all night. */
+/** In the first stage of the morning, each player may see what chance picked for them. Who was turned is shown to the one who did it all night. */
 function drawnFor({ stage, drawn = [] }: Game, seat: Seat): DrawnPick[] {
-  const night = stage.kind === 'night' ? stage.night : (stage.kind === 'signup' || stage.kind === 'news') && stage.dawn ? stage.day : null;
+  const night = stage.kind === 'night' ? stage.night : 'dawn' in stage && stage.dawn ? stage.day : null;
   return drawn.filter((d) => d.seat === seat && d.night === night && (stage.kind !== 'night' || d.skill === 'convert'))
     .map(({ skill, targets, choice }) => ({ skill, targets, ...(choice === undefined ? {} : { choice }) }));
 }

@@ -1,4 +1,4 @@
-import { DaySkill, NightSkill, type CauseId, type DayResult, type GameContext, type GameView, type Repeat, type Seat, type SkillId, type Target, type Window } from '../../contract/index.ts';
+import { DaySkill, NightSkill, type CauseId, type DayResult, type GameContext, type GameView, type Repeat, type Seat, type SkillId, type Target, type Window, type Withholder } from '../../contract/index.ts';
 
 /** 守护一人。blocks 是能挡的死因。可以守自己，不能连续两晚守同一人。 */
 export class GuardSkill extends NightSkill {
@@ -59,6 +59,8 @@ const canSaveSelf = ({ s }: GameView) => s.rules.witchSelfSave === 'always' || (
 /** 解药：看到的刀口和能不能自救，都按号码算 */
 export class Save extends NightSkill {
   readonly id = 'save';
+  /** 狼妃的封锁弹不回解药 */
+  override readonly direct = true;
   override readonly perGame = { times: 1, code: 'potionUsed' };
   override readonly oneOf = { group: 'potion', code: 'onePotionPerNight' };
   override readonly self = true;
@@ -75,5 +77,30 @@ export class Save extends NightSkill {
     // 解药用完后，从下一晚起看不到刀口
     const knives = left || lastRound === g.s.round ? g.attacked('knife') : null;
     return { knives, canSave: left ? knives!.filter((x) => x !== me || canSaveSelf(g)) : [] };
+  }
+}
+
+/** 炼金魔女的法老之蛇：公布昨夜之前，救活一个被狼刀的人。只有第一天能救自己。她活着又没用过时，昨夜的结果等发言完才公布。 */
+export class Revive extends DaySkill implements Withholder {
+  readonly id = 'revive';
+  readonly windows: Window[] = ['rescue'];
+  override readonly needsTarget = true;
+  override readonly self = true;
+  override readonly perGame = { times: 1, code: 'alreadyDone' };
+  withholds(g: GameView, me: Seat) {
+    return !this.spent(g, me);
+  }
+  /** 当晚技能被封，第二天也不能用 */
+  protected override ready(g: GameView, me: Seat) {
+    return g.isSealed(me) ? 'sealed' : null;
+  }
+  override refusesTarget(g: GameView, me: Seat, target: Seat) {
+    if (target === me && g.s.round > 1) return 'cannotSaveSelf';
+    return g.attacked('knife').includes(target) ? null : 'notKnifed';
+  }
+  useByDay(g: GameContext, me: Seat, target: Seat): DayResult {
+    g.undo('knife', target, me);
+    g.log(false, this.id, { by: me, target });
+    return { stays: true };
   }
 }

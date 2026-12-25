@@ -1,4 +1,4 @@
-import { isDayUsable, isDuskListener, isExileListener, type Seat } from '../contract/index.ts';
+import { isDayUsable, isDuskListener, isExileListener, isNightfallListener, isTieListener, type Seat, type Window } from '../contract/index.ts';
 import type { Deaths, Elections, Exits, Flow, Judge, MatchBase } from './ports.ts';
 import { emptyNight } from './night-resolver.ts';
 
@@ -15,15 +15,19 @@ export class DayFlow implements Flow {
 
   /** 今天投过票，板子上又有角色能在这时用技能，就先等一等。只看大家都知道的事，所以不透露那个人还在不在。 */
   dusk() {
-    const { s, content } = this.m;
+    const { s } = this.m;
     // 有人只留到现在：让他们出局，处理完再回到这里
     const leaving = this.m.listeners(isDuskListener).flatMap((x) => x.skill.onDusk(this.m.context, x.seat));
     if (leaving.length) return this.m.exits.leave(leaving, 'night');
     const voted = s.log.some((e) => e.type === 'exileVote' && e.day === s.round);
-    const dealt = s.players.flatMap((p) => [...p.lost, ...p.cards]);
-    const usable = dealt.some((c) => content.roles[c.role].skills.some((k) => isDayUsable(k) && k.windows.includes('dusk')));
-    if (voted && usable) this.m.go({ kind: 'dusk' });
+    if (voted && this.dealt('dusk')) this.m.go({ kind: 'dusk' });
     else this.startNight();
+  }
+
+  /** 板子上有没有角色能在这时用技能 */
+  private dealt(window: Window): boolean {
+    const cards = this.m.s.players.flatMap((p) => [...p.lost, ...p.cards]);
+    return cards.some((c) => this.m.content.roles[c.role].skills.some((k) => isDayUsable(k) && k.windows.includes(window)));
   }
 
   startNight() {
@@ -31,8 +35,13 @@ export class DayFlow implements Flow {
     s.round += 1;
     s.night = emptyNight();
     s.announced = false;
+    s.withheld = false;
     s.verdict = null;
+    this.nightfall();
+  }
+  nightfall() {
     this.m.go({ kind: 'night', step: 0 });
+    for (const { seat, skill } of this.m.listeners(isNightfallListener)) skill.onNightfall(this.m.context, seat);
   }
 
   dawn() {
@@ -48,12 +57,38 @@ export class DayFlow implements Flow {
     this.m.exits.announce('speech');
   }
 
+  /** 发言完：由一个人代替大家指定，或者投票 */
+  vote() {
+    const { s } = this.m;
+    if (s.verdict && !this.m.at(s.verdict.seat).out) this.m.go({ kind: 'verdict', ...s.verdict });
+    else this.openExile(1, this.m.present().filter((x) => this.m.can(x, 'beVoted')));
+  }
+
   /** 放逐投票。返回后如果没有人能投，由阶段立即计票。 */
-  openExile(round: 1 | 2, candidates: Seat[]) {
+  openExile(round: 1 | 2, candidates: Seat[], again = false) {
     // 第二轮里平票的人自己不能投
     const voters = this.m.present().filter((x) => this.m.can(x, 'vote') && !this.m.muted(x) && (round === 1 || !candidates.includes(x)));
     if (voters.length === 0) return this.noExile({ round, votes: {}, rows: [] });
-    this.m.go({ kind: 'exileVote', round, candidates, voters, votes: {} });
+    this.m.go({ kind: 'exileVote', round, candidates, voters, votes: {}, ...(again && { again: true as const }) });
+  }
+  /** 重投：退回到投票之前，今天不能再退 */
+  voteAgain() {
+    this.openExile(1, this.m.present().filter((x) => this.m.can(x, 'beVoted')), true);
+  }
+  /** 票数出来了。当天第一次投票，板子上又有角色能退回重投，就先等一等。 */
+  counted(top: Seat[], round: 1 | 2, again = false) {
+    if (round === 1 && !again && this.dealt('revote')) this.m.go({ kind: 'revote', top });
+    else this.decide(top, round);
+  }
+  /** 投票的结果生效 */
+  decide(top: Seat[], round: 1 | 2) {
+    const { m } = this;
+    if (top.length > 1 && round === 1) return m.go({ kind: 'exilePk', tied: top });
+    if (top.length === 1) return this.exile(top[0]);
+    const stand = top.length > 1 ? m.listeners(isTieListener).find((x) => x.skill.onTie(m.context, x.seat)) : undefined;
+    if (stand) return this.exile(stand.seat, true);
+    m.log(true, 'noExile');
+    this.dusk();
   }
   private noExile(vote: Record<string, unknown>) {
     this.m.go({ kind: 'speech' });

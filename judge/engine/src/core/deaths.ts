@@ -51,7 +51,8 @@ export class DeathService implements Deaths {
   /** 现在有效的限时免疫 */
   protections(seat: Seat, cause: CauseId) {
     if (this.m.cause(cause).unstoppable) return [];
-    return this.m.at(seat).protections.filter((x) => x.round === this.m.s.round && (x.causes?.includes(cause) ?? true));
+    return this.m.at(seat).protections.filter((x) => x.round === this.m.s.round && (x.causes?.includes(cause) ?? true)
+      && !(x.byDay && this.m.s.phase.kind === 'night'));
   }
 
   /** 记功过，计分用 */

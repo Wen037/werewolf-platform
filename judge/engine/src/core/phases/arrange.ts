@@ -16,6 +16,6 @@ export class ArrangePhase extends Phase<'arrange'> {
   }
   onTimeout(m: Match) {
     m.log(false, 'hands', { hands: m.s.players.map(({ seat, cards, combos }) => ({ seat, cards: structuredClone(cards), combos })) });
-    m.go({ kind: 'night', step: 0 });
+    m.flow.nightfall();
   }
 }

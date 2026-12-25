@@ -44,6 +44,11 @@ export const roles = {
   pufferfish: new GodRole({ skills: [k.sting, k.venom], mimicGives: [k.sting] }),
   whiteCat: new GodRole({ skills: [k.extraLife], mimicGives: [k.extraLife] }),
 
+  /** 定序王子 */
+  sequencePrince: new GodRole({ skills: [k.rewind] }),
+  /** 炼金魔女 */
+  alchemist: new GodRole({ night: { alchemist: [k.mist] }, skills: [k.revive] }),
+
   /** 替罪羊：放逐投票再次平票时，由他出局 */
   scapegoat: new GodRole({ skills: [k.standIn] }),
   /** 复刻牌：只用在每人几张牌的板子，发牌时就变成同一人的另一张牌 */
@@ -64,6 +69,8 @@ export const roles = {
   awakenedWhiteWolfKing: new WolfRole({ night: { wolves: [k.packKnife] }, skills: [k.selfDestructAfterInduce, k.induce], feature: [k.induce] }),
   /** 狼巫：和狼队一起刀人，另外查身份 */
   wolfWitch: new WolfRole({ night: { wolves: [k.packKnife], wolfWitch: [k.hex] }, skills: [k.selfDestruct], feature: [k.hex] }),
+  /** 蚀时狼妃 */
+  eclipseConsort: new WolfRole({ night: { eclipseConsort: [k.eclipse], wolves: [k.packKnife] }, skills: [k.selfDestruct], feature: [k.eclipse] }),
   wolfBeauty: new WolfRole({
     night: { wolves: [k.packKnife], wolfBeauty: [k.charm] },
     untargetable: { wolfVote: 'cannotKnifeBeauty' },
@@ -81,6 +88,8 @@ export const roles = {
   // 单独行动的狼：狼队全部出局后带刀，改在狼人那一步睁眼
   hiddenWolf: new WolfRole({ night: { hiddenWolf: [k.mimic], wolves: [k.loneKnife] }, feature: [k.mimic] }),
   gargoyle: new WolfRole({ night: { gargoyle: [k.checkRole], wolves: [k.loneKnife] }, feature: [k.checkRole] }),
+  /** 狼鸦之爪：狼队知道他是谁。狼不多了才进狼队，并得到觉醒爪击。 */
+  ravenClaw: new WolfRole({ night: { wolves: [], ravenClaw: [k.ravenJoin] }, feature: [k.ravenClaw] }),
   /** 假面 */
   masker: new WolfRole({ night: { masker: [k.peek, k.mask], wolves: [k.loneKnife] }, immune: ['poison'], feature: [k.mask] }),
 

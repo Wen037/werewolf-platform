@@ -110,7 +110,7 @@ function toPublic({ public: _p, night: _n, day: _d, ...event }: LogEvent): Publi
 /** Passes over the exit skills, and then those before nightfall, when the board has none, or when everyone knows that they cannot be used. The badge still has to be passed on. */
 export function skipExit(s: GameState): GameState {
   const { phase } = s;
-  const pass = phase.kind === 'skills' ? !engine.exitAsked(s) && !phase.entries.some((e) => e.hasBadge) : phase.kind === 'dusk' && duskIdle(s);
+  const pass = phase.kind === 'skills' ? !engine.exitAsked(s) && !phase.entries.some((e) => e.hasBadge) : phase.kind === 'dusk' ? duskIdle(s) : phase.kind === 'revote' && revoteIdle(s);
   return pass ? skipExit(engine.apply(s, { type: 'next' })) : s;
 }
 
@@ -124,6 +124,13 @@ function duskIdle(s: GameState): boolean {
   const shown = publicRoles(s, board);
   const acts = board.filter((r) => (content.roles[r as RoleName] as Role).skills.some((k) => isDayUsable(k) && k.windows.includes('dusk')));
   return acts.every((r) => s.players.some((p) => shown[p.seat] === r && ((p.out && s.exiledToday !== p.seat) || s.log.some((e) => e.type === 'sting' && e['seat'] === p.seat))));
+}
+/** The one who can undo a vote has done so, or is out, for all to see. */
+function revoteIdle(s: GameState): boolean {
+  const board = s.players.flatMap((p) => [...p.lost, ...p.cards]).map((c) => c.role);
+  const shown = publicRoles(s, board);
+  const acts = board.filter((r) => (content.roles[r as RoleName] as Role).skills.some((k) => isDayUsable(k) && k.windows.includes('revote')));
+  return acts.every((r) => s.players.some((p) => shown[p.seat] === r && (p.out || s.log.some((e) => e.type === 'rewind' && e['seat'] === p.seat))));
 }
 const mimics = (role: Role) => Object.values(role.night).flat().some((k) => k.id === 'mimic');
 
@@ -162,13 +169,24 @@ export function dayStage(s: GameState): DayStage {
     case 'speech':
       return speaking!.chosenBy !== null
         ? { kind: 'direction', day, sheriff: speaking!.chosenBy, first: { clockwise: firstAfter(s, speaking!.chosenBy, true), counter: firstAfter(s, speaking!.chosenBy, false) } }
-        : { kind: 'speech', day, order: order(), clockwise: speaking!.clockwise, start: s.sheriff === null ? 'random' : s.players[s.sheriff - 1]!.absent ? 'absent' : 'chosen' };
+        : { kind: 'speech', day, ...(s.withheld && { late: true as const }), order: order(), clockwise: speaking!.clockwise, start: s.sheriff === null ? 'random' : s.players[s.sheriff - 1]!.absent ? 'absent' : 'chosen' };
     case 'verdict':
       return { kind: 'verdict', day, seat: phase.seat };
     case 'exileVote':
       return { kind: 'exileVote', day, round: phase.round, candidates: phase.candidates, voters: phase.voters };
     case 'exilePk':
       return { kind: 'exilePk', day, tied: phase.tied };
+    case 'revote':
+      return { kind: 'revote', day };
+    case 'plea':
+      return { kind: 'plea', day, seat: phase.seat };
+    case 'rescue': {
+      const p = phase.pending;
+      if (!p) return { kind: 'rescue', day };
+      // Who induced somebody stays unknown: the table only sees who self-destructs.
+      const target = p.target as Seat;
+      return { kind: 'rescue', day, broke: p.type === 'duel' ? { seat: p.seat, duel: target } : { seat: p.type === 'induce' ? target : p.seat } };
+    }
     case 'dusk':
       return { kind: 'dusk', day };
     case 'ended':
@@ -182,8 +200,11 @@ export function dayStage(s: GameState): DayStage {
 export function afterTalk(s: GameState, stage: Stage): Stage['kind'] | null {
   switch (stage.kind) {
     case 'campaign': return stage.round === 1 ? 'lastCall' : 'sheriffVote';
-    case 'speech': return s.verdict && !s.players[s.verdict.seat - 1]!.out ? 'verdict' : 'exileVote';
-    case 'exilePk': return 'exileVote';
+    case 'speech':
+      if (s.withheld) return 'rescue';
+      return s.verdict && !s.players[s.verdict.seat - 1]!.out ? 'verdict' : 'exileVote';
+    case 'exilePk':
+    case 'plea': return 'exileVote';
     case 'lastWords': return s.phase.kind === 'night' ? 'night' : dayStage(s).kind;
     default: return null;
   }
@@ -226,7 +247,7 @@ export function votesOf(s: GameState): VoteNote[] {
       case 'badgeTorn':
       case 'badgeLost': sheriff = null; return [];
       case 'sheriffVote':
-      case 'exileVote': return [{ day: e.day!, type: e.type, round: e.round as 1 | 2, votes: e.votes as VoteNote['votes'], rows: e.rows as VoteNote['rows'], sheriff }];
+      case 'exileVote': return [{ day: e.day!, type: e.type, round: e.round as 1 | 2, votes: e.votes as VoteNote['votes'], rows: e.rows as VoteNote['rows'], sheriff, ...(e['undone'] === true && { undone: true as const }) }];
       default: return [];
     }
   });
@@ -283,6 +304,7 @@ function seenByAll(s: GameState, board: string[]): { ways: Record<Seat, WayOut>;
     else if (e.type === 'take') ways[e.target] = 'taken';
     else if (e.type === 'sting') { for (const x of e.targets) ways[x] = 'taken'; shown[e.seat] = 'pufferfish'; }
     else if (e.type === 'venom') shown[e.seat] = 'pufferfish';
+    else if (e.type === 'rewind') shown[e.seat] = 'sequencePrince';
     else if (e.type === 'catRevealed') shown[e.seat] = 'whiteCat';
     else if (e.type === 'catLeaves') ways[e.seat] = 'late';
     else if (e.type === 'duel') {
@@ -318,6 +340,7 @@ export function dayView(s: GameState, stage: DayStage, seat: Seat, ballots: Reco
   view.skills = daySkills(s, seat);
   const ward = s.log.findLast((e) => ['guard', 'wardByDay'].includes(e.type) && e['by'] === seat && s.players[seat - 1]!.cards.some((c) => c.role === 'awakenedGuard'));
   if (ward && (ward.night ?? ward.day) === s.round) view.ward = ward['target'] as Seat;
+  if (s.withheld) Object.assign(view, snake(s, seat));
   const blocked = engine.exitStatus(s, seat)?.blocked;
   if (blocked?.length) {
     // With a Dreamer on the board, nobody is told whether it was poison or a dream.
@@ -325,6 +348,16 @@ export function dayView(s: GameState, stage: DayStage, seat: Seat, ballots: Reco
     view.blocked = [...new Set(blocked.map((why) => (dreamer && ['poison', 'dreamed'].includes(why) ? 'poisonOrDream' : why)))];
   }
   return view;
+}
+
+/** What the Alchemist knows of last night, as long as it has not been announced. */
+function snake(s: GameState, seat: Seat): Pick<DayView, 'knives' | 'revived'> {
+  const m = new Match(content, s);
+  const k = m.skillsOf(seat).find((x) => x.id === 'revive');
+  if (!k || m.context.isSealed(seat)) return {};
+  const used = m.context.usage(seat, 'revive');
+  if (used.times) return used.lastRound === s.round ? { revived: used.last[0] } : {};
+  return { knives: m.context.attacked('knife') };
 }
 
 function daySkills(s: GameState, seat: Seat): SkillView[] {

@@ -1,4 +1,4 @@
-import { actionOf, OPEN_EYES, isNightUsable, isTargetedListener, isTeamUsable, need, type Seat, type SkillAction, type StepId } from '../../contract/index.ts';
+import { actionOf, OPEN_EYES, isNightUsable, isTargetedListener, isTeamUsable, isWithholder, need, type Seat, type SkillAction, type StepId } from '../../contract/index.ts';
 import type { Match } from '../match.ts';
 import { Phase, type DataOf } from './phase.ts';
 
@@ -23,8 +23,8 @@ export class NightPhase extends Phase<'night'> {
       if (no) need(false, no);
       const target = a.target ?? null;
       if (target !== null) {
-        need(m.at(target)?.alive && !m.context.isMisjudged(target), 'badTarget');
-        const refused = m.context.roleOf(target).untargetable[skill.id];
+        need(m.at(target)?.alive, 'badTarget');
+        const refused = skill.refusesTarget(m.context, target);
         if (refused) need(false, refused);
       }
       (m.s.night.teamVotes[skill.id] ??= {})[me] = target; // 时间到之前可以改
@@ -52,7 +52,9 @@ export class NightPhase extends Phase<'night'> {
     this.useRequired(m, ph, step);
     this.settleTeams(m, step);
     if (ph.step + 1 < m.s.steps.length) return m.go({ kind: 'night', step: ph.step + 1 });
-    m.night.resolve();
+    m.night.close();
+    if (m.listeners(isWithholder).some((x) => x.skill.withholds(m.context, x.seat))) m.s.withheld = true;
+    else m.night.settleAll();
     m.flow.dawn();
   }
 
@@ -64,7 +66,7 @@ export class NightPhase extends Phase<'night'> {
   private useRequired(m: Match, ph: DataOf<'night'>, step: StepId) {
     for (const { seat } of m.living()) {
       for (const skill of m.skillsAt(seat, step).filter(isNightUsable)) {
-        if (!skill.required || m.context.usage(seat, skill.id).lastRound === m.s.round || skill.refusal(m.context, seat)) continue;
+        if (!skill.mustUse(m.context, seat) || m.context.usage(seat, skill.id).lastRound === m.s.round || skill.refusal(m.context, seat)) continue;
         const options = m.living().map((p) => p.seat).filter((x) => !skill.refusesTarget(m.context, seat, x));
         if (options.length < skill.pick) continue;
         const targets = Array.from({ length: skill.pick }, () => options.splice(m.context.random(options.length), 1)[0]);

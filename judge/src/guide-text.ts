@@ -193,6 +193,33 @@ export const rolePoints: Record<string, Point[]> = {
     p('留下的时候可以发言和投票，但不能被刀、被投，也没有别的办法让你出局。', 'While you stay you can talk and vote. Nobody can vote for you or remove you.'),
     p('白天有狼人自爆，你当天就跟着出局。最后出局时没有遗言。', 'If a wolf breaks off the day, you leave right after. You have no last words in the end.'),
   ],
+  eclipseConsort: [
+    p('好人对他用的技能，都改成用在自己身上。例如女巫毒他，出局的是女巫；预言家查他，查到的是自己。', 'Good skills used on that player land on whoever used them. The Witch who poisons them dies. The Seer who checks them sees their own result.'),
+    p('弹回以后，你下一晚才知道，技能也就没有了。', 'Once a skill has bounced, you learn it the next night, and you have no skill any more.'),
+    p('可以封锁自己或队友，可以连续封锁同一人，也可以不用。', 'You may lock yourself, a teammate or the same player again, or skip it.'),
+    p('解药照样有效。', 'The antidote still works.', 'witch'),
+    p('未明之雾照样有效。', 'The mist still works.', 'alchemist'),
+  ],
+  ravenClaw: [
+    p('狼队知道你是谁，你不知道他们。', 'The pack knows you. You do not know them.'),
+    p('两只狼里包括你自己。入队后，每晚和狼队一起刀人。', 'You count as one of the two. Once you join, you kill with the pack.'),
+    p('爪击可以留到以后的夜晚。守护、解药、未明之雾都挡不住。', 'You may keep the claw for a later night. Guard, antidote and mist do not stop it.'),
+    p('不能自爆。', 'Cannot self-destruct.'),
+    p('法老之蛇救不了被爪击的人。', 'The snake does not save whoever you claw.', 'alchemist'),
+  ],
+  sequencePrince: [
+    p('只能在当天第一次投票后用。平票后再投的那一次，不能用。', 'Only after the first vote of a day, not after the vote that follows a tie.'),
+    p('你发言时，狼人不能自爆。', 'Wolves cannot self-destruct while you speak.'),
+    p('翻牌后还留在场上。是警长也不用交警徽。', 'You stay in after the reveal, and a sheriff keeps the badge.'),
+  ],
+  alchemist: [
+    p('未明之雾：狼人不选，就随机刀三人中的一个。', 'Mist: if the wolves do not choose, one of the three is picked at random.'),
+    p('法老之蛇还在时，白天先发言，投票前才公布昨夜。', 'While you still have the snake, the day begins with the talk, and the night is announced before the vote.'),
+    p('公布前你有 10 秒可以用蛇，看得到谁中刀。大家不知道你救了谁。', 'Before that you have 10 seconds to use it, and you see who was attacked. Nobody is told whom you saved.'),
+    p('只有第一天能救自己。', 'You can save yourself only on day 1.'),
+    p('只救中刀的人，救不了被毒的人。', 'It saves only from the wolves, not from poison.', 'witch'),
+    p('摄梦人让他连续梦游两晚，蛇也救不了。', 'It does not save a player the Dreamer picked two nights in a row.', 'dreamer'),
+  ],
   alpaca: [],
   curseFox: [
     p('不算好人，也不算狼人。预言家查你是好人，但你会出局。', 'You are neither good nor a wolf. The Seer sees you as good, but you leave.', 'seer', 'merchant'),

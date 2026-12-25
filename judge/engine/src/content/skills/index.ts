@@ -1,13 +1,13 @@
 import type { Skill, SkillId } from '../../contract/index.ts';
-import { Bite, ExtraKnife, Hunt, KnifeSkill, Poison } from './attacks.ts';
+import { Bite, ExtraKnife, Hunt, KnifeSkill, Poison, RavenClaw } from './attacks.ts';
 import { CheckCamp, CheckRole, FalseCheckCamp, Hex, Peek, Purge, SeeExiled } from './checks.ts';
-import { Accuse, BloodMoon, BoomTake, Duel, Induce, InducedTake, Investigate, LaterSelfDestruct, SelfDestruct, SelfDestructAfterInduce, Shoot, Sting } from './days.ts';
+import { Accuse, BloodMoon, BoomTake, Duel, Induce, InducedTake, Investigate, LaterSelfDestruct, Rewind, SelfDestruct, SelfDestructAfterInduce, Shoot, Sting } from './days.ts';
 import { GiftCheck, GiftGuard, GiftPoison } from './gifts.ts';
-import { GuardSkill, Save, Ward, WardByDay } from './guards.ts';
+import { GuardSkill, Revive, Save, Ward, WardByDay } from './guards.ts';
 import { Dream } from './dreams.ts';
-import { Bewitch, Charm, Convert, Curse, Dance, Mask } from './marks.ts';
+import { Bewitch, Charm, Convert, Curse, Dance, Eclipse, Mask, Mist } from './marks.ts';
 import { PackKnife, Slaughter } from './pack.ts';
-import { Divined, ExtraLife, FearStatus, Flip, Hound, LastStand, MeetBabies, StandIn, Turned, Venom } from './passives.ts';
+import { Divined, ExtraLife, FearStatus, Flip, Hound, LastStand, MeetBabies, RavenJoin, StandIn, Turned, Venom } from './passives.ts';
 import { Cloak, Fear, Gift, Mimic, Swap, Worship } from './specials.ts';
 
 // 每个技能只有一个对象，角色引用这些对象
@@ -38,6 +38,15 @@ export const seeExiled = new SeeExiled();
 /** 觉醒守卫：夜里和白天 */
 export const ward = new Ward();
 export const wardByDay = new WardByDay();
+
+/** 蚀时狼妃 */
+export const eclipse = new Eclipse();
+/** 狼鸦之爪 */
+export const ravenJoin = new RavenJoin();
+export const ravenClaw = new RavenClaw();
+/** 炼金魔女 */
+export const mist = new Mist();
+export const revive = new Revive();
 
 /** 乌鸦 */
 export const curse = new Curse();
@@ -71,6 +80,9 @@ export const investigate = new Investigate();
 export const accuse = new Accuse();
 export const shoot = new Shoot();
 
+/** 定序王子 */
+export const rewind = new Rewind();
+
 export const flip = new Flip();
 /** 白猫 */
 export const extraLife = new ExtraLife();
@@ -90,4 +102,5 @@ export const skills = skillsById([
   charm, dance, mask, convert, mimic, worship, dream, cloak, swap, fear, gift, ...gifts,
   selfDestruct, laterSelfDestruct, bloodMoon, duel, investigate, accuse, shoot, flip, hound, lastStand, turned, standIn, meetBabies, fearStatus,
   purge, hex, ward, wardByDay, curse, bewitch, boomTake, induce, inducedTake, selfDestructAfterInduce, sting, venom, extraLife, divined,
+  eclipse, ravenJoin, ravenClaw, mist, revive, rewind,
 ]);

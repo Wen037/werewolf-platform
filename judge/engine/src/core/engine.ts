@@ -67,12 +67,13 @@ export class Engine<Board extends string = string> {
       revoked: [], turned: null, sealed: [], known: false,
     }));
     splitTurns(this.content, s);
+    const m = new Match(this.content, s);
     if (full.rules.guessRoles) {
       // 从白天开始：先发言、投票，再进第一夜
       s.round = 0;
       s.phase = { kind: 'speech' };
-      new Match(this.content, s).speaking.day();
-    }
+      m.speaking.day();
+    } else if (s.phase.kind === 'night') m.flow.nightfall();
     return s;
   }
 

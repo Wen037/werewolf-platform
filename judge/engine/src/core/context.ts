@@ -5,7 +5,7 @@ import {
 import type { Deaths, MatchBase } from './ports.ts';
 import { nextRandom } from './random.ts';
 
-type Needs = Pick<MatchBase, 's' | 'content' | 'at' | 'living' | 'owned' | 'skill' | 'cause' | 'log'> & { deaths: Pick<Deaths, 'strike' | 'protections'> };
+type Needs = Pick<MatchBase, 's' | 'content' | 'at' | 'living' | 'owned' | 'skill' | 'cause' | 'log'> & { deaths: Pick<Deaths, 'strike' | 'protections' | 'deed'> };
 
 /** 交给技能的 GameContext：技能只能通过它读写局面 */
 export class SkillContext implements GameContext {
@@ -102,9 +102,12 @@ export class SkillContext implements GameContext {
   attacked(cause: CauseId): Seat[] {
     return this.s.night.attacks.filter((x) => x.cause === cause).map((x) => x.aimed).sort((a, b) => a - b);
   }
-  aim(named: Seat): Target {
+  aim(named: Seat, by?: Seat): Target {
     const seat = this.s.night.swaps.reduce((x, [a, b]) => (x === a ? b : x === b ? a : x), named);
-    return { named, seat };
+    return { named, seat: by !== undefined && this.mirrorOf(seat, by) ? by : seat };
+  }
+  private mirrorOf(seat: Seat, by: Seat) {
+    return seat === by ? undefined : this.s.night.mirrors?.find((x) => x.seat === seat && x.camp === this.campOf(by));
   }
   isProtected(seat: Seat, cause: CauseId): boolean {
     return this.m.deaths.protections(seat, cause).length > 0;
@@ -131,6 +134,14 @@ export class SkillContext implements GameContext {
   swap(a: Seat, b: Seat) {
     this.s.night.swaps.push([a, b]);
   }
+  mirror(target: Target, camp: CampId, by: Seat) {
+    (this.s.night.mirrors ??= []).push({ seat: target.seat, camp, by });
+  }
+  undo(cause: CauseId, named: Seat, by: Seat) {
+    this.m.cause(cause);
+    this.s.night.attacks = this.s.night.attacks.filter((x) => x.cause !== cause || x.aimed !== named);
+    this.m.deaths.deed('healed', named, cause, [by]);
+  }
 
   // ── 出局 ──
   strike(target: Seat | Seat[], cause: CauseId, by?: Seat): Seat[] {
@@ -141,18 +152,18 @@ export class SkillContext implements GameContext {
     this.s.doomed.push({ seat, cause });
   }
   protect(seat: Seat, causes?: CauseId[], by?: Seat) {
-    this.at(seat).protections.push({ round: this.s.round, causes: causes ?? null, by: by ?? null });
+    this.at(seat).protections.push({ round: this.s.round, causes: causes ?? null, by: by ?? null, ...(this.s.phase.kind !== 'night' && { byDay: true as const }) });
   }
 
   // ── 改变玩家 ──
   grant(seat: Seat, skill: SkillId, { step, now, rounds }: GrantOptions = {}) {
     const k = this.skill(skill);
-    const isNight = isNightUsable(k);
+    const isNight = isNightUsable(k) || isTeamUsable(k);
     const ph = this.s.phase;
     // 没有指定时，夜间技能就在得到它的这一步使用；白天得到的，用本人自己的第一步
     const own = ph.kind === 'night' ? this.stepAt(ph.step) : Object.keys(this.roleOf(seat).night)[0];
     const from = isNight && !now ? this.s.round + 1 : this.s.round;
-    this.at(seat).granted.push({ skill, step: isNight ? step ?? k.step ?? own ?? null : null, from, to: rounds ? from + rounds - 1 : null });
+    this.at(seat).granted.push({ skill, step: isNight ? step ?? (isNightUsable(k) ? k.step : undefined) ?? own ?? null : null, from, to: rounds ? from + rounds - 1 : null });
   }
   private stepAt(i: number): StepId {
     const id = this.s.steps[i];
@@ -192,6 +203,11 @@ export class SkillContext implements GameContext {
   record(seat: Seat, skill: SkillId, picked: Target[]) {
     const { times, targets } = this.usage(seat, skill);
     const last = picked.map((x) => x.named);
+    for (const { named, seat: hit } of picked) {
+      // 落回自己身上：记下是谁弄的，他由此知道生效了
+      const mirror = hit === seat && named !== seat && this.s.phase.kind === 'night' ? this.mirrorOf(this.aim(named).seat, seat) : undefined;
+      if (mirror) this.log(false, 'mirrored', { by: mirror.by, from: seat, target: named });
+    }
     this.at(seat).usage[skill] = { times: times + 1, targets: [...targets, ...last], last, hit: picked.map((x) => x.seat), lastRound: this.s.round };
   }
   random(max: number): number {

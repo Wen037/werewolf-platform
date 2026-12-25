@@ -1,5 +1,5 @@
-import { isNewsListener, type CauseId, type ExitEntry, type Seat } from '../contract/index.ts';
-import type { Deaths, Elections, Exits, Flow, MatchBase, Speaking, Then } from './ports.ts';
+import { isNewsListener, type CauseId, type ExitEntry, type Seat, type Then } from '../contract/index.ts';
+import type { Deaths, Elections, Exits, Flow, MatchBase, Speaking } from './ports.ts';
 
 type Needs = Pick<MatchBase, 's' | 'context' | 'at' | 'cause' | 'skillsOf' | 'exitState' | 'log' | 'go'> & {
   deaths: Pick<Deaths, 'strike'>; election: Pick<Elections, 'interruptedBy'>; flow: Flow; speaking: Pick<Speaking, 'day'>;
@@ -15,6 +15,8 @@ export class ExitService implements Exits {
   /** 公布昨夜死讯。夜里产生的胜负在这里宣布。 */
   announce(then: Then, alsoOut: Seat[] = []) {
     const { s } = this.m;
+    // 昨夜的结果还压着：先发言，什么都不公布
+    if (s.withheld) return this.resume('speech');
     this.m.go({ kind: 'speech' });
     const dead = s.unannounced;
     const first = !s.announced;
@@ -51,6 +53,7 @@ export class ExitService implements Exits {
 
   resume(then: Then) {
     if (then === 'night') this.m.flow.dusk();
+    else if (then === 'vote') this.m.flow.vote();
     else {
       this.m.go({ kind: 'speech' });
       this.m.speaking.day();

@@ -42,7 +42,7 @@ const TWO_CARDS = ['copycat', 'lurkingWolf'];
 /** Who can do nothing without someone else. */
 export const partners: Record<string, string> = { dog: 'detective', lampSeer: 'seer', masker: 'dancer' };
 /** These wolves do not wake with the pack. */
-const LONERS = ['gargoyle', 'hiddenWolf', 'masker'];
+const LONERS = ['gargoyle', 'hiddenWolf', 'masker', 'ravenClaw'];
 /**
  * Who can be played without knowing it. A player finds out by waking when the role is called, so the role needs one call
  * of its own every night. Whoever acts by day, meets nobody, changes others or is only called on some nights does not fit.
@@ -55,6 +55,7 @@ const GUESSABLE = ['wolf', 'wolfKing', 'seer', 'witch', 'hunter', 'guard', 'magi
  */
 const ONE_CARD = [
   'awakenedGargoyle', 'whiteWolfKing', 'awakenedWhiteWolfKing', 'wolfWitch', 'pureLady', 'awakenedGuard', 'crow', 'foxKit', 'pufferfish', 'whiteCat', 'alpaca', 'curseFox',
+  'eclipseConsort', 'ravenClaw', 'sequencePrince', 'alchemist',
 ];
 const fits = (role: string, mode: Mode) => (mode === 'two' ? !ONE_CARD.includes(role) : !TWO_CARDS.includes(role) && (mode === 'usual' || GUESSABLE.includes(role)));
 

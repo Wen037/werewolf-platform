@@ -142,6 +142,28 @@
       "en": "Learns the exact role of one player outside the pack each night. From night 2, finding the Pure Lady removes her."
     }
   },
+  "eclipseConsort": {
+    "name": {
+      "zh": "蚀时狼妃",
+      "en": "Eclipse Consort"
+    },
+    "camp": "wolf",
+    "text": {
+      "zh": "每晚最先封锁一人。好人当晚对他用技能，都会落回自己身上，解药除外。弹回过一次，技能就没有了。",
+      "en": "Acts first and locks one player a night. Good skills used on that player hit whoever used them, except the antidote. Once that has happened, the skill is gone."
+    }
+  },
+  "ravenClaw": {
+    "name": {
+      "zh": "狼鸦之爪",
+      "en": "Raven Claw"
+    },
+    "camp": "wolf",
+    "text": {
+      "zh": "开局不和狼队见面。入夜时场上狼人不超过两只，你就入队，并得到一次挡不住的觉醒爪击。",
+      "en": "Does not meet the pack at first. Once two wolves or fewer are left at nightfall, you join, and get one kill that nothing can stop."
+    }
+  },
   "seer": {
     "name": {
       "zh": "预言家",
@@ -371,6 +393,28 @@
     "text": {
       "zh": "第一次要出局时翻牌留下，到下一次放逐投票后才出局。",
       "en": "The first time you would leave, you reveal and stay until after the next exile vote."
+    }
+  },
+  "sequencePrince": {
+    "name": {
+      "zh": "定序王子",
+      "en": "Sequence Prince"
+    },
+    "camp": "god",
+    "text": {
+      "zh": "一局一次，当天第一次放逐投票后，可以翻牌让这次投票作废。你再发言一次，然后重投。",
+      "en": "Once a game, after the first exile vote of a day, you may reveal and undo it. You speak once more, then all vote again."
+    }
+  },
+  "alchemist": {
+    "name": {
+      "zh": "炼金魔女",
+      "en": "Alchemist"
+    },
+    "camp": "god",
+    "text": {
+      "zh": "一次未明之雾：圈三个人，狼队当晚只能刀其中一个。一次法老之蛇：公布昨夜之前，救活中刀的人。",
+      "en": "One mist: pick three players, and the pack must kill one of them that night. One snake: before the night is announced, save whoever the pack attacked."
     }
   },
   "villager": {

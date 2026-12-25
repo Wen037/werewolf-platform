@@ -1,5 +1,5 @@
 import {
-  PassiveSkill, type BoardConfig, type CauseId, type DeathDelayer, type DuskListener, type ExileListener, type GameContext, type GameView, type NewsListener, type Seat,
+  PassiveSkill, type BoardConfig, type CauseId, type DeathDelayer, type DuskListener, type ExileListener, type GameContext, type GameView, type NewsListener, type NightfallListener, type Seat,
   type SkillId, type SkillReplacer, type TargetedListener, type TieListener, type VerdictListener,
 } from '../../contract/index.ts';
 import { isWolf, otherWolfAlive } from '../camps.ts';
@@ -28,7 +28,7 @@ export class ExtraLife extends PassiveSkill implements DeathDelayer, DuskListene
     if (g.at(me).turned) return false;
     const { phase, round } = g.s;
     // 今天的放逐投票还没过，就留到今天；已经过了，或者白天在这一刻被打断，就留到明天
-    const until = phase.kind === 'night' || (phase.kind === 'skills' && phase.then === 'speech') ? round : round + 1;
+    const until = phase.kind === 'night' || (phase.kind === 'skills' && phase.then !== 'night') ? round : round + 1;
     g.record(me, this.id, []);
     g.revoke(me, ['beVoted']);
     g.log(false, this.id, { by: me, until });
@@ -70,6 +70,17 @@ export class Divined extends PassiveSkill implements TargetedListener {
   readonly id = 'divined';
   onTargeted(g: GameContext, me: Seat, skill: SkillId, by: Seat) {
     if (['checkCamp', 'giftCheck'].includes(skill)) g.attack('divined', me, by);
+  }
+}
+
+/** 狼鸦之爪：入夜时场上的狼不超过两只（算上他），就进狼队，并得到一次觉醒爪击 */
+export class RavenJoin extends PassiveSkill implements NightfallListener {
+  readonly id = 'ravenJoin';
+  onNightfall(g: GameContext, me: Seat) {
+    if (g.inTeam(me) || g.s.players.filter((p) => p.alive && isWolf(g, p.seat)).length > 2) return;
+    g.grant(me, 'wolfVote', { step: 'wolves', now: true });
+    g.grant(me, 'ravenClaw', { step: 'ravenClaw', now: true });
+    g.log(false, 'ravenJoined', { by: me });
   }
 }
 

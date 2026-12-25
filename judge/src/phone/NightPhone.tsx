@@ -280,6 +280,7 @@ function useHead(turn: TurnView | null, active: SkillView | null, me: number, le
   if (learned && turn.used.some((u) => u.skill === 'mimic')) return t.learnedRole(learned.seat, roles[learned.role]!.name[lang], learned.role in t.mimicGives);
   if (turn.dancing) return active?.skill === 'mask' ? t.skills.mask!.title : t.dancing(turn.dancing.seat, turn.dancing.yes);
   if (turn.exiled !== undefined) return turn.exiled ? t.isRole(turn.exiled.seat, resultName(turn.exiled.camp, t, lang)) : t.nobodyExiled;
+  if (turn.worked) return t.eclipsed;
   if (skipped) return t.noPotion;
   const last = turn.used.at(-1);
   if (last && !turn.skills.length && t.did[last.skill]) return t.did[last.skill]!(last.targets);
@@ -343,7 +344,8 @@ function Middle({ turn, team, solo, single, active, me, vote, sheriff, choice, u
         {slaughter && !turn.kill && (
           <NightButton on={turn.picks.some((m) => m.skill === 'slaughter')} onClick={() => act.skill(slaughter)}>{t.slaughter}</NightButton>
         )}
-        {!turn.kill && <NightButton on={vote === null} onClick={act.voteNone}>{t.noKill}</NightButton>}
+        {turn.mist && !turn.kill && <span className="text-sm text-balance">{t.mistOn(turn.mist)}</span>}
+        {!turn.kill && !turn.mist && <NightButton on={vote === null} onClick={act.voteNone}>{t.noKill}</NightButton>}
       </>
     );
   }
@@ -390,7 +392,8 @@ function Middle({ turn, team, solo, single, active, me, vote, sheriff, choice, u
         <NightButton key={c} on={choice.option === c} onClick={() => act.option(c)}>{t.gifts[c] ?? c}</NightButton>
       ))}
       {turn.potions && solo.length > 0 && <NightButton on={choice.skip} onClick={act.noPotion}>{t.noPotion}</NightButton>}
-      {turn.unsure && <NightButton on={choice.skip} onClick={act.noKnife}>{t.noKill}</NightButton>}
+      {turn.mist && !turn.kill && <span className="text-sm text-balance">{t.mistOn(turn.mist)}</span>}
+      {turn.unsure && !turn.mist && <NightButton on={choice.skip} onClick={act.noKnife}>{t.noKill}</NightButton>}
       {active && canCancel(active) && <NightButton on={false} disabled={!choice.seats.length} onClick={act.cancel}>{t.cancel}</NightButton>}
     </>
   );
@@ -489,6 +492,8 @@ function lookOf(seat: number, me: number, turn: TurnView | null, mark: string | 
   if (seen) return look(seen.result === 'wolf' || roles[seen.result]?.camp === 'wolf' ? 'nightWolf' : 'nightGood', you);
   if (Object.values(turn.votes ?? {}).includes(seat)) return { ...look(turn.votes![me] === seat ? 'nightPicked' : 'nightHit', t.kill), mark: <SkillMark skill="knife" /> };
   if (turn.teammates?.includes(seat)) return look('nightWolf', you);
+  // Known to the pack, but not one of it yet.
+  if (turn.packRoles?.[seat]) return look('nightWolf', you);
   if (turn.babies?.includes(seat)) return look('nightGold', you);
   if (turn.knives?.includes(seat)) return look('nightHit', you || t.hit);
   if (turn.exiled?.seat === seat) return look(turn.exiled.camp === 'wolf' ? 'nightWolf' : 'nightGood', you);

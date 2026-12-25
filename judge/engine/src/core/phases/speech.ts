@@ -1,4 +1,4 @@
-import { actionOf, isTieListener, isVerdictListener, isVerdictUsable, isVoteAdder, need, type SkillAction } from '../../contract/index.ts';
+import { actionOf, isVerdictListener, isVerdictUsable, isVoteAdder, need, type SkillAction } from '../../contract/index.ts';
 import type { Match } from '../match.ts';
 import { castVote } from './ballot.ts';
 import { Phase, type DataOf, type PlayerFlow } from './phase.ts';
@@ -13,9 +13,10 @@ export class SpeechPhase extends Phase<'speech'> {
     m.speaking.choose(a.seat, a.clockwise);
   }
   onTimeout(m: Match) {
-    const v = m.s.verdict;
-    if (v && !m.at(v.seat).out) m.go({ kind: 'verdict', ...v });
-    else m.flow.openExile(1, m.present().filter((x) => m.can(x, 'beVoted')));
+    if (m.s.withheld) m.go({ kind: 'rescue', pending: null, from: null });
+    // 压着的夜晚已经结算，但打断的人没有成功：还是要公布
+    else if (!m.s.announced && m.s.round > 0) m.exits.announce('vote');
+    else m.flow.vote();
   }
 }
 
@@ -57,12 +58,24 @@ export class ExileVotePhase extends Phase<'exileVote'> {
     const extra = m.s.players.flatMap(({ seat }) => m.skillsOf(seat).filter(isVoteAdder).flatMap((k) => k.extraVotes(m.context, seat)));
     const { rows, top } = VoteCounter.tally(ph.candidates, ph.votes, (v) => (v === m.s.sheriff ? m.s.rules.sheriffVotes : 1), extra);
     m.log(true, 'exileVote', { round: ph.round, votes: VoteCounter.fill(ph.voters, ph.votes), rows });
-    if (top.length > 1 && ph.round === 1) return m.go({ kind: 'exilePk', tied: top });
-    if (top.length === 1) return m.flow.exile(top[0]);
-    const stand = top.length > 1 ? m.listeners(isTieListener).find((x) => x.skill.onTie(m.context, x.seat)) : undefined;
-    if (stand) return m.flow.exile(stand.seat, true);
-    m.log(true, 'noExile');
-    m.flow.dusk();
+    m.flow.counted(top, ph.round, ph.again);
+  }
+}
+
+/** 票数出来了，结果还没有生效：最后的机会退回重投 */
+export class RevotePhase extends Phase<'revote'> {
+  readonly kind = 'revote';
+  override readonly window = 'revote';
+  onTimeout(m: Match, ph: DataOf<'revote'>) {
+    m.flow.decide(ph.top, 1);
+  }
+}
+
+/** 退回以后，重投之前，由一个人发言 */
+export class PleaPhase extends Phase<'plea'> {
+  readonly kind = 'plea';
+  onTimeout(m: Match) {
+    m.flow.voteAgain();
   }
 }
 

@@ -10,6 +10,8 @@ export class SelfDestruct extends DaySkill {
   override readonly breaksDay = true;
   /** 被觉醒守卫守着时自爆不成：大家知道他是狼，但他留在场上。同一天不能再试。 */
   protected override ready(g: GameView, me: Seat): string | null {
+    // 昨夜的结果还压着时，自刀的狼整个白天不能自爆
+    if (g.s.withheld && g.s.night.attacks.some((x) => x.cause === 'knife' && x.target === me)) return 'knifedTonight';
     const { times, lastRound } = g.usage(me, this.id);
     return times > 0 && lastRound === g.s.round ? 'alreadyDone' : null;
   }
@@ -102,7 +104,7 @@ export class Sting extends DaySkill {
   readonly windows: Window[] = ['dusk'];
   override readonly perGame = { times: 1, code: 'alreadyDone' };
   private voters(g: GameView, me: Seat): Seat[] {
-    const votes = g.s.log.filter((e) => e.type === 'exileVote' && e.day === g.s.round).map((e) => e.votes as Record<Seat, Seat | null>);
+    const votes = g.s.log.filter((e) => e.type === 'exileVote' && e.day === g.s.round && !e.undone).map((e) => e.votes as Record<Seat, Seat | null>);
     return g.s.players.map((p) => p.seat).filter((x) => x !== me && g.isAlive(x) && !stays(g, x) && votes.some((v) => v[x] === me));
   }
   protected override ready(g: GameView, me: Seat) {
@@ -119,9 +121,24 @@ export class Sting extends DaySkill {
   }
 }
 
+/** 定序王子：当天第一次放逐投票的票数出来后翻牌，这次投票作废，他再发言一次，然后重投 */
+export class Rewind extends DaySkill {
+  readonly id = 'rewind';
+  readonly windows: Window[] = ['revote'];
+  override readonly perGame = { times: 1, code: 'alreadyDone' };
+  useByDay(g: GameContext, me: Seat): DayResult {
+    g.markKnown(me);
+    g.log(true, this.id, { seat: me });
+    return { rewinds: true };
+  }
+}
+
 /** 骑士决斗：对方是狼人阵营则对方出局并入夜，否则自己出局，继续发言 */
 export class Duel extends DaySkill {
   readonly id = 'duel';
+  override get settlesFirst() {
+    return true;
+  }
   readonly windows: Window[] = ['speech'];
   override readonly needsTarget = true;
   override readonly perGame = { times: 1, code: 'alreadyDone' };

@@ -13,7 +13,7 @@ export type StepId = string;
 /** 资格：投票、被投、持有警徽 */
 export type Right = 'vote' | 'beVoted' | 'badge';
 /** 白天可以用技能的时段 */
-export type Window = 'election' | 'speech' | 'pk' | 'dusk';
+export type Window = 'election' | 'speech' | 'pk' | 'revote' | 'dusk' | 'rescue';
 /** 按手上几张牌算出来的组合，例如两张都是平民 */
 export type ComboId = string;
 export type RuleValue = string | number | boolean;
@@ -108,7 +108,8 @@ export interface Player {
   /** 后来得到的技能。step 是夜里用它的那一步，白天和被动技能为 null。 */
   granted: { skill: SkillId; step: StepId | null; from: number; to: number | null }[];
   /** 限时免疫：只在第 round 个昼夜有效，causes 为 null 就是全部死因 */
-  protections: { round: number; causes: CauseId[] | null; by: Seat | null }[];
+  /** byDay：白天才得到的，挡不住昨夜的伤害 */
+  protections: { round: number; causes: CauseId[] | null; by: Seat | null; byDay?: true }[];
   disguise: RoleId | null;
   /** 胜负跟随谁；null 就是随自己的阵营 */
   follows: Seat | null;
@@ -128,6 +129,8 @@ export interface NightRecord {
   heals: { target: Seat; cures: CauseId[]; by: Seat | null }[];
   /** 今晚互换号码的人 */
   swaps: [Seat, Seat][];
+  /** 今晚 camp 的人对 seat 用的技能，改为落在自己身上。by 是谁弄的。旧对局没有这一项。 */
+  mirrors?: { seat: Seat; camp: CampId; by: Seat }[];
   teamVotes: Record<SkillId, Record<Seat, Seat | null>>;
   /** 今晚用过的「座位:组」 */
   groups: string[];
@@ -151,6 +154,8 @@ export interface ExitEntry extends ExitState {
 }
 
 type Votes = Record<Seat, Seat | null>;
+/** 出局的事处理完去哪里 */
+export type Then = 'speech' | 'vote' | 'night';
 /** 现在是哪个阶段。只是数据，规则在 core/phases 里对应的类。 */
 export type PhaseData =
   /** 每人几张牌的板子：首夜之前，各自排好使用顺序 */
@@ -161,15 +166,25 @@ export type PhaseData =
   | { kind: 'campaign' }
   | { kind: 'sheriffVote'; votes: Votes }
   /** 出局技能。每次有人出局都会进入，不论他有没有技能。 */
-  | { kind: 'skills'; entries: ExitEntry[]; then: 'speech' | 'night' }
+  | { kind: 'skills'; entries: ExitEntry[]; then: Then }
   | { kind: 'speech' }
   /** 代替放逐投票：由 seat 用 skill 指定一人 */
   | { kind: 'verdict'; seat: Seat; skill: SkillId }
-  | { kind: 'exileVote'; round: 1 | 2; candidates: Seat[]; voters: Seat[]; votes: Votes }
+  /** again：退回以后重投的 */
+  | { kind: 'exileVote'; round: 1 | 2; candidates: Seat[]; voters: Seat[]; votes: Votes; again?: true }
+  /** 当天第一次放逐投票的票数出来了，结果还没有生效：有角色能退回重投。top 是最高票的人。 */
+  | { kind: 'revote'; top: Seat[] }
+  /** 退回以后，重投之前，这个人再发言一次 */
+  | { kind: 'plea'; seat: Seat }
   /** 平票的人发言，之后第二轮投票 */
   | { kind: 'exilePk'; tied: Seat[] }
   /** 放逐投票的结果都处理完了，入夜之前。板子上有角色在这时能用技能才会有。 */
   | { kind: 'dusk' }
+  /**
+   * 昨夜的结果还压着，马上要结算和公布：最后的救人机会。pending 是有人要打断白天，等公布时再执行；from 是他当时的阶段。
+   * 没有人打断时两项都是 null，公布完就投票。
+   */
+  | { kind: 'rescue'; pending: SkillAction | null; from: PhaseData | null }
   | { kind: 'ended' };
 
 export interface Election {
@@ -232,6 +247,8 @@ export interface GameState {
   /** 延后出局：下一次夜间结算的最后出局 */
   doomed: { seat: Seat; cause: CauseId }[];
   announced: boolean;
+  /** 昨夜还没有结算，等白天发言完才结算、公布。旧对局没有这一项。 */
+  withheld?: boolean;
   /** 胜负一旦产生就不再改变；夜里产生的要等公布死讯才宣布 */
   winner: CampId | null;
   /** 获胜的玩家，游戏结束时填写 */

@@ -21,6 +21,7 @@ export function daySeats(game: GameView, stage: DayStage, lang: Lang): SeatLook[
     if (s.absent) return look('away', t.absent);
     if (votes && seat in votes) return look('normal', votes[seat] === null ? t.abstained : t.votedFor(votes[seat]!));
 
+    if (stage.kind === 'plea') return stage.seat === seat ? look('normal', t.speaks) : look('dim', s.hurt ? t.hurt : '');
     const hurt = s.hurt ? t.hurt : '';
     switch (stage.kind) {
       case 'campaign':

@@ -1,6 +1,6 @@
 import { NightSkill, type CauseId, type GameContext, type GameView, type Quota, type Repeat, type Seat, type Target } from '../../contract/index.ts';
 import { isWolf } from '../camps.ts';
-import { wolfBewitched } from './marks.ts';
+import { mistTonight, wolfBewitched } from './marks.ts';
 
 /** 伤害：夜里记下，天亮前结算 */
 export abstract class AttackSkill extends NightSkill {
@@ -58,10 +58,15 @@ export class KnifeSkill extends AttackSkill {
     return wolfBewitched(g) ? 'sealed' : null;
   }
   protected override allow(g: GameView, _me: Seat, target: Seat) {
+    if (mistTonight(g)?.includes(target) === false) return 'outsideMist';
     return g.attacked('knife').includes(target) ? 'sameTargetTwice' : null;
   }
+  /** 有雾的晚上一定要刀 */
+  override mustUse(g: GameView, _me: Seat) {
+    return mistTonight(g) !== null;
+  }
   override info(g: GameView, me: Seat): Record<string, unknown> {
-    return { [this.id]: !this.ready(g, me) && !this.spent(g, me), ...(this.ready(g, me) === 'sealed' && { sealed: true }) };
+    return { [this.id]: !this.ready(g, me) && !this.spent(g, me), ...(this.ready(g, me) === 'sealed' && { sealed: true }), ...(mistTonight(g) && { mist: mistTonight(g) }) };
   }
 }
 
@@ -69,4 +74,20 @@ export class KnifeSkill extends AttackSkill {
 export class ExtraKnife extends KnifeSkill {
   override readonly id = 'extraKnife';
   override readonly perGame: Quota = { times: 1, code: 'noKnife' };
+  override mustUse() {
+    return false;
+  }
+}
+
+/** 狼鸦之爪的觉醒爪击：入队后有一次，可以留着。守护、解药、梦游都挡不住，也不受未明之雾影响。 */
+export class RavenClaw extends AttackSkill {
+  readonly id = 'ravenClaw';
+  protected readonly cause = 'clawed';
+  override readonly perGame = { times: 1, code: 'alreadyDone' };
+  protected override ready(g: GameView) {
+    return wolfBewitched(g) ? 'sealed' : null;
+  }
+  override info(g: GameView, me: Seat): Record<string, unknown> {
+    return this.ready(g) && !this.spent(g, me) ? { sealed: true } : {};
+  }
 }

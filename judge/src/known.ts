@@ -25,6 +25,7 @@ export const shortNames: Record<string, Record<Lang, string>> = {
   bloodMoon: { zh: '血', en: 'Moon' }, phantomKing: { zh: '盗', en: 'Phan' }, awakenedGargoyle: { zh: '觉石', en: 'AGar' }, gargoyle: { zh: '石', en: 'Garg' },
   hiddenWolf: { zh: '觉隐', en: 'Hid' }, lurkingWolf: { zh: '隐', en: 'Lurk' }, masker: { zh: '假', en: 'Mask' },
   whiteWolfKing: { zh: '白王', en: 'WKin' }, awakenedWhiteWolfKing: { zh: '觉王', en: 'AWK' }, wolfWitch: { zh: '巫', en: 'WWit' },
+  eclipseConsort: { zh: '蚀妃', en: 'Ecl' }, ravenClaw: { zh: '鸦爪', en: 'Rav' }, sequencePrince: { zh: '王子', en: 'Prin' }, alchemist: { zh: '炼', en: 'Alch' },
   seer: { zh: '预', en: 'Seer' }, witch: { zh: '女', en: 'Wit' }, hunter: { zh: '猎', en: 'Hunt' }, idiot: { zh: '白', en: 'Idi' }, guard: { zh: '守', en: 'Gua' },
   knight: { zh: '骑', en: 'Kni' }, magician: { zh: '魔', en: 'Mag' }, dreamer: { zh: '摄', en: 'Drea' }, mirror: { zh: '镜', en: 'Mir' }, gravekeeper: { zh: '墓', en: 'Grav' }, witcher: { zh: '猎魔', en: 'DHun' },
   pureLady: { zh: '纯', en: 'Pure' }, awakenedGuard: { zh: '觉守', en: 'AGua' }, crow: { zh: '鸦', en: 'Crow' }, foxKit: { zh: '子狐', en: 'Kit' }, pufferfish: { zh: '豚', en: 'Puff' }, whiteCat: { zh: '猫', en: 'Cat' }, curseFox: { zh: '咒狐', en: 'Fox' },
@@ -47,6 +48,9 @@ const known = (role: string, lang: Lang): Known => ({ role, text: label(role, la
 
 /** The role that everyone at the table was shown. */
 export const shownRole = (s: SeatStatus, lang: Lang) => (s.role ? known(s.role, lang) : undefined);
+
+/** The Raven Claw is known to the pack before he belongs to it. */
+const inPack = (mates: number[], roles: Record<number, string> = {}) => [...new Set([...mates, ...Object.keys(roles).map(Number)])];
 
 /** By seat, only from what the server sent this player. What says most comes last. */
 export function knownTo(game: GameView, mySeat: number, lang: Lang): Record<number, Known> {
@@ -72,10 +76,10 @@ export function knownTo(game: GameView, mySeat: number, lang: Lang): Record<numb
   // The pack knows which kind of wolf each of them is, which the table may not.
   if (me?.armed) pack(me.armed, undefined);
   for (const n of me?.past ?? []) {
-    if (n.kind === 'pack') pack(n.mates, n.roles);
+    if (n.kind === 'pack') pack(inPack(n.mates, n.roles), n.roles);
     if (n.kind === 'sealed' && n.roles) pack(Object.keys(n.roles).map(Number), n.roles);
   }
-  if (turn?.teammates) pack(turn.teammates, turn.packRoles);
+  if (turn?.teammates) pack(inPack(turn.teammates, turn.packRoles), turn.packRoles);
 
   // More exact than what a check says.
   if (me?.neighbour) put(me.neighbour.seat, me.neighbour.role);

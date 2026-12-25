@@ -1,11 +1,11 @@
 import {
-  NightSkill, type CauseId, type DeathListener, type GameContext, type GameView, type NightEndListener, type Repeat, type Seat, type VoteAdder,
+  NightSkill, type CauseId, type DeathListener, type GameContext, type GameView, type NightEndListener, type Repeat, type Seat, type Target, type VoteAdder,
 } from '../../contract/index.ts';
-import { isWolf, WOLF } from '../camps.ts';
+import { GOOD, isWolf, WOLF } from '../camps.ts';
 
 /** 标记：夜里只选人，之后某个时机才生效 */
 export abstract class MarkSkill extends NightSkill {
-  protected use() {}
+  protected use(_g: GameContext, _me: Seat, _targets: Target[]) {}
 }
 
 /** 魅惑：自己出局时，当晚魅惑的人殉情，效力到下一次入夜；当晚没选就是空连，不带人。只有被骑士决斗出局不带人 */
@@ -55,6 +55,42 @@ export class Bewitch extends MarkSkill {
 /** 今晚有狼被迷惑 */
 export const wolfBewitched = (g: GameView) => g.pickedTonight('bewitch').some((x) => isWolf(g, x));
 
+/** 蚀时狼妃封锁：最先行动，当晚好人对他用的技能都落回自己身上，解药除外。可以选自己。真的弹回过一次，从下一晚起就没有这个技能了。 */
+export class Eclipse extends MarkSkill {
+  readonly id = 'eclipse';
+  override readonly self = true;
+  protected override repeat(): Repeat {
+    return { rule: 'consecutive', code: 'sameTargetTwice' };
+  }
+  protected override use(g: GameContext, me: Seat, [target]: Target[]) {
+    g.mirror(target, GOOD, me);
+  }
+  override spent(g: GameView, me: Seat) {
+    return g.s.log.some((e) => e.type === 'mirrored' && e.by === me);
+  }
+  protected override ready(g: GameView, me: Seat) {
+    return this.spent(g, me) ? 'alreadyDone' : null;
+  }
+  override info(g: GameView, me: Seat): Record<string, unknown> {
+    return this.spent(g, me) ? { worked: true } : {};
+  }
+  override worked(g: GameView, me: Seat) {
+    return this.spent(g, me);
+  }
+}
+
+/** 炼金魔女的未明之雾：圈定三人，狼队当晚只能刀其中一人，不刀就随机。狼鸦之爪不受影响。 */
+export class Mist extends MarkSkill {
+  readonly id = 'mist';
+  override readonly pick = 3;
+  override readonly self = true;
+  override readonly direct = true;
+  override readonly perGame = { times: 1, code: 'alreadyDone' };
+}
+/** 今晚圈定的号码；没有就是 null */
+export const mistTonight = (g: GameView): Seat[] | null =>
+  g.s.players.map((p) => g.usage(p.seat, 'mist')).find((u) => u.times > 0 && u.lastRound === g.s.round)?.last ?? null;
+
 /** 起舞：每晚选三人进舞池，每人一局只能进一次。天亮前结算，人少的一方出局。 */
 export class Dance extends MarkSkill implements NightEndListener {
   readonly id = 'dance';
@@ -69,7 +105,8 @@ export class Dance extends MarkSkill implements NightEndListener {
     return { danced: g.usage(me, this.id).targets };
   }
   onNightEnd(g: GameContext, me: Seat) {
-    const pool = g.pickedTonight(this.id);
+    // 选的人被封锁时，换成舞者自己，可能和他选的重复
+    const pool = [...new Set(g.pickedTonight(this.id))];
     const masked = g.pickedTonight('mask');
     // 舞者自己也在舞池，三个人当晚都不怕狼刀
     if (pool.includes(me)) for (const x of pool) g.protect(x, ['knife'], me);

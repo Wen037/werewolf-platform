@@ -308,6 +308,8 @@ const zh = {
   babyOthers: '其他金宝宝',
   kill: '刀',
   noKill: '空刀',
+  mistOn: (seats: number[]) => `未明之雾：今晚必须刀 ${seats.join('、')} 号中的一人，不选就随机`,
+  eclipsed: '昨晚封锁生效，技能已用完',
   killTonight: (seats: number[]) => (seats.length ? `今晚刀 ${seats.join('、')} 号` : '今晚空刀'),
   killWaits: (seats: number[]) => `等 ${seats.join('、')} 号确定`,
   killLine: (who: string) => `${who}刀 `,
@@ -364,7 +366,7 @@ const zh = {
     const at = (before: string, after = '') => (seats: number[]) => `${before} ${seats.join('、')} 号${after}`;
     return {
       mimic: at('已模仿'), poison: at('已毒'), save: at('已救'), guard: at('已守护'), charm: at('已魅惑'), fear: at('已恐惧'), swap: at('已交换'), dream: at('今晚梦游的是'), worship: at('你的榜样是'), convert: at('已转化'),
-      gift: at('礼物送给了'), dance: at('今晚共舞的是'), mask: at('已给', '戴面具'), hunt: at('已狩猎'), bite: at('已撕咬'), knife: at('已刀'), extraKnife: at('多刀了'), cloak: () => '今晚已顶盾', curse: at('已诅咒'), bewitch: at('已迷惑'),
+      gift: at('礼物送给了'), dance: at('今晚共舞的是'), mask: at('已给', '戴面具'), hunt: at('已狩猎'), bite: at('已撕咬'), knife: at('已刀'), extraKnife: at('多刀了'), cloak: () => '今晚已顶盾', curse: at('已诅咒'), bewitch: at('已迷惑'), eclipse: at('已封锁'), mist: at('狼队今晚只能刀'), ravenClaw: at('已爪击'),
     } as Record<string, (seats: number[]) => string>;
   })(),
   giveMask: '请选择一名玩家给予面具',
@@ -375,7 +377,7 @@ const zh = {
   /** Shown on a seat right after a skill is used on it. */
   marks: {
     poison: '毒', save: '救', guard: '守护', charm: '魅惑', fear: '恐惧', swap: '交换', dream: '梦游', worship: '榜样', convert: '转化', gift: '礼物',
-    dance: '共舞', mask: '面具', hunt: '狩猎', bite: '撕咬', knife: '刀', extraKnife: '刀', cloak: '顶盾', curse: '诅咒', bewitch: '迷惑',
+    dance: '共舞', mask: '面具', hunt: '狩猎', bite: '撕咬', knife: '刀', extraKnife: '刀', cloak: '顶盾', curse: '诅咒', bewitch: '迷惑', eclipse: '封锁', mist: '圈定', ravenClaw: '爪击',
   } as Record<string, string>,
   picked: '已选',
   skills: {
@@ -401,6 +403,9 @@ const zh = {
     bite: { title: '今晚撕咬谁？', button: '撕咬' },
     curse: { title: '今晚诅咒谁？', button: '诅咒' },
     bewitch: { title: '今晚迷惑谁？', button: '迷惑' },
+    eclipse: { title: '今晚封锁谁？', button: '封锁' },
+    mist: { title: '今晚圈哪三个人？', button: '未明之雾' },
+    ravenClaw: { title: '觉醒爪击谁？', button: '觉醒爪击' },
   } as Record<string, SkillText>,
   gifts: { check: '查验', poison: '毒药', guard: '守护' } as Record<string, string>,
   addRobot: '加机器人',
@@ -804,6 +809,8 @@ const en: typeof zh = {
   babyOthers: 'Other Golden Babies',
   kill: 'Kill',
   noKill: 'No kill',
+  mistOn: (seats) => `Mist: you must kill seat ${seats.slice(0, -1).join(', ')} or ${seats.at(-1)} tonight. No choice, and chance picks`,
+  eclipsed: 'Your lock turned a skill back. It is used up',
   killTonight: (seats) => (seats.length ? `Tonight you kill ${seats.join(', ')}` : 'No kill tonight'),
   killWaits: (seats) => `Waiting for ${seats.join(', ')} to confirm`,
   killLine: (who) => `${who}→ `,
@@ -859,7 +866,7 @@ const en: typeof zh = {
     const at = (before: string, after = '') => (seats: number[]) => `${before} ${seats.join(', ')}${after}`;
     return {
       mimic: at('Mimicked seat'), poison: at('Poisoned seat'), save: at('Saved seat'), guard: at('Guarding seat'), charm: at('Charmed seat'), fear: at('Blocked seat'), swap: at('Swapped seats'), dream: at('Sleepwalking: seat'), worship: at('Your idol: seat'), convert: at('Turned seat'),
-      gift: at('Gift sent to seat'), dance: at('Dancing: seats'), mask: at('Masked seat'), hunt: at('Hunting seat'), bite: at('Bit seat'), knife: at('Killing seat'), extraKnife: at('Extra kill: seat'), cloak: () => 'Shield is up tonight', curse: at('Cursed seat'), bewitch: at('Bewitched seat'),
+      gift: at('Gift sent to seat'), dance: at('Dancing: seats'), mask: at('Masked seat'), hunt: at('Hunting seat'), bite: at('Bit seat'), knife: at('Killing seat'), extraKnife: at('Extra kill: seat'), cloak: () => 'Shield is up tonight', curse: at('Cursed seat'), bewitch: at('Bewitched seat'), eclipse: at('Locked seat'), mist: (x) => `The pack must kill one of ${x.join(', ')}`, ravenClaw: at('Clawed seat'),
     };
   })(),
   giveMask: 'Choose a player to get the mask',
@@ -869,7 +876,7 @@ const en: typeof zh = {
   notInPool: 'Not in',
   marks: {
     poison: 'Poison', save: 'Save', guard: 'Guard', charm: 'Charm', fear: 'Block', swap: 'Swap', dream: 'Dream', worship: 'Idol', convert: 'Turn', gift: 'Gift',
-    dance: 'Dance', mask: 'Mask', hunt: 'Hunt', bite: 'Bite', knife: 'Kill', extraKnife: 'Kill', cloak: 'Shield', curse: 'Curse', bewitch: 'Bewitch',
+    dance: 'Dance', mask: 'Mask', hunt: 'Hunt', bite: 'Bite', knife: 'Kill', extraKnife: 'Kill', cloak: 'Shield', curse: 'Curse', bewitch: 'Bewitch', eclipse: 'Lock', mist: 'Mist', ravenClaw: 'Claw',
   },
   picked: 'Picked',
   skills: {
@@ -895,6 +902,9 @@ const en: typeof zh = {
     bite: { title: 'Who will you bite?', button: 'Bite' },
     curse: { title: 'Who will you curse?', button: 'Curse' },
     bewitch: { title: 'Who will you bewitch?', button: 'Bewitch' },
+    eclipse: { title: 'Who will you lock?', button: 'Lock' },
+    mist: { title: 'Which three players?', button: 'Mist' },
+    ravenClaw: { title: 'Who will you claw?', button: 'Claw' },
   },
   gifts: { check: 'Check', poison: 'Poison', guard: 'Guard' },
   addRobot: 'Add a robot',

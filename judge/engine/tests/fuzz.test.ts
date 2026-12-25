@@ -5,7 +5,7 @@ import { apply, BOARDS, content, newGame, OPEN_EYES, RuleError, score, sideOf, t
 
 /** 每个板子跑几局；交付前可以加大，例如 FUZZ_GAMES=40 */
 const GAMES = Number(process.env.FUZZ_GAMES ?? 10);
-const TYPES = ['wolfVote', 'knife', 'extraKnife', 'mimic', 'check', 'guard', 'charm', 'save', 'poison', 'signup', 'withdraw', 'vote', 'selfDestruct', 'duel', 'shoot', 'badge', 'worship', 'dance', 'peek', 'mask', 'cloak', 'bite', 'investigate', 'accuse', 'swap', 'fear', 'convert', 'hunt', 'gift', 'dream', 'direction', 'arrange', 'slaughter', 'boomTake', 'induce', 'take', 'sting', 'wardByDay', 'curse', 'bewitch'];
+const TYPES = ['wolfVote', 'knife', 'extraKnife', 'mimic', 'check', 'guard', 'charm', 'save', 'poison', 'signup', 'withdraw', 'vote', 'selfDestruct', 'duel', 'shoot', 'badge', 'worship', 'dance', 'peek', 'mask', 'cloak', 'bite', 'investigate', 'accuse', 'swap', 'fear', 'convert', 'hunt', 'gift', 'dream', 'direction', 'arrange', 'slaughter', 'boomTake', 'induce', 'take', 'sting', 'wardByDay', 'curse', 'bewitch', 'eclipse', 'ravenClaw', 'mist', 'revive', 'rewind'];
 
 const run = (name: string, boardOf: (rnd: (n: number) => number) => BoardId | BoardConfig) => {
   test(`随机对局 ${name}`, () => {
@@ -21,7 +21,7 @@ const run = (name: string, boardOf: (rnd: (n: number) => number) => BoardId | Bo
         for (let i = 0; i < 40 && s.phase.kind !== 'ended'; i++) {
           const type = s.rules.guessRoles && !rnd(12) ? OPEN_EYES : TYPES[rnd(TYPES.length)];
           if (['selfDestruct', 'boomTake', 'induce'].includes(type) && rnd(8)) continue;
-          const a = { type, seat: 1 + rnd(seats), target: 1 + rnd(seats), ...(type === 'dance' ? { targets: [1 + rnd(seats), 1 + rnd(seats), 1 + rnd(seats)] } : type === 'swap' ? { targets: [1 + rnd(seats), 1 + rnd(seats)] } : {}), choice: ['check', 'poison', 'guard'][rnd(3)], join: rnd(3) === 0, clockwise: rnd(2) === 0, order: rnd(2) ? [0, 1] : [1, 0] } as Action;
+          const a = { type, seat: 1 + rnd(seats), target: 1 + rnd(seats), ...(type === 'dance' || type === 'mist' ? { targets: [1 + rnd(seats), 1 + rnd(seats), 1 + rnd(seats)] } : type === 'swap' ? { targets: [1 + rnd(seats), 1 + rnd(seats)] } : {}), choice: ['check', 'poison', 'guard'][rnd(3)], join: rnd(3) === 0, clockwise: rnd(2) === 0, order: rnd(2) ? [0, 1] : [1, 0] } as Action;
           // 谍影重重里乱猜的人马上就死光了，所以猜错的大多不算
           if (type === OPEN_EYES && s.phase.kind === 'night' && !(s.steps[s.phase.step] in content.roles[s.players[a.seat! - 1].role as RoleName].night) && rnd(30)) continue;
           const before = i === 0 ? JSON.stringify(s) : null;
@@ -35,7 +35,7 @@ const run = (name: string, boardOf: (rnd: (n: number) => number) => BoardId | Bo
         if (s.phase.kind !== 'ended') s = apply(s, { type: 'next' });
         assert.ok(s.players.every((p) => !p.out || !p.alive), '出局的人不应还存活');
         assert.ok(s.sheriff === null || !s.players[s.sheriff - 1].out || s.phase.kind === 'skills' || s.phase.kind === 'ended');
-        if (s.phase.kind === 'speech') assert.ok(s.players.every((p) => p.alive !== p.out), '发言阶段死讯应已全部公布');
+        if (s.phase.kind === 'speech' && s.announced) assert.ok(s.players.every((p) => p.alive !== p.out), '发言阶段死讯应已全部公布');
       }
       const scores = score(s);
       assert.ok(scores.length === seats && scores.every((x) => Number.isFinite(x.total)));

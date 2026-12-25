@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { stageSeconds } from '../../shared/steps.ts';
-import type { GameView, SkillView } from '../../shared/protocol.ts';
+import type { DayView, GameView, SkillView } from '../../shared/protocol.ts';
 import { GuideButton } from '../BoardGuide.tsx';
 import { daySeats } from '../day-seats.ts';
 import { dayTexts, type DayStage } from '../day-text.ts';
@@ -25,12 +25,12 @@ import type { Mine, PhoneProps } from './types.ts';
 const HURRY_SECONDS = 5;
 
 /** Nothing to choose here, so there is time to mark the others. */
-const TALKS = ['campaign', 'speech', 'exilePk', 'lastWords'];
+const TALKS = ['campaign', 'speech', 'exilePk', 'plea', 'lastWords'];
 
 type Props = PhoneProps & { game: GameView; me: Mine; stage: Exclude<DayStage, { kind: 'over' }>; clockGap: number };
 
 /** Stages in which some role may step in. Everyone still in the game gets the same button. */
-const SKILL_STAGES = ['signup', 'campaign', 'lastCall', 'sheriffVote', 'direction', 'speech', 'exilePk', 'dusk'];
+const SKILL_STAGES = ['signup', 'campaign', 'lastCall', 'sheriffVote', 'direction', 'speech', 'exilePk', 'rescue', 'revote', 'dusk'];
 
 export function DayPhone({ room, live, waiting, error, send, game, me, stage, clockGap }: Props) {
   const { lang, t: common } = useLang();
@@ -170,7 +170,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
       </main>
       {marking !== null && <MarkSheet seat={marking} board={room.board} mark={marks[marking]} onMark={(role) => mark(marking, role)} onClose={() => setMarking(null)} />}
       {sheet === 'skill' && (
-        <SkillSheet skills={day.skills} ward={day.ward} onClose={() => setSheet(null)} onUse={(k, target) => { send({ type: 'move', skill: k.skill, targets: target === null ? [] : [target] }); setSheet(null); }} />
+        <SkillSheet skills={day.skills} day={day} onClose={() => setSheet(null)} onUse={(k, target) => { send({ type: 'move', skill: k.skill, targets: target === null ? [] : [target] }); setSheet(null); }} />
       )}
       {sheet === 'votes' && (
         <Sheet onClose={() => setSheet(null)}>
@@ -237,10 +237,13 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
       case 'exit':
         if (!day.blocked) return <span>{t.wait}</span>;
         return <span className="text-balance">{t.blocked(day.blocked)}</span>;
+      case 'rescue':
+      case 'revote':
       case 'dusk':
         // The same for everyone who may still have a skill.
         return acts ? <Choice hint on={false} onClick={() => can && setSheet('skill')}>{t.skill}</Choice> : <span>{t.wait}</span>;
       case 'news':
+      case 'plea':
         return null;
       default:
         return <span>{t.wait}</span>;
@@ -252,13 +255,15 @@ function Choice({ on, hint, onClick, children }: { on: boolean; hint?: boolean; 
   return <button type="button" aria-pressed={on} data-hint={hint || undefined} onClick={onClick} className={`btn btn-small ${on ? 'btn-gold' : 'btn-dark'}`}>{children}{on && <Tick />}</button>;
 }
 
-function SkillSheet({ skills, ward, onClose, onUse }: { skills: SkillView[]; ward?: number; onClose: () => void; onUse: (k: SkillView, target: number | null) => void }) {
+function SkillSheet({ skills, day, onClose, onUse }: { skills: SkillView[]; day: DayView; onClose: () => void; onUse: (k: SkillView, target: number | null) => void }) {
   const { lang, t: common } = useLang();
   const t = dayTexts[lang];
   const [target, setTarget] = useState<number | null>(null);
   return (
     <Sheet onClose={onClose}>
-      {ward !== undefined && <p>{t.warding(ward)}</p>}
+      {day.ward !== undefined && <p>{t.warding(day.ward)}</p>}
+      {day.knives && <p>{t.knifed(day.knives)}</p>}
+      {day.revived !== undefined && <p>{t.revived(day.revived)}</p>}
       {!skills.length && <><h2 className="text-xl">{t.skillNone}</h2><p>{t.skillNoneText}</p></>}
       {skills.map((k) => (
         <section key={k.skill} className="flex flex-col gap-3">

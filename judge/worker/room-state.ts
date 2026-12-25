@@ -115,7 +115,7 @@ function stepsOf(board: string): string[] {
   const { roles } = findBoard(board)!;
   const night: string[] = engine.newGame({ board: engineBoard(board), seed: 1 }).steps.flatMap(timersOf);
   /** Day stages that only some boards have. */
-  const only: Partial<Record<DayStep, boolean>> = { verdict: !!roles['detective'], dusk: !!roles['pufferfish'] };
+  const only: Partial<Record<DayStep, boolean>> = { verdict: !!roles['detective'], dusk: !!roles['pufferfish'], revote: !!roles['sequencePrince'], rescue: !!roles['alchemist'] };
   const day = (Object.keys(daySteps) as DayStep[]).filter((id) => only[id] ?? true);
   const all = [...night, ...day];
   boardSteps.set(board, all);

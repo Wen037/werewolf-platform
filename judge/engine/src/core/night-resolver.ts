@@ -1,7 +1,7 @@
 import { isNightEndListener, type NightRecord, type Seat } from '../contract/index.ts';
 import type { Deaths, MatchBase } from './ports.ts';
 
-export const emptyNight = (): NightRecord => ({ attacks: [], shields: [], heals: [], swaps: [], teamVotes: {}, groups: [] });
+export const emptyNight = (): NightRecord => ({ attacks: [], shields: [], heals: [], swaps: [], mirrors: [], teamVotes: {}, groups: [] });
 
 const actors = (list: { by: Seat | null }[]) => list.map((x) => x.by);
 
@@ -14,9 +14,23 @@ export class NightResolver {
     this.m = m;
   }
 
-  resolve() {
+  /** 全部人行动完。昨夜的结果要压到白天时，只做这一步。 */
+  close() {
+    for (const { seat, skill } of this.m.listeners(isNightEndListener)) skill.onNightEnd(this.m.context, seat);
+  }
+
+  /** 压着的夜晚到白天才结算，但照样算夜里的事 */
+  settleLate() {
+    const { s } = this.m;
+    const { phase } = s;
+    s.withheld = false;
+    s.phase = { kind: 'night', step: s.steps.length - 1 };
+    this.settleAll();
+    s.phase = phase;
+  }
+
+  settleAll() {
     const { m } = this;
-    for (const { seat, skill } of m.listeners(isNightEndListener)) skill.onNightEnd(m.context, seat);
     const order = Object.keys(m.content.causes);
     const last = (seat: Seat) => (m.context.roleOf(seat).settlesLast ? 1 : 0);
     const attacks = [...m.s.night.attacks].sort(

@@ -1,5 +1,5 @@
 import type {
-  Cause, CauseId, Content, Deed, ExitState, GameContext, GameState, PhaseData, Player, Right, Seat, Skill, SkillId,
+  Cause, CauseId, Content, Deed, ExitState, GameContext, GameState, PhaseData, Player, Right, Seat, Skill, SkillId, Then,
 } from '../contract/index.ts';
 
 /**
@@ -31,8 +31,6 @@ export interface MatchBase {
   go(phase: PhaseData): void;
 }
 
-export type Then = 'speech' | 'night';
-
 export interface Judge {
   check(): void;
   winners(): Seat[];
@@ -54,6 +52,7 @@ export interface Flow {
   /** 白天结束：入夜之前还有人能用技能就先等他们 */
   dusk(): void;
   startNight(): void;
+  vote(): void;
   end(): void;
 }
 export interface Speaking {

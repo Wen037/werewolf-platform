@@ -23,6 +23,8 @@ export class Mimic extends NightSkill {
 /** 首夜选一人崇拜，胜负跟随他；不选就随机。对方不知情。 */
 export class Worship extends NightSkill {
   readonly id = 'worship';
+  /** 只改自己的胜负，不算对他用技能，狼妃弹不回 */
+  override readonly direct = true;
   override readonly nights = { to: 1 };
   override readonly perGame = { times: 1, code: 'alreadyDone' };
   override readonly required = true;
