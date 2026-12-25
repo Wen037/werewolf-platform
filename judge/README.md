@@ -124,6 +124,12 @@ python scripts/voice/record.py missing.json <模型文件夹>
 
 要让一个按钮闪，加上 `data-hint`；座位用 `open`。夜里不加，夜里的手机不能多出光。
 
+## Beta 标签、怎么玩和更新记录
+
+都在两个主页上，对局里不显示；「怎么玩」在等人页也能打开。文字在 `src/site-text.ts`，画面在 `src/SiteInfo.tsx`。
+
+每次上线玩家看得出的改动，在 `releases` 最前面加一版：版本号、日期、两三句玩家看得懂的话，中英文都写。以前玩过的人，下次打开开房的主页会自动看到一次，关掉就不再出现。
+
 ## 分享链接
 
 聊天软件显示的标题、简介和图片写在 `index.html` 的 `og:` 里，图片是 `public/share.jpg`（1200×630）。
