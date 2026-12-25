@@ -243,6 +243,8 @@ function act(s: RoomState, token: string, a: RoomAction, { now, seed, id, online
     case 'direction':
     case 'badge':
       return { ...s, game: play.dayAction(gameOf(s), seatOf(me), a, s.seconds, now) };
+    case 'endWords':
+      return { ...s, game: play.endWords(gameOf(s), seatOf(me), s.seconds, now) };
     case 'next':
       requireHost(me);
       return { ...s, game: play.next(gameOf(s), s.seconds, now) };

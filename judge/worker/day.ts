@@ -73,17 +73,6 @@ export function lastWordsSince(s: GameState, from: number): Seat[] {
   return [...new Set(seats)].filter((x) => s.players[x - 1]!.out && !s.players[x - 1]!.absent);
 }
 
-/** All of them are wolves, and everyone just saw it: they broke off the day, lost to the knight, or were named by the detective. Any other wolf gets the same time as the rest, or it would give them away. */
-export function wolfWords(s: GameState, from: number, seats: Seat[]): boolean {
-  const seen = s.log.slice(from).filter((e) => e.public).flatMap((raw) => {
-    const e = toPublic(raw);
-    if (e.type === 'selfDestruct') return [e.seat];
-    if (e.type === 'duel') return e.hit ? [e.target] : [];
-    return e.type === 'revealed' && content.roles[e.role as RoleName].camp === 'wolf' ? [e.seat] : [];
-  });
-  return seats.length > 0 && seats.every((x) => seen.includes(x));
-}
-
 /** Nothing in the log says that somebody left with a player who was shot, but everyone sees it. */
 const tookAlong = (s: GameState, seat: Seat): Seat[] =>
   s.deeds.filter((d) => d.kind === 'out' && d.cause === 'lovesick' && d.by === seat && d.day !== undefined).map((d) => d.target);

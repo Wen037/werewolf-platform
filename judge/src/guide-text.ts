@@ -58,7 +58,7 @@ export const rolePoints: Record<string, Point[]> = {
   wolf: [
     p('狼队选的人不一样时，票多的算，一样多就随机。', 'If the pack disagrees, the most picks decide. A tie is random.'),
     p('可以不刀人，也可以刀自己或队友。', 'The pack may kill nobody, or one of its own.'),
-    p('自爆可以在竞选警长或发言时用。之后有 20 秒遗言，然后天黑，当天不投票。', 'Self-destruct works during the election or the talk. You have 20 seconds for last words, then night falls without a vote.'),
+    p('自爆可以在竞选警长或发言时用。之后可以留遗言，然后天黑，当天不投票。', 'Self-destruct works during the election or the talk. You may leave last words, then night falls without a vote.'),
   ],
   wolfKing: [
     p('中刀、被放逐、被枪带走时，都可以带人。', 'Works after a kill at night, an exile or a shot.'),
@@ -160,7 +160,7 @@ export const rolePoints: Record<string, Point[]> = {
   ],
   knight: [
     p('一局一次，只能在投票放逐前的发言时用。平票后再发言时不能用。', 'Once a game, only during the talk before the exile vote, not during the talk after a tie.'),
-    p('对方是狼人，留 20 秒遗言后天黑。对方是好人，大家继续发言。', 'If it was a wolf, they have 20 seconds for last words, then night falls. If it was a good player, the talk goes on.'),
+    p('对方是狼人，可以留遗言，然后天黑。对方是好人，大家继续发言。', 'If it was a wolf, they may leave last words, then night falls. If it was a good player, the talk goes on.'),
     p('灯影预言家是好人，决斗他你会出局。', 'The Shadow Seer is good, so that duel removes you.', 'lampSeer'),
     p('决斗到狼美人，被魅惑的人不会殉情。', 'If you duel the Wolf Beauty, the charmed player does not die.', 'wolfBeauty'),
   ],

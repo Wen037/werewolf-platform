@@ -34,6 +34,7 @@ const fields: Record<ClientMessage['type'], Record<string, Check>> = {
   chat: { text },
   signup: { join: flag },
   withdraw: {},
+  endWords: {},
   vote: { target: seatOrNone },
   direction: { clockwise: flag },
   badge: { target: seatOrNone },

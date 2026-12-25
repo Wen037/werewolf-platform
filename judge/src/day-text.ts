@@ -53,6 +53,9 @@ const zh = {
   nextStage: '下一阶段',
   nextAsk: '是否进入下一阶段？',
   nextIs: (kind: Stage['kind']) => `下一阶段：${kind === 'night' ? '天黑' : kind === 'speech' ? '白天发言' : stepName(kind).zh}`,
+  wordsEnd: '结束遗言',
+  wordsAsk: '结束你的遗言吗？',
+  wordsAskText: '说完了或不想说，都可以结束。',
   withdrawAsk: '要退水吗？',
   withdrawAskText: '退水后这次不能再当警长。',
   cannotVote: '这一轮你不投票',
@@ -78,7 +81,7 @@ const zh = {
   skillNone: '现在没有可以用的技能',
   skillNoneText: '每个人都有这个按钮，点了别人也不知道。',
   skills: {
-    selfDestruct: { button: '自爆', text: '你马上出局，留 20 秒遗言后天黑。' },
+    selfDestruct: { button: '自爆', text: '你马上出局，可以留遗言，然后天黑。' },
     duel: { button: '决斗', text: '翻牌决斗一人。是狼人他出局，是好人你出局。' },
     investigate: { button: '翻牌', text: '你拿到警徽。发言结束后，你必须指定一人出局。' },
     shoot: { button: '开枪', text: '带走一名还在场上的人。' },
@@ -114,7 +117,7 @@ const zh = {
       case 'verdict': return { title: `${s.seat} 号侦探指定一人`, sub: '今天不投票，由侦探指定一人出局。' };
       case 'exileVote': return { title: s.round === 1 ? '放逐投票' : '平票，再投一次', sub: s.round === 1 ? '投完前别人看不到你的票。可以投自己。' : '只能投平票的人，他们自己不能投。' };
       case 'exilePk': return { title: `${seatsZh(s.tied)}平票`, sub: `平票的人再发言，然后其他人再投一次。${s.silent ? `${s.silent} 号机器人不发言。` : ''}` };
-      case 'lastWords': return { title: `${seatsZh(s.seats)}留遗言`, sub: s.seconds ? `${s.seconds} 秒。` : s.seats.length > 1 ? '一个一个说。' : '在桌上说。' };
+      case 'lastWords': return { title: `请 ${seatsZh(s.seats)}发表遗言`, sub: s.seats.length > 1 ? '一个一个说。' : '' };
       case 'over': return { title: zh.won[s.winner] ?? zh.wonOther, sub: `第 ${s.day} 天。${(s.events ?? []).map(zh.news).join('')}` };
     }
   },
@@ -240,6 +243,9 @@ const en: typeof zh = {
   nextStage: 'Next stage',
   nextAsk: 'Go to the next stage?',
   nextIs: (kind) => `Next: ${kind === 'night' ? 'Night falls' : kind === 'speech' ? 'Open talk' : stepName(kind).en}`,
+  wordsEnd: 'End last words',
+  wordsAsk: 'End your last words?',
+  wordsAskText: 'Whether you are done or have nothing to say.',
   withdrawAsk: 'Withdraw?',
   withdrawAskText: 'You cannot become sheriff in this election afterwards.',
   cannotVote: 'You do not vote this round',
@@ -265,7 +271,7 @@ const en: typeof zh = {
   skillNone: 'No skill to use now',
   skillNoneText: 'Everyone has this button, so opening it tells nobody anything.',
   skills: {
-    selfDestruct: { button: 'Self-destruct', text: 'You leave at once, with 20 seconds for last words. Then night falls.' },
+    selfDestruct: { button: 'Self-destruct', text: 'You leave at once, and may leave last words. Then night falls.' },
     duel: { button: 'Duel', text: 'Reveal and duel one player. A wolf leaves. If good, you leave.' },
     investigate: { button: 'Reveal', text: 'You take the badge. After the talk you must name one player to leave.' },
     shoot: { button: 'Shoot', text: 'Take one player who is still in.' },
@@ -301,7 +307,7 @@ const en: typeof zh = {
       case 'verdict': return { title: `Detective ${s.seat} names a player`, sub: 'No vote today. The Detective removes one player.' };
       case 'exileVote': return { title: s.round === 1 ? 'Exile vote' : 'Tied. Vote again', sub: s.round === 1 ? 'Votes stay hidden until all are in. You may vote for yourself.' : 'Only the tied players can be chosen, and they do not vote.' };
       case 'exilePk': return { title: `${seatsEn(s.tied)} tied`, sub: `They speak again, then the others vote again.${s.silent ? ` The robot, seat ${s.silent}, does not talk.` : ''}` };
-      case 'lastWords': return { title: `Last words: ${seatsEn(s.seats).toLowerCase()}`, sub: s.seconds ? `${s.seconds} seconds.` : s.seats.length > 1 ? 'One at a time.' : 'At the table.' };
+      case 'lastWords': return { title: `Last words: ${seatsEn(s.seats).toLowerCase()}`, sub: s.seats.length > 1 ? 'One at a time.' : '' };
       case 'over': return { title: en.won[s.winner] ?? en.wonOther, sub: [`Day ${s.day}.`, ...(s.events ?? []).map(en.news)].join(' ') };
     }
   },

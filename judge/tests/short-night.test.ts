@@ -137,31 +137,37 @@ describe('last words by day', () => {
   });
 });
 
-describe('last words of a wolf', () => {
-  it('last 20 seconds after losing a duel, and the good knight has no limit', () => {
-    for (const target of ['wolf', 'villager']) {
-      const t = Game.of('beauty', 12);
-      const [knight, other] = [t.who('knight'), t.living(target)[0]!];
-      t.until('speech').use(knight, 'duel', other);
-      t.until('lastWords');
-      const { stage } = t;
-      if (target === 'wolf') expect(stage).toEqual({ kind: 'lastWords', day: 1, seats: [t.seat(other)], seconds: 20 });
-      else expect(stage).toEqual({ kind: 'lastWords', day: 1, seats: [t.seat(knight)] });
-      expect(t.s.game!.endsAt === null).toBe(target !== 'wolf');
-    }
+describe('the end of last words', () => {
+  it('is up to the player, also for a wolf that everyone knows of', () => {
+    const t = Game.of('detective', 12);
+    const wolf = t.living('wolf')[0]!;
+    t.accuse(wolf);
+    t.until('lastWords');
+    expect(t.stage).toMatchObject({ kind: 'lastWords', seats: [t.seat(wolf)] });
+    expect(t.s.game!.endsAt).toBeNull();
+    expect(() => t.do(t.tokens.find((x) => x !== wolf)!, { type: 'endWords' })).toThrow('notNow');
+    t.do(wolf, { type: 'endWords' });
+    expect(t.stage.kind).not.toBe('lastWords');
+    expect(() => t.do(wolf, { type: 'endWords' })).toThrow('notNow');
   });
 
-  it('last 20 seconds when the detective turns the card over, but are not timed when nobody knows of the wolf', () => {
-    const t = Game.of('detective', 12);
-    t.accuse(t.living('wolf')[0]!);
-    t.until('lastWords');
-    expect(t.stage).toMatchObject({ seconds: 20 });
-    const exiled = Game.of('classic', 12);
-    exiled.until('exileVote');
-    for (const x of exiled.tokens) exiled.do(x, { type: 'vote', target: exiled.seat(exiled.living('wolf')[0]!) });
-    exiled.until('lastWords');
-    expect(exiled.stage).not.toHaveProperty('seconds');
-    expect(exiled.s.game!.endsAt).toBeNull();
+  it('comes when all of them are done, or when the host goes on', () => {
+    for (const host of [true, false]) {
+      const t = Game.of('beauty', 12);
+      const [beauty, lover] = [t.who('wolfBeauty'), t.living('villager')[0]!];
+      t.until('night', 'wolfBeauty').use(beauty, 'charm', lover);
+      t.until('exileVote');
+      for (const x of t.tokens) t.do(x, { type: 'vote', target: t.seat(beauty) });
+      t.until('lastWords');
+      const { at } = t.view(lover).game!;
+      t.do(lover, { type: 'endWords' });
+      expect(t.stage).toMatchObject({ kind: 'lastWords', seats: [t.seat(beauty)] });
+      // Still the same moment, so the judge does not ask again.
+      expect(t.view(lover).game!.at).toBe(at);
+      if (host) t.do('t1', { type: 'next' });
+      else t.do(beauty, { type: 'endWords' });
+      expect(t.stage).toMatchObject({ kind: 'night', night: 2 });
+    }
   });
 });
 
