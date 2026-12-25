@@ -509,6 +509,44 @@ describe('the Merchant', () => {
   });
 });
 
+describe('the Lucky One', () => {
+  /** What the player who got the gift sees in every night's call, in the first four nights. */
+  function nights(gift: string, to: 'villager' | 'wolf', { useIn = 0, killed = false } = {}) {
+    const t = Table.start('merchant', 12, 7);
+    const cast = Object.fromEntries(t.tokens.map((x) => [x, t.roleOf(x)]));
+    const lucky = t.tokens.find((x) => cast[x] === to)!;
+    t.do('t1', { type: 'nightfall' });
+    t.waitFor('merchant');
+    t.do(t.who('merchant'), { type: 'move', skill: 'gift', targets: [t.seat(lucky)], choice: gift });
+    const seen: Record<number, { skills: string[]; gift: string | null | undefined } | null> = {};
+    while (!(4 in seen)) {
+      const { stage } = t;
+      if (stage.kind === 'night' && stage.part === 'act') {
+        if (stage.step === 'wolves' && stage.night === 1 && killed) for (const x of t.tokens) if (t.turn(x)?.votes) t.do(x, { type: 'move', skill: 'wolfVote', targets: [t.seat(lucky)] });
+        if (stage.step === 'lucky') {
+          const turn = t.turn(lucky);
+          seen[stage.night] = turn && { skills: turn.skills.map((k) => k.skill), gift: turn.gift };
+          if (stage.night === useIn) t.do(lucky, { type: 'move', skill: gift, targets: [turn!.skills[0]!.seats.find((x) => x !== t.seat(lucky))!] });
+        }
+      }
+      if (t.s.game!.endsAt === null) t.do('t1', { type: 'next' });
+      else t.wait();
+    }
+    return seen;
+  }
+  const unused = (gift: string) => ({ skills: [gift], gift });
+  const used = { skills: [], gift: null };
+
+  it.each(['check', 'poison', 'guard'])('is asked every night and can keep the gift: %s', (gift) => {
+    expect(nights(gift, 'villager', { useIn: 3 })).toEqual({ 1: unused(gift), 2: unused(gift), 3: unused(gift), 4: used });
+    expect(nights(gift, 'villager', { useIn: 1 })).toEqual({ 1: unused(gift), 2: used, 3: used, 4: used });
+  });
+  it('is called every night too when that player is out, or when nobody got the gift', () => {
+    expect(nights('check', 'villager', { killed: true })).toEqual({ 1: unused('check'), 2: null, 3: null, 4: null });
+    expect(nights('check', 'wolf')).toEqual({ 1: null, 2: null, 3: null, 4: null });
+  });
+});
+
 describe('the shield of the Phantom Wolf', () => {
   /** The first day of a game in which the Phantom Wolf raised the shield, or did not. */
   function shielded(raise: boolean) {

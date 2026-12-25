@@ -288,6 +288,8 @@ export interface TurnView {
   checked?: { seat: number; result: string }[];
   babies?: number[];
   lucky?: string | null;
+  /** The one skill the Merchant gave this player, or null once it is used. It keeps for any later night. */
+  gift?: string | null;
   /** The Hunter was not blocked tonight. When blocked, `sealed` says so. */
   feared?: false;
   exiled?: { seat: number; camp: string } | null;
