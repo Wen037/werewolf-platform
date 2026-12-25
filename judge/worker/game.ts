@@ -1,8 +1,8 @@
 import { content, engine, isFlowAction, mvp, OPEN_EYES, RuleError, type Action, type GameState, type RoleId, type Seat } from '../engine/src/index.ts';
 import { CHAT_MAX, type CardView, type DrawnPick, type GameView, type Move, type PublicEvent, type RecordEntry, type Stage, type TurnView } from '../shared/protocol.ts';
-import { COUNTDOWN, defaultSeconds, happens, isTimed, stageSeconds, timerOf, WOLF_WORDS } from '../shared/steps.ts';
+import { COUNTDOWN, daySteps, defaultSeconds, happens, stageSeconds, timerOf } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
-import { afterTalk, dayStage, dayView, firstAfter, isDayStage, lastCall, lastWordsSince, leftSince, newsSince, silentNight, skipExit, statuses, toDayAction, votesOf, wolfWords, type DayAction, type DayStage } from './day.ts';
+import { afterTalk, dayStage, dayView, firstAfter, isDayStage, lastCall, lastWordsSince, leftSince, newsSince, silentNight, skipExit, statuses, toDayAction, votesOf, type DayAction, type DayStage } from './day.ts';
 import { drawnAtEnd, mayDraw, type Drawn } from './chance.ts';
 import { RoomError } from './errors.ts';
 import { toAction, turnOf, type ChatLine } from './night.ts';
@@ -222,7 +222,7 @@ export function timeUp(before: Game, seconds: Seconds, now: number, voice: boole
 
 /** The host ends a stage that waits for people to finish talking. */
 export function next(g: Game, seconds: Seconds, now: number): Game {
-  if (!isDayStage(g.stage) || g.stage.kind === 'over' || (g.endsAt !== null && g.stage.kind !== 'lastWords')) throw new RoomError('notNow');
+  if (!isDayStage(g.stage) || g.stage.kind === 'over' || g.endsAt !== null) throw new RoomError('notNow');
   return timeUp(g, seconds, now, true, g.aloud);
 }
 
@@ -239,7 +239,7 @@ export function carryOn(g: Game, now: number, quiet: boolean): Game {
 export function lineRead(g: Game, at: string, seconds: Seconds, now: number): Game {
   const { stage, endsAt } = g;
   if (endsAt === null || !isDayStage(stage) || momentOf(g) !== at) return g;
-  const end = isTimed(stage) ? now + stageSeconds(stage, seconds) * 1000 + COUNT_MS : now;
+  const end = stage.kind in daySteps ? now + stageSeconds(stage, seconds) * 1000 + COUNT_MS : now;
   return end < endsAt ? { ...g, endsAt: end } : g;
 }
 
@@ -348,7 +348,7 @@ function longer(e: PublicEvent, aloud: boolean): number {
 function open(g: Game, stage: DayStage, seconds: Seconds, now: number): Game {
   // The first call to vote reads out every candidate.
   const voice = stage.kind === 'sheriffVote' ? Math.max(VOICE_VOTE_MS, 5_500 + 1_100 * stage.candidates.length) : VOICE_MS;
-  return { ...record(g, ...opening(g, stage)), stage, ballots: undefined, opened: g.opened + 1, endsAt: isTimed(stage) ? now + voice + stageSeconds(stage, seconds) * 1000 : null };
+  return { ...record(g, ...opening(g, stage)), stage, ballots: undefined, opened: g.opened + 1, endsAt: stage.kind in daySteps ? now + voice + stageSeconds(stage, seconds) * 1000 : null };
 }
 
 const record = (g: Game, ...entries: RecordEntry[]): Game => ({ ...g, record: [...(g.record ?? []), ...entries] });
@@ -368,9 +368,8 @@ function enter(g: Game, seconds: Seconds, now: number): Game {
   const { state } = g;
   if (state.phase.kind === 'night' || state.phase.kind === 'speech') {
     const seats = lastWordsSince(state, g.heard).filter((x) => x !== g.robot?.seat);
-    const brief = wolfWords(state, g.heard, seats);
     g = { ...g, heard: state.log.length };
-    if (seats.length) return open(g, { kind: 'lastWords', day: dayOf(state), seats, ...(brief && { seconds: WOLF_WORDS }) }, seconds, now);
+    if (seats.length) return open(g, { kind: 'lastWords', day: dayOf(state), seats }, seconds, now);
   }
   if (state.phase.kind === 'night') return fall(g, now);
   const stage = stageOf(g, state);

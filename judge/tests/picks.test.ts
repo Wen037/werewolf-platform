@@ -141,7 +141,7 @@ describe('who left at night and then blew up', () => {
     return { t, wolf, other, seat: t.seat(wolf) };
   }
 
-  it('is among the deaths of the night, and speaks for 20 seconds', () => {
+  it('is among the deaths of the night, and has last words', () => {
     const { t, wolf, seat } = poisoned('classic');
     t.do(wolf, { type: 'move', skill: 'selfDestruct', targets: [] });
     expect(types(news(t))).toEqual(['selfDestruct', 'electionPaused', 'signup', 'nightDeaths']);
@@ -149,8 +149,8 @@ describe('who left at night and then blew up', () => {
     expect(words(t)).not.toContain('平安夜');
     t.wait();
     // Everyone knows that whoever blows up cannot shoot, so nobody is asked, even with a hunter on the board.
-    expect(t.stage).toEqual({ kind: 'lastWords', day: 1, seats: [seat], seconds: 20 });
-    t.wait();
+    expect(t.stage).toEqual({ kind: 'lastWords', day: 1, seats: [seat] });
+    t.do('t1', { type: 'next' });
     expect(t.stage).toMatchObject({ kind: 'night', night: 2 });
   });
 

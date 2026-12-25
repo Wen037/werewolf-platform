@@ -182,7 +182,7 @@ export type Stage =
   | { kind: 'verdict'; day: number; seat: number }
   | { kind: 'exileVote'; day: number; round: 1 | 2; candidates: number[]; voters: number[] }
   | { kind: 'exilePk'; day: number; tied: number[]; /** The robot is among them, and does not talk. */ silent?: number }
-  | { kind: 'lastWords'; day: number; seats: number[]; /** Only for a wolf that everyone knows to be one. Others talk as long as they like. */ seconds?: number }
+  | { kind: 'lastWords'; day: number; seats: number[] }
   | { kind: 'over'; day: number; winner: string; winners: number[]; players: Revealed[]; mvp: number[]; /** What ended the game. Missing in games stored before it was added. */ events?: PublicEvent[]; dawn?: boolean };
 
 /** Who decided where the talk starts: nobody but chance, the sheriff, chance because the sheriff did not choose or has left, or it goes on after a break. */

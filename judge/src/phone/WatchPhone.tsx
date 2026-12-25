@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { findBoard } from '../../shared/boards.ts';
-import { COUNTDOWN, isTimed, stageSeconds, stepName, timerOf } from '../../shared/steps.ts';
+import { COUNTDOWN, stageSeconds, stepName, timerOf } from '../../shared/steps.ts';
 import type { GameView } from '../../shared/protocol.ts';
 import { dropTicket } from '../api.ts';
 import { daySeats, goneTag } from '../day-seats.ts';
@@ -27,7 +27,7 @@ export function WatchPhone({ game, clockGap, ...phone }: PhoneProps & { game: Ga
   const night = stage.kind === 'night';
   const step = night && stage.part === 'act' ? stage.step : null;
   const dawn = night && stage.part === 'dawn';
-  const most = step && night ? stageSeconds({ kind: timerOf(step, stage.night) }, room.seconds) : dawn ? COUNTDOWN + 1 : isTimed(stage) ? stageSeconds(stage, room.seconds) : 0;
+  const most = step && night ? stageSeconds({ kind: timerOf(step, stage.night) }, room.seconds) : dawn ? COUNTDOWN + 1 : stage.kind in room.seconds ? stageSeconds(stage, room.seconds) : 0;
   const left = useSeconds(most ? game.endsAt : null, clockGap, most);
 
   if (claiming || room.me.claim !== null) return <NewPhone {...phone} onBack={() => setClaiming(false)} />;
