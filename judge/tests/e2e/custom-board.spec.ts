@@ -78,7 +78,7 @@ test('6 players fit a small phone, through the first night', async ({ page }) =>
   for (const step of ['狼人', '女巫', '预言家']) {
     while (!(await title.textContent())!.includes(`当前阶段：${step}`)) await next();
     await page.getByRole('button', { name: /正在行动/ }).first().click();
-    // Only a check has to be confirmed. The others need their last button on screen.
+    // The button each role needs last has to be on screen.
     await expect(page.getByRole('main').getByRole('button', { name: step === '预言家' ? /^确定$/ : step === '女巫' ? /^毒药$/ : /^空刀$/ })).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }

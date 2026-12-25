@@ -5,7 +5,7 @@ export interface Step {
   seconds: number;
   /** Everyone knows this step does nothing on other nights, so skipping it gives nothing away. */
   nights?: { from?: number; to?: number };
-  /** There is something to confirm here: a skill that tells the player something at once, or the wolves' kill, which also counts without. Any other choice counts when time is up. */
+  /** There is something to choose here, so there is a button to confirm it. Without that it counts when time is up. */
   confirm?: true;
 }
 
@@ -67,27 +67,27 @@ export const COUNTED_BY_DAY = ['signup', 'lastCall', 'sheriffVote', 'exit', 'exi
 /** Night steps, named as in the engine. */
 export const steps: Record<string, Step> = {
   goldenBaby: step('金宝宝', 'Golden Baby'),
-  nightmare: step('梦魇', 'Nightmare'),
-  magician: step('魔术师', 'Magician'),
+  nightmare: { ...step('梦魇', 'Nightmare'), confirm: true },
+  magician: { ...step('魔术师', 'Magician'), confirm: true },
   // The gift has to be given in the first night, so later nights go without these two.
-  merchant: { ...step('奇迹商人', 'Merchant'), nights: { to: 1 } },
+  merchant: { ...step('奇迹商人', 'Merchant'), nights: { to: 1 }, confirm: true },
   luckyNotice: { ...step('看手机', 'Phone check'), nights: { to: 1 } },
-  lonelyGirl: { ...step('混血儿', 'Half-Blood'), nights: { to: 1 } },
+  lonelyGirl: { ...step('混血儿', 'Half-Blood'), nights: { to: 1 }, confirm: true },
   gravekeeper: { ...step('守墓人', 'Gravekeeper'), nights: { from: 2 } },
-  dancer: { ...step('舞者', 'Dancer', 20), nights: { from: 2 } },
+  dancer: { ...step('舞者', 'Dancer', 20), nights: { from: 2 }, confirm: true },
   // Two things to do: look for a dancer, then give the mask.
   masker: { ...step('假面', 'Masked Wolf', 20), nights: { from: 2 }, confirm: true },
   hiddenWolf: { ...step('觉醒隐狼', 'Hidden Wolf'), confirm: true },
   gargoyle: { ...step('石像鬼', 'Gargoyle'), confirm: true },
   mirror: { ...step('魔镜少女', 'Mirror Girl'), confirm: true },
-  dreamer: step('摄梦人', 'Dreamer'),
-  guard: step('守卫', 'Guard'),
+  dreamer: { ...step('摄梦人', 'Dreamer'), confirm: true },
+  guard: { ...step('守卫', 'Guard'), confirm: true },
   wolves: { ...step('狼人', 'Werewolves', 40), confirm: true },
-  awakened: { ...step('觉醒石像鬼', 'Awakened Gargoyle'), nights: { to: 1 } },
-  wolfBeauty: step('狼美人', 'Wolf Beauty'),
-  phantomKing: step('怪盗狼王', 'Phantom Wolf'),
-  witch: step('女巫', 'Witch'),
-  witcher: { ...step('猎魔人', 'Demon Hunter'), nights: { from: 2 } },
+  awakened: { ...step('觉醒石像鬼', 'Awakened Gargoyle'), nights: { to: 1 }, confirm: true },
+  wolfBeauty: { ...step('狼美人', 'Wolf Beauty'), confirm: true },
+  phantomKing: { ...step('怪盗狼王', 'Phantom Wolf'), confirm: true },
+  witch: { ...step('女巫', 'Witch'), confirm: true },
+  witcher: { ...step('猎魔人', 'Demon Hunter'), nights: { from: 2 }, confirm: true },
   hunter: step('猎人', 'Hunter', 10),
   dog: { ...step('警犬', 'Police Dog'), nights: { from: 2 }, confirm: true },
   seer: { ...step('预言家', 'Seer'), confirm: true },

@@ -102,7 +102,9 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   const active = single ?? solo.find((k) => k.skill === choice.skill) ?? null;
   // Only the attacked player can be saved, so the witch does not have to point at them.
   const only = active?.skill === 'save' && active.seats.length === 1;
-  const finished = !!turn && !team && !solo.length && turn.used.length > 0;
+  /** Confirmed to use nothing. The server has nothing to know about that. */
+  const [passed, setPassed] = useState(false);
+  const finished = !!turn && !team && ((!solo.length && turn.used.length > 0) || passed);
   // Votes can change at any time; anything else waits until the last tap is confirmed.
   const canPick = live && !(sending && !team) && !!turn && !finished && !turn.kill && left > 0;
   /** A wolf confirms the kill, and then waits for the rest of the pack. */
@@ -139,7 +141,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
       const picked = turn.picks.find((m) => m.skill === k.skill);
       // Nothing to point at, so a second tap takes it back.
       const whole = !k.pick || (k.skill === 'save' && k.seats.length === 1);
-      if (whole && !k.confirm && picked) {
+      if (whole && picked) {
         send({ type: 'takeBack', skill: k.skill });
         return setChoice(nothing);
       }
@@ -164,10 +166,11 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
     cancel: () => canPick && change({ ...choice, seats: [], option: null }, active),
   };
   const filled = !!active && choice.seats.length === active.pick && (!active.choices.length || choice.option !== null);
-  const canConfirm = canPick && !!active?.confirm && filled;
+  const canConfirm = canPick && (filled || choice.skip);
   const confirm = () => {
     setRefused(null);
     if (killing) return send({ type: 'confirmKill' });
+    if (choice.skip) return setPassed(true);
     send({ type: 'move', skill: active!.skill, targets: choice.seats, choice: choice.option ?? undefined });
   };
 
@@ -184,14 +187,14 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
       return tips.asleep;
     }
     if (turn.open) return tips.openEyes;
+    if (finished && !turn.used.some((u) => FINDS.has(u.skill))) return tips.done;
     if (onlyLook(turn) || turn.kill || finished) return tips.seen;
     if (killing) return killSure ? tips.pack : killChosen ? tips.confirm : tips.tapConfirm;
     if (team) return vote === undefined ? tips.tap : tips.change;
     if (!solo.length) return tips.seen;
-    if (active?.confirm) return filled ? tips.confirm : tips.tapConfirm;
-    if (choice.skip || turn.picks.length) return tips.change;
+    if (filled || choice.skip) return tips.confirm;
     if (!active) return turn.potions ? tips.potion : tips.skill;
-    return tips.tap;
+    return tips.tapConfirm;
   };
   const failed = !!error && !sending && !team && filled;
 
@@ -233,12 +236,10 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   // The pack's words stay in the middle until dawn, also after its step.
   const lines = turn ? turn.chat ?? [] : (game.me?.past ?? []).flatMap((n) => (n.kind === 'chat' && n.night === stage.night ? n.lines : []));
   const unsentLines = waiting.flatMap((m) => (m.type === 'chat' ? [m.text] : []));
-  /** Chosen, and nothing to confirm. */
-  const settled = killing ? killSure : !!turn && !active?.confirm && turn.picks.length > 0;
   /** Everyone knows which step it is, so the button is there on every phone or on none. */
   const foot = step && acting && steps[step]!.confirm ? (
-    <button type="button" disabled={!(canConfirm || canConfirmKill)} onClick={confirm} data-on={(killing ? killSent : sending) || finished || settled || undefined} data-ready={canConfirm || canConfirmKill || undefined} className="btn-seat w-auto! min-w-[60%] btn-night">
-      {!turn || onlyLook(turn) || turn.open ? t.wait : <Label sending={killing ? killSent : sending} done={finished || settled} doneText={finished || killing ? t.confirmed : t.picked}>{failed ? t.retry : t.confirm}</Label>}
+    <button type="button" disabled={!(canConfirm || canConfirmKill)} onClick={confirm} data-on={(killing ? killSent : sending) || finished || killSure || undefined} data-ready={canConfirm || canConfirmKill || undefined} className="btn-seat w-auto! min-w-[60%] btn-night">
+      {!turn || onlyLook(turn) || turn.open ? t.wait : <Label sending={killing ? killSent : sending} done={finished || killSure} doneText={t.confirmed}>{failed ? t.retry : t.confirm}</Label>}
     </button>
   ) : null;
 

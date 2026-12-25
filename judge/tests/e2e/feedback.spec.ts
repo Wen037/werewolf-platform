@@ -161,7 +161,7 @@ test('the shield counts as soon as it is chosen, and another tap lowers it', asy
     await expect(shield).toBeVisible({ timeout: 700 });
   }).toPass({ timeout: 20_000 });
   await shield.click();
-  await expect(main.getByRole('status')).toHaveText('选好了，时间到之前可以改');
+  await expect(main.getByRole('status')).toHaveText('选好了。点「确定」就提前提交');
   // The server has it: it is still there after a look at another phone.
   await seats.getByRole('button', { name: /女巫/ }).click();
   await expect(shield).toHaveCount(0);
@@ -196,8 +196,8 @@ test('the Dreamer picks who sleepwalks with one tap', async ({ page }) => {
   await seat(target).click();
   await expect(seat(target)).toHaveAccessibleName(`${target} 号，已选`);
   await expect(page.locator('[data-mark=dream]')).toBeVisible();
-  // Nothing to confirm, and it is still there after a look at another phone.
-  await expect(button('确定')).toHaveCount(0);
+  // It can be confirmed, and without that it is still there after a look at another phone.
+  await expect(button('确定')).toBeEnabled();
   const seats = page.getByRole('group', { name: '切换到谁的手机' });
   await seats.getByRole('button', { name: /女巫/ }).click();
   await expect(page.locator('[data-mark=dream]')).toHaveCount(0);

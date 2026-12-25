@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '../engine/src/index.ts';
-import { actionOf } from '../engine/src/contract/index.ts';
+import { isNightUsable, isTeamUsable } from '../engine/src/contract/index.ts';
 import type { PublicEvent, Stage } from '../shared/protocol.ts';
 import { stageSeconds, steps } from '../shared/steps.ts';
 import { dayTexts, type DayStage } from '../src/day-text.ts';
@@ -113,10 +113,11 @@ describe('picks at night', () => {
     expect(usage(t, wolf, 'convert')!.last).toEqual([k!.seats.at(-1)]);
   });
 
-  it('marks every step in which something has to be confirmed', () => {
+  it('has a button to confirm in every step with something to choose, and in no other', () => {
     for (const role of Object.values(content.roles)) {
       for (const [step, skills] of Object.entries(role.night)) {
-        if (skills.some((k) => ['check', 'peek', 'mimic'].includes(actionOf(k)))) expect(steps[step]!.confirm, step).toBe(true);
+        // These two only get their skills from another player, during the game.
+        expect(!!steps[step]!.confirm, step).toBe(['dog', 'lucky'].includes(step) || skills.some((k) => isNightUsable(k) || isTeamUsable(k)));
       }
     }
   });
