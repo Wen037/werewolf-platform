@@ -34,7 +34,7 @@ function store() {
 }
 
 describe('storing a finished game', () => {
-  it.each([...boards, ...customBoards(26)])('$id: the review is complete, and every line has words in both languages', async (b) => {
+  it.each([...boards, ...customBoards(26), ...customBoards(26, 'two')])('$id: the review is complete, and every line has words in both languages', async (b) => {
     const { reviews } = store();
     for (let seed = 1; seed <= 5; seed++) {
       const s = played(b.id, seed);

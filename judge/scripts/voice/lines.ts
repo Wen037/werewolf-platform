@@ -73,7 +73,7 @@ const stages: Stages = {
 const allStages = Object.entries(stages).flatMap(([kind, list]) => list.map((s) => ({ kind, day, ...s }) as DayStage));
 
 /** Whom the judge calls when everyone has to guess their own role. */
-const guessed = [...new Set((['wolf', 'god', 'villager'] as const).flatMap((camp) => choicesOf(camp, true)).flatMap((role) => Object.keys(content.roles[role as RoleName].night)))];
+const guessed = [...new Set((['wolf', 'god', 'villager'] as const).flatMap((camp) => choicesOf(camp, 'guess')).flatMap((role) => Object.keys(content.roles[role as RoleName].night)))];
 
 export interface Clip { words: string; lang: Lang; path: string }
 

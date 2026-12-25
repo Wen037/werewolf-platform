@@ -55,7 +55,8 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
     dropTicket('phone', room.code);
     navigate('/');
   };
-  const boardName = findBoard(room.board)!.name[lang];
+  const board = findBoard(room.board)!;
+  const boardName = board.name[lang];
   if (me.claim !== null || (open === 'newPhone' && me.seat === null)) return <NewPhone room={room} live={live} waiting={waiting} done={done} error={error} send={send} onBack={shut} />;
   const quiet = 'btn min-w-[60%] btn-dark';
 
@@ -80,7 +81,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
         <div>
           <h1 className="text-[26px]">{room.test ? t.testLobby : isHost ? t.invite : benched ? t.benched : watches ? t.watchFull : t.findSeat}</h1>
           {!room.test && <p className="mt-1 text-sm text-soft">{isHost ? (me.seat !== null && othersSit ? t.kickHint : t.inviteSub) : benched ? t.benchedSub(benched) : watches ? t.watchFullSub : t.findSeatSub}</p>}
-          {isCustom(room.board) && <p className="mt-1 text-sm"><strong>{t.players(seats.length)}{t.colon}</strong>{castText(findBoard(room.board)!, lang)}</p>}
+          {isCustom(room.board) && <p className="mt-1 text-sm"><strong>{t.players(seats.length)}{board.cardsEach > 1 && ` · ${t.cardsOf(seats.length * board.cardsEach)}`}{t.colon}</strong>{castText(board, lang)}</p>}
         </div>
         <SeatColumns seats={looks} robot={robotSeat(room.seats)} onPick={pick}>
           <span className="text-sm">{t.seated}</span>
@@ -152,8 +153,8 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
       {open === 'robot' && (
         <Sheet onClose={shut}>
           <h2 className="text-xl">{t.addRobot}</h2>
-          <p>{robotFits(findBoard(room.board)!) ? t.robotText : t.robotNoFit}</p>
-          {robotFits(findBoard(room.board)!) && (
+          <p>{robotFits(board) ? t.robotText : t.robotNoFit}</p>
+          {robotFits(board) && (
             <div role="group" aria-label={t.robotSeat} className="grid grid-cols-4 gap-2">
               {empty.map((seat) => <button key={seat} type="button" disabled={!live || busy} className="btn btn-gold px-1" onClick={() => { send({ type: 'addRobot', seat, lang }); shut(); }}>{t.seatNo(seat)}</button>)}
             </div>

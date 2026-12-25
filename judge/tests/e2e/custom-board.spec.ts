@@ -83,3 +83,26 @@ test('6 players fit a small phone, through the first night', async ({ page }) =>
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }
 });
+
+test('two cards each: the host sets the real number of players, and everyone gets two cards', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await custom(page, '/test');
+  const count = (name: string) => page.getByRole('status', { name, exact: true });
+  await page.getByRole('button', { name: '金宝宝', exact: true }).click();
+  await expect(count('人数')).toHaveText('9');
+  await expect(page.getByText('9 人 · 18 张牌：')).toBeVisible();
+  await expect(page.getByRole('button', { name: '复刻牌', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: '觉醒石像鬼', exact: true })).toHaveCount(0);
+  for (let i = 9; i > 6; i--) await page.getByRole('button', { name: '人数减少' }).click();
+  await expect(page.getByText('6 人 · 12 张牌：')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveText('狼人牌太多，最多是人数的一半。');
+  await page.getByRole('button', { name: '狼人减少' }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  await expect(page.getByText('6 人 · 12 张牌：')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole('button', { name: '开始游戏' }).click();
+  await expect(page.getByRole('button', { name: '交换先后' })).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

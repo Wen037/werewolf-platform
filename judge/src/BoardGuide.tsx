@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { campCounts, findBoard, roles, skillText, type Camp } from '../shared/boards.ts';
 import { artOf } from './art.ts';
-import { boardIntros, boardRules, comboGuide, pointsOf } from './guide-text.ts';
+import { boardRules, comboGuide, introOf, pointsOf } from './guide-text.ts';
 import { useLang } from './i18n.tsx';
 import { Sheet } from './ui.tsx';
 
@@ -24,7 +24,7 @@ function GuideSheet({ board: id, onClose }: { board: string; onClose: () => void
   const { lang, t } = useLang();
   const board = findBoard(id)!;
   const counts = campCounts(board);
-  const intro = boardIntros[id];
+  const intro = introOf(board);
   const titles: Record<Camp, string> = { wolf: t.customWolves, god: t.customGods, villager: t.customVillagers };
   return (
     <Sheet onClose={onClose}>

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { PictureError } from '../shared/avatar.ts';
-import type { BoardProblem, Lang } from '../shared/boards.ts';
+import type { BoardProblem, Lang, Mode } from '../shared/boards.ts';
 import type { EmailError, ErrorCode } from '../shared/protocol.ts';
 
 interface SkillText {
@@ -48,7 +48,15 @@ const zh = {
   customVillagersNote: '剩下的人都是平民。点亮的也算平民。',
   customNoRoom: '没有平民可以换了，先加人数。',
   customRules: (small: boolean): string => (small ? '不到 12 人：女巫第一夜可以自救，竞选警长时有狼自爆一次，警徽就没了。' : '12 人或更多：女巫不能自救，竞选警长时有狼自爆两次，警徽才没了。'),
-  guessMode: '谍影重重玩法',
+  modes: '玩法',
+  modeNames: { usual: '普通', guess: '谍影重重', two: '金宝宝' } as Record<Mode, string>,
+  cardsOf: (n: number): string => `${n} 张牌`,
+  twoNote: (players: number): string => `每人两张牌、两条命。${players} 个人一共 ${players * 2} 张牌，下面选的是牌数。两张都是平民的人是金宝宝，每局至少有一个。`,
+  twoWolvesNote: '最多是人数的一半。点亮特殊狼人，会换掉一张普通狼人。',
+  twoGodsNote: '每种神职一张，点亮就加进来。',
+  twoVillagersNote: '剩下的牌都是平民。平民越多，金宝宝越多。',
+  twoNoRoom: '没有平民牌可以换了，先加人数。',
+  twoRules: '没有狼人牌了，好人赢。金宝宝全部出局，狼人赢。',
   guessModeNote: '只看得到下家的身份，自己的要猜。从白天开始，夜里觉得自己是谁，叫到时再睁眼。只能用下面这些角色。',
   guessRules: '没有警长，第一天先发言两轮，每天都投票。女巫不能自救，夜里出局没有遗言。',
   boardProblems: {
@@ -58,6 +66,8 @@ const zh = {
     noPack: () => '石像鬼、觉醒隐狼和假面不和狼队见面，还要至少一个其他狼人。',
     noPartner: (role: string, partner: string) => `${role}要和${partner}一起用。`,
     noGuess: (role: string) => `谍影重重玩法里不能用${role}。`,
+    tooManyWolfCards: () => '狼人牌太多，最多是人数的一半。',
+    noBabies: () => '至少要有两张平民，才能有金宝宝。',
   } as Record<BoardProblem, (role: string, partner: string) => string>,
   room: '房间',
   invite: '让朋友进来',
@@ -502,7 +512,15 @@ const en: typeof zh = {
   customVillagersNote: 'Everyone else is a villager. These count as villagers too.',
   customNoRoom: 'No villager left to replace. Add players first.',
   customRules: (small) => (small ? 'Under 12 players: the Witch can save herself on night 1, and one self-destruct during the sheriff election destroys the badge.' : '12 players or more: the Witch cannot save herself, and it takes two self-destructs during the sheriff election to destroy the badge.'),
-  guessMode: 'Shadow Spies rules',
+  modes: 'How to play',
+  modeNames: { usual: 'Standard', guess: 'Shadow Spies', two: 'Golden Baby' },
+  cardsOf: (n) => `${n} cards`,
+  twoNote: (players) => `Two cards and two lives each. ${players} players need ${players * 2} cards, and below you choose the cards. Whoever holds two Villagers is a Golden Baby. Every game has at least one.`,
+  twoWolvesNote: 'At most half the number of players. A special wolf takes the place of a plain one.',
+  twoGodsNote: 'One card of each. Tap to add.',
+  twoVillagersNote: 'All other cards are Villagers. More of them means more Golden Babies.',
+  twoNoRoom: 'No Villager card left to replace. Add players first.',
+  twoRules: 'Good wins when no wolf card is left. Wolves win when every Golden Baby is out.',
   guessModeNote: 'You only see the next player’s role and have to guess your own. The day comes first. At night, open your eyes when you think your role is called. Only the roles below work.',
   guessRules: 'No sheriff. Day 1 comes first, with two rounds of talk. Every day ends with a vote. The Witch cannot save herself, and nobody who leaves at night has last words.',
   boardProblems: {
@@ -512,6 +530,8 @@ const en: typeof zh = {
     noPack: () => 'The Gargoyle, Hidden Wolf and Masked Wolf do not meet the pack, so add at least one other wolf.',
     noPartner: (role, partner) => `${role} needs ${partner} in the game.`,
     noGuess: (role) => `${role} does not work with the Shadow Spies rules.`,
+    tooManyWolfCards: () => 'Too many wolf cards. Use at most half the number of players.',
+    noBabies: () => 'You need at least two Villager cards for a Golden Baby.',
   },
   room: 'Room',
   invite: 'Let your friends in',
