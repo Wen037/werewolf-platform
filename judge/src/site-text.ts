@@ -1,24 +1,20 @@
 import type { Text } from '../shared/boards.ts';
 
-/** What the author tells the players on the home pages: how to use the site, and what is new. */
+/** What the site tells the players on the home pages: how to use the site, and what is new. */
 interface Part { title: Text; lines: Text[] }
 
 export const siteText = {
   zh: {
     guide: '怎么玩',
-    guideSub: '作者 Wen 写给第一次来的你',
     news: '更新记录',
     newsNow: '这次更新了什么',
     report: '报告问题',
-    by: '作者 Wen',
   },
   en: {
     guide: 'How to play',
-    guideSub: 'From Wen, who made this, for your first game',
     news: 'Updates',
     newsNow: "What's new",
     report: 'Report a problem',
-    by: 'Made by Wen',
   },
 };
 

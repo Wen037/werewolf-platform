@@ -24,15 +24,12 @@ export function BetaTitle({ children }: { children: ReactNode }) {
   );
 }
 
-function InfoSheet({ title, sub, onClose, children }: { title: string; sub?: string; onClose: () => void; children: ReactNode }) {
+function InfoSheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const { t } = useLang();
   return (
     <Sheet onClose={onClose}>
       <div className="flex flex-col gap-4 text-left text-base font-normal [text-shadow:none]">
-        <div>
-          <h2 className="text-2xl">{title}</h2>
-          {sub && <p className="mt-1 text-[13px] text-muted">{sub}</p>}
-        </div>
+        <h2 className="text-2xl">{title}</h2>
         {children}
         <div className="sticky -bottom-5 -mx-5 -mb-5 glass-bar p-4">
           <button type="button" className="btn btn-gold w-full" onClick={onClose}>{t.close}</button>
@@ -62,7 +59,7 @@ export function HowToButton({ className = '' }: { className?: string }) {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className={`min-h-11 font-bold underline ${className}`}>{t.guide}</button>
-      {open && <InfoSheet title={t.guide} sub={t.guideSub} onClose={shut}><Guide /></InfoSheet>}
+      {open && <InfoSheet title={t.guide} onClose={shut}><Guide /></InfoSheet>}
     </>
   );
 }
@@ -105,7 +102,6 @@ export function SiteLinks() {
     <div className="flex flex-wrap items-center justify-center gap-x-5 text-sm">
       <button type="button" onClick={() => setOpen(true)} className={link}>Beta {latest.version} · {t.news}</button>
       <Link to="/board?in=bug" className={link}>{t.report}</Link>
-      <span>{t.by}</span>
       {open && <NewsSheet title={t.news} of={releases} onClose={shut} />}
     </div>
   );
