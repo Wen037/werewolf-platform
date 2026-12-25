@@ -26,8 +26,8 @@ export function HomePage() {
   };
 
   return (
-    <Castle className="min-h-dvh">
-      <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between px-5 py-3">
+    <Castle className="flex min-h-dvh flex-col">
+      <header className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between px-5 py-3">
         <BetaBrand />
         <div className="flex items-center gap-1 whitespace-nowrap sm:gap-3">
           <Link to="/board" className="flex min-h-11 items-center px-2 text-center font-bold">{t.board}</Link>
@@ -35,7 +35,7 @@ export function HomePage() {
           <LangButton />
         </div>
       </header>
-      <main className="mx-auto grid max-w-5xl items-center gap-8 px-5 pt-8 pb-12 md:min-h-[75dvh] md:grid-cols-[1fr_380px]">
+      <main className="mx-auto grid w-full max-w-5xl items-center gap-8 px-5 pt-8 pb-12 md:min-h-[75dvh] md:grid-cols-[1fr_380px]">
         <div>
           <h1 className="text-5xl break-keep md:text-7xl">{t.slogan}</h1>
         </div>
@@ -65,7 +65,7 @@ export function HomePage() {
           </form>
         </div>
       </main>
-      <footer className="px-5 pb-6 font-bold [text-shadow:0_1px_6px_#041024]"><SiteLinks /></footer>
+      <footer className="mt-auto px-5 pb-8 font-bold [text-shadow:0_1px_6px_#041024]"><SiteLinks /></footer>
     </Castle>
   );
 }
