@@ -357,7 +357,7 @@ const record = (g: Game, ...entries: RecordEntry[]): Game => ({ ...g, record: [.
 function opening(g: Game, stage: DayStage): RecordEntry[] {
   const { day } = stage;
   if (stage.kind === 'exilePk') return [{ day, tied: stage.tied }];
-  if (stage.kind === 'speech') return stage.start === 'again' || stage.lap === 2 ? [] : [{ day, order: { first: stage.order[0]!, clockwise: stage.clockwise, start: stage.start } }];
+  if (stage.kind === 'speech') return stage.start === 'again' ? [] : [{ day, order: { first: stage.order[0]!, clockwise: stage.clockwise, start: stage.start } }];
   if (stage.kind !== 'campaign') return [];
   if (stage.round === 2) return [{ day, tied: stage.candidates }];
   if (g.record?.some((e) => e.day === day && 'order' in e)) return [];
@@ -375,7 +375,7 @@ function enter(g: Game, seconds: Seconds, now: number): Game {
   const stage = stageOf(g, state);
   if (stage.kind === 'signup' || stage.kind === 'campaign') return open(g, { ...stage, dawn: g.stage.kind === 'night' }, seconds, now);
   if (stage.kind !== 'speech') return open(g, stage, seconds, now);
-  const again = g.talked === state.round && stage.lap !== 2;
+  const again = g.talked === state.round;
   g = { ...g, talked: state.round };
   return open(g, again ? { ...stage, start: 'again' } : stage, seconds, now);
 }

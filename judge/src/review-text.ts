@@ -88,7 +88,7 @@ const zh: Words = {
   good: '好人',
   wolf: '狼人',
   checked: (seat, result) => `查验 ${seat}，${result}`,
-  opened: (who, right) => `觉得自己是${who}，睁眼${right === undefined ? '' : right ? '，对了' : '，错了，出局'}`,
+  opened: (who, right) => `觉得自己是${who}，睁眼${right === undefined ? '' : right ? '，猜对了' : '，猜错了，出局'}`,
   peeked: (seat, dancing) => `看 ${seat}，${dancing ? '在舞池' : '不在舞池'}`,
   mimicked: (seat, role) => `模仿 ${seat}，${role}`,
   gifts: { poison: '毒药', check: '查验', guard: '守护' },

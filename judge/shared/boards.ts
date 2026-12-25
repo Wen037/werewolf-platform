@@ -106,13 +106,14 @@ export function campCounts(board: Board): Record<Camp, number> {
   return counts;
 }
 
-/** What a role can do on this board. The Scapegoat's usual text is about two cards. The witch differs too: 12-player boards never let her save herself, smaller ones do on the first night. */
+/** What a role can do on this board. The Scapegoat's usual text is about two cards. The witch differs too: 12-player boards never let her save herself, smaller ones do on the first night. Where nobody knows their own role she never may, and the Seer sees exact roles. */
 export function skillText(role: string, board: string): Text {
   const text = roles[role]!.text;
-  const { players, cardsEach } = findBoard(board)!;
+  const { players, cardsEach, guess } = findBoard(board)!;
   if (role === 'scapegoat' && cardsEach === 1) return { zh: '放逐投票再次平票时，由你出局。', en: 'When the exile vote ties a second time, you are out.' };
+  if (role === 'seer' && guess) return { zh: '每晚查验一人，看到他的具体身份。', en: 'Checks one player a night and sees the exact role.' };
   if (role !== 'witch') return text;
-  return players >= 12
+  return players >= 12 || guess
     ? { zh: '解药、毒药各一瓶，每晚最多用一瓶。不能自救。', en: 'One antidote, one poison, one potion a night. You cannot save yourself.' }
     : { zh: '解药、毒药各一瓶，每晚最多用一瓶。只有第一夜可以自救。', en: 'One antidote, one poison, one potion a night. You can save yourself on night 1 only.' };
 }

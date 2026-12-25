@@ -14,9 +14,6 @@ export const pendingLines: Record<Lang, string[]> = {
     '觉得自己是守卫的，请睁眼。',
     '觉得自己是魔术师的，请睁眼。',
     '觉得自己是魔镜少女的，请睁眼。',
-    '第一轮发言，随便说。',
-    '第二轮发言。',
-    '每人必须告诉下家一个身份，真假都可以。',
   ],
   en: [
     'The roles are dealt. You see the role of the next player. Hold the card on your own phone, then tap Got it.',
@@ -27,7 +24,5 @@ export const pendingLines: Record<Lang, string[]> = {
     'Guard: if you think this is you, open your eyes.',
     'Magician: if you think this is you, open your eyes.',
     'Mirror Girl: if you think this is you, open your eyes.',
-    'First talk. Say what you like.',
-    'Second talk. Everyone has to tell the next player a role, true or false.',
   ],
 };

@@ -30,7 +30,7 @@ export interface Rules {
   verdictTimeout: 'disqualify' | 'noExile';
   /** 竞选中第几次自爆吞掉警徽：双曝 2，单曝 1 */
   badgeLostAtSelfDestruct: number;
-  /** 谍影重重：不知道自己的身份，只看到下家的。从白天开始，每天两轮发言；夜里觉得自己是谁，才在那一步睁眼。旧对局没有这一项。 */
+  /** 谍影重重：不知道自己的身份，只看到下家的。从白天开始；夜里觉得自己是谁，才在那一步睁眼。旧对局没有这一项。 */
   guessRoles: boolean;
   [option: string]: RuleValue;
 }
@@ -162,8 +162,7 @@ export type PhaseData =
   | { kind: 'sheriffVote'; votes: Votes }
   /** 出局技能。每次有人出局都会进入，不论他有没有技能。 */
   | { kind: 'skills'; entries: ExitEntry[]; then: 'speech' | 'night' }
-  /** lap 是第几轮发言，不写就是第一轮 */
-  | { kind: 'speech'; lap?: 2 }
+  | { kind: 'speech' }
   /** 代替放逐投票：由 seat 用 skill 指定一人 */
   | { kind: 'verdict'; seat: Seat; skill: SkillId }
   | { kind: 'exileVote'; round: 1 | 2; candidates: Seat[]; voters: Seat[]; votes: Votes }

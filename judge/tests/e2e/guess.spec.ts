@@ -4,7 +4,7 @@ import { stepper } from './helpers.ts';
 const shots = process.env.SHOTS;
 const shot = async (page: Page, name: string) => { if (shots) await page.screenshot({ path: `${shots}/${name}.png` }); };
 
-test('in Shadow Spies you see the next player’s role, talk twice, vote, and guess at night who you are', async ({ page }) => {
+test('in Shadow Spies you see the next player’s role, talk, vote, and guess at night who you are', async ({ page }) => {
   test.setTimeout(60_000);
   const next = await stepper(page);
   await page.goto('/test');
@@ -34,17 +34,13 @@ test('in Shadow Spies you see the next player’s role, talk twice, vote, and gu
   await shot(page, 'guess-card');
   await page.keyboard.up('Enter');
 
-  // The day comes first, with two talks.
+  // The day comes first, and the judge says who starts.
   await next();
-  await expect(page.getByRole('heading', { name: '第一轮发言' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '白天发言' })).toBeVisible();
+  await expect(page.getByText(/随机由 \d 号[顺逆]时针开始发言。/)).toBeVisible();
   await expect(page.getByText('第 1 天').first()).toBeVisible();
   await expect(page.getByText('第 1 夜')).toHaveCount(0);
-  await shot(page, 'guess-talk1');
-  await next();
-  await expect(page.getByRole('heading', { name: '第二轮发言' })).toBeVisible();
-  await expect(page.getByText('每人必须告诉下家一个身份，真假都可以。')).toBeVisible();
-  await shot(page, 'guess-talk2');
-  await shot(screen, 'guess-screen-talk2');
+  await shot(page, 'guess-talk');
   await next();
   await expect(page.getByRole('heading', { name: '放逐投票' })).toBeVisible();
 
@@ -56,15 +52,13 @@ test('in Shadow Spies you see the next player’s role, talk twice, vote, and gu
   for (let i = 0; i < 12 && (await title.textContent()) !== '狼人'; i++) await next();
   await expect(title).toHaveText('狼人');
   await to(wrong);
-  await expect(page.getByRole('heading', { name: '你觉得自己是狼人吗？' })).toBeVisible();
+  const wake = page.getByRole('button', { name: '睁眼', exact: true });
+  await expect(wake).toBeVisible();
   await shot(page, 'guess-night-ask');
-  const yes = page.getByRole('button', { name: '是，我要睁眼' });
-  const confirm = page.getByRole('button', { name: '确定', exact: true });
-  await expect(confirm).toBeDisabled();
-  await yes.click();
-  await shot(page, 'guess-night-confirm');
-  await confirm.click();
-  await expect(page.getByText('你睁错了眼，天亮时出局')).toBeVisible();
+  await shot(screen, 'guess-screen-night');
+  // One tap, and the answer is there.
+  await wake.click();
+  await expect(page.getByText('你猜错了，出局')).toBeVisible();
   await shot(page, 'guess-night-wrong');
 
   await next();
@@ -72,9 +66,9 @@ test('in Shadow Spies you see the next player’s role, talk twice, vote, and gu
   await expect(title).toHaveText('女巫');
   await to(witch);
   // The simulated Witch may have woken by herself.
-  const right = page.getByText('睁对了，你就是女巫');
-  await expect(yes.or(right)).toBeVisible();
-  if (await yes.isVisible()) { await yes.click(); await confirm.click(); }
+  const right = page.getByText('你猜对了，你是女巫');
+  await expect(wake.or(right)).toBeVisible();
+  if (await wake.isVisible()) await wake.click();
   await expect(right).toBeVisible();
   await shot(page, 'guess-night-right');
 });
@@ -86,7 +80,7 @@ test('the host can build a Shadow Spies board, only with roles that fit', async 
   await page.getByRole('checkbox', { name: /谍影重重玩法/ }).check();
   await expect(page.getByRole('button', { name: '骑士', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '守卫', exact: true }).click();
-  await expect(page.getByText(/没有警长，每天两轮发言/)).toBeVisible();
+  await expect(page.getByText(/没有警长，第一天先发言两轮/)).toBeVisible();
   await shot(page, 'guess-custom');
   await page.getByLabel('你的名字').fill('房主');
   await page.getByRole('button', { name: '开房', exact: true }).click();

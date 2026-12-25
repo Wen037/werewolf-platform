@@ -48,7 +48,9 @@ describe('custom boards', () => {
     expect(id).toBe('custom:guess:wolf2-wolfKing1-seer1-guard1-villager3');
     expect(findBoard(id)).toMatchObject({ id, players: 8, guess: true, name: { zh: '自定义谍影重重 3 狼 2 神 3 民' } });
     expect(boardProblem(findBoard(id)!)).toBeNull();
-    expect(engineBoard(id)).toMatchObject({ rules: { guessRoles: true, sheriff: false } });
+    expect(engineBoard(id)).toMatchObject({ rules: { guessRoles: true, sheriff: false, witchSelfSave: 'never' } });
+    expect(skillText('seer', id).zh).toContain('具体身份');
+    expect(skillText('witch', id).zh).toContain('不能自救');
     expect(boardProblem(findBoard(customId({ wolf: 3, knight: 1, villager: 5 }, true))!)).toEqual({ code: 'noGuess', role: 'knight' });
     expect(() => room(customId({ wolf: 3, knight: 1, villager: 5 }, true))).toThrow('badRequest');
   });

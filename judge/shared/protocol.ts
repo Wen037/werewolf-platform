@@ -177,7 +177,7 @@ export type Stage =
   /** Time for exit skills and the badge. The same for every exit, so nobody can tell who had a skill. */
   | { kind: 'exit'; day: number; badge: number | null; /** The sheriff only lost a card, so may keep the badge. */ keeps: boolean; /** False when everyone knows that nobody can use a skill, and only the badge is left. */ asks: boolean; /** The one who was just shot, if nobody else is asked. */ named?: number }
   | { kind: 'direction'; day: number; sheriff: number; /** Who speaks first either way. */ first: { clockwise: number; counter: number } }
-  | { kind: 'speech'; day: number; order: number[]; clockwise: boolean; start: SpeechStart; /** Which talk of the day, where there are two. In the second everyone tells the next player a role. */ lap?: 1 | 2 }
+  | { kind: 'speech'; day: number; order: number[]; clockwise: boolean; start: SpeechStart }
   /** The detective names a player instead of a vote. */
   | { kind: 'verdict'; day: number; seat: number }
   | { kind: 'exileVote'; day: number; round: 1 | 2; candidates: number[]; voters: number[] }

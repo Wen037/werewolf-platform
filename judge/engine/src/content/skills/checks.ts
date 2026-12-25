@@ -27,7 +27,9 @@ export class CheckCamp extends CheckSkill {
     const someoneFooled = g.s.players.some((p) => g.roleOf(p.seat).selfRole);
     return someoneFooled && g.at(target).known ? 'alreadyKnown' : null;
   }
-  protected result(g: GameView, target: Seat) {
+  protected result(g: GameView, target: Seat): string {
+    // 谍影重重：看到具体身份
+    if (g.s.rules.guessRoles) return g.seenRole(target);
     return g.seenCamp(target);
   }
 }

@@ -63,7 +63,7 @@ const stages: Stages = {
   exit: [null, ...SEATS].flatMap<{ badge: number | null; keeps: boolean; asks: boolean; named?: number }>((badge) => both.map((keeps) => ({ badge, keeps, asks: true }))).concat(SEATS.map((s) => ({ badge: null, keeps: false, asks: true, named: s }))),
   lastCall: [{ candidates: [], withdrawn: [] }],
   direction: SEATS.map((s) => ({ sheriff: s, first: { clockwise: s, counter: s } })),
-  speech: starts.flatMap((start) => both.flatMap((clockwise) => SEATS.map((s) => ({ start, clockwise, order: [s, other(s)] })))).concat(rounds.map((lap) => ({ start: 'random', clockwise: true, order: SEATS, lap }))),
+  speech: starts.flatMap((start) => both.flatMap((clockwise) => SEATS.map((s) => ({ start, clockwise, order: [s, other(s)] })))),
   verdict: seat,
   exileVote: rounds.flatMap((round) => lists.map((candidates) => ({ round, candidates, voters: [] }))),
   exilePk: lists.map((tied) => ({ tied })),

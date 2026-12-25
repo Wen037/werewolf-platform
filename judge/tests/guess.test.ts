@@ -17,7 +17,7 @@ const begin = (seed = 1, board = BOARD, players = 9) => {
   for (const x of t.tokens) t.do(x, { type: 'ready' });
   return t;
 };
-/** Through both talks, everyone votes for this seat, and on until night falls. */
+/** After the talk, everyone votes for this seat, and on until night falls. */
 const day = (t: Table, target: number) => {
   while (t.stage.kind !== 'exileVote') step(t);
   for (const x of t.stage.voters) t.do(`t${x}`, { type: 'vote', target });
@@ -41,20 +41,20 @@ describe('a game in which nobody knows their own role', () => {
     }
   });
 
-  it('begins with day 1: two talks, a vote, then night 1, and day 2 is the same', () => {
+  it('begins with day 1: a talk, a vote, then night 1, and day 2 is the same', () => {
     const t = begin();
     const talks = () => {
       const seen: unknown[] = [];
-      while (t.stage.kind !== 'exileVote') { if (t.stage.kind === 'speech') { const { stage, next } = t.view('screen').game!; seen.push([stage.kind === 'speech' && [stage.day, stage.lap, stage.start], next]); } step(t); }
+      while (t.stage.kind !== 'exileVote') { if (t.stage.kind === 'speech') { const { stage, next } = t.view('screen').game!; seen.push([stage.kind === 'speech' && [stage.day, stage.start], next]); } step(t); }
       return seen;
     };
-    expect(talks()).toEqual([[[1, 1, 'random'], 'speech'], [[1, 2, 'random'], 'exileVote']]);
+    expect(talks()).toEqual([[[1, 'random'], 'exileVote']]);
     day(t, seatOf(t, 'villager'));
     expect(t.view('screen').game!.stage).toMatchObject({ kind: 'night', night: 1, part: 'fall' });
     expect(t.view('screen').game!.votes).toMatchObject([{ type: 'exileVote', day: 1 }]);
     while (t.stage.kind === 'night') t.wait();
     expect(t.view('screen').game!.stage).toMatchObject({ day: 2 });
-    expect(talks()).toEqual([[[2, 1, 'random'], 'speech'], [[2, 2, 'random'], 'exileVote']]);
+    expect(talks()).toEqual([[[2, 'random'], 'exileVote']]);
     expect(t.view('screen').game!.record.filter((e) => 'order' in e).map((e) => e.day)).toEqual([1, 2]);
   });
 

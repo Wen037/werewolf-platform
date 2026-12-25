@@ -66,7 +66,7 @@ export function CustomBoard({ board, onChange }: { board: Board; onChange: (id: 
       ))}
       {villager === 0 && <p className="text-[13px] font-bold">{t.customNoRoom}</p>}
       <p className="text-sm"><strong>{t.players(board.players)}{t.colon}</strong>{castText(board, lang)}</p>
-      <p className="text-[13px] text-muted">{(guess ? t.guessRules : t.customRules)(board.players < 12)}</p>
+      <p className="text-[13px] text-muted">{guess ? t.guessRules : t.customRules(board.players < 12)}</p>
     </div>
   );
 }
