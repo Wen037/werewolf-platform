@@ -2,24 +2,19 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useLang } from './i18n.tsx';
 import { guide, releases, siteText, type Release } from './site-text.ts';
-import { Sheet } from './ui.tsx';
+import { Brand, Sheet } from './ui.tsx';
 
 const latest = releases[0]!;
 const SEEN = 'seenVersion';
 // Runs when any page opens, before a newcomer can type a name: to them all of it is new, so nothing is news.
 if (localStorage.getItem(SEEN) === null && !localStorage.getItem('name')) localStorage.setItem(SEEN, latest.version);
 
-/** Only on the home pages, never during a game. */
-export function BetaTag({ className = '' }: { className?: string }) {
-  return <span className={`rounded-full bg-gold px-2.5 py-0.5 font-sans text-sm leading-5 font-bold text-ink [text-shadow:none] ${className}`}>Beta</span>;
-}
-
-/** The title of a home page, with the tag at its upper right corner. */
-export function BetaTitle({ children }: { children: ReactNode }) {
+/** The name of the site on its home pages, never during a game. A little smaller on narrow phones, so that the tag fits before the links. */
+export function BetaBrand() {
   return (
-    <div className="relative w-fit">
-      {children}
-      <BetaTag className="absolute right-0 bottom-full" />
+    <div className="flex items-center gap-1.5 max-[429px]:gap-1 max-[429px]:[&_img]:size-7 max-[429px]:[&_strong]:gap-1 max-[429px]:[&_strong]:text-lg max-[379px]:[&_strong]:text-base">
+      <Brand />
+      <span className="rounded-full bg-gold px-1.5 text-[11px] leading-4 font-bold text-ink max-[429px]:px-1 max-[429px]:text-[10px]">Beta</span>
     </div>
   );
 }

@@ -6,8 +6,8 @@ import { Castle } from '../Castle.tsx';
 import { HintsButton } from '../HintsButton.tsx';
 import { useLang } from '../i18n.tsx';
 import { AccountButton } from '../ProfileSheet.tsx';
-import { BetaTitle, HowToButton, LatestNews, SiteLinks } from '../SiteInfo.tsx';
-import { Brand, ErrorText, LangButton } from '../ui.tsx';
+import { BetaBrand, HowToButton, LatestNews, SiteLinks } from '../SiteInfo.tsx';
+import { ErrorText, LangButton } from '../ui.tsx';
 
 export function HomePage() {
   const { t } = useLang();
@@ -39,7 +39,7 @@ export function HomePage() {
   return (
     <Castle className="min-h-dvh">
       <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between px-5 py-3">
-        <Brand />
+        <BetaBrand />
         <div className="flex items-center gap-1 whitespace-nowrap sm:gap-3">
           <Link to="/board" className="flex min-h-11 items-center px-2 text-center font-bold">{t.board}</Link>
           {account && <AccountButton account={account} onSaved={load} />}
@@ -49,9 +49,7 @@ export function HomePage() {
       <LatestNews />
       <main className="mx-auto grid max-w-5xl items-center gap-8 px-5 pt-8 pb-12 md:min-h-[75dvh] md:grid-cols-[1fr_380px]">
         <div>
-          <BetaTitle>
-            <h1 className="text-5xl break-keep md:text-7xl">{t.slogan}</h1>
-          </BetaTitle>
+          <h1 className="text-5xl break-keep md:text-7xl">{t.slogan}</h1>
           <p className="mt-4 max-w-md text-lg font-bold text-balance [text-shadow:0_2px_14px_#041024]">{t.pitch}</p>
         </div>
         <div className="flex flex-col gap-4 frost p-5">

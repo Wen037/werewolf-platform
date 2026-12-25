@@ -6,8 +6,8 @@ import { fetchMe, isFrontPage, signInUrl } from '../api.ts';
 import { Castle } from '../Castle.tsx';
 import { useLang } from '../i18n.tsx';
 import { AccountButton } from '../ProfileSheet.tsx';
-import { BetaTitle, HowToButton, SiteLinks } from '../SiteInfo.tsx';
-import { Brand, LangButton } from '../ui.tsx';
+import { BetaBrand, HowToButton, SiteLinks } from '../SiteInfo.tsx';
+import { LangButton } from '../ui.tsx';
 import { roles } from '../../shared/boards.ts';
 import { RevealTitle } from '../RevealTitle.tsx';
 import { howItWorks } from './welcome-text.ts';
@@ -34,7 +34,7 @@ export function WelcomePage() {
     <div className="bg-[#eff5f6] text-[#0e1b2b]">
       <Castle className="flex min-h-[92dvh] flex-col">
         <header className={`${wide} flex w-full flex-wrap items-center justify-between py-3`}>
-          <Brand />
+          <BetaBrand />
           <div className="-ml-2 flex items-center gap-1 whitespace-nowrap sm:gap-3">
             <Link to="/board" className="flex min-h-11 items-center px-2 text-center font-bold">{t.board}</Link>
             {me?.account ? (
@@ -46,9 +46,7 @@ export function WelcomePage() {
           </div>
         </header>
         <main className={`${wide} my-auto w-full py-8 [text-shadow:0_2px_14px_#04102499]`}>
-          <BetaTitle>
-            <RevealTitle text={t.slogan} className="text-6xl break-keep max-[379px]:text-5xl md:text-8xl" />
-          </BetaTitle>
+          <RevealTitle text={t.slogan} className="text-6xl break-keep max-[379px]:text-5xl md:text-8xl" />
           <p className="mt-5 max-w-xl text-lg font-bold text-balance md:text-xl">{t.pitch}</p>
           <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-3">
             <a data-hint href={isFrontPage() ? JUDGE_ORIGIN : '/'} className="btn-hero">{t.play}</a>
