@@ -179,7 +179,7 @@ function MusicSettings({ music }: { music: Music }) {
     <fieldset className="flex flex-col gap-3">
       <legend className="mb-1 text-lg font-bold">{t.music}</legend>
       <p className="text-sm text-muted">{t.musicSub}</p>
-      <button type="button" aria-pressed={music.on} onClick={() => { music.setOn(!music.on); setTrying(!music.on); }} className={`btn ${music.on ? 'btn-gold' : 'btn-line'}`}>{t.musicUse}{music.on && <Tick />}</button>
+      <button type="button" onClick={() => { music.setOn(!music.on); setTrying(!music.on); }} className={`btn ${music.on ? 'btn-gold' : 'btn-line'}`}>{music.on ? <>{t.musicOn}<Tick /></> : t.musicOff}</button>
       {music.on && (
         <>
           <VolumeSlider label={t.musicVolume} volume={music.volume} setVolume={(v) => { music.setVolume(v); setTrying(true); }} />

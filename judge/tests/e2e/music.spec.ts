@@ -65,14 +65,11 @@ test('the site’s music or the host’s own plays only at night, and a file sta
   await page.getByRole('button', { name: '打开声音' }).click();
   await expect(sheet.getByText('我的音乐.mp3')).toBeVisible();
   // Turning it on plays a short piece, also before the voice is on.
-  const use = sheet.getByRole('button', { name: '使用BGM' });
-  await expect(use).toHaveAttribute('aria-pressed', 'true');
-  await use.click();
-  await expect(use).toHaveAttribute('aria-pressed', 'false');
-  await expect(sheet.getByLabel('音乐音量')).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'BGM 已启用' }).click();
+  await expect(sheet.getByLabel('BGM 音量')).toHaveCount(0);
   expect((await sound()).rounds).toEqual([]);
-  await use.click();
-  await expect(use).toHaveAttribute('aria-pressed', 'true');
+  await sheet.getByRole('button', { name: 'BGM 已关闭' }).click();
+  await expect(sheet.getByRole('button', { name: 'BGM 已启用' })).toBeVisible();
   await expect.poll(async () => (await sound()).rounds.length).toBe(1);
   await expect.poll(async () => (await sound()).stopped, { timeout: 15_000 }).toBe(1);
   await sheet.getByRole('button', { name: '打开声音' }).click();
@@ -82,13 +79,26 @@ test('the site’s music or the host’s own plays only at night, and a file sta
   const next = page.getByRole('button', { name: '下一步' });
   await expect(next).toBeVisible();
   expect(await sound()).toMatchObject({ rounds: [expect.any(Number)], stopped: 1 });
-  // Night falls: one start, which lasts through every step until the day.
-  for (let i = 0; i < 60 && (await sound()).stopped < 2; i++) {
+  await expect(page.getByRole('button', { name: /^BGM/ })).toHaveCount(0);
+  while (!(await page.getByText('第 1 夜', { exact: true }).isVisible())) {
+    await tapNext(page);
+    await page.waitForTimeout(300);
+  }
+  // The note next to the night turns the music off and on.
+  await expect.poll(async () => (await sound()).rounds.length).toBe(2);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/note-on.png` });
+  await page.getByRole('button', { name: 'BGM 已启用' }).click();
+  await expect.poll(async () => (await sound()).stopped).toBe(2);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/note-off.png` });
+  await page.getByRole('button', { name: 'BGM 已关闭' }).click();
+  await expect.poll(async () => (await sound()).rounds.length).toBe(3);
+  // From here on it lasts through every step until the day.
+  for (let i = 0; i < 60 && (await sound()).stopped < 3; i++) {
     await tapNext(page);
     await page.waitForTimeout(300);
   }
   const heard = await sound();
-  expect([heard.rounds.length, heard.stopped]).toEqual([2, 2]);
+  expect([heard.rounds.length, heard.stopped]).toEqual([3, 3]);
   expect(uploads).toEqual([]);
 
   // Each of the site's own can be picked, and is heard at once.
@@ -115,7 +125,7 @@ test('the site’s music or the host’s own plays only at night, and a file sta
   await page.getByRole('button', { name: '打开声音' }).click();
   await expect(sheet.getByRole('button', { name: '阴森圣诞歌' })).toHaveAttribute('aria-pressed', 'true');
   // A new volume is heard at once.
-  await sheet.getByLabel('音乐音量').fill('70');
+  await sheet.getByLabel('BGM 音量').fill('70');
   await expect.poll(lengths).toEqual([all[3]]);
   await own.click();
   await expect.poll(async () => (await lengths()).length).toBe(2);
