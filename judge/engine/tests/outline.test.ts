@@ -1,6 +1,7 @@
 // 《狼人杀结算机制大纲 v0.3》
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { engine } from './api.ts';
 import { Table } from './helpers.ts';
 
 const WOLVES = [9, 10, 11];
@@ -109,6 +110,14 @@ test('狼美人被放逐或被毒：殉情', () => {
   assert.deepEqual(t.causes(5), ['lovesick']);
   const p = charm(5).to('witch').do({ type: 'poison', seat: 2, target: 12 }).dawn();
   assert.deepEqual(p.s.unannounced, [5, 12]);
+});
+test('被魅惑的猎人又刀又殉情：只出局一次，不能开枪；狼美人没死就能开枪', () => {
+  const knifed = () => new Table('beauty').assign(4, 'hunter').knife(4).to('wolfBeauty').do({ type: 'charm', seat: 12, target: 4 });
+  const t = knifed().to('witch').do({ type: 'poison', seat: 2, target: 12 }).dawn().next();
+  assert.deepEqual(t.last('nightSettled')!.dead, [{ seat: 4, causes: ['knife', 'lovesick'] }, { seat: 12, causes: ['poison'] }]);
+  assert.deepEqual(engine.exitStatus(t.s, 4), { skills: [], blocked: ['lovesick'] });
+  assert.equal(t.s.deeds.filter((d) => d.kind === 'out' && d.target === 4 && d.cause === 'lovesick').length, 0);
+  assert.deepEqual(engine.exitStatus(knifed().dawn().next().s, 4), { skills: ['shoot'], blocked: [] });
 });
 test('狼美人被决斗：不带人，立即入夜', () => {
   const t = charm(5).toSpeech().do({ type: 'duel', seat: 4, target: 12 }).sleep();

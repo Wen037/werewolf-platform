@@ -39,7 +39,9 @@ export class DeathService implements Deaths {
       m.loseCard(seat);
       if (m.cause(cause).takesAllCards) rest = this.fall(seat, cause).slice(1);
     } else p.alive = false;
-    return [seat, ...rest, ...followers.filter((f) => m.at(f.seat).alive).flatMap((f) => {
+    // 夜里已经因别的原因出局的人也要跟：又刀又殉情，两个死因都记
+    const night = m.s.phase.kind === 'night';
+    return [seat, ...rest, ...followers.filter((f) => night || m.at(f.seat).alive).flatMap((f) => {
       const fallen = this.fall(f.seat, f.cause);
       // 跟着出局的人，记在带走他的人头上
       if (fallen.length) this.deed('out', f.seat, f.cause, [seat]);
