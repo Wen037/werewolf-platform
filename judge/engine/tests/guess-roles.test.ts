@@ -118,3 +118,24 @@ test('预言家第一天被放逐，得分记在第一天', () => {
   while (t.kind !== 'ended') t.next();
   assert.ok(engine.score(t.s).find((x) => x.seat === 1)!.items.some((x) => x.key === 'seerExiled'));
 });
+
+test('按行动顺序：最后一民先猜错、最后一狼后中毒，狼人赢；毒在前面，好人赢', () => {
+  const ending = (step: StepId) => {
+    const t = day(new Table('guessRoles', { dead: [5, 8, 9] }), 4);
+    if (step === 'wolves') open(t, 6, step);
+    open(t, 7, 'wolves');
+    if (step === 'witch') open(t, 6, step);
+    open(t, 2, 'witch').do({ type: 'poison', seat: 2, target: 7 });
+    if (step === 'hunter' || step === 'seer') open(t, 6, step);
+    t.dawn();
+    assert.deepEqual(t.last('nightSettled')!.dead, [{ seat: 6, causes: ['misjudged'] }, { seat: 7, causes: ['poison'] }]);
+    return t.s.winner;
+  };
+  assert.deepEqual((['wolves', 'witch', 'hunter', 'seer'] as const).map(ending), ['wolf', 'wolf', 'good', 'good']);
+});
+test('先中刀再猜错：刀先算，只出局一次', () => {
+  const t = day(start(), 4);
+  open(t, 7, 'wolves').do({ type: 'wolfVote', seat: 7, target: 5 });
+  open(t, 5, 'witch').dawn();
+  assert.deepEqual(t.last('nightSettled')!.dead, [{ seat: 5, causes: ['knife', 'misjudged'] }]);
+});

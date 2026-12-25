@@ -5,7 +5,7 @@ export const emptyNight = (): NightRecord => ({ attacks: [], shields: [], heals:
 
 const actors = (list: { by: Seat | null }[]) => list.map((x) => x.by);
 
-type Needs = Pick<MatchBase, 's' | 'content' | 'context' | 'at' | 'listeners' | 'log'> & { deaths: Deaths };
+type Needs = Pick<MatchBase, 's' | 'content' | 'context' | 'at' | 'listeners' | 'log' | 'cause'> & { deaths: Deaths };
 
 /** 夜间结算：按死因的先后逐个结算，每有一人出局就判定一次胜负 */
 export class NightResolver {
@@ -22,6 +22,13 @@ export class NightResolver {
     const attacks = [...m.s.night.attacks].sort(
       (a, b) => last(a.target) - last(b.target) || order.indexOf(a.cause) - order.indexOf(b.cause),
     );
+    // 当场出局的，提到比它晚发生的伤害前面。night.attacks 按发生的先后记
+    const at = (x: (typeof attacks)[number]) => m.s.night.attacks.indexOf(x);
+    for (const x of attacks.filter((a) => m.cause(a.cause).immediate)) {
+      attacks.splice(attacks.indexOf(x), 1);
+      const later = attacks.findIndex((a) => at(a) > at(x));
+      attacks.splice(later < 0 ? attacks.length : later, 0, x);
+    }
     const dead = attacks.flatMap((x) => this.settle(x));
     // 延后出局的人，等这一夜都结算完才出局
     for (const { seat, cause } of m.s.doomed.splice(0)) dead.push(...m.deaths.strike(seat, cause));

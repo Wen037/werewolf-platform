@@ -9,7 +9,7 @@ export const causes = {
   /** 猎魔人狩猎 */
   hunted: { noExitSkill: true },
   /** 谍影重重：觉得自己是这个身份而睁眼，但不是。守护和解药都无效。 */
-  misjudged: { noExitSkill: true },
+  misjudged: { noExitSkill: true, immediate: true },
   /** 奇迹商人送给了狼 */
   traded: { noExitSkill: true },
   /** 梦亡：连续两晚被摄梦，或者摄梦人夜里出局时正在梦游。守护和解药都无效。 */
