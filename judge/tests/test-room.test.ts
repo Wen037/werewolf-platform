@@ -264,7 +264,7 @@ describe('a test room', () => {
     });
   });
 
-  it.each([...boards, ...customBoards(26)])('$id plays itself to the end', (b) => {
+  it.each([...boards, ...customBoards(26), ...customBoards(26, 'two')])('$id plays itself to the end', (b) => {
     for (const seed of [1, 2, 3]) {
       const t = new Tester(b.id, seed);
       t.do({ type: 'start' });

@@ -99,7 +99,7 @@ test('the host can build a Shadow Spies board, only with roles that fit', async 
   await page.goto('/new');
   await page.getByRole('radio', { name: /自定义板子/ }).check();
   await page.getByRole('button', { name: '骑士', exact: true }).click();
-  await page.getByRole('checkbox', { name: /谍影重重玩法/ }).check();
+  await page.getByRole('button', { name: '谍影重重', exact: true }).click();
   await expect(page.getByRole('button', { name: '骑士', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '守卫', exact: true }).click();
   await expect(page.getByText(/没有警长，第一天先发言两轮/)).toBeVisible();

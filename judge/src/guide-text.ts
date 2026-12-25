@@ -11,6 +11,11 @@ const p = (zh: string, en: string, ...withRoles: string[]): Point => ({ zh, en, 
  * tables. When the engine changes a rule, change the line here too.
  */
 
+const twoCards: Text = {
+  zh: '每人两张牌、两条命。天黑前自己决定先用哪张，掉了第一张就用第二张，两张都掉才出局。夜里掉牌的人，第二天不能发言和投票。',
+  en: 'Everyone has two cards, so two lives each. Before nightfall you decide which card goes first. Lose it and you play the second; lose both and you are out. Whoever loses a card at night cannot speak or vote the next day.',
+};
+
 /** What makes each preset special. A board without a text here fails `tests/guide.test.ts`. */
 export const boardIntros: Record<string, Text> = {
   classic: { zh: '最经典的 12 人板子，没有特殊狼人，适合新手和第一次一起玩的人。', en: 'The standard 12-player set. No special wolves, so it is a good first game.' },
@@ -32,11 +37,11 @@ export const boardIntros: Record<string, Text> = {
     zh: '每个人只看得到下家的身份，自己的看不到。从白天开始，第一天发言两轮：第一轮随便说，第二轮每人必须告诉下家一个身份，真假都可以，然后投票。夜里觉得自己是谁，叫到时再睁眼。',
     en: 'You only see the next player\'s role, never your own. The day comes first, and day 1 has two rounds of talk: speak freely, then everyone tells the next player a role, true or false. Then all vote. At night, open your eyes when you think your role is called.',
   },
-  dualIdentity: {
-    zh: '9 个人，每人两张牌、两条命。天黑前自己决定先用哪张，掉了第一张就用第二张，两张都掉才出局。夜里掉牌的人，第二天不能发言和投票。',
-    en: '9 players with two cards, so two lives each. Before nightfall you decide which card goes first. Lose it and you play the second; lose both and you are out. Whoever loses a card at night cannot speak or vote the next day.',
-  },
+  dualIdentity: { zh: `9 个人，${twoCards.zh}`, en: `9 players. ${twoCards.en}` },
 };
+
+/** A custom board with two cards each needs the same explanation as the preset. */
+export const introOf = (board: Board): Text | undefined => boardIntros[board.id] ?? (board.cardsEach > 1 ? twoCards : undefined);
 
 const winNormal: Text = {
   zh: '狼人全部出局，好人赢。平民全部出局，或者神职全部出局，狼人赢。夜里先算狼刀。',
@@ -103,7 +108,7 @@ export const rolePoints: Record<string, Point[]> = {
     p('自爆时会翻牌。当晚只叫狼人睁眼，刀完人就天亮。', 'The self-destruct reveals your role. Only the wolves wake that night, and day breaks after their kill.'),
     p('猎人在那一夜出局，不能开枪。', 'A Hunter who dies that night cannot shoot.', 'hunter'),
     p('最后一个狼人是你时，被放逐会翻牌，但先留在场上。当晚你还能刀一人，天亮才出局。', 'If you are the last wolf when exiled, you reveal but stay. You can kill once more that night and leave at daybreak.'),
-    p('多刀的那一晚，好人的技能照常能用。这一刀让平民或神职全部出局，狼人就赢。', 'Good skills work as usual on that extra night. If your kill takes the last villager or the last special, the wolves win.'),
+    p('多刀的那一晚，好人的技能照常能用。这一刀刚好让狼人达到获胜条件，狼人就赢。', 'Good skills work as usual on that extra night. If your kill is what the wolves still needed to win, they win.'),
     p('只有被放逐才能多刀。最后一个狼人自爆，好人马上赢。', 'Only an exile gives the extra kill. If the last wolf self-destructs, good wins at once.'),
   ],
   phantomKing: [

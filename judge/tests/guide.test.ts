@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { engine, type BoardId } from '../engine/src/index.ts';
 import { boards, findBoard, roles } from '../shared/boards.ts';
 import { engineBoard } from '../worker/board.ts';
-import { boardIntros, boardRules, pointsOf, rolePoints } from '../src/guide-text.ts';
+import { boardIntros, boardRules, introOf, pointsOf, rolePoints } from '../src/guide-text.ts';
 
 test('every board and every role is in the guide, in both languages', () => {
   expect(Object.keys(boardIntros).sort()).toEqual(boards.map((b) => b.id).sort());
@@ -11,6 +11,13 @@ test('every board and every role is in the guide, in both languages', () => {
     expect(x.zh).toBeTruthy();
     expect(x.en).toBeTruthy();
   }
+});
+
+test('custom boards with two cards each are explained like the preset', () => {
+  const board = findBoard('custom:two:wolf3-seer1-villager14')!;
+  expect(introOf(board)!.zh).toContain('每人两张牌');
+  expect(boardRules(board)[0]).toEqual(boardRules(findBoard('dualIdentity')!)[0]);
+  expect(introOf(findBoard('custom:wolf3-seer1-villager4')!)).toBeUndefined();
 });
 
 test('lines about another role point to roles that exist', () => {

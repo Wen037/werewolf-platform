@@ -24,11 +24,13 @@ export const findBoard = (id: unknown): Board | undefined => boards.find((b) => 
 
 /*
  * Boards the host puts together. The id says everything, such as custom:wolf3-seer1-villager4,
- * or custom:guess:wolf3-seer1-villager4 to play it like "guessRoles",
+ * or custom:guess:wolf3-seer1-villager4 to play it like "guessRoles" and custom:two:… to play it like "dualIdentity",
  * so rooms and stored games keep working without another field.
  */
 const CUSTOM = 'custom:';
-const GUESS = 'guess:';
+/** How a custom board is played: the usual way, not knowing your own role, or with two cards each. */
+export type Mode = 'usual' | 'guess' | 'two';
+export const modeOf = (board: Board): Mode => (board.guess ? 'guess' : board.cardsEach > 1 ? 'two' : 'usual');
 export const isCustom = (id: string) => id.startsWith(CUSTOM);
 export const PLAYERS_MIN = 6;
 export const PLAYERS_MAX = 18;
@@ -46,20 +48,36 @@ const LONERS = ['gargoyle', 'hiddenWolf', 'masker'];
  */
 const GUESSABLE = ['wolf', 'wolfKing', 'seer', 'witch', 'hunter', 'guard', 'magician', 'mirror', 'villager'];
 
+/** Turning the last Golden Baby into a wolf would leave the wolves no way to win. */
+const ONE_CARD = ['awakenedGargoyle'];
+const fits = (role: string, mode: Mode) => (mode === 'two' ? !ONE_CARD.includes(role) : !TWO_CARDS.includes(role) && (mode === 'usual' || GUESSABLE.includes(role)));
+
 /** What the host can choose from, besides plain wolves and villagers. */
-export const choicesOf = (camp: Camp, guess = false) => Object.keys(roles).filter((r) => roles[r]!.camp === camp && !MANY.includes(r) && !TWO_CARDS.includes(r) && (!guess || GUESSABLE.includes(r)));
+export const choicesOf = (camp: Camp, mode: Mode = 'usual') => Object.keys(roles).filter((r) => roles[r]!.camp === camp && !MANY.includes(r) && fits(r, mode));
 
 /** The same roles always give the same id, in whatever order they were chosen. */
-export const customId = (counts: Record<string, number>, guess = false) => CUSTOM + (guess ? GUESS : '') + Object.keys(roles).filter((r) => counts[r]).map((r) => r + counts[r]).join('-');
+export const customId = (counts: Record<string, number>, mode: Mode = 'usual') => CUSTOM + (mode === 'usual' ? '' : `${mode}:`) + Object.keys(roles).filter((r) => counts[r]).map((r) => r + counts[r]).join('-');
 
-/** The same number of players and wolves, played the other way. Roles that do not fit turn into plain ones. */
-export function withGuess(board: Board, guess: boolean): string {
-  const counts: Record<string, number> = {};
-  for (const [role, n] of Object.entries(board.roles)) {
-    const as = !guess || GUESSABLE.includes(role) ? role : roles[role]!.camp === 'wolf' ? 'wolf' : 'villager';
-    counts[as] = (counts[as] ?? 0) + n;
+/** The same number of players and as many of the same roles as fit, played another way. Villagers fill up the rest. */
+export function withMode(board: Board, mode: Mode): string {
+  const { villager: _, ...counts } = board.roles;
+  const cards = board.players * (mode === 'two' ? 2 : 1);
+  const total = (camp?: Camp) => Object.entries(counts).reduce((a, [r, n]) => a + (!camp || roles[r]!.camp === camp ? n : 0), 0);
+  for (const role of Object.keys(counts).filter((r) => !fits(r, mode))) {
+    if (roles[role]!.camp === 'wolf' && role !== 'lurkingWolf') counts.wolf = (counts.wolf ?? 0) + 1;
+    delete counts[role];
   }
-  return customId(counts, guess);
+  if (mode === 'two' && board.cardsEach === 1) {
+    // Twice the cards need more roles: those of the preset board, as far as there is room.
+    for (const role of Object.keys(boards.find((b) => b.id === 'dualIdentity')!.roles).filter((r) => !MANY.includes(r) && !counts[r])) {
+      if (roles[role]!.camp === 'wolf' ? (total('wolf') + 1) * 2 <= board.players : cards - total() > cards / 3) counts[role] = 1;
+    }
+  } else if (mode !== 'two' && board.cardsEach === 2) {
+    // Half the cards: the last specials go, until there are about as many villagers.
+    const room = Math.ceil((cards - total('wolf')) / 2);
+    for (const role of Object.keys(roles).reverse()) if (counts[role] && roles[role]!.camp !== 'wolf' && total() - total('wolf') > room) delete counts[role];
+  }
+  return customId({ ...counts, villager: Math.max(0, cards - total()) }, mode);
 }
 
 /** A robot plays a villager or a plain wolf, so the board needs both. It cannot talk, so it cannot tell the next player a role. */
@@ -69,31 +87,38 @@ const count = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : 
 
 function readCustom(id: unknown): Board | undefined {
   if (typeof id !== 'string' || !isCustom(id)) return undefined;
-  const guess = id.startsWith(CUSTOM + GUESS);
+  const mode = (['guess', 'two'] as const).find((m) => id.startsWith(`${CUSTOM}${m}:`)) ?? 'usual';
   const counts: Record<string, number> = {};
-  for (const part of id.slice(CUSTOM.length + (guess ? GUESS.length : 0)).split('-')) {
+  for (const part of id.slice(CUSTOM.length + (mode === 'usual' ? 0 : mode.length + 1)).split('-')) {
     const [, role, n] = /^([a-zA-Z]+)([1-9]\d?)$/.exec(part) ?? [];
     if (!role || !Object.hasOwn(roles, role)) return undefined;
     counts[role] = Number(n);
   }
-  if (customId(counts, guess) !== id) return undefined;
-  const board = { id, name: { zh: '', en: '' }, players: Object.values(counts).reduce((a, n) => a + n), cardsEach: 1, roles: counts, ...(guess && { guess }) };
+  if (customId(counts, mode) !== id) return undefined;
+  const cardsEach = mode === 'two' ? 2 : 1;
+  const board: Board = { id, name: { zh: '', en: '' }, players: Object.values(counts).reduce((a, n) => a + n) / cardsEach, cardsEach, roles: counts, ...(mode === 'guess' && { guess: true }) };
+  const way = { usual: { zh: '', en: '' }, guess: { zh: '谍影重重', en: ' Shadow Spies' }, two: { zh: '金宝宝', en: ' Golden Baby' } }[mode];
   const c = campCounts(board);
-  return { ...board, name: { zh: `自定义${guess ? '谍影重重' : ''} ${c.wolf} 狼 ${c.god} 神 ${c.villager} 民`, en: `Custom${guess ? ' Shadow Spies' : ''}: ${count(c.wolf, 'wolf', 'wolves')}, ${count(c.god, 'special', 'specials')}, ${count(c.villager, 'villager', 'villagers')}` } };
+  return { ...board, name: { zh: `自定义${way.zh} ${c.wolf} 狼 ${c.god} 神 ${c.villager} 民`, en: `Custom${way.en}: ${count(c.wolf, 'wolf', 'wolves')}, ${count(c.god, 'special', 'specials')}, ${count(c.villager, 'villager', 'villagers')}` } };
 }
 
-export type BoardProblem = 'badPlayers' | 'badRoles' | 'tooManyWolves' | 'noPack' | 'noPartner' | 'noGuess';
+export type BoardProblem = 'badPlayers' | 'badRoles' | 'tooManyWolves' | 'noPack' | 'noPartner' | 'noGuess' | 'tooManyWolfCards' | 'noBabies';
 /** Why nobody can play a custom board, or null. The page tells the host, and the server refuses it. */
 export function boardProblem(board: Board): { code: BoardProblem; role?: string } | null {
   if (!isCustom(board.id)) return null;
-  if (board.players < PLAYERS_MIN || board.players > PLAYERS_MAX) return { code: 'badPlayers' };
-  if (Object.entries(board.roles).some(([r, n]) => TWO_CARDS.includes(r) || (n > 1 && !MANY.includes(r)))) return { code: 'badRoles' };
-  const known = board.guess && Object.keys(board.roles).find((r) => !GUESSABLE.includes(r));
+  const mode = modeOf(board);
+  if (board.players < PLAYERS_MIN || board.players > PLAYERS_MAX || !Number.isInteger(board.players)) return { code: 'badPlayers' };
+  if (Object.entries(board.roles).some(([r, n]) => !(mode === 'guess' || fits(r, mode)) || (n > 1 && !MANY.includes(r)))) return { code: 'badRoles' };
+  const known = mode === 'guess' && Object.keys(board.roles).find((r) => !fits(r, mode));
   if (known) return { code: 'noGuess', role: known };
   const alone = Object.keys(partners).find((r) => board.roles[r] && !board.roles[partners[r]!]);
   if (alone) return { code: 'noPartner', role: alone };
   if (!Object.keys(board.roles).some((r) => roles[r]!.camp === 'wolf' && !LONERS.includes(r))) return { code: 'noPack' };
-  return campCounts(board).wolf * 2 >= board.players ? { code: 'tooManyWolves' } : null;
+  const wolves = campCounts(board).wolf * 2;
+  if (mode !== 'two') return wolves >= board.players ? { code: 'tooManyWolves' } : null;
+  if (wolves > board.players) return { code: 'tooManyWolfCards' };
+  // One player has to get two of them.
+  return (board.roles.villager ?? 0) < 2 ? { code: 'noBabies' } : null;
 }
 
 /** Everyone in the game, as in "Werewolf×3, Seer". */

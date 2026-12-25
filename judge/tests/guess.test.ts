@@ -126,9 +126,9 @@ describe('a game in which nobody knows their own role', () => {
 
   it('can be played to the end on this board and on custom ones', () => {
     const custom = [
-      customId({ wolf: 2, wolfKing: 1, seer: 1, witch: 1, hunter: 1, villager: 3 }, true),
-      customId({ wolf: 3, wolfKing: 1, seer: 1, witch: 1, hunter: 1, guard: 1, magician: 1, mirror: 1, villager: 4 }, true),
-      customId({ wolf: 2, villager: 4 }, true),
+      customId({ wolf: 2, wolfKing: 1, seer: 1, witch: 1, hunter: 1, villager: 3 }, 'guess'),
+      customId({ wolf: 3, wolfKing: 1, seer: 1, witch: 1, hunter: 1, guard: 1, magician: 1, mirror: 1, villager: 4 }, 'guess'),
+      customId({ wolf: 2, villager: 4 }, 'guess'),
     ];
     for (const { id, players } of [boards.find((b) => b.guess)!, ...custom.map((x) => findBoard(x)!)]) {
       for (let seed = 1; seed <= 4; seed++) {
