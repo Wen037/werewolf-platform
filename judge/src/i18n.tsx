@@ -413,8 +413,8 @@ const zh = {
   screenNext: '请看下家的身份',
   screenCardsText: '在自己的手机上按住看，看完点「记住了」。',
   say: {
-    cards: '请看身份，看完点记住了。',
-    next: '请看下家的身份，看完点记住了。',
+    cards: '请看身份，看完点准备。',
+    next: '请看下家的身份，看完点准备。',
     fall: '天黑请闭眼。',
     dawn: '请整理表情。',
     open: (who: string) => `${calledZh(who)}请睁眼。`,
@@ -897,8 +897,8 @@ const en: typeof zh = {
   screenNext: 'Look at the next player’s role',
   screenCardsText: 'Hold the card on your own phone, then tap Got it.',
   say: {
-    cards: 'Look at your role, then tap Got it.',
-    next: 'Look at the role of the next player, then tap Got it.',
+    cards: 'Look at your role, then tap Ready.',
+    next: 'Look at the role of the next player, then tap Ready.',
     fall: 'Night falls. Close your eyes.',
     dawn: 'Compose your faces.',
     open: (who) => `${calledEn(who)}, open your eyes.`,
