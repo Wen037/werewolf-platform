@@ -24,7 +24,7 @@ describe('what chance picked', () => {
     const t = begin(board);
     const owner = t.who(role);
     go(t, check);
-    expect(t.s.game!.endsAt! - t.now).toBe(board === 'awakenedGargoyle' ? 18_000 : 14_000);
+    expect(t.s.game!.endsAt! - t.now).toBe(board === 'awakenedGargoyle' ? 15_000 : 14_000);
     const [pick] = drawn(t, owner);
     expect(pick).toMatchObject({ skill, targets: [expect.any(Number)] });
     // It is what the review will say too.
@@ -95,7 +95,7 @@ describe('what chance picked', () => {
     const [pick] = drawn(t, owner);
     expect(pick).toMatchObject({ skill: 'dream', targets: [expect.any(Number)] });
     for (const x of [...others(t, owner), 'screen']) expect(JSON.stringify(t.view(x))).not.toMatch(/"dream"|sleeper/);
-    expect(dayTexts.zh.say(t.stage as DayStage)).toBe('天亮了，请上警玩家点击上警。');
+    expect(dayTexts.zh.say(t.stage as DayStage)).toBe('天亮了，要上警的请点。');
     go(t, (s) => s.kind === 'news' && s.dawn);
     expect(t.stage).toMatchObject({ kind: 'news', day: 2 });
     expect(drawn(t, owner)).toMatchObject([{ skill: 'dream' }]);

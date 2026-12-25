@@ -21,11 +21,9 @@ const DAWN_MS = 5_000 + COUNTDOWN * 1000;
 /** Time for the judge to finish asking before the countdown reaches the set number of seconds. */
 const VOICE_MS = 4_000;
 /** The call to run, after the reminder to look at one's own phone. */
-const VOICE_TURNS_MS = 8_000;
+const VOICE_TURNS_MS = 5_000;
 /** Enough for every phone to hear of the countdown before it starts. */
 const COUNT_MS = 600;
-/** The names of the candidates take longer, and the time to vote is short. */
-const VOICE_VOTE_MS = 8_000;
 /** Even the shortest step lets the judge finish asking before counting down the last five seconds. */
 const SHORTEST_STEP_MS = 12_000;
 /** Time for the news: some for opening, and more for each event. It ends sooner when the voice has read it out. */
@@ -33,10 +31,8 @@ const NEWS_MS = 5_000;
 const NEWS_EACH_MS = 3_000;
 /** After the last vote, so that also the last voter can still change a wrong tap. */
 const LAST_CHANGE_MS = 3_000;
-/** More for a vote, to see who voted for whom. The voice reads out every voter for the sheriff, but not in an exile vote. */
+/** More for a vote, to see who voted for whom. The voice does not read that out. */
 const NEWS_VOTE_MS = 4_000;
-const NEWS_VOTER_MS = 1_100;
-const NEWS_ROW_MS = 2_500;
 const CHAT_KEEP = 100;
 
 interface Hand { cards: CardView[]; combos: string[] }
@@ -83,8 +79,6 @@ export interface Game {
   robot?: Robot;
   /** The players chose to go on without the voice. */
   quiet?: boolean;
-  /** The voice was on when the last stage ended. */
-  aloud?: boolean;
   /** How every stage of this day began, the current one last, so that the host can go back. Empty again when night falls. */
   back?: Saved[];
 }
@@ -242,8 +236,8 @@ export function chat(g: Game, seat: number, raw: string, now: number): Game {
  * Without the voice nobody knows whose turn it is, so the night then waits between two steps.
  * That depends on the voice alone, so it says nothing about any player.
  */
-export function timeUp(before: Game, seconds: Seconds, now: number, voice: boolean, aloud = voice): Game {
-  const g = { ...before, aloud, ...(voice && { quiet: false }) };
+export function timeUp(before: Game, seconds: Seconds, now: number, voice: boolean): Game {
+  const g = { ...before, ...(voice && { quiet: false }) };
   const { stage, state } = g;
   switch (stage.kind) {
     case 'cards':
@@ -282,7 +276,7 @@ export function timeUp(before: Game, seconds: Seconds, now: number, voice: boole
 /** The host ends a stage that waits for people to finish talking. */
 export function next(g: Game, seconds: Seconds, now: number): Game {
   if (!isDayStage(g.stage) || g.stage.kind === 'over' || g.endsAt !== null) throw new RoomError('notNow');
-  return timeUp(g, seconds, now, true, g.aloud);
+  return timeUp(g, seconds, now, true);
 }
 
 /** The stage of this day that the host can go back to: never past a night, because by then people have learned secrets from it. */
@@ -298,7 +292,7 @@ export function goBack(g: Game, seconds: Seconds, now: number): Game {
   const before = to.record ?? [];
   const kept = (g.record ?? []).slice(before.length).filter((e) => 'back' in e);
   // A new number, so that nothing sent for the first time around counts now.
-  const again: Game = { ...g, ...to, opened: g.opened + 1, endsAt: endOf(stage, seconds, now), aloud: g.aloud, quiet: g.quiet, record: [...before, ...kept, { day: stage.day, back: stage.kind }] };
+  const again: Game = { ...g, ...to, opened: g.opened + 1, endsAt: endOf(stage, seconds, now), quiet: g.quiet, record: [...before, ...kept, { day: stage.day, back: stage.kind }] };
   return { ...again, back: [...g.back!.slice(0, g.back!.indexOf(to)), saved(again)] };
 }
 const saved = ({ back: _b, chat: _c, seen: _s, ...rest }: Game): Saved => rest;
@@ -316,8 +310,8 @@ export function carryOn(g: Game, now: number, quiet: boolean): Game {
 export function lineRead(g: Game, at: string, seconds: Seconds, now: number): Game {
   const { stage, endsAt } = g;
   if (endsAt === null || !isDayStage(stage) || momentOf(g) !== at) return g;
-  // Who voted for whom in an exile vote is not read out, so it stays a while longer.
-  const look = stage.kind === 'news' && stage.events.some((e) => e.type === 'exileVote') ? NEWS_VOTE_MS : 0;
+  // Who voted for whom is not read out, so it stays a while longer.
+  const look = stage.kind === 'news' && stage.events.some((e) => 'votes' in e) ? NEWS_VOTE_MS : 0;
   const end = stage.kind in daySteps ? now + stageSeconds(stage, seconds) * 1000 + COUNT_MS : now + look;
   return end < endsAt ? { ...g, endsAt: end } : g;
 }
@@ -396,7 +390,7 @@ function settle(g: Game, before: GameState, seconds: Seconds, now: number): Game
   // Who runs is said together with who speaks first.
   const quiet = !events.length || (state.phase.kind === 'campaign' && events.every((e) => e.type === 'signup'));
   if (quiet) return enter({ ...write(events), told: state.log.length }, seconds, now);
-  return { ...write(events), opened: g.opened + 1, told: state.log.length, stage: { kind: 'news', day: dayOf(state), dawn, events }, endsAt: now + NEWS_MS + events.reduce((sum, e) => sum + NEWS_EACH_MS + longer(e, !!g.aloud), 0) };
+  return { ...write(events), opened: g.opened + 1, told: state.log.length, stage: { kind: 'news', day: dayOf(state), dawn, events }, endsAt: now + NEWS_MS + events.reduce((sum, e) => sum + NEWS_EACH_MS + ('votes' in e ? NEWS_VOTE_MS : 0), 0) };
 }
 
 /** The robot does not talk, so its turn goes to the next player. It has a score, but the MVP is one of the people. */
@@ -418,12 +412,6 @@ function stageOf({ robot }: Game, state: GameState): DayStage {
   }
 }
 
-/** What some news takes to say beyond the usual, measured on the recorded voice. */
-function longer(e: PublicEvent, aloud: boolean): number {
-  if ('votes' in e) return aloud && e.type === 'sheriffVote' ? Math.max(NEWS_VOTE_MS, e.rows.reduce((sum, r) => sum + NEWS_ROW_MS + NEWS_VOTER_MS * r.voters.length, 0)) : NEWS_VOTE_MS;
-  return e.type === 'duel' || e.type === 'badgeTaken' ? 2_000 : 0;
-}
-
 function open(g: Game, stage: DayStage, seconds: Seconds, now: number): Game {
   const next: Game = { ...record(g, ...opening(g, stage)), stage, ballots: undefined, opened: g.opened + 1, endsAt: endOf(stage, seconds, now) };
   // The result shows every role, so there is no way back from it.
@@ -432,8 +420,7 @@ function open(g: Game, stage: DayStage, seconds: Seconds, now: number): Game {
 
 /** When a stage that opens now is over. Null when it waits for the host. */
 function endOf(stage: DayStage, seconds: Seconds, now: number): number | null {
-  // The first call to vote reads out every candidate.
-  const voice = stage.kind === 'sheriffVote' ? Math.max(VOICE_VOTE_MS, 5_500 + 1_100 * stage.candidates.length) : stage.kind === 'signup' && stage.turns ? VOICE_TURNS_MS : VOICE_MS;
+  const voice = stage.kind === 'signup' && stage.turns ? VOICE_TURNS_MS : VOICE_MS;
   return stage.kind in daySteps ? now + voice + stageSeconds(stage, seconds) * 1000 : null;
 }
 
