@@ -319,6 +319,8 @@ test('the morning follows from what was tapped: guarded and saved at once, seat 
 });
 
 test('by day the tester runs for sheriff, votes and exiles from any seat', async ({ page }) => {
+  // A whole night with its pauses, then a whole day. That takes half of the usual limit even on a fast machine.
+  test.setTimeout(60_000);
   const step = await stepper(page);
   await page.goto('/test');
   await page.getByLabel('你的名字').fill('房主');
