@@ -32,7 +32,7 @@ export function useSoundNote(voice: Voice, { elsewhere, exposed, big }: {
   return {
     note: (
       <button type="button" aria-label={label} title={label} onClick={tap} className={`flex size-11 flex-none items-center justify-center rounded-full max-[379px]:-mx-1.5 ${on ? 'text-[#6fa8e8]' : 'text-[#7d7896]'}`}>
-        <svg viewBox="0 0 24 24" aria-hidden="true" className={`${big ? 'size-8' : 'size-6'} ${on && music.on ? 'animate-[spin_4s_linear_infinite]' : ''}`}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" className={`${big ? 'size-8' : 'size-6'} ${on && music.on ? 'turns animate-[spin_4s_linear_infinite]' : ''}`}>
           <path d="M9 4l11-2v14.5a3.2 3.2 0 1 1-2-3V7L11 8.3v10.2a3.2 3.2 0 1 1-2-3z" fill="currentColor" />
           {on && !music.on && <path d="M3 3l18 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />}
         </svg>

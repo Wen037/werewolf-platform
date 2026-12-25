@@ -260,7 +260,7 @@ export function Clock({ left, most, night = false }: { left: number; most: numbe
       <svg viewBox="0 0 72 72" aria-hidden="true" className="absolute inset-0 -rotate-90 fill-none stroke-4">
         <circle cx="36" cy="36" r="34" className={night ? 'stroke-[#342b58]' : 'stroke-[#4a3f70]'} />
         <circle cx="36" cy="36" r="34" strokeLinecap="round" strokeDasharray={RING} strokeDashoffset={RING * (1 - left / Math.max(1, most))}
-          className={`transition-[stroke-dashoffset] duration-1000 ease-linear ${left ? '' : 'opacity-0'} ${last ? 'stroke-[#f0708f]' : night ? 'stroke-[#8d80bb]' : 'stroke-gold'}`} />
+          className={`transition-[stroke-dashoffset] duration-200 ${left ? '' : 'opacity-0'} ${last ? 'stroke-[#f0708f]' : night ? 'stroke-[#8d80bb]' : 'stroke-gold'}`} />
       </svg>
       <strong aria-hidden="true" className={`relative text-[32px] leading-none tabular-nums ${last ? 'text-[#f7a3b8]' : ''}`}>{left}</strong>
     </span>

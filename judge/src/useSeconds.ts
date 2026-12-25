@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
 
-/** Whole seconds until `endsAt` on the server's clock, never more than `most`. */
+const secondsTo = (end: number) => Math.max(0, Math.ceil((end - Date.now()) / 1000));
+
+/** Whole seconds until `endsAt` on the server's clock, never more than `most`. Draws the page again only when the number changes. */
 export function useSeconds(endsAt: number | null, clockGap: number, most: number): number {
-  const [now, setNow] = useState(Date.now);
+  const end = endsAt === null ? null : endsAt - clockGap;
+  const [, setLeft] = useState(0);
   useEffect(() => {
-    if (endsAt === null) return;
-    setNow(Date.now());
-    const timer = window.setInterval(() => setNow(Date.now()), 250);
+    if (end === null) return;
+    setLeft(secondsTo(end));
+    const timer = window.setInterval(() => setLeft(secondsTo(end)), 250);
     return () => window.clearInterval(timer);
-  }, [endsAt]);
-  if (endsAt === null) return 0;
-  return Math.min(most, Math.max(0, Math.ceil((endsAt - now - clockGap) / 1000)));
+  }, [end]);
+  return end === null ? 0 : Math.min(most, secondsTo(end));
 }
