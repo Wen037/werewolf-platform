@@ -25,7 +25,8 @@ export class DayFlow implements Flow {
   dawn() {
     const { s } = this.m;
     s.exiledToday = null;
-    // 夜里已经分出胜负也照常竞选，公布死讯时才宣布结果
+    // 第一夜就分出胜负也照常竞选，公布死讯时才宣布结果；第二夜起直接公布并结束
+    if (s.winner && s.round > 1) return this.m.exits.announce('speech');
     if (s.election.status === 'pending') return this.m.go({ kind: 'signup', answers: {} });
     if (s.election.status === 'suspended') {
       s.election.candidates = s.election.candidates.filter((x) => !this.m.at(x).out);

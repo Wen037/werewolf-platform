@@ -41,9 +41,13 @@ export const defaultSeconds = (id: string): number => timed(id).seconds;
 
 /** Whoever has to pass the badge on gets this much longer. Everyone knows who the sheriff is. */
 const BADGE_SECONDS = 10;
+/** Last words of a wolf who self-destructs, or whose card a skill turned over in front of everyone. */
+export const WOLF_WORDS = 20;
+/** Whether a stage of the day has a countdown. */
+export const isTimed = (stage: { kind: string; seconds?: number }): boolean => stage.kind in daySteps || stage.seconds !== undefined;
 /** How long a stage of the day counts down. */
-export const stageSeconds = (stage: { kind: string; badge?: number | null; asks?: boolean }, set: Record<string, number>): number =>
-  (stage.asks === false ? 0 : set[stage.kind] ?? defaultSeconds(stage.kind)) + (stage.kind === 'exit' && stage.badge != null ? BADGE_SECONDS : 0);
+export const stageSeconds = (stage: { kind: string; badge?: number | null; asks?: boolean; seconds?: number }, set: Record<string, number>): number =>
+  stage.seconds ?? (stage.asks === false ? 0 : set[stage.kind] ?? defaultSeconds(stage.kind)) + (stage.kind === 'exit' && stage.badge != null ? BADGE_SECONDS : 0);
 
 function day(zh: string, en: string, seconds = DEFAULT_SECONDS) {
   return { name: { zh, en }, seconds };
@@ -54,7 +58,7 @@ export const SECONDS_MAX = 90;
 export const SECONDS_STEP = 5;
 /** The judge counts down the last seconds of every step of the night, and of these stages of the day. */
 export const COUNTDOWN = 5;
-export const COUNTED_BY_DAY = ['signup', 'lastCall', 'sheriffVote', 'exit', 'exileVote'];
+export const COUNTED_BY_DAY = ['signup', 'lastCall', 'sheriffVote', 'exit', 'exileVote', 'lastWords'];
 
 /** Night steps, named as in the engine. */
 export const steps: Record<string, Step> = {

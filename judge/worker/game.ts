@@ -1,11 +1,12 @@
 import { content, engine, isFlowAction, mvp, RuleError, type Action, type GameState, type RoleId, type Seat } from '../engine/src/index.ts';
 import { CHAT_MAX, type CardView, type DrawnPick, type GameView, type Move, type PublicEvent, type RecordEntry, type Stage, type TurnView } from '../shared/protocol.ts';
-import { COUNTDOWN, daySteps, defaultSeconds, happens, stageSeconds, timerOf } from '../shared/steps.ts';
+import { COUNTDOWN, defaultSeconds, happens, isTimed, stageSeconds, timerOf, WOLF_WORDS } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
-import { afterTalk, dayStage, dayView, firstAfter, isDayStage, lastCall, lastWordsSince, leftSince, newsSince, silentNight, skipExit, statuses, toDayAction, votesOf, type DayAction, type DayStage } from './day.ts';
+import { afterTalk, dayStage, dayView, firstAfter, isDayStage, lastCall, lastWordsSince, leftSince, newsSince, silentNight, skipExit, statuses, toDayAction, votesOf, wolfWords, type DayAction, type DayStage } from './day.ts';
 import { drawnAtEnd, mayDraw, type Drawn } from './chance.ts';
 import { RoomError } from './errors.ts';
 import { toAction, turnOf, type ChatLine } from './night.ts';
+import { decided, endNight, idle, matters } from './short-night.ts';
 import { pastOf, remember, type Seen } from './past.ts';
 import type { Robot } from './robot.ts';
 
@@ -215,7 +216,7 @@ export function timeUp(before: Game, seconds: Seconds, now: number, voice: boole
 
 /** The host ends a stage that waits for people to finish talking. */
 export function next(g: Game, seconds: Seconds, now: number): Game {
-  if (!isDayStage(g.stage) || g.stage.kind === 'over' || g.endsAt !== null) throw new RoomError('notNow');
+  if (!isDayStage(g.stage) || g.stage.kind === 'over' || (g.endsAt !== null && g.stage.kind !== 'lastWords')) throw new RoomError('notNow');
   return timeUp(g, seconds, now, true, g.aloud);
 }
 
@@ -232,7 +233,7 @@ export function carryOn(g: Game, now: number, quiet: boolean): Game {
 export function lineRead(g: Game, at: string, seconds: Seconds, now: number): Game {
   const { stage, endsAt } = g;
   if (endsAt === null || !isDayStage(stage) || momentOf(g) !== at) return g;
-  const end = stage.kind in daySteps ? now + stageSeconds(stage, seconds) * 1000 + COUNT_MS : now;
+  const end = isTimed(stage) ? now + stageSeconds(stage, seconds) * 1000 + COUNT_MS : now;
   return end < endsAt ? { ...g, endsAt: end } : g;
 }
 
@@ -300,7 +301,10 @@ function settle(g: Game, before: GameState, seconds: Seconds, now: number): Game
     return open({ ...write(events), told: state.log.length }, { ...stageOf(g, state), events: last, dawn } as DayStage, seconds, now);
   }
   // From the second night on nobody who left at night has last words, and the judge says so with the news.
-  if (silentNight(state, g.told)) events.splice(events.findLastIndex((e) => e.type === 'nightDeaths' || e.type === 'followed') + 1, 0, { type: 'noLastWords' });
+  const speakers = lastWordsSince(state, g.told);
+  // A wolf who died at night and then broke off the day still speaks.
+  const silenced = events.some((e) => e.type === 'nightDeaths' && e.seats.some((x) => !speakers.includes(x)));
+  if (silenced && silentNight(state, g.told)) events.splice(events.findLastIndex((e) => e.type === 'nightDeaths' || e.type === 'followed') + 1, 0, { type: 'noLastWords' });
   // Any other last words come right after the exit skills, so this is when the judge can say that there are none.
   const settled = state.phase.kind === 'night' || state.phase.kind === 'speech';
   if (settled && !silentNight(state, g.heard) && leftSince(state, g.heard) && !lastWordsSince(state, g.heard).length) events.push({ type: 'noLastWords' });
@@ -338,7 +342,7 @@ function longer(e: PublicEvent, aloud: boolean): number {
 function open(g: Game, stage: DayStage, seconds: Seconds, now: number): Game {
   // The first call to vote reads out every candidate.
   const voice = stage.kind === 'sheriffVote' ? Math.max(VOICE_VOTE_MS, 5_500 + 1_100 * stage.candidates.length) : VOICE_MS;
-  return { ...record(g, ...opening(g, stage)), stage, ballots: undefined, opened: g.opened + 1, endsAt: stage.kind in daySteps ? now + voice + stageSeconds(stage, seconds) * 1000 : null };
+  return { ...record(g, ...opening(g, stage)), stage, ballots: undefined, opened: g.opened + 1, endsAt: isTimed(stage) ? now + voice + stageSeconds(stage, seconds) * 1000 : null };
 }
 
 const record = (g: Game, ...entries: RecordEntry[]): Game => ({ ...g, record: [...(g.record ?? []), ...entries] });
@@ -358,8 +362,9 @@ function enter(g: Game, seconds: Seconds, now: number): Game {
   const { state } = g;
   if (state.phase.kind === 'night' || state.phase.kind === 'speech') {
     const seats = lastWordsSince(state, g.heard).filter((x) => x !== g.robot?.seat);
+    const brief = wolfWords(state, g.heard, seats);
     g = { ...g, heard: state.log.length };
-    if (seats.length) return open(g, { kind: 'lastWords', day: dayOf(state), seats }, seconds, now);
+    if (seats.length) return open(g, { kind: 'lastWords', day: dayOf(state), seats, ...(brief && { seconds: WOLF_WORDS }) }, seconds, now);
   }
   if (state.phase.kind === 'night') return fall(g, now);
   const stage = stageOf(g, state);
@@ -402,9 +407,10 @@ function openStep(g: Game, seconds: Seconds, now: number): Game {
   let { state } = g;
   if (stage.part === 'close' && state.phase.kind === 'night' && state.steps[state.phase.step] === stage.step) state = engine.apply(state, { type: 'next' });
   const short = onlyWolves(state, night);
+  const over = decided(state);
   while (state.phase.kind === 'night' && state.round === night) {
     const step = state.steps[state.phase.step]!;
-    if (happens(step, night) && (!short || WOLF_STEPS.has(step))) {
+    if (happens(step, night) && (!short || WOLF_STEPS.has(step)) && !idle(state, step, night) && (!over || matters(state))) {
       const endsAt = now + Math.max(VOICE_MS + secondsFor(timerOf(step, night), seconds) * 1000, SHORTEST_STEP_MS);
       return { ...g, state, stage: { kind: 'night', night, part: 'act', step }, endsAt };
     }
@@ -412,6 +418,8 @@ function openStep(g: Game, seconds: Seconds, now: number): Game {
     const { step: at } = state.phase;
     state = short && at + 1 < state.steps.length ? { ...state, phase: { kind: 'night', step: at + 1 } } : engine.apply(state, { type: 'next' });
   }
+  // Nobody has to compose their face any more: the judge announces who won.
+  if (state.phase.kind === 'ended') return settle(g, state, seconds, now);
   // The deaths stay out of the game until daybreak, or the phones would show them too early.
   return { ...g, stage: { kind: 'night', night, part: 'dawn' }, endsAt: now + DAWN_MS };
 }
@@ -419,15 +427,10 @@ function openStep(g: Game, seconds: Seconds, now: number): Game {
 function daybreak(g: Game, seconds: Seconds, now: number): Game {
   const { night } = g.stage as NightStage;
   const state = endNight(g.state, night);
-  if (state.phase.kind === 'ended' || !mayDraw(state, night)) return settle(g, state, seconds, now);
+  if (state.phase.kind === 'ended' || !mayDraw(g.state, night)) return settle(g, state, seconds, now);
   // The game itself stays in the night until this is over, or the phones would show the deaths too early.
   const woke = state.players.map((p) => p.seat).filter((x) => engine.turnedTo(state, x) !== null);
   return open({ ...g, woke }, { kind: 'turnCheck', day: night, turns: night === 1 && state.steps.includes('awakened') }, seconds, now);
-}
-
-function endNight(state: GameState, night: number): GameState {
-  while (state.phase.kind === 'night' && state.round === night) state = engine.apply(state, { type: 'next' });
-  return state;
 }
 
 /** Writes down what was picked at random for somebody in a test room. */

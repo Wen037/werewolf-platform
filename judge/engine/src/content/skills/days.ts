@@ -50,6 +50,10 @@ export class Investigate extends DaySkill {
   readonly id = 'investigate';
   readonly windows: Window[] = ['speech'];
   override readonly perGame = { times: 1, code: 'alreadyDone' };
+  /** 先等警长选完发言顺序。翻牌拿到警徽后不再选，照原来的顺序 */
+  protected override ready(g: GameView) {
+    return g.s.speaking?.chosenBy != null ? 'directionFirst' : null;
+  }
   useByDay(g: GameContext, me: Seat): DayResult {
     g.reveal(me);
     g.takeBadge(me);

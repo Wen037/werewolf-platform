@@ -5,7 +5,7 @@ import { engine } from '../engine/src/index.ts';
 import type { ChatText, Move, SkillView, TurnView } from '../shared/protocol.ts';
 
 /** These tell the player something at once, so they are used when confirmed and cannot be changed. */
-const TELLS = new Set(['check', 'peek', 'mimic']);
+export const TELLS = new Set(['check', 'peek', 'mimic']);
 
 export interface ChatLine extends ChatText { step: string; night: number }
 

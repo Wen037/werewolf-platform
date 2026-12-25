@@ -35,8 +35,22 @@ jobs:
           cache-dependency-path: judge/package-lock.json
       - run: npm ci
       - run: npm test
+      - run: npm run build
+      - run: npx cf deploy --prebuilt --dry-run
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
+  # Takes about five minutes, so it runs next to the other tests.
+  engine:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
       - name: Engine tests, only when the engine changes
-        if: github.event_name == 'pull_request'
         run: |
           if git fetch -q --depth=1 origin "$BASE" && git diff --quiet FETCH_HEAD HEAD -- engine; then
             echo 'engine/ has not changed.'
@@ -45,10 +59,6 @@ jobs:
           fi
         env:
           BASE: ${{ github.base_ref }}
-      - run: npm run build
-      - run: npx cf deploy --prebuilt --dry-run
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
 
   deploy:
     needs: test

@@ -181,7 +181,7 @@ export type Stage =
   | { kind: 'verdict'; day: number; seat: number }
   | { kind: 'exileVote'; day: number; round: 1 | 2; candidates: number[]; voters: number[] }
   | { kind: 'exilePk'; day: number; tied: number[]; /** The robot is among them, and does not talk. */ silent?: number }
-  | { kind: 'lastWords'; day: number; seats: number[] }
+  | { kind: 'lastWords'; day: number; seats: number[]; /** Only for a wolf that everyone knows to be one. Others talk as long as they like. */ seconds?: number }
   | { kind: 'over'; day: number; winner: string; winners: number[]; players: Revealed[]; mvp: number[]; /** What ended the game. Missing in games stored before it was added. */ events?: PublicEvent[]; dawn?: boolean };
 
 /** Who decided where the talk starts: nobody but chance, the sheriff, chance because the sheriff did not choose or has left, or it goes on after a break. */
@@ -199,7 +199,8 @@ export type PublicEvent =
   | ({ type: 'sheriffVote' | 'exileVote' } & Votes)
   | { type: 'cardLost'; seat: number; left: number; /** May not talk or vote today. */ muted: boolean }
   /** `shielded`: the Phantom Wolf's shield held, so nobody left today. */
-  | { type: 'revealed'; seat: number; role: string; shielded?: true }
+  /** `dead`: the detective named this player, who is out. */
+  | { type: 'revealed'; seat: number; role: string; shielded?: true; dead?: true }
   | { type: 'duel'; by: number; target: number; hit: boolean }
   | { type: 'shoot' | 'accuse' | 'badgePassed'; by: number; target: number }
   | { type: 'badgeTorn'; by: number }

@@ -22,6 +22,9 @@ export function newsSince(s: GameState, told: number): PublicEvent[] {
     const from = events[shield - 1]?.type === 'accuse' ? shield - 1 : shield;
     events.splice(from, shield + 2 - from, { ...(events[shield] as Extract<PublicEvent, { type: 'revealed' }>), shielded: true });
   }
+  // Whom the detective names turns the card over and leaves, which is one line too.
+  const named = events.findIndex((e, i) => { const next = events[i + 1]; return e.type === 'accuse' && next?.type === 'revealed' && next.seat === e.target; });
+  if (named >= 0) events.splice(named, 2, { ...(events[named + 1] as Extract<PublicEvent, { type: 'revealed' }>), dead: true });
   return events.flatMap((e): PublicEvent[] => {
     if (e.type === 'cardLost') return [{ ...e, muted: m.muted(e.seat) }];
     if (e.type === 'selfDestruct' && s.election.status === 'suspended') return [e, { type: 'electionPaused' }];
@@ -48,24 +51,42 @@ export const silentNight = (s: GameState, from: number): boolean =>
 
 /**
  * Who has last words for what happened since `from`: everyone who left in the first night, and by day whoever
- * was exiled, shot, or lost a duel against a good player. Nobody does when a wolf broke off the day, or on the
- * morning after a later night, also who was shot then.
+ * was exiled, named by the detective, shot, taken along, or lost a duel. When a wolf broke off the day, only that
+ * wolf and whoever was shot do.
  */
 export function lastWordsSince(s: GameState, from: number): Seat[] {
   const events = s.log.slice(from).filter((e) => e.public);
-  if (events.some((e) => toPublic(e).type === 'selfDestruct') || silentNight(s, from)) return [];
+  const broken = events.some((e) => toPublic(e).type === 'selfDestruct');
   const seats = events.flatMap((raw) => {
     const e = toPublic(raw);
     switch (e.type) {
-      case 'nightDeaths': return raw.day === 1 ? e.seats : [];
+      case 'nightDeaths': return raw.day === 1 && !broken ? e.seats : [];
+      case 'selfDestruct':
       case 'exiled': return [e.seat];
-      case 'shoot': return [e.target];
-      case 'duel': return e.hit ? [] : [e.by];
+      case 'followed': return e.seats;
+      case 'accuse': return [e.target];
+      case 'shoot': return [e.target, ...tookAlong(s, e.target)];
+      case 'duel': return [e.hit ? e.target : e.by];
       default: return [];
     }
   });
   return [...new Set(seats)].filter((x) => s.players[x - 1]!.out && !s.players[x - 1]!.absent);
 }
+
+/** All of them are wolves, and everyone just saw it: they broke off the day, lost to the knight, or were named by the detective. Any other wolf gets the same time as the rest, or it would give them away. */
+export function wolfWords(s: GameState, from: number, seats: Seat[]): boolean {
+  const seen = s.log.slice(from).filter((e) => e.public).flatMap((raw) => {
+    const e = toPublic(raw);
+    if (e.type === 'selfDestruct') return [e.seat];
+    if (e.type === 'duel') return e.hit ? [e.target] : [];
+    return e.type === 'revealed' && content.roles[e.role as RoleName].camp === 'wolf' ? [e.seat] : [];
+  });
+  return seats.length > 0 && seats.every((x) => seen.includes(x));
+}
+
+/** Nothing in the log says that somebody left with a player who was shot, but everyone sees it. */
+const tookAlong = (s: GameState, seat: Seat): Seat[] =>
+  s.deeds.filter((d) => d.kind === 'out' && d.cause === 'lovesick' && d.by === seat && d.day !== undefined).map((d) => d.target);
 
 function toPublic({ public: _p, night: _n, day: _d, ...event }: LogEvent): PublicEvent {
   // The Blood Moon's self-destruct is the same for everyone at the table; its role is a separate event.
@@ -178,8 +199,8 @@ export function votesOf(s: GameState): VoteNote[] {
 }
 
 /** The roles on this board that can shoot. The board is public, so this tells nobody anything about the cards. */
-function shootersOf(board: string): string[] {
-  const all = Object.keys(findBoard(board)!.roles).map((id) => ({ id, role: content.roles[id as RoleName] as Role }));
+function shootersOf(board: string[]): string[] {
+  const all = [...new Set(board)].map((id) => ({ id, role: content.roles[id as RoleName] as Role }));
   // Who mimics a shooter can shoot too.
   const copied = all.some(({ role }) => role.mimicGives.some(isExitUsable));
   const mimics = (role: Role) => copied && Object.values(role.night).flat().some((k) => k.id === 'mimic');
@@ -191,6 +212,21 @@ function shootersOf(board: string): string[] {
  * from the cards. Whoever is exiled or dies at night stays unknown. `wolf` stands for a wolf of whatever kind.
  */
 export function statuses(s: GameState, board: string): SeatStatus[] {
+  const { ways, shown } = seenByAll(s, Object.keys(findBoard(board)!.roles));
+  return s.players.map((p) => ({
+    seat: p.seat,
+    out: p.out ? ways[p.seat] ?? 'love' : null,
+    absent: p.absent,
+    role: shown[p.seat] ?? null,
+    // A card lost at night stays secret until the judge has announced it.
+    hurt: !p.out && p.lost.length > 0 && !s.unannounced.includes(p.seat),
+  }));
+}
+
+/** The role that everyone can tell for a seat, on a board with these roles. */
+export const publicRoles = (s: GameState, board: string[]): Record<Seat, string> => seenByAll(s, board).shown;
+
+function seenByAll(s: GameState, board: string[]): { ways: Record<Seat, WayOut>; shown: Record<Seat, string> } {
   const ways: Record<Seat, WayOut> = {};
   const shown: Record<Seat, string> = {};
   const wolf = (x: Seat) => { shown[x] ??= 'wolf'; };
@@ -221,14 +257,7 @@ export function statuses(s: GameState, board: string): SeatStatus[] {
   // Nothing in the log says that somebody left with a player who was shot, but everyone sees it.
   const shots = s.log.filter((x) => x.public && x.type === 'shoot');
   if (shots.length === 1 && s.players.some((p) => p.out && !ways[p.seat])) shown[shots[0]!.target as Seat] = 'wolfBeauty';
-  return s.players.map((p) => ({
-    seat: p.seat,
-    out: p.out ? ways[p.seat] ?? 'love' : null,
-    absent: p.absent,
-    role: shown[p.seat] ?? null,
-    // A card lost at night stays secret until the judge has announced it.
-    hurt: !p.out && p.lost.length > 0 && !s.unannounced.includes(p.seat),
-  }));
+  return { ways, shown };
 }
 
 /** What one player may do now. Add a field here only if that player may know it. */

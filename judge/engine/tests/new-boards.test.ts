@@ -18,9 +18,14 @@ test('侦探翻牌：拿到警徽，已流失也能拿；当天狼人不能自�
   assert.equal(t.kind, 'speech');
   assert.equal(t.last('revealed')!.role, 'detective');
   t.rejects({ type: 'selfDestruct', seat: 9 }, 'noInterruptToday').rejects({ type: 'investigate', seat: 1 }, 'alreadyDone');
-  // 原警长的警徽转给侦探
-  const taken = new Table('detective').dawn().signup(5).do({ type: 'investigate', seat: 1 });
+  // 原警长选完发言顺序才能翻；警徽转给侦探，发言顺序不变
+  const taken = new Table('detective').dawn().signup(5);
+  while (taken.kind !== 'speech') taken.next();
+  taken.rejects({ type: 'investigate', seat: 1 }, 'directionFirst').do({ type: 'direction', seat: 5, clockwise: false });
+  const { order } = taken.s.speaking!;
+  taken.do({ type: 'investigate', seat: 1 });
   assert.equal(taken.s.sheriff, 1);
+  assert.deepEqual([taken.s.speaking!.order, taken.s.speaking!.chosenBy], [order, null]);
 });
 test('侦探指定一人：翻牌亮身份并出局，代替放逐投票，然后入夜', () => {
   const t = flip(new Table('detective')).next();

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { findBoard } from '../../shared/boards.ts';
 import type { GameView, RoomView, Ticket } from '../../shared/protocol.ts';
-import { COUNTDOWN, stageSeconds, stepName, timerOf } from '../../shared/steps.ts';
+import { COUNTDOWN, isTimed, stageSeconds, stepName, timerOf } from '../../shared/steps.ts';
 import { dropTicket, loadTicket } from '../api.ts';
 import { daySeats, goneTag } from '../day-seats.ts';
 import { shownRole } from '../known.ts';
@@ -122,7 +122,7 @@ function Invite({ room }: { room: RoomView }) {
 function Judge({ room, game, clockGap }: { room: RoomView; game: GameView; clockGap: number }) {
   const { lang, t } = useLang();
   const { stage } = game;
-  const step = stage.kind === 'night' ? (stage.part === 'act' ? stage.step : null) : stage.kind in room.seconds ? stage.kind : null;
+  const step = stage.kind === 'night' ? (stage.part === 'act' ? stage.step : null) : isTimed(stage) ? stage.kind : null;
   const dawn = stage.kind === 'night' && stage.part === 'dawn';
   const left = useSeconds(step || dawn ? game.endsAt : null, clockGap, dawn ? COUNTDOWN + 1 : step ? stageSeconds(stage.kind === 'night' ? { kind: timerOf(step, stage.night) } : stage, room.seconds) : 0);
   const day = dayTexts[lang];
