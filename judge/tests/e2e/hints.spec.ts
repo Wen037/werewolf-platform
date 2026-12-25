@@ -3,7 +3,7 @@ import { openRoom, tapNext } from './helpers.ts';
 
 test('a newcomer sees what to tap next, and can turn that off', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByText('不用真人当法官')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '天黑，请闭眼。' })).toBeVisible();
   await expect(page.getByRole('link', { name: '创建房间' })).toHaveAttribute('data-hint');
   await openRoom(page);
   await expect(page.getByText('点闪光的空位坐下')).toBeVisible();

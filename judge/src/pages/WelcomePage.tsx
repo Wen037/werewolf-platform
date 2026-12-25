@@ -47,8 +47,7 @@ export function WelcomePage() {
         </header>
         <main className={`${wide} my-auto w-full py-8 [text-shadow:0_2px_14px_#04102499]`}>
           <RevealTitle text={t.slogan} className="text-6xl break-keep max-[379px]:text-5xl md:text-8xl" />
-          <p className="mt-5 max-w-xl text-lg font-bold text-balance md:text-xl">{t.pitch}</p>
-          <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-3">
+          <div className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-3">
             <a data-hint href={isFrontPage() ? JUDGE_ORIGIN : '/'} className="btn-hero">{t.play}</a>
             <HowToButton className="text-lg" />
           </div>

@@ -7,13 +7,11 @@ export const siteText = {
   zh: {
     guide: '怎么玩',
     news: '更新记录',
-    newsNow: '这次更新了什么',
     report: '报告问题',
   },
   en: {
     guide: 'How to play',
     news: 'Updates',
-    newsNow: "What's new",
     report: 'Report a problem',
   },
 };
@@ -51,9 +49,9 @@ export const guide: Part[] = [
   },
 ];
 
-export interface Release { version: string; date: string; lines: Text[] }
+interface Release { version: string; date: string; lines: Text[] }
 
-/** Newest first. Two or three short lines each. Players who have been here before see the first one once. */
+/** Newest first. Two or three short lines each. */
 export const releases: Release[] = [
   {
     version: '0.4',

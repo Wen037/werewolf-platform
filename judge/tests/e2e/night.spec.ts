@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { device, openRoom, scan } from './helpers.ts';
+import { bigScreen, device, openRoom, scan } from './helpers.ts';
 
 const shots = process.env.SHOTS;
 const shot = async (page: Page, name: string) => { if (shots) await page.screenshot({ path: `${shots}/${name}.png` }); };
@@ -22,11 +22,7 @@ test('12 phones play the first night', async ({ page: host, browser }) => {
   test.setTimeout(240_000);
   const errors: string[] = [];
   const room = await openRoom(host);
-  const screen = await device(browser, true);
-  await screen.goto('/');
-  await screen.getByLabel('房间号').fill(room.code);
-  await screen.getByLabel('密码').fill(room.password);
-  await screen.getByRole('button', { name: /开大屏/ }).click();
+  const screen = await bigScreen(browser, room);
   await host.getByRole('button', { name: '1 号，空位', exact: true }).click();
   const guests = await Promise.all(Array.from({ length: 11 }, () => device(browser)));
   await Promise.all(guests.map(async (page, i) => {

@@ -17,24 +17,6 @@ test('both home pages say that this is a beta, with a guide and the updates', as
   }
 });
 
-test('people who played before see the new version once, newcomers do not', async ({ page }) => {
-  const footer = page.getByRole('button', { name: /更新记录$/ });
-  await page.goto('/');
-  await expect(footer).toBeVisible();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-
-  await page.evaluate(() => { localStorage.removeItem('seenVersion'); localStorage.setItem('name', '小明'); });
-  await page.reload();
-  const news = page.getByRole('dialog');
-  await expect(news.getByRole('heading', { name: '这次更新了什么' })).toBeVisible();
-  await expect(news.getByRole('heading', { level: 3 })).toHaveCount(1);
-  await news.getByRole('button', { name: '关闭' }).click();
-  await expect(news).toHaveCount(0);
-  await page.reload();
-  await expect(footer).toBeVisible();
-  await expect(news).toHaveCount(0);
-});
-
 test('the guide also opens while waiting for players, where no Beta tag takes up room', async ({ page }) => {
   await openRoom(page);
   await expect(page.getByText('Beta', { exact: true })).toHaveCount(0);
