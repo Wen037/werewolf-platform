@@ -24,7 +24,7 @@ describe('what a player can look up on their own card', () => {
     expect(lines(t, seer)).toEqual([`第 1 夜 查验 ${wolf} 号，狼人`]);
     expect(lines(t, seer, 'en')).toEqual([`Night 1 checked seat ${wolf}: a wolf`]);
     expect(lines(t, witch)).toEqual([`第 1 夜 被刀的是 ${victim} 号，用解药救 ${victim} 号`]);
-    expect(lines(t, hunter)).toEqual(['第 1 夜 可以开枪']);
+    expect(lines(t, hunter)).toEqual([]);
     expect(lines(t, wolves[0]!)[0]).toMatch(new RegExp(`^第 1 夜 狼队：.*，刀 ${victim} 号$`));
     expect(lines(t, villager)).toEqual([]);
     expect(t.view('screen').game!.me).toBeNull();

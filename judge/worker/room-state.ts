@@ -4,7 +4,6 @@ import { isAvatar, ROBOT } from '../shared/avatar.ts';
 import { BENCH_SECONDS, HOST_SEAT, NAME_MAX, type ClaimView, type Envelope, type RoomAction, type RoomView, type TestMove } from '../shared/protocol.ts';
 import { daySteps, timersOf, SECONDS_MAX, SECONDS_MIN, type DayStep } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
-import { drawsOn } from './chance.ts';
 import { RoomError } from './errors.ts';
 import * as play from './game.ts';
 import * as robots from './robot-seat.ts';
@@ -116,7 +115,7 @@ function stepsOf(board: string): string[] {
   const { roles } = findBoard(board)!;
   const night: string[] = engine.newGame({ board: engineBoard(board), seed: 1 }).steps.flatMap(timersOf);
   /** Day stages that only some boards have. */
-  const only: Partial<Record<DayStep, boolean>> = { turnCheck: drawsOn(Object.keys(roles)), verdict: !!roles['detective'] };
+  const only: Partial<Record<DayStep, boolean>> = { verdict: !!roles['detective'] };
   const day = (Object.keys(daySteps) as DayStep[]).filter((id) => only[id] ?? true);
   const all = [...night, ...day];
   boardSteps.set(board, all);

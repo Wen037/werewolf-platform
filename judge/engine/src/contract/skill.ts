@@ -1,7 +1,7 @@
 import { need } from './errors.ts';
 import type { GameContext, GameView, Target } from './game.ts';
 import type { DayResult, DayUsable, NightUsable, TeamUsable } from './hooks.ts';
-import type { Seat, SkillId, StepId, Window } from './types.ts';
+import type { BoardConfig, Seat, SkillId, StepId, Window } from './types.ts';
 
 /** 使用次数的限制。code 是拒绝时的代号。 */
 export interface Quota {
@@ -163,4 +163,9 @@ export abstract class DaySkill extends Skill implements DayUsable {
 export abstract class StrikeSkill extends Skill {}
 
 /** 不用玩家出手的技能：子类实现要监听的接口，或者只提供 info */
-export abstract class PassiveSkill extends Skill {}
+export abstract class PassiveSkill extends Skill {
+  /** 这个板子要不要为它叫醒本人。一步里的技能全都不用叫醒，夜里就没有这一步。 */
+  wakesOn(_board: BoardConfig): boolean {
+    return true;
+  }
+}

@@ -7,7 +7,7 @@ import { GuardSkill, Save } from './guards.ts';
 import { Dream } from './dreams.ts';
 import { Charm, Convert, Dance, Mask } from './marks.ts';
 import { PackKnife, Slaughter } from './pack.ts';
-import { ExitStatus, Flip, Hound, LastStand, MeetBabies, StandIn, Turned } from './passives.ts';
+import { FearStatus, Flip, Hound, LastStand, MeetBabies, StandIn, Turned } from './passives.ts';
 import { Cloak, Fear, Gift, Mimic, Swap, Worship } from './specials.ts';
 
 // 每个技能只有一个对象，角色引用这些对象
@@ -58,12 +58,12 @@ export const lastStand = new LastStand();
 export const turned = new Turned();
 export const standIn = new StandIn();
 export const meetBabies = new MeetBabies();
-export const shootStatus = new ExitStatus('shootStatus', 'shoot', 'canShoot');
+export const fearStatus = new FearStatus();
 
 /** 登记表：状态里只存技能的 id，用它找回对象 */
 export const skillsById = (list: Skill[]): Record<SkillId, Skill> => Object.fromEntries(list.map((k) => [k.id, k]));
 export const skills = skillsById([
   packKnife, slaughter, loneKnife, extraKnife, save, poison, bite, hunt, guard, guardAll, checkCamp, falseCheckCamp, checkRole, peek, seeExiled,
   charm, dance, mask, convert, mimic, worship, dream, cloak, swap, fear, gift, ...gifts,
-  selfDestruct, laterSelfDestruct, bloodMoon, duel, investigate, accuse, shoot, flip, hound, lastStand, turned, standIn, meetBabies, shootStatus,
+  selfDestruct, laterSelfDestruct, bloodMoon, duel, investigate, accuse, shoot, flip, hound, lastStand, turned, standIn, meetBabies, fearStatus,
 ]);
