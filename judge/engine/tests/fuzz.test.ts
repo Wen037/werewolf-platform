@@ -5,7 +5,7 @@ import { apply, BOARDS, content, newGame, OPEN_EYES, RuleError, score, sideOf, t
 
 /** 每个板子跑几局；交付前可以加大，例如 FUZZ_GAMES=40 */
 const GAMES = Number(process.env.FUZZ_GAMES ?? 10);
-const TYPES = ['wolfVote', 'knife', 'extraKnife', 'mimic', 'check', 'guard', 'charm', 'save', 'poison', 'signup', 'withdraw', 'vote', 'selfDestruct', 'duel', 'shoot', 'badge', 'worship', 'dance', 'peek', 'mask', 'cloak', 'bite', 'investigate', 'accuse', 'swap', 'fear', 'convert', 'hunt', 'gift', 'direction', 'arrange', 'slaughter'];
+const TYPES = ['wolfVote', 'knife', 'extraKnife', 'mimic', 'check', 'guard', 'charm', 'save', 'poison', 'signup', 'withdraw', 'vote', 'selfDestruct', 'duel', 'shoot', 'badge', 'worship', 'dance', 'peek', 'mask', 'cloak', 'bite', 'investigate', 'accuse', 'swap', 'fear', 'convert', 'hunt', 'gift', 'dream', 'direction', 'arrange', 'slaughter'];
 
 const run = (name: string, boardOf: (rnd: (n: number) => number) => BoardId | BoardConfig) => {
   test(`随机对局 ${name}`, () => {

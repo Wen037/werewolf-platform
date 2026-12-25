@@ -15,6 +15,7 @@ export const SEATS: Record<BoardId, RoleName[]> = {
   beauty: ['seer', 'witch', 'guard', 'knight', 'villager', 'villager', 'villager', 'villager', 'wolf', 'wolf', 'wolf', 'wolfBeauty'],
   // 新的六个板子：神在前，民其次，狼在后，特殊狼 12
   magician: ['seer', 'witch', 'hunter', 'magician', 'villager', 'villager', 'villager', 'villager', 'wolf', 'wolf', 'wolf', 'wolfKing'],
+  dreamer: ['seer', 'witch', 'hunter', 'dreamer', 'villager', 'villager', 'villager', 'villager', 'wolf', 'wolf', 'wolf', 'wolfKing'],
   lampSeer: ['seer', 'witch', 'guard', 'knight', 'lampSeer', 'villager', 'villager', 'villager', 'wolf', 'wolf', 'wolf', 'wolfKing'],
   awakenedGargoyle: ['seer', 'witch', 'hunter', 'guard', 'gravekeeper', 'villager', 'villager', 'villager', 'villager', 'wolf', 'wolf', 'awakenedGargoyle'],
   bloodMoon: ['seer', 'witch', 'idiot', 'witcher', 'villager', 'villager', 'villager', 'villager', 'wolf', 'wolf', 'wolf', 'bloodMoon'],

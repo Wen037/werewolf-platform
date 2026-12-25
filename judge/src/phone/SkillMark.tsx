@@ -25,6 +25,7 @@ const pictures: Record<string, ReactNode> = {
   charm: <path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-1.5A5 5 0 0 1 22 8c0 4-3 7-10 13z" fill="#ef6f9b" />,
   fear: <path d="M12 2a8 8 0 0 0-8 8v12l3-2.5L9.5 22l2.5-2.5 2.5 2.5 2.5-2.5 3 2.5V10a8 8 0 0 0-8-8zM9 8a1.7 2 0 1 1 0 4 1.7 2 0 0 1 0-4zm6 0a1.7 2 0 1 1 0 4 1.7 2 0 0 1 0-4z" fill="#c3b5f2" fillRule="evenodd" />,
   swap: <path d="M7 3 2 8l5 5v-3.5h12v-3H7zm10 8v3.5H5v3h12V21l5-5z" fill="#f4b544" />,
+  dream: <path d="M14 2a10 10 0 1 0 8 14A9 9 0 0 1 14 2zm2 3h6v1.6L18.6 11H22v2h-6v-1.6L19.4 7H16z" fill="#c3b5f2" />,
   worship: <path d="m12 2 3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21.1l1.4-7L2 9.3l7-.8z" fill="#f4b544" />,
   gift: <path d="M3 8h8v4H3zm10 0h8v4h-8zM4 13.5h7V22H4zm9 0h7V22h-7zM12 7C9 7 6 6 7 3.5S11 3 12 7c1-4 4-6 5-3.5S15 7 12 7z" fill="#f4b544" />,
   dance: <path d="M9 3v11.2A4 4 0 1 0 11 18V7l8-2v7.2A4 4 0 1 0 21 16V1z" fill="#c3b5f2" />,

@@ -89,6 +89,18 @@ describe('what chance picked', () => {
     expect(record.length).toBeGreaterThan(before.record.length);
   });
 
+  it('tells the Dreamer every morning, and nobody else', () => {
+    const t = begin('dreamer');
+    const owner = t.who('dreamer');
+    go(t, check);
+    const [pick] = drawn(t, owner);
+    expect(pick).toMatchObject({ skill: 'dream', targets: [expect.any(Number)] });
+    for (const x of [...others(t, owner), 'screen']) expect(JSON.stringify(t.view(x))).not.toMatch(/"dream"|sleeper/);
+    go(t, (s) => s.kind === 'signup');
+    go(t, check);
+    expect(t.stage).toMatchObject({ day: 2 });
+  });
+
   it('leaves other boards as they were', () => {
     const t = begin('classic');
     go(t, (s) => s.kind !== 'night');

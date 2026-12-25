@@ -4,6 +4,7 @@ import { CheckCamp, CheckRole, FalseCheckCamp, Peek, SeeExiled } from './checks.
 import { Accuse, BloodMoon, Duel, Investigate, LaterSelfDestruct, SelfDestruct, Shoot } from './days.ts';
 import { GiftCheck, GiftGuard, GiftPoison } from './gifts.ts';
 import { GuardSkill, Save } from './guards.ts';
+import { Dream } from './dreams.ts';
 import { Charm, Convert, Dance, Mask } from './marks.ts';
 import { PackKnife, Slaughter } from './pack.ts';
 import { ExitStatus, Flip, Hound, LastStand, MeetBabies, StandIn, Turned } from './passives.ts';
@@ -36,6 +37,7 @@ export const mask = new Mask();
 export const convert = new Convert();
 export const mimic = new Mimic();
 export const worship = new Worship();
+export const dream = new Dream();
 export const cloak = new Cloak();
 export const swap = new Swap();
 export const fear = new Fear();
@@ -62,6 +64,6 @@ export const shootStatus = new ExitStatus('shootStatus', 'shoot', 'canShoot');
 export const skillsById = (list: Skill[]): Record<SkillId, Skill> => Object.fromEntries(list.map((k) => [k.id, k]));
 export const skills = skillsById([
   packKnife, slaughter, loneKnife, extraKnife, save, poison, bite, hunt, guard, guardAll, checkCamp, falseCheckCamp, checkRole, peek, seeExiled,
-  charm, dance, mask, convert, mimic, worship, cloak, swap, fear, gift, ...gifts,
+  charm, dance, mask, convert, mimic, worship, dream, cloak, swap, fear, gift, ...gifts,
   selfDestruct, laterSelfDestruct, bloodMoon, duel, investigate, accuse, shoot, flip, hound, lastStand, turned, standIn, meetBabies, shootStatus,
 ]);

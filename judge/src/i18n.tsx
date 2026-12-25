@@ -298,7 +298,7 @@ const zh = {
   mimicked: (seat: number, role: string) => `你模仿了 ${seat} 号，${role}`,
   mimicFrom: (seat: number) => `模仿 ${seat} 号`,
   learnedRole: (seat: number, role: string, skill: boolean) => `${seat} 号是${role}，${skill ? '你学会了' : '没有技能可学'}`,
-  learnedAsk: { guard: '你学了守卫，今晚要守谁？', poison: '你学了女巫，今晚要毒谁？', check: '你学了魔镜，今晚要查谁？' } as Record<string, string>,
+  learnedAsk: { guard: '你学了守卫，今晚要守谁？', dream: '你学了摄梦人，今晚让谁梦游？', poison: '你学了女巫，今晚要毒谁？', check: '你学了魔镜，今晚要查谁？' } as Record<string, string>,
   nothingTonight: '今晚不用操作',
   whoClose: (who: string) => `${calledZh(who)}请闭眼`,
   allClose: '所有人请闭眼',
@@ -311,6 +311,7 @@ const zh = {
     guard: '下一晚起每晚守一人，狼刀和毒药都能挡。',
     hunter: '天亮起生效：出局时可以开枪，被毒不能。',
     mirror: '下一晚起每晚查验一人的具体身份。',
+    dreamer: '下一晚起每晚必须让一人梦游，规则和摄梦人一样。你夜里出局，他也跟着出局。',
     wolf: '其他狼人都出局后你能刀人，还多一刀，可以留着用。',
     wolfKing: '其他狼人都出局后你能刀人，还多一刀，可以留着用。不能开枪。',
   } as Record<string, string>,
@@ -320,17 +321,18 @@ const zh = {
   did: (() => {
     const at = (before: string, after = '') => (seats: number[]) => `${before} ${seats.join('、')} 号${after}`;
     return {
-      mimic: at('已模仿'), poison: at('已毒'), save: at('已救'), guard: at('已守护'), charm: at('已魅惑'), fear: at('已恐惧'), swap: at('已交换'), worship: at('你的榜样是'), convert: at('已转化'),
+      mimic: at('已模仿'), poison: at('已毒'), save: at('已救'), guard: at('已守护'), charm: at('已魅惑'), fear: at('已恐惧'), swap: at('已交换'), dream: at('今晚梦游的是'), worship: at('你的榜样是'), convert: at('已转化'),
       gift: at('礼物送给了'), dance: at('今晚共舞的是'), mask: at('已给', '戴面具'), hunt: at('已狩猎'), bite: at('已撕咬'), knife: at('已刀'), extraKnife: at('多刀了'), cloak: () => '今晚已顶盾',
     } as Record<string, (seats: number[]) => string>;
   })(),
   giveMask: '请选择一名玩家给予面具',
   maskTo: (n: number) => `面具给 ${n} 号`,
+  dreamt: (n: number) => `昨晚梦游的是 ${n} 号，今晚再选他，他会出局`,
   inPool: '在舞池',
   notInPool: '不在',
   /** Shown on a seat right after a skill is used on it. */
   marks: {
-    poison: '毒', save: '救', guard: '守护', charm: '魅惑', fear: '恐惧', swap: '交换', worship: '榜样', convert: '转化', gift: '礼物',
+    poison: '毒', save: '救', guard: '守护', charm: '魅惑', fear: '恐惧', swap: '交换', dream: '梦游', worship: '榜样', convert: '转化', gift: '礼物',
     dance: '共舞', mask: '面具', hunt: '狩猎', bite: '撕咬', knife: '刀', extraKnife: '刀', cloak: '顶盾',
   } as Record<string, string>,
   picked: '已选',
@@ -346,6 +348,7 @@ const zh = {
     charm: { title: '今晚魅惑谁？', button: '魅惑' },
     cloak: { title: '今晚顶盾吗？', button: '顶盾' },
     swap: { title: '今晚换哪两个人？', button: '交换' },
+    dream: { title: '今晚让谁梦游？', button: '摄梦' },
     fear: { title: '今晚恐惧谁？', button: '恐惧' },
     convert: { title: '今晚转化谁？', button: '转化' },
     gift: { title: '今晚送给谁？', button: '送出' },
@@ -745,7 +748,7 @@ const en: typeof zh = {
   mimicked: (seat, role) => `You mimicked seat ${seat}, the ${role}`,
   mimicFrom: (seat) => `From seat ${seat}`,
   learnedRole: (seat, role, skill) => `Seat ${seat}: ${role}. ${skill ? 'Skill learned' : 'No skill to learn'}`,
-  learnedAsk: { guard: 'Guard skill: guard whom?', poison: 'Witch skill: poison whom?', check: 'Mirror skill: check whom?' },
+  learnedAsk: { guard: 'Guard skill: guard whom?', dream: 'Dreamer skill: who sleepwalks?', poison: 'Witch skill: poison whom?', check: 'Mirror skill: check whom?' },
   nothingTonight: 'Nothing to do tonight',
   whoClose: (who) => `${calledEn(who)}, close your eyes`,
   allClose: 'Everyone, close your eyes',
@@ -758,6 +761,7 @@ const en: typeof zh = {
     guard: 'From the next night, guard one player from wolves and poison.',
     hunter: 'From daybreak you may shoot when you leave, unless poisoned.',
     mirror: 'From the next night, check one player’s exact role each night.',
+    dreamer: 'From the next night you must make one player sleepwalk each night, as the Dreamer does. If you die at night, so do they.',
     wolf: 'Once all other wolves are out you may kill, with one extra kill to save.',
     wolfKing: 'Once all other wolves are out you may kill, with one extra kill to save. You cannot shoot.',
   },
@@ -766,16 +770,17 @@ const en: typeof zh = {
   did: (() => {
     const at = (before: string, after = '') => (seats: number[]) => `${before} ${seats.join(', ')}${after}`;
     return {
-      mimic: at('Mimicked seat'), poison: at('Poisoned seat'), save: at('Saved seat'), guard: at('Guarding seat'), charm: at('Charmed seat'), fear: at('Blocked seat'), swap: at('Swapped seats'), worship: at('Your idol: seat'), convert: at('Turned seat'),
+      mimic: at('Mimicked seat'), poison: at('Poisoned seat'), save: at('Saved seat'), guard: at('Guarding seat'), charm: at('Charmed seat'), fear: at('Blocked seat'), swap: at('Swapped seats'), dream: at('Sleepwalking: seat'), worship: at('Your idol: seat'), convert: at('Turned seat'),
       gift: at('Gift sent to seat'), dance: at('Dancing: seats'), mask: at('Masked seat'), hunt: at('Hunting seat'), bite: at('Bit seat'), knife: at('Killing seat'), extraKnife: at('Extra kill: seat'), cloak: () => 'Shield is up tonight',
     };
   })(),
   giveMask: 'Choose a player to get the mask',
   maskTo: (n) => `Mask for seat ${n}`,
+  dreamt: (n) => `Seat ${n} sleepwalked last night. Again tonight, and they are out`,
   inPool: 'Dancing',
   notInPool: 'Not in',
   marks: {
-    poison: 'Poison', save: 'Save', guard: 'Guard', charm: 'Charm', fear: 'Block', swap: 'Swap', worship: 'Idol', convert: 'Turn', gift: 'Gift',
+    poison: 'Poison', save: 'Save', guard: 'Guard', charm: 'Charm', fear: 'Block', swap: 'Swap', dream: 'Dream', worship: 'Idol', convert: 'Turn', gift: 'Gift',
     dance: 'Dance', mask: 'Mask', hunt: 'Hunt', bite: 'Bite', knife: 'Kill', extraKnife: 'Kill', cloak: 'Shield',
   },
   picked: 'Picked',
@@ -791,6 +796,7 @@ const en: typeof zh = {
     charm: { title: 'Who will you charm?', button: 'Charm' },
     cloak: { title: 'Use your shield tonight?', button: 'Use it' },
     swap: { title: 'Which two will you swap?', button: 'Swap' },
+    dream: { title: 'Who will sleepwalk?', button: 'Dream' },
     fear: { title: 'Who will you block?', button: 'Block' },
     convert: { title: 'Who will you turn?', button: 'Turn' },
     gift: { title: 'Who gets your gift?', button: 'Give' },

@@ -19,6 +19,8 @@ const files: Record<string, string> = {
   guard: 'guard',
   knight: 'knight',
   magician: 'magician',
+  // Borrowed until the Dreamer has a picture of its own.
+  dreamer: 'mirror',
   mirror: 'mirror',
   gravekeeper: 'keeper',
   witcher: 'witcher',
