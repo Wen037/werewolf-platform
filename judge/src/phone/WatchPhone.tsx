@@ -4,6 +4,7 @@ import { findBoard } from '../../shared/boards.ts';
 import { COUNTDOWN, nightSeconds, stageSeconds, stepName } from '../../shared/steps.ts';
 import type { GameView } from '../../shared/protocol.ts';
 import { dropTicket } from '../api.ts';
+import { GuideButton } from '../BoardGuide.tsx';
 import { daySeats, goneTag } from '../day-seats.ts';
 import { dayTexts } from '../day-text.ts';
 import { faceOf } from '../Face.tsx';
@@ -63,7 +64,10 @@ export function WatchPhone({ game, clockGap, ...phone }: PhoneProps & { game: Ga
         </SeatColumns>
         <div className="flex-1" />
         <p className="text-center text-sm">{t.watchNote}</p>
-        <button type="button" className="mb-3 min-h-11 text-sm font-bold underline" onClick={() => setClaiming(true)}>{t.newPhone}</button>
+        <div className="mb-3 flex justify-center gap-6 text-sm">
+          <GuideButton board={room.board} className="underline" />
+          <button type="button" className="min-h-11 font-bold underline" onClick={() => setClaiming(true)}>{t.newPhone}</button>
+        </div>
       </main>
     </PhoneFrame>
   );
