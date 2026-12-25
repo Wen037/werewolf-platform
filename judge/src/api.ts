@@ -1,3 +1,4 @@
+import type { Lang } from '../shared/boards.ts';
 import type { EmailError, ErrorCode, Me, Player, Ticket } from '../shared/protocol.ts';
 import type { Review } from '../shared/review.ts';
 import { HOME_ORIGIN, JUDGE_ORIGIN } from '../shared/site.ts';
@@ -20,9 +21,10 @@ async function post(path: string, body: object): Promise<Result> {
   }
 }
 
-export const createRoom = (board: string, name: string, avatar: string, test: boolean) => post('/api/rooms', { board, name, avatar, test });
-export const joinRoom = (code: string, password: string, name: string, avatar: string) =>
-  post(`/api/rooms/${code}/join`, { password, name, avatar });
+/** Without a name, the room makes one up in `lang`. */
+export const createRoom = (board: string, name: string, avatar: string, test: boolean, lang: Lang) => post('/api/rooms', { board, name, avatar, test, lang });
+export const joinRoom = (code: string, password: string, name: string, avatar: string, lang: Lang) =>
+  post(`/api/rooms/${code}/join`, { password, name, avatar, lang });
 export const joinAsScreen = (code: string, password: string) =>
   post(`/api/rooms/${code}/join`, { password, screen: true });
 

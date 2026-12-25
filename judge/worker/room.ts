@@ -63,22 +63,22 @@ export class Room extends DurableObject<Env> {
   }
 
   /** Returns null when this code is already in use. */
-  async create(code: string, board: unknown, name: unknown, avatar: unknown, test: boolean, account?: number): Promise<Outcome<Ticket> | null> {
+  async create(code: string, board: unknown, name: unknown, avatar: unknown, test: boolean, account?: number, lang?: unknown): Promise<Outcome<Ticket> | null> {
     if (this.state) return null;
     return outcome(async () => {
       const token = randomToken();
       const password = String(randomBelow(1000)).padStart(3, '0');
-      await this.save((test ? newTestRoom : newRoom)(code, password, board, token, name, avatar, account));
+      await this.save((test ? newTestRoom : newRoom)(code, password, board, token, name, avatar, account, lang));
       return { code, token };
     });
   }
 
-  async join(password: unknown, kind: 'player' | 'screen', name: unknown, avatar: unknown, ip: string, account?: number): Promise<Outcome<Ticket>> {
+  async join(password: unknown, kind: 'player' | 'screen', name: unknown, avatar: unknown, ip: string, account?: number, lang?: unknown): Promise<Outcome<Ticket>> {
     return outcome(async () => {
       const state = this.current();
       await this.checkPassword(state, password, ip);
       const token = randomToken();
-      await this.save(addMember(state, token, kind, name, avatar, account, this.presence().online));
+      await this.save(addMember(state, token, kind, name, avatar, account, this.presence().online, lang));
       this.dropStrangers();
       return { code: state.code, token };
     });

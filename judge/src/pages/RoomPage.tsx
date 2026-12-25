@@ -36,7 +36,7 @@ export function RoomPage() {
 }
 
 function JoinForm({ code, onJoined }: { code: string; onJoined: (ticket: Ticket) => void }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const { hash } = useLocation();
   const hints = useHints().on;
   const [password, setPassword] = useState(/^#\d{3}$/.test(hash) ? hash.slice(1) : '');
@@ -58,7 +58,7 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (ticket: Ticket)
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const result = await joinRoom(code, password, name, profile.avatar);
+    const result = await joinRoom(code, password, name, profile.avatar, lang);
     setBusy(false);
     if ('error' in result) return setError(result.error);
     saveProfile({ ...profile, name });
@@ -70,7 +70,7 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (ticket: Ticket)
     <PhoneFrame title={`${t.room} ${code}`} action={<HomeLink />}>
       <form onSubmit={join} className="m-5 flex flex-col gap-4 frost p-5">
         <h1 className="text-2xl">{t.join}</h1>
-        <ProfileField value={profile} me={me?.named ? me : null} onChange={(p) => { touched.current = true; setProfile(p); }} />
+        <ProfileField optional value={profile} me={me?.named ? me : null} onChange={(p) => { touched.current = true; setProfile(p); }} />
         <label className="block text-sm font-bold">
           {t.password}
           <input
@@ -83,10 +83,10 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (ticket: Ticket)
             onChange={(e) => { setPassword(e.target.value.replace(/\D/g, '').slice(0, 3)); setError(null); }}
           />
         </label>
-        <button disabled={busy || !name.trim() || password.length !== 3} data-hint className="btn btn-gold">
+        <button disabled={busy || password.length !== 3} data-hint className="btn btn-gold">
           {busy ? t.joining : t.join}
         </button>
-        {hints && !error && (!name.trim() || password.length !== 3) && <p className="text-center text-[15px]">{name.trim() ? t.tips.password : t.tips.name}</p>}
+        {hints && !error && password.length !== 3 && <p className="text-center text-[15px]">{t.tips.password}</p>}
         <ErrorText error={error} />
         {error === 'noRoom' && <Link to="/" className="btn btn-line flex items-center justify-center">{t.fixCode}</Link>}
       </form>

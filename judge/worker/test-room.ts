@@ -6,7 +6,7 @@ import type { DayAction } from './day.ts';
 import { RoomError } from './errors.ts';
 import * as play from './game.ts';
 import { turnOf } from './night.ts';
-import { applyAction, memberOf, newRoom, requireHost, viewFor, type Outside, type Presence, type RoomState } from './room-state.ts';
+import { applyAction, inSeat, memberOf, newRoom, requireHost, viewFor, type Outside, type Presence, type RoomState } from './room-state.ts';
 
 /** A device, and in a test room the seat its host has switched to. */
 export interface Viewer {
@@ -27,9 +27,9 @@ const MOVES_PER_STEP = 5;
 
 export const isTestAction = (m: ClientMessage): m is TestAction => m.type === 'watch' || m.type === 'skipStage' || m.type === 'redeal';
 
-export function newTestRoom(code: string, password: string, board: unknown, token: string, hostName: unknown, avatar: unknown, account?: number): RoomState {
-  const s: RoomState = { ...newRoom(code, password, board, token, hostName, avatar, account), test: { taken: [] } };
-  return fillSeats({ ...s, members: { [token]: { ...s.members[token]!, seat: 1 } } });
+export function newTestRoom(code: string, password: string, board: unknown, token: string, hostName: unknown, avatar: unknown, account?: number, lang?: unknown): RoomState {
+  const s: RoomState = { ...newRoom(code, password, board, token, hostName, avatar, account, lang), test: { taken: [] } };
+  return fillSeats({ ...s, members: { [token]: inSeat(s.members[token]!, 1) } });
 }
 
 /** What one device sees. In a real room, and for a test room's big screen, this is just `viewFor`. */
