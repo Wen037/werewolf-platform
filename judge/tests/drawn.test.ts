@@ -17,14 +17,14 @@ const go = (t: Table, done: (s: Stage) => boolean) => {
     else t.wait();
   }
 };
-const check = (s: Stage) => s.kind === 'turnCheck';
+const check = (s: Stage) => s.kind === 'signup' && s.dawn;
 
 describe('what chance picked', () => {
-  it.each([['classicMixed', 'lonelyGirl', 'worship'], ['merchant', 'merchant', 'gift'], ['awakenedGargoyle', 'awakenedGargoyle', 'convert']] as const)('on %s is told to its owner at dawn, before the sign-up', (board, role, skill) => {
+  it.each([['classicMixed', 'lonelyGirl', 'worship'], ['merchant', 'merchant', 'gift'], ['awakenedGargoyle', 'awakenedGargoyle', 'convert']] as const)('on %s is told to its owner during the sign-up, and nobody waits for it', (board, role, skill) => {
     const t = begin(board);
     const owner = t.who(role);
     go(t, check);
-    expect(t.s.game!.endsAt! - t.now).toBe(14_000);
+    expect(t.s.game!.endsAt! - t.now).toBe(board === 'awakenedGargoyle' ? 18_000 : 14_000);
     const [pick] = drawn(t, owner);
     expect(pick).toMatchObject({ skill, targets: [expect.any(Number)] });
     // It is what the review will say too.
@@ -32,7 +32,6 @@ describe('what chance picked', () => {
     for (const x of others(t, owner)) expect(drawn(t, x)).toEqual([]);
     expect(JSON.stringify(t.view('screen'))).not.toMatch(/drawn|woke/);
     t.wait();
-    expect(t.stage).toMatchObject({ kind: 'signup', day: 1 });
     expect(drawn(t, owner)).toEqual([]);
   });
 
@@ -66,18 +65,18 @@ describe('what chance picked', () => {
     expect(turned.map(t.seat)).toEqual(drawn(t, owner)[0]!.targets);
   });
 
-  it('tells the Dancer every morning from the second, before anybody hears who died', () => {
+  it('tells the Dancer every morning from the second, along with who died and without a wait', () => {
     const t = begin('dance');
     const owner = t.who('dancer');
     const last = () => t.s.game!.state.log.findLast((e) => e.type === 'dance');
     go(t, (s) => s.kind === 'signup');
     expect(last()).toBeUndefined();
-    go(t, check);
-    expect(t.stage).toMatchObject({ kind: 'turnCheck', day: 2, turns: false });
-    expect(dayTexts.zh.say(t.stage as DayStage)).toBe('天亮了，请睁眼。');
-    expect(drawn(t, owner)).toEqual([{ skill: 'dance', targets: last()!.targets }]);
+    go(t, (s) => s.kind === 'night' && s.night === 2 && s.part === 'dawn');
     const before = t.view('screen').game!;
     t.wait();
+    expect(t.stage).toMatchObject({ kind: 'news', day: 2, dawn: true });
+    expect(drawn(t, owner)).toEqual([{ skill: 'dance', targets: last()!.targets }]);
+    for (const x of others(t, owner)) expect(drawn(t, x)).toEqual([]);
     const { stage, seats, record } = t.view('screen').game!;
     if (stage.kind !== 'news') throw new Error(`got ${stage.kind}`);
     const dead = stage.events.flatMap((e) => (e.type === 'nightDeaths' ? e.seats : []));
@@ -96,9 +95,11 @@ describe('what chance picked', () => {
     const [pick] = drawn(t, owner);
     expect(pick).toMatchObject({ skill: 'dream', targets: [expect.any(Number)] });
     for (const x of [...others(t, owner), 'screen']) expect(JSON.stringify(t.view(x))).not.toMatch(/"dream"|sleeper/);
-    go(t, (s) => s.kind === 'signup');
-    go(t, check);
-    expect(t.stage).toMatchObject({ day: 2 });
+    expect(dayTexts.zh.say(t.stage as DayStage)).toBe('天亮了，请上警玩家点击上警。');
+    go(t, (s) => s.kind === 'news' && s.dawn);
+    expect(t.stage).toMatchObject({ kind: 'news', day: 2 });
+    expect(drawn(t, owner)).toMatchObject([{ skill: 'dream' }]);
+    for (const x of [...others(t, owner), 'screen']) expect(JSON.stringify(t.view(x))).not.toMatch(/"dream"|sleeper/);
   });
 
   it('leaves other boards as they were', () => {

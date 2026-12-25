@@ -10,7 +10,7 @@ const poison = (t: Table, target: number) => t.to('witch').do({ type: 'poison', 
 
 test('摄梦人在狼人之前行动，不能选自己；没选就随机选一名其他人', () => {
   const t = new Table('dreamer');
-  assert.deepEqual(t.s.steps, ['dreamer', 'wolves', 'witch', 'hunter', 'seer']);
+  assert.deepEqual(t.s.steps, ['dreamer', 'wolves', 'witch', 'seer']);
   t.rejects({ type: 'dream', seat: 4, target: 4 }, 'notSelf').next();
   const { by, target } = t.last('dream')!;
   assert.equal(by, 4);
@@ -64,8 +64,7 @@ test('因梦游出局的猎人和狼王不能开枪', () => {
 });
 
 test('猎人第一晚梦游又被毒，不会出局，枪也还在', () => {
-  const t = poison(dream(new Table('dreamer'), 3), 3).to('hunter');
-  assert.deepEqual(t.info(3), { canShoot: true });
+  const t = poison(dream(new Table('dreamer'), 3), 3);
   assert.equal(t.dawn().alive(3), true);
 });
 

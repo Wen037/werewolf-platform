@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { dayTexts } from '../src/day-text.ts';
 import { Table } from './table.ts';
 
 function begin() {
@@ -30,16 +31,34 @@ describe('the Dreamer', () => {
     for (const x of [...t.tokens, 'screen']) if (x !== dreamer) expect(JSON.stringify(t.view(x))).not.toMatch(/dreamt|"dream"|sleeper/);
   });
 
-  it('never tells a Hunter who sleepwalked twice why the gun does not work', () => {
-    const t = begin();
-    const [dreamer, hunter] = [t.who('dreamer'), t.who('hunter')];
-    for (const night of [1, 2]) {
-      toDreamer(t, night);
-      dream(t, dreamer, t.seat(hunter));
+  it('tells a Hunter or Wolf King who cannot shoot that it was poison or a dream, never which', () => {
+    for (const role of ['hunter', 'wolfKing']) {
+      const seen = ['dream', 'poison'].map((way) => {
+        const t = begin();
+        const shooter = t.who(role);
+        for (const night of [1, 2]) {
+          toDreamer(t, night);
+          dream(t, t.who('dreamer'), t.seat(way === 'dream' ? shooter : t.who(night === 1 ? 'seer' : 'villager')));
+        }
+        t.waitFor('witch');
+        if (way === 'poison') t.do(t.who('witch'), { type: 'move', skill: 'poison', targets: [t.seat(shooter)] });
+        while (t.stage.kind !== 'exit') t.wait();
+        expect(JSON.stringify(t.view(shooter))).not.toMatch(/dreamed|sleeper|"poison"/);
+        return t.view(shooter).game!.me!.day!;
+      });
+      expect(seen[0]).toMatchObject({ skills: [], blocked: ['poisonOrDream'] });
+      expect(seen[1]).toEqual(seen[0]);
     }
-    while (t.stage.kind !== 'exit') t.wait();
-    const view = t.view(hunter).game!.me!.day!;
-    expect(view).toMatchObject({ skills: [], blocked: ['other'] });
-    expect(JSON.stringify(t.view(hunter))).not.toMatch(/dreamed|sleeper/);
+  });
+});
+
+describe('the words for a shooter who cannot shoot', () => {
+  it.each([
+    [['poisonOrDream'], '你被毒或被梦亡，无法发动技能。', 'You were poisoned or lost to a dream, so you cannot use your skill.'],
+    [['poison'], '你被毒，无法发动技能。', 'You were poisoned, so you cannot use your skill.'],
+    [['sealed', 'poison'], '你被恐惧、被毒，无法发动技能。', 'You were blocked by the Nightmare and were poisoned, so you cannot use your skill.'],
+    [['accused'], '这样出局，无法发动技能。', 'You cannot use your skill when you leave this way.'],
+  ])('%j', (causes, zh, en) => {
+    expect([dayTexts.zh.blocked(causes), dayTexts.en.blocked(causes)]).toEqual([zh, en]);
   });
 });

@@ -151,15 +151,15 @@ describe('last words of a wolf that everyone knows of', () => {
 });
 
 describe('steps that everyone knows to be idle', () => {
-  it('leaves out the hunter who shot, but not one who was only exiled', () => {
-    for (const shoots of [true, false]) {
-      const t = Game.of('classic', 12);
+  it('calls the hunter only with a Nightmare around, and then every night, even after the shot', () => {
+    for (const board of ['classic', 'nightmare']) {
+      const t = Game.of(board, 12);
       const hunter = t.who('hunter');
       t.until('exileVote');
       for (const x of t.tokens) t.do(x, { type: 'vote', target: t.seat(hunter) });
-      t.until('exit');
-      if (shoots) t.use(hunter, 'shoot', t.living('wolf')[0]!);
-      expect(t.steps(2)!.includes('hunter')).toBe(!shoots);
+      t.until('exit').use(hunter, 'shoot', t.living('wolf')[0]!);
+      expect(t.steps(2)!.includes('hunter')).toBe(board === 'nightmare');
+      expect(t.called[1]!.includes('hunter')).toBe(board === 'nightmare');
     }
   });
 
@@ -268,7 +268,7 @@ describe('a night that decides the game', () => {
     t.until('night', 'wolves');
     t.kill(t.who('villager'));
     t.until('signup');
-    expect(t.called[1]).toEqual(['guard', 'wolves', 'hunter', 'seer']);
+    expect(t.called[1]).toEqual(['guard', 'wolves', 'seer']);
     for (const x of t.tokens) expect(t.view(x).game!.seats.every((s) => !s.out)).toBe(true);
     t.until('over');
     expect(t.stage).toMatchObject({ kind: 'over', day: 1, winner: 'wolf' });

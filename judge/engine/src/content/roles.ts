@@ -13,7 +13,7 @@ export const roles = {
   seer: new GodRole({ night: { seer: [k.checkCamp] } }),
   witch: new GodRole({ night: { witch: [k.save, k.poison] }, mimicGives: [k.poison] }),
   /** 猎人：每晚睁眼看开枪状态 */
-  hunter: new GodRole({ night: { hunter: [k.shootStatus] }, skills: [k.shoot], mimicGives: [k.shoot] }),
+  hunter: new GodRole({ night: { hunter: [k.fearStatus] }, skills: [k.shoot], mimicGives: [k.shoot] }),
   idiot: new GodRole({ skills: [k.flip] }),
   guard: new GodRole({ night: { guard: [k.guard] }, mimicGives: [k.guardAll] }),
   knight: new GodRole({ skills: [k.duel] }),

@@ -26,7 +26,7 @@ function notesOf(turn: TurnView): NewNote[] {
   if (turn.babies) notes.push({ kind: 'babies', seats: turn.babies });
   if (turn.teammates) notes.push({ kind: 'pack', mates: turn.teammates, roles: turn.packRoles, votes: turn.votes ?? {} });
   if (turn.knives) notes.push({ kind: 'hit', seats: turn.knives });
-  if (turn.canShoot !== undefined) notes.push({ kind: 'gun', works: turn.canShoot });
+  if (turn.feared === false) notes.push({ kind: 'notFeared' });
   if (turn.lucky) notes.push({ kind: 'lucky', gift: turn.lucky });
   if (turn.exiled) notes.push({ kind: 'exiled', ...turn.exiled });
   // What the server picks for a player is written down as theirs.

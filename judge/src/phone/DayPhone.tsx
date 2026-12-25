@@ -136,6 +136,9 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         <SeatColumns seats={looks} robot={robotSeat(room.seats)} onPick={choose} foot={foot()}>
           <PublicRecord game={game} dayFirst={!!me.neighbour} day={stage.day} me={mySeat} fresh={stage.kind === 'news' ? stage.events.length : 0} />
           {most > 0 && <Clock left={left} most={most} />}
+          {/* Small on purpose, so that nobody reads it in passing. */}
+          {me.drawn.map((d, i) => <span key={i} className="text-[13px] leading-snug">{t.drawn(skillLine(d, lang))}</span>)}
+          {stage.kind === 'signup' && stage.turns && <span className={`text-[13px] leading-snug ${me.turned ? 'text-[#ff8ba3]' : ''}`}>{me.turned ? t.turnedYes : t.turnedNo}</span>}
           {task ? (
             <>
               <span className="text-sm">{task.label}</span>
@@ -186,15 +189,6 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
 
   function middle() {
     switch (stage.kind) {
-      case 'turnCheck':
-        return (
-          <div role="status" className="flex flex-col gap-1 text-[13px] leading-snug">
-            {/* Small on purpose, so that nobody reads it in passing. */}
-            {me.drawn.map((d, i) => <span key={i}>{t.drawn(skillLine(d, lang))}</span>)}
-            {stage.turns !== false && <span className={me.turned ? 'text-[#ff8ba3]' : ''}>{me.turned ? t.turnedYes : t.turnedNo}</span>}
-            {stage.turns === false && !me.drawn.length && <span>{t.wait}</span>}
-          </div>
-        );
       case 'signup':
         if (out) return null;
         return (
@@ -228,12 +222,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         );
       case 'exit':
         if (!day.blocked) return <span>{t.wait}</span>;
-        return (
-          <>
-            <span className="text-sm">{t.blockedTitle}</span>
-            <span className="text-sm">{[...new Set(day.blocked.map((cause) => t.blocked[cause] ?? t.blockedOther))].join(common.list)}</span>
-          </>
-        );
+        return <span className="text-balance">{t.blocked(day.blocked)}</span>;
       case 'news':
         return null;
       default:

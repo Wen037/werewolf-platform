@@ -1,5 +1,5 @@
 import {
-  actionOf, FLOW_ACTIONS, isNightUsable, type BoardConfig, type Content, type Rules, type StepId,
+  actionOf, FLOW_ACTIONS, isNightUsable, PassiveSkill, type BoardConfig, type Content, type Rules, type StepId,
 } from '../contract/index.ts';
 
 /** 把板子补全：没写的规则取默认值，夜间顺序和胜利条件自动排好 */
@@ -19,7 +19,11 @@ export function completeBoard(content: Content, b: BoardConfig): { rules: Rules;
 /** 这个板子的夜里要走哪几步 */
 function stepsOf(content: Content, b: BoardConfig): Set<StepId> {
   const combos = (b.cardsEach ?? 1) > 1 ? Object.values(content.combos) : [];
-  return new Set([...b.roles.flatMap((r) => content.roles[r].steps()), ...combos.flatMap((x) => Object.keys(x.night ?? {}))]);
+  const wakes = (r: string, step: StepId) => {
+    const skills = content.roles[r].night[step] ?? [];
+    return !skills.length || skills.some((k) => !(k instanceof PassiveSkill) || k.wakesOn(b));
+  };
+  return new Set([...b.roles.flatMap((r) => content.roles[r].steps().filter((step) => wakes(r, step))), ...combos.flatMap((x) => Object.keys(x.night ?? {}))]);
 }
 
 /** 检查板子能不能开局。返回问题列表，空的就是没问题；界面可以在玩家自定义板子时使用。 */

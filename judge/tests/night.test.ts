@@ -44,7 +44,7 @@ describe.each([...boards.filter((b) => !b.guess), ...customBoards(26), ...custom
       expect(t.view('screen').game!.me).toBeNull();
       t.wait();
     }
-    expect(t.stage).toMatchObject({ kind: b.roles.awakenedGargoyle || b.roles.lonelyGirl || b.roles.merchant || b.roles.dreamer ? 'turnCheck' : 'signup', day: 1 });
+    expect(t.stage).toMatchObject({ kind: 'signup', day: 1, dawn: true });
     expect(new Set(played).size).toBe(played.length);
     expect(played).toContain('wolves');
   });

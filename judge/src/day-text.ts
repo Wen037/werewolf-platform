@@ -7,6 +7,12 @@ export type DayStage = Exclude<Stage, Night>;
 type StartOrder = Extract<RecordEntry, { order: unknown }>['order'];
 interface Heading { title: string; sub: string }
 
+/** The causes that have words of their own. Null when none has. */
+function whyBlocked(names: Record<string, string>, causes: string[], join: (list: string[]) => string): string | null {
+  const list = causes.flatMap((cause) => names[cause] ?? []);
+  return list.length ? join(list) : null;
+}
+
 const zh = {
   day: (n: number) => `第 ${n} 天`,
   peek: '按住看身份',
@@ -68,9 +74,7 @@ const zh = {
   voteWon: { exileVote: '放逐', sheriffVote: '当选' },
   voteName: (v: Pick<VoteNote, 'type' | 'round'>) => `${v.type === 'sheriffVote' ? '选警长' : '放逐投票'}${v.round === 2 ? '，平票再投' : ''}`,
   voteTitle: (v: VoteNote): string => `第 ${v.day} 天${zh.voteName(v)}`,
-  blockedTitle: '不能发动技能',
-  blocked: { poison: '你被毒了', sealed: '你被恐惧了', lovesick: '你是殉情出局' } as Record<string, string>,
-  blockedOther: '这样出局，技能不能用',
+  blocked: (causes: string[]) => `${whyBlocked({ poison: '被毒', poisonOrDream: '被毒或被梦亡', sealed: '被恐惧', lovesick: '殉情' }, causes, (list) => `你${list.join('、')}`) ?? '这样出局'}，无法发动技能。`,
   take: '你要带走',
   name: '你指定',
   firstWay: (clockwise: boolean, seat: number) => `${turnZh(clockwise)}，${seat} 号先发言`,
@@ -100,7 +104,6 @@ const zh = {
 
   heading(s: DayStage): Heading {
     switch (s.kind) {
-      case 'turnCheck': return s.turns === false ? { title: '天亮了', sub: '' } : { title: '天亮了，先看手机', sub: '看看自己有没有被转化。每个人都要看。' };
       case 'signup': return { title: s.dawn ? '天亮了，竞选警长' : '竞选警长', sub: '自己悄悄选。时间到以前，看不到别人选了什么。' };
       case 'campaign': return s.round === 2
         ? { title: `${seatsZh(s.candidates)}平票`, sub: '平票的人再发言，然后再投一次。' }
@@ -120,8 +123,7 @@ const zh = {
   },
   say(s: DayStage): string {
     switch (s.kind) {
-      case 'turnCheck': return s.turns === false ? '天亮了，请睁眼。' : '天亮了，请看自己的手机，有没有被转化。';
-      case 'signup': return `${s.dawn ? '天亮了，' : ''}请上警玩家点击上警。`;
+      case 'signup': return `${s.turns ? '天亮了，请看自己的手机，有没有被转化。' : s.dawn ? '天亮了，' : ''}请上警玩家点击上警。`;
       case 'campaign': {
         if (s.withdrawn.length) return `${s.withdrawn.at(-1)} 号退水。`;
         if (s.round === 2) return `${eachZh(s.candidates)}平票，请上 PK 台，每人发言一次。`;
@@ -257,9 +259,10 @@ const en: typeof zh = {
   voteWon: { exileVote: 'Exile', sheriffVote: 'Elected' },
   voteName: (v) => `${v.type === 'sheriffVote' ? 'Sheriff' : 'Exile'} vote${v.round === 2 ? ', after a tie' : ''}`,
   voteTitle: (v) => `Day ${v.day}: ${en.voteName(v)}`,
-  blockedTitle: 'Your skill cannot be used',
-  blocked: { poison: 'You were poisoned', sealed: 'You were blocked by the Nightmare', lovesick: 'You left for love' },
-  blockedOther: 'Leaving this way does not allow it',
+  blocked: (causes) => {
+    const why = whyBlocked({ poison: 'were poisoned', poisonOrDream: 'were poisoned or lost to a dream', sealed: 'were blocked by the Nightmare', lovesick: 'left for love' }, causes, (list) => list.join(' and '));
+    return why ? `You ${why}, so you cannot use your skill.` : 'You cannot use your skill when you leave this way.';
+  },
   take: 'You shoot',
   name: 'You name',
   firstWay: (clockwise, seat) => `Seat ${seat} first, ${way(clockwise)}`,
@@ -289,7 +292,6 @@ const en: typeof zh = {
 
   heading(s) {
     switch (s.kind) {
-      case 'turnCheck': return s.turns === false ? { title: 'Daybreak', sub: '' } : { title: 'Daybreak. Check your phone', sub: 'See whether you were turned. Everyone has to look.' };
       case 'signup': return { title: 'Who runs for sheriff?', sub: 'Choose in secret. Nobody sees it until time is up.' };
       case 'campaign': return s.round === 2
         ? { title: `${seatsEn(s.candidates)} tied`, sub: 'They speak again, then the others vote again.' }
@@ -309,8 +311,7 @@ const en: typeof zh = {
   },
   say(s) {
     switch (s.kind) {
-      case 'turnCheck': return s.turns === false ? 'Daybreak. Open your eyes.' : 'Daybreak. Look at your own phone to see whether you were turned.';
-      case 'signup': return `${s.dawn ? 'Daybreak. ' : ''}To run for sheriff, tap Run.`;
+      case 'signup': return `${s.dawn ? 'Daybreak. ' : ''}${s.turns ? 'Look at your own phone to see whether you were turned. ' : ''}To run for sheriff, tap Run.`;
       case 'campaign': {
         if (s.withdrawn.length) return `Seat ${s.withdrawn.at(-1)} withdraws.`;
         if (s.round === 2) return `${seatsEn(s.candidates)} tie. Each of you speaks once.`;

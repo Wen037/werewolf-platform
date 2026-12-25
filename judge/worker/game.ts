@@ -3,7 +3,7 @@ import { CHAT_MAX, type CardView, type DrawnPick, type GameView, type Move, type
 import { COUNTDOWN, WAKE_SECONDS, daySteps, defaultSeconds, happens, stageSeconds, timerOf } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
 import { afterTalk, dayStage, dayView, firstAfter, isDayStage, lastCall, lastWordsSince, leftSince, newsSince, silentNight, skipExit, statuses, toDayAction, votesOf, type DayAction, type DayStage } from './day.ts';
-import { drawnAtEnd, mayDraw, type Drawn } from './chance.ts';
+import { drawnAtEnd, type Drawn } from './chance.ts';
 import { RoomError } from './errors.ts';
 import { toAction, turnOf, type ChatLine } from './night.ts';
 import { decided, endNight, idle, matters } from './short-night.ts';
@@ -18,6 +18,8 @@ const CLOSE_MS = 4_000;
 const DAWN_MS = 5_000 + COUNTDOWN * 1000;
 /** Time for the judge to finish asking before the countdown reaches the set number of seconds. */
 const VOICE_MS = 4_000;
+/** The call to run, after the reminder to look at one's own phone. */
+const VOICE_TURNS_MS = 8_000;
 /** Enough for every phone to hear of the countdown before it starts. */
 const COUNT_MS = 600;
 /** The names of the candidates take longer, and the time to vote is short. */
@@ -54,8 +56,6 @@ export interface Game {
   heard: number;
   /** What chance picked for players who did not choose. */
   drawn?: Drawn[];
-  /** Who was turned in the night that is ending, for them alone. */
-  woke?: Seat[];
   /** What each player was shown on earlier turns. */
   seen?: Seen;
   /** The last day on which the open talk has begun. */
@@ -192,15 +192,13 @@ export function timeUp(before: Game, seconds: Seconds, now: number, voice: boole
       return g;
     case 'night': {
       if (waiting(g)) return g;
-      if (stage.part === 'dawn') return daybreak(g, seconds, now);
+      if (stage.part === 'dawn') return settle(g, endNight(state, stage.night), seconds, now);
       if (stage.part === 'wake') return act(g, stage.step, seconds, now);
       const endsAt = voice || g.quiet ? now + (stage.part === 'act' ? CLOSE_MS : PAUSE_MS) : null;
       if (stage.part !== 'act') return endsAt === null ? { ...g, endsAt } : openStep(g, seconds, now);
       const used = usePicks(g);
       return { ...used, drawn: [...(used.drawn ?? []), ...drawnAtEnd(used.state)], seen: remember(g.seen ?? {}, used.state, g.chat), stage: { ...stage, part: 'close' }, endsAt };
     }
-    case 'turnCheck':
-      return settle(g, endNight(state, stage.day), seconds, now);
     case 'news':
     case 'lastWords':
       return enter(g, seconds, now);
@@ -280,7 +278,7 @@ function count(g: Game): GameState {
   return state.log.length === g.state.log.length && state.phase.kind === phase.kind ? engine.apply(state, { type: 'next' }) : state;
 }
 
-const NO_ACTIONS: Stage['kind'][] = ['turnCheck', 'news', 'lastWords', 'over'];
+const NO_ACTIONS: Stage['kind'][] = ['news', 'lastWords', 'over'];
 export function dayAction(g: Game, seat: Seat, a: DayAction, seconds: Seconds, now: number): Game {
   if (!isDayStage(g.stage) || NO_ACTIONS.includes(g.stage.kind)) throw new RoomError('notNow');
   if (g.endsAt !== null && now >= g.endsAt) throw new RoomError('tooLate');
@@ -350,7 +348,7 @@ function longer(e: PublicEvent, aloud: boolean): number {
 
 function open(g: Game, stage: DayStage, seconds: Seconds, now: number): Game {
   // The first call to vote reads out every candidate.
-  const voice = stage.kind === 'sheriffVote' ? Math.max(VOICE_VOTE_MS, 5_500 + 1_100 * stage.candidates.length) : VOICE_MS;
+  const voice = stage.kind === 'sheriffVote' ? Math.max(VOICE_VOTE_MS, 5_500 + 1_100 * stage.candidates.length) : stage.kind === 'signup' && stage.turns ? VOICE_TURNS_MS : VOICE_MS;
   return { ...record(g, ...opening(g, stage)), stage, ballots: undefined, opened: g.opened + 1, endsAt: stage.kind in daySteps ? now + voice + stageSeconds(stage, seconds) * 1000 : null };
 }
 
@@ -376,7 +374,10 @@ function enter(g: Game, seconds: Seconds, now: number): Game {
   }
   if (state.phase.kind === 'night') return fall(g, now);
   const stage = stageOf(g, state);
-  if (stage.kind === 'signup' || stage.kind === 'campaign') return open(g, { ...stage, dawn: g.stage.kind === 'night' }, seconds, now);
+  const dawn = g.stage.kind === 'night';
+  // Everybody has to look, so that nobody can tell who was turned.
+  if (stage.kind === 'signup') return open(g, { ...stage, dawn, ...(dawn && stage.day === 1 && state.steps.includes('awakened') && { turns: true }) }, seconds, now);
+  if (stage.kind === 'campaign') return open(g, { ...stage, dawn }, seconds, now);
   if (stage.kind !== 'speech') return open(g, stage, seconds, now);
   const again = g.talked === state.round;
   g = { ...g, talked: state.round };
@@ -440,22 +441,13 @@ function openStep(g: Game, seconds: Seconds, now: number): Game {
   return { ...g, stage: { kind: 'night', night, part: 'dawn' }, endsAt: now + DAWN_MS };
 }
 
-function daybreak(g: Game, seconds: Seconds, now: number): Game {
-  const { night } = g.stage as NightStage;
-  const state = endNight(g.state, night);
-  if (state.phase.kind === 'ended' || !mayDraw(g.state, night)) return settle(g, state, seconds, now);
-  // The game itself stays in the night until this is over, or the phones would show the deaths too early.
-  const woke = state.players.map((p) => p.seat).filter((x) => engine.turnedTo(state, x) !== null);
-  return open({ ...g, woke }, { kind: 'turnCheck', day: night, turns: night === 1 && state.steps.includes('awakened') }, seconds, now);
-}
-
 /** Writes down what was picked at random for somebody in a test room. */
 export const draw = (g: Game, seat: Seat, { skill, targets, choice }: Move): Game =>
   ({ ...g, drawn: [...(g.drawn ?? []), { seat, night: g.state.round, skill, targets, ...(choice === undefined ? {} : { choice }) }] });
 
-/** In the morning, before anything is announced, each player may see what chance picked for them. Who was turned is shown to the one who did it all night. */
+/** In the morning, during the sign-up or the news of the night, each player may see what chance picked for them. Who was turned is shown to the one who did it all night. */
 function drawnFor({ stage, drawn = [] }: Game, seat: Seat): DrawnPick[] {
-  const night = stage.kind === 'night' ? stage.night : stage.kind === 'turnCheck' ? stage.day : null;
+  const night = stage.kind === 'night' ? stage.night : (stage.kind === 'signup' || stage.kind === 'news') && stage.dawn ? stage.day : null;
   return drawn.filter((d) => d.seat === seat && d.night === night && (stage.kind !== 'night' || d.skill === 'convert'))
     .map(({ skill, targets, choice }) => ({ skill, targets, ...(choice === undefined ? {} : { choice }) }));
 }
@@ -510,8 +502,7 @@ function told(s: GameState, seat: Seat) {
 }
 
 /** Turned into a wolf, once that night is over. During the night nobody may see it, not even that player. */
-function knowsTurned({ state, stage, woke }: Game, seat: Seat): boolean {
-  if (stage.kind === 'turnCheck' && woke?.includes(seat)) return true;
+function knowsTurned({ state, stage }: Game, seat: Seat): boolean {
   if (engine.turnedTo(state, seat) === null) return false;
   const when = state.log.find((e) => e.type === 'converted' && e.target === seat)?.night ?? 1;
   return stage.kind !== 'night' || stage.night > when;

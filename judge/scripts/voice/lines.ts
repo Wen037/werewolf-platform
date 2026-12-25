@@ -50,8 +50,7 @@ const allEvents = Object.entries(events).flatMap(([type, list]) => list.map((e) 
 const starts: SpeechStart[] = ['random', 'chosen', 'silent', 'absent', 'again'];
 type Stages = { [K in DayStage['kind']]: Omit<Extract<DayStage, { kind: K }>, 'kind' | 'day'>[] };
 const stages: Stages = {
-  turnCheck: both.map((turns) => ({ turns })),
-  signup: both.map((dawn) => ({ dawn })),
+  signup: [...both.map((dawn) => ({ dawn })), { dawn: true, turns: true as const }],
   campaign: both.flatMap((clockwise) => lists.flatMap((order) => [
     { withdrawn: [], round: 1 as const, resumed: false, dawn: true },
     { withdrawn: [], round: 1 as const, resumed: true, dawn: false },

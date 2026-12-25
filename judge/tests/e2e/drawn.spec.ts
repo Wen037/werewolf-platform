@@ -12,11 +12,9 @@ test('the Half-Blood who did not choose reads at dawn whom chance picked, and no
   await seats.getByRole('button', { name: /混血儿/ }).click();
   const main = page.getByRole('main');
   const title = main.getByRole('heading', { level: 1 });
-  for (let i = 0; i < 40 && !(await title.filter({ hasText: /^天亮了$/ }).count()); i++) await step();
+  for (let i = 0; i < 40 && !(await title.filter({ hasText: /^天亮了，竞选警长$/ }).count()); i++) await step();
   await expect(main.getByText(/^你没有选，随机选 \d+ 号做榜样$/)).toBeVisible();
   await seats.getByRole('button', { name: /预言家/ }).click();
-  await expect(main.getByText('请等待')).toBeVisible();
+  await expect(main.getByRole('button', { name: '上警', exact: true })).toBeVisible();
   await expect(main.getByText(/随机/)).toHaveCount(0);
-  await step();
-  await expect(title).toHaveText('竞选警长');
 });

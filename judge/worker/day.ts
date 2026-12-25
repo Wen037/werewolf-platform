@@ -256,7 +256,7 @@ function seenByAll(s: GameState, board: string[]): { ways: Record<Seat, WayOut>;
 /** What one player may do now. Add a field here only if that player may know it. */
 export function dayView(s: GameState, stage: DayStage, seat: Seat, ballots: Record<Seat, Seat | null> = {}): DayView {
   const view: DayView = { skills: [] };
-  if (stage.kind === 'turnCheck' || stage.kind === 'news' || stage.kind === 'lastWords' || stage.kind === 'over') return view;
+  if (stage.kind === 'news' || stage.kind === 'lastWords' || stage.kind === 'over') return view;
   const { phase } = s;
   if (phase.kind === 'signup') view.signedUp = phase.answers[seat];
   if ((stage.kind === 'sheriffVote' || stage.kind === 'exileVote') && seat in ballots) view.vote = ballots[seat];
@@ -265,9 +265,12 @@ export function dayView(s: GameState, stage: DayStage, seat: Seat, ballots: Reco
     view.badge = m.present().filter((x) => m.can(x, 'badge'));
   }
   view.skills = daySkills(s, seat);
-  // Whoever leaves because of a dream is not told why.
-  const blocked = engine.exitStatus(s, seat)?.blocked.map((why) => (why === 'dreamed' ? 'other' : why));
-  if (blocked?.length) view.blocked = blocked;
+  const blocked = engine.exitStatus(s, seat)?.blocked;
+  if (blocked?.length) {
+    // With a Dreamer on the board, nobody is told whether it was poison or a dream.
+    const dreamer = s.players.some((p) => [...p.lost, ...p.cards].some((c) => c.role === 'dreamer'));
+    view.blocked = [...new Set(blocked.map((why) => (dreamer && ['poison', 'dreamed'].includes(why) ? 'poisonOrDream' : why)))];
+  }
   return view;
 }
 
