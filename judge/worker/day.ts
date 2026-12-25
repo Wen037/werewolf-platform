@@ -2,7 +2,7 @@ import { engine, isDayUsable, isExitUsable, isVerdictUsable, actionOf, content, 
 import { Match } from '../engine/src/core/match.ts';
 import { phaseOf } from '../engine/src/core/phases/index.ts';
 import { findBoard } from '../shared/boards.ts';
-import type { DayView, PublicEvent, RoomAction, SeatStatus, SkillView, Stage, VoteNote, WayOut } from '../shared/protocol.ts';
+import type { DayView, Move, PublicEvent, RoomAction, SeatStatus, SkillView, Stage, VoteNote, WayOut } from '../shared/protocol.ts';
 
 export type DayStage = Exclude<Stage, { kind: 'cards' | 'night' }>;
 export type DayAction = Extract<RoomAction, { type: 'move' | 'signup' | 'withdraw' | 'vote' | 'direction' | 'badge' }>;
@@ -254,7 +254,7 @@ function seenByAll(s: GameState, board: string[]): { ways: Record<Seat, WayOut>;
 }
 
 /** What one player may do now. Add a field here only if that player may know it. */
-export function dayView(s: GameState, stage: DayStage, seat: Seat, ballots: Record<Seat, Seat | null> = {}): DayView {
+export function dayView(s: GameState, stage: DayStage, seat: Seat, ballots: Record<Seat, Seat | null> = {}, draft?: Move): DayView {
   const view: DayView = { skills: [] };
   if (stage.kind === 'news' || stage.kind === 'lastWords' || stage.kind === 'over') return view;
   const { phase } = s;
@@ -265,6 +265,7 @@ export function dayView(s: GameState, stage: DayStage, seat: Seat, ballots: Reco
     view.badge = m.present().filter((x) => m.can(x, 'badge'));
   }
   view.skills = daySkills(s, seat);
+  if (draft) view.draft = { skill: draft.skill, target: draft.targets[0] ?? null };
   const blocked = engine.exitStatus(s, seat)?.blocked;
   if (blocked?.length) {
     // With a Dreamer on the board, nobody is told whether it was poison or a dream.

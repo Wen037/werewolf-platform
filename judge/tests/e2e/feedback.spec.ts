@@ -75,11 +75,12 @@ test('on a slow network the choice stays and the button says it is sending', asy
   await expect(page.getByRole('heading', { name: `${target} 号是好人` })).toBeVisible();
 });
 
-test('a choice that was never confirmed is reported when time is up', async ({ page }) => {
-  const { seat, target, status } = await toStep(page, '预言家', /今晚查谁/);
+test('a check that was not confirmed still counts, and its result shows when time is up', async ({ page }) => {
+  const { main, seat, target } = await toStep(page, '预言家', /今晚查谁/);
   await seat(target).click();
+  await expect(main.getByRole('status')).toHaveText('选好了。点「确定」就提前提交');
   await page.getByRole('button', { name: '下一步' }).click();
-  await expect(status).toHaveText('刚才没点「确定」，这次不算');
+  await expect(main.getByText(new RegExp(`${target} 号.*好人`))).toBeVisible();
 });
 
 test('a wolf takes a vote back', async ({ page }) => {
@@ -202,4 +203,32 @@ test('the Dreamer picks who sleepwalks with one tap', async ({ page }) => {
   await expect(page.locator('[data-mark=dream]')).toHaveCount(0);
   await seats.getByRole('button', { name: /摄梦人/ }).click();
   await expect(seat(target)).toHaveAccessibleName(`${target} 号，已选`);
+});
+
+test('the Hunter’s shot counts when time is up, without confirming', async ({ page }) => {
+  test.setTimeout(90_000);
+  const step = await stepper(page);
+  await page.goto('/test');
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  await page.getByRole('button', { name: '开始游戏' }).click();
+  const seats = page.getByRole('group', { name: '切换到谁的手机' });
+  const main = page.getByRole('main');
+  const hunter = (await seats.getByRole('button', { name: /猎人/ }).textContent())!.match(/^\d+/)![0];
+  const seat = (n: string) => main.getByRole('button', { name: new RegExp(`^${n} 号(，|$)`) });
+  await seats.getByRole('button', { name: /狼人/ }).first().click();
+  while (!(await main.getByRole('heading', { name: '今晚刀谁？' }).count())) await step();
+  await seat(hunter).click();
+  await seats.getByRole('button', { name: /猎人/ }).click();
+  const shoot = main.getByText('你要带走');
+  while (!(await shoot.count())) await step();
+  const target = hunter === '1' ? '2' : '1';
+  await seat(target).click();
+  await expect(main.getByRole('status').first()).toHaveText('选好了。点「确定」就提前提交');
+  // The server has it: it is still there after a look at another phone.
+  await seats.getByRole('button', { name: /预言家/ }).click();
+  await seats.getByRole('button', { name: /猎人/ }).click();
+  await expect(seat(target)).toHaveAccessibleName(new RegExp(`^${target} 号，已选`));
+  await step();
+  await expect(page.getByRole('log')).toContainText(`${hunter} 号（你）带走了 ${target} 号`);
 });

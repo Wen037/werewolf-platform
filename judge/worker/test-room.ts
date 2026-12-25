@@ -83,6 +83,8 @@ function nextStage(s: RoomState, viewers: Viewer[], outside: Outside): RoomState
   if (game.stage.kind === 'cards') return { ...s, test: { ...s.test, taken: [] }, game: play.nightfall(game, outside.now) };
 
   if (game.stage.kind !== 'night') {
+    // What the tester chose but did not confirm counts now.
+    for (const [seat, m] of Object.entries(game.drafts ?? {})) if (m.skill !== 'badge') s = note(s, game, { ...m, seat: Number(seat), you: true });
     const played = playDay(game, s.test!.lead, s.seconds, outside);
     // The last vote and a shot already open the next stage by themselves.
     const moved = played.stage.kind !== game.stage.kind;
@@ -148,7 +150,7 @@ function playDay(g: play.Game, lead: { at: string; target: number } | undefined,
       const choices = stage.candidates.filter((x) => x !== seat);
       if (choices.length) act(seat, { type: 'vote', target: favourite === seat || (led === null && chance(3)) ? pickOne(choices, seed) : favourite });
     }
-    if (day.badge) act(seat, { type: 'badge', target: day.badge.length ? pickOne(day.badge, seed) : null });
+    if (day.badge && !day.draft) act(seat, { type: 'badge', target: day.badge.length ? pickOne(day.badge, seed) : null });
   }
   return g;
 }

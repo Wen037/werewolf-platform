@@ -71,6 +71,8 @@ export interface Game {
   hands: Record<Seat, Hand>;
   /** Votes of the current stage of the day. They can change until it ends, so the engine gets them only then. */
   ballots?: Record<Seat, Seat | null>;
+  /** Chosen by day but not confirmed: whom to shoot, to name, or to give the badge. It counts when time is up. */
+  drafts?: Record<Seat, Move>;
   /** Counts the stages of the day, so that an action meant for one vote never counts for the next. */
   opened: number;
   /** Cannot be guessed, because it becomes the link to the review. */
@@ -132,16 +134,19 @@ export function move(g: Game, seat: number, m: Move, seconds: Seconds, now: numb
   inTime(g, now, m.skill === OPEN_EYES ? 'wake' : 'act');
   if (m.skill !== OPEN_EYES) g = unsettle(g, seat);
   const state = apply(g.state, toAction(seat, m));
+  // Confirmed, so it no longer waits for the end of the step.
+  if (g.picks?.[seat]?.some((x) => x.skill === m.skill)) g = { ...g, picks: { ...g.picks, [seat]: g.picks[seat]!.filter((x) => x.skill !== m.skill) } };
   // Whoever wakes as the right role learns it at once.
   return m.skill === OPEN_EYES ? withState(g, state) : { ...g, state };
 }
 
-/** Picks a skill for the end of the step. The latest pick wins over an earlier one that it rules out, such as the other potion. */
+/** Picks a skill for the end of the step, also one that can be confirmed to use it sooner. The latest pick wins over an earlier one that it rules out, such as the other potion. */
 export function choose(g: Game, seat: number, { skill, targets, choice }: Move, now: number): Game {
+  if (g.stage.kind !== 'night') return draft(g, seat, { skill, targets }, now);
   inTime(g, now);
   g = unsettle(g, seat);
   const k = turnOf(g.state, seat, [])?.skills.find((x) => x.skill === skill);
-  if (!k || k.team || k.confirm) throw new RoomError('notNow');
+  if (!k || k.team) throw new RoomError('notNow');
   const pick: Move = { skill, targets, ...(choice === undefined ? {} : { choice }) };
   let state = apply(g.state, toAction(seat, pick));
   const others = (g.picks?.[seat] ?? []).filter((m) => {
@@ -150,6 +155,33 @@ export function choose(g: Game, seat: number, { skill, targets, choice }: Move, 
     return !!next;
   });
   return { ...g, picks: { ...g.picks, [seat]: [...others, pick] } };
+}
+
+/** The same by day, for whoever is asked: an exit skill, the badge, or whom the detective names. */
+function draft(g: Game, seat: Seat, m: Move, now: number): Game {
+  const { stage } = g;
+  if (stage.kind !== 'exit' && stage.kind !== 'verdict') throw new RoomError('notNow');
+  if (g.endsAt === null || now >= g.endsAt) throw new RoomError('tooLate');
+  const { skills, badge } = dayView(g.state, stage, seat);
+  if (!(m.skill === 'badge' ? badge : skills.some((k) => k.skill === m.skill))) throw new RoomError('notNow');
+  apply(g.state, toAction(seat, m));
+  return { ...g, drafts: { ...g.drafts, [seat]: m } };
+}
+
+/** Time is up for whoever was asked by day: what they had chosen counts, and the rest is passed over. */
+function endAsk({ state: before, drafts = {} }: Game): GameState {
+  let state = before;
+  let hit = false;
+  // The badge last, because it cannot go to somebody who has just been shot.
+  const all = Object.entries(drafts).sort(([, a], [, b]) => Number(a.skill === 'badge') - Number(b.skill === 'badge'));
+  for (const [seat, m] of all) {
+    const next = use(state, Number(seat), m);
+    if (!next) continue;
+    state = next;
+    hit ||= m.skill !== 'badge' && m.targets.length > 0;
+  }
+  // Whoever has just been hit may have an exit skill too, so the question is asked again.
+  return hit ? state : engine.apply(state, { type: 'next' });
 }
 
 /** Picks and votes only count when the step ends, so until then they can be removed. */
@@ -271,6 +303,9 @@ export function timeUp(before: Game, seconds: Seconds, now: number, voice: boole
       const silent: Game = { ...drawn, record, stage: { ...drawn.stage, start: 'silent' } };
       return { ...silent, back: [...drawn.back!.slice(0, -1), saved(silent)] };
     }
+    case 'exit':
+    case 'verdict':
+      return settle(g, endAsk(g), seconds, now);
     case 'sheriffVote':
     case 'exileVote':
       return settle(g, count(g), seconds, now);
@@ -298,7 +333,7 @@ export function goBack(g: Game, seconds: Seconds, now: number): Game {
   const before = to.record ?? [];
   const kept = (g.record ?? []).slice(before.length).filter((e) => 'back' in e);
   // A new number, so that nothing sent for the first time around counts now.
-  const again: Game = { ...g, ...to, opened: g.opened + 1, endsAt: endOf(stage, seconds, now), aloud: g.aloud, quiet: g.quiet, record: [...before, ...kept, { day: stage.day, back: stage.kind }] };
+  const again: Game = { ...g, ...to, drafts: undefined, opened: g.opened + 1, endsAt: endOf(stage, seconds, now), aloud: g.aloud, quiet: g.quiet, record: [...before, ...kept, { day: stage.day, back: stage.kind }] };
   return { ...again, back: [...g.back!.slice(0, g.back!.indexOf(to)), saved(again)] };
 }
 const saved = ({ back: _b, chat: _c, seen: _s, ...rest }: Game): Saved => rest;
@@ -362,6 +397,10 @@ export function dayAction(g: Game, seat: Seat, a: DayAction, seconds: Seconds, n
   if (g.endsAt !== null && now >= g.endsAt) throw new RoomError('tooLate');
   if (a.type === 'vote') return vote(g, seat, a.target, now);
   const state = apply(g.state, toDayAction(seat, a));
+  if (g.drafts?.[seat]) {
+    const { [seat]: _done, ...drafts } = g.drafts;
+    g = { ...g, drafts };
+  }
   if (a.type === 'withdraw') g = record(g, { day: state.round, event: { type: 'withdraw', seat } });
   // Passing the badge must not cut short the time others have for their exit skills. It is announced at the end.
   const news = newsSince(state, g.told).filter((e) => !(g.stage.kind === 'exit' && g.stage.asks && (e.type === 'badgePassed' || e.type === 'badgeTorn')));
@@ -425,7 +464,7 @@ function longer(e: PublicEvent, aloud: boolean): number {
 }
 
 function open(g: Game, stage: DayStage, seconds: Seconds, now: number): Game {
-  const next: Game = { ...record(g, ...opening(g, stage)), stage, ballots: undefined, opened: g.opened + 1, endsAt: endOf(stage, seconds, now) };
+  const next: Game = { ...record(g, ...opening(g, stage)), stage, ballots: undefined, drafts: undefined, opened: g.opened + 1, endsAt: endOf(stage, seconds, now) };
   // The result shows every role, so there is no way back from it.
   return { ...next, back: stage.kind === 'over' ? undefined : [...(g.back ?? []), saved(next)].slice(-BACK_KEEP) };
 }
@@ -576,7 +615,7 @@ export function ownView(g: Game, seat: number): NonNullable<GameView['me']> {
     ready: g.ready.includes(seat),
     past: pastOf(g.state, g.seen ?? {}, seat),
     turn: turnView(g, seat),
-    day: isDayStage(stage) ? dayView(g.state, stage, seat, g.ballots) : null,
+    day: isDayStage(stage) ? dayView(g.state, stage, seat, g.ballots, g.drafts?.[seat]) : null,
   };
 }
 

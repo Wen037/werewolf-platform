@@ -94,7 +94,7 @@ export type RoomAction =
   | { type: 'ready' }
   | { type: 'nightfall' }
   | ({ type: 'move' } & Move)
-  /** Picks a skill that counts when the step ends. Until then the last pick wins. */
+  /** Picks a skill that counts when the step ends, or by day an exit skill, `badge`, or whom to name. Until then the last pick wins. */
   | ({ type: 'choose' } & Move)
   /** Takes back a pick or a wolf's vote, as if there had been none. Without `skill`, everything of this step. */
   | { type: 'takeBack'; skill?: string }
@@ -244,6 +244,8 @@ export interface DayView {
   skills: SkillView[];
   /** Why this player's exit skills cannot be used, such as 'poison' or 'poisonOrDream'. Only for that player, once they are out. */
   blocked?: string[];
+  /** Chosen but not confirmed. It counts when time is up. */
+  draft?: { skill: string; target: number | null };
   /** Whom the badge can go to, when this player has to pass it on. */
   badge?: number[];
 }
@@ -265,7 +267,7 @@ export interface SkillView {
   team: boolean;
   /** The server picks at random if the player does not. */
   required: boolean;
-  /** Used at once when the player confirms it. Any other skill of the night is picked with `choose`. */
+  /** Can be confirmed with `move` to use it at once. Without that it counts when time is up, like any other skill picked with `choose`. */
   confirm: boolean;
 }
 

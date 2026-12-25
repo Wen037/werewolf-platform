@@ -73,17 +73,34 @@ describe('picks at night', () => {
     expect(usage(t, witch, 'poison')).toBeUndefined();
   });
 
-  it('refuses what the rules do not allow, and what has to be confirmed', () => {
+  it('refuses what the rules do not allow', () => {
     const t = night('classic');
     const victim = t.seat(t.who('villager'));
     knife(t, victim);
     t.waitFor('witch');
     expect(() => t.do(t.who('witch'), { type: 'choose', skill: 'save', targets: [t.seat(t.who('seer'))] })).toThrow('refused');
     expect(() => t.do(t.who('villager'), { type: 'choose', skill: 'poison', targets: [1] })).toThrow('notNow');
-    t.waitFor('seer');
-    const seer = t.who('seer');
-    expect(t.turn(seer)!.skills[0]).toMatchObject({ skill: 'check', confirm: true });
-    expect(() => t.do(seer, { type: 'choose', skill: 'check', targets: [victim] })).toThrow('notNow');
+  });
+
+  it('counts a check that was not confirmed when time is up, and one that was only once', () => {
+    for (const confirms of [false, true]) {
+      const t = night('classic');
+      t.waitFor('seer');
+      const seer = t.who('seer');
+      const target = t.seat(t.who('wolf'));
+      expect(t.turn(seer)!.skills[0]).toMatchObject({ skill: 'check', confirm: true });
+      t.do(seer, { type: 'choose', skill: 'check', targets: [1] });
+      t.do(seer, { type: 'choose', skill: 'check', targets: [target] });
+      expect(t.turn(seer)).toMatchObject({ picks: [{ skill: 'check', targets: [target] }], used: [] });
+      // Nothing is told before it is confirmed.
+      expect(t.turn(seer)!.checked ?? []).toEqual([]);
+      if (confirms) {
+        t.do(seer, { type: 'move', skill: 'check', targets: [target] });
+        expect(t.turn(seer)).toMatchObject({ picks: [], checked: [{ seat: target, result: 'wolf' }] });
+      }
+      t.wait();
+      expect(t.view(seer).game!.me!.past.filter((n) => n.kind === 'skill')).toEqual([{ kind: 'skill', night: 1, skill: 'check', targets: [target], result: 'wolf' }]);
+    }
   });
 
   it('leaves a choice the player must make to chance only when none was made', () => {

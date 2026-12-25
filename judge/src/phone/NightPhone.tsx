@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type RefObject } from 'react';
+import { useState, type FormEvent } from 'react';
 import { roles } from '../../shared/boards.ts';
 import { CHAT_MAX, type ChatText, type ClientMessage, type GameView, type Move, type PastNote, type SkillView, type Stage, type TurnView } from '../../shared/protocol.ts';
 import { COUNTDOWN, nightSeconds, stepName, steps } from '../../shared/steps.ts';
@@ -57,13 +57,11 @@ const picksNow = (picks: Move[], waiting: ClientMessage[]): Move[] =>
  * Every phone keeps this same layout all night, whether or not it is the player's turn,
  * so nobody can tell from across the table who is acting. The host's phone too.
  */
-export function NightPhone({ room, live, waiting, error, send, game, stage, turn: known, clockGap, draft }: PhoneProps & {
+export function NightPhone({ room, live, waiting, error, send, game, stage, turn: known, clockGap }: PhoneProps & {
   game: GameView;
   stage: NightStage;
   turn: TurnView | null;
   clockGap: number;
-  /** Outlives the step: where a choice was made but never confirmed. */
-  draft: RefObject<string>;
 }) {
   const { lang, t } = useLang();
   const me = room.me.seat!;
@@ -114,11 +112,11 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   const killChosen = team ? vote !== undefined : choice.skip || !!turn?.picks.some((m) => isKnife(m.skill));
   const canConfirmKill = canPick && killing && !killSure && killChosen && !waiting.length;
 
-  /** Shows a choice. Unless it has to be confirmed, the server gets it as soon as it is complete, and loses it when it no longer is. */
+  /** Shows a choice. The server gets it as soon as it is complete, and loses it when it no longer is. */
   const change = (next: Choice, k: SkillView | null) => {
     setRefused(null);
     setChoice(next);
-    if (!turn || !k || k.confirm) return;
+    if (!turn || !k) return;
     if (next.seats.length === k.pick && (!k.choices.length || next.option !== null)) send({ type: 'choose', skill: k.skill, targets: next.seats, choice: next.option ?? undefined });
     else if (turn.picks.some((m) => m.skill === k.skill)) send({ type: 'takeBack', skill: k.skill });
   };
@@ -173,18 +171,8 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
     send({ type: 'move', skill: active!.skill, targets: choice.seats, choice: choice.option ?? undefined });
   };
 
-  const unsent = !!active?.confirm && (choice.option !== null || choice.seats.length > 0);
   const here = `${me}:${stage.night}:${step}`;
-  const [missed] = useState(() => !acting && draft.current === here);
-  useEffect(() => {
-    if (acting) draft.current = unsent ? here : '';
-  });
-  const note = () => {
-    if (missed) return t.notSentLate;
-    if (finished || !canPick) return undefined;
-    if (refused !== null) return t.cannotPick(refused);
-    return unsent && left <= COUNTDOWN ? t.notSentSoon(left) : undefined;
-  };
+  const note = () => (canPick && refused !== null ? t.cannotPick(refused) : undefined);
   const hints = useHints().on;
   /** What to do now, for a newcomer. Every phone has a line here all night, so this one tells nobody who acts. */
   const tip = () => {
@@ -200,10 +188,10 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
     if (killing) return killSure ? tips.pack : killChosen ? tips.confirm : tips.tapConfirm;
     if (team) return vote === undefined ? tips.tap : tips.change;
     if (!solo.length) return tips.seen;
+    if (active?.confirm) return filled ? tips.confirm : tips.tapConfirm;
     if (choice.skip || turn.picks.length) return tips.change;
     if (!active) return turn.potions ? tips.potion : tips.skill;
-    if (!active.confirm) return tips.tap;
-    return filled ? tips.confirm : tips.tapConfirm;
+    return tips.tap;
   };
   const failed = !!error && !sending && !team && filled;
 
@@ -215,6 +203,9 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   const ready = waking && !!game.me?.opened?.right && game.me.opened.step === step;
   // The pack may only learn this when its time is up, so it stays until dawn, like its words.
   const killed = turn ? turn.kill : killOf(game.me?.past ?? [], stage.night);
+  const byChance = isTie(turn ? turn.votes : game.me?.past.flatMap((n) => (n.kind === 'pack' && n.night === stage.night ? [n.votes] : [])).at(-1));
+  /** What a skill found out. When it was not confirmed the player only learns it now, so it stays until dawn too. */
+  const found = turn ? [] : (game.me?.past ?? []).flatMap((n) => (n.kind === 'skill' && n.night === stage.night && FINDS.has(n.skill) ? [n] : []));
   const head = dawn ? t.compose : ready ? t.actSoon : waking ? t.closeEyes : mine;
   // What came of waking up, until that night is over.
   const woke = game.me?.past.some((n) => n.kind === 'skill' && n.skill === OPEN && n.night === stage.night) && (acting || waking || !game.me.opened?.right) ? game.me.opened : null;
@@ -260,7 +251,8 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
           <div className={counting ? '' : 'invisible'}><Clock night left={left} most={dawn ? COUNTDOWN : most} /></div>
           <h1 className="text-[22px]">{head}</h1>
           {game.me?.armed && !turn && <strong className="text-[17px] leading-snug text-balance text-[#f0708f]">{t.armed}</strong>}
-          {killed && !turn && <strong className="text-[17px] leading-snug text-balance text-[#f0708f]">{t.killTonight(killed)}</strong>}
+          {killed && !turn && <strong className="text-[17px] leading-snug text-balance text-[#f0708f]">{t.killTonight(killed, byChance)}</strong>}
+          {found.map((n, i) => <strong key={i} className="text-[17px] leading-snug text-balance text-[#f0708f]">{skillLine(n, lang)}</strong>)}
           {woke && <strong className={`text-[17px] leading-snug text-balance ${woke.right ? 'text-[#6fe0a5]' : 'text-[#f0708f]'}`}>{woke.right ? t.openRight(stepName(woke.step)[lang]) : t.ownWrong}</strong>}
           {/* Small on purpose, so that nobody reads it in passing. */}
           {!turn && game.me?.drawn.map((d, i) => <span key={i} className="text-[13px] text-[#a89eca]">{dayTexts[lang].drawn(skillLine(d, lang))}</span>)}
@@ -271,6 +263,17 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
       </main>
     </PhoneFrame>
   );
+}
+
+/** Skills that tell the player something. */
+const FINDS = new Set(['check', 'peek', 'mimic']);
+
+/** Several seats got the most votes of the pack, so chance picked one of them. */
+function isTie(votes: Record<number, number | null> = {}): boolean {
+  const count = new Map<number, number>();
+  for (const x of Object.values(votes)) if (x !== null) count.set(x, (count.get(x) ?? 0) + 1);
+  const most = Math.max(0, ...count.values());
+  return [...count.values()].filter((n) => n === most).length > 1;
 }
 
 /** Whom this wolf's side killed on that night, once its step is over. Undefined for everyone else. */
@@ -292,7 +295,7 @@ function useHead(turn: TurnView | null, active: SkillView | null, me: number, le
   if (turn.feared === false) return t.notBlocked;
   if (turn.babies) return t.babyYes;
   if (turn.sealed) return turn.teammates ? t.packBlocked : t.blocked;
-  if (turn.kill) return t.killTonight(turn.kill);
+  if (turn.kill) return t.killTonight(turn.kill, isTie(turn.votes));
   if (turn.teammates) return t.skills.knife!.title;
 
   const checked = turn.used.find((u) => u.skill === 'check')?.targets[0];

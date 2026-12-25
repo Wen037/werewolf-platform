@@ -135,7 +135,6 @@ function Stage({ voice, clockGap, ...phone }: PhoneProps & { voice: Voice; clock
   const { room } = phone;
   const { game } = room;
   const flash = game?.stage.kind === 'over' || (game?.stage.kind === 'news' && game.stage.events.some((e) => e.type === 'exiled'));
-  const draft = useRef('');
   const night = game?.stage.kind === 'night';
   // A spectator cannot be the voice, unless it is the host. While the night waits for the voice, everybody may look.
   const canSound = !!game && game.stage.kind !== 'over' && (room.me.seat !== null || room.me.kind === 'host');
@@ -147,7 +146,7 @@ function Stage({ voice, clockGap, ...phone }: PhoneProps & { voice: Voice; clock
     if (game.stage.kind === 'cards') return <CardsPhone key={room.me.seat} {...phone} game={game} me={game.me} />;
     const { stage, me } = game;
     if (stage.kind === 'night' && game.endsAt === null) return <WaitingPhone {...phone} night={stage.night} onVoice={voice.turnOn} />;
-    if (stage.kind === 'night') return <NightPhone key={JSON.stringify([stage, room.me.seat])} {...phone} game={game} stage={stage} turn={me.turn} clockGap={clockGap} draft={draft} />;
+    if (stage.kind === 'night') return <NightPhone key={JSON.stringify([stage, room.me.seat])} {...phone} game={game} stage={stage} turn={me.turn} clockGap={clockGap} />;
     if (stage.kind === 'over') return <OverPhone {...phone} stage={stage} review={game.review} />;
     // Endings by day open a fresh page, so a choice never carries over into the next stage.
     return <DayPhone key={`${game.at} ${room.me.seat}`} {...phone} game={game} me={me} stage={stage} clockGap={clockGap} />;

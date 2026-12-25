@@ -268,6 +268,19 @@ describe('the election in detail', () => {
     expect(news(t)).toEqual([{ type: 'badgePassed', by: seat, target: heir }]);
     expect(t.view('screen').game!.sheriff).toBe(heir);
   });
+  it('gives the badge to whoever was chosen when time is up, without confirming', () => {
+    const { t, victim } = morning();
+    t.do(victim, { type: 'signup', join: true });
+    until(t, 'exit');
+    const seat = t.seat(victim);
+    expect(words(t)).toBe(`是否发动技能？请 ${seat} 号警长移交警徽，或者撕掉。`);
+    // Longer than the 5 seconds for a skill alone.
+    expect(t.s.game!.endsAt! - t.now).toBe(19_000);
+    const heir = day(t, victim).badge![0]!;
+    t.do(victim, { type: 'choose', skill: 'badge', targets: [heir] });
+    t.wait();
+    expect(news(t)).toEqual([{ type: 'badgePassed', by: seat, target: heir }]);
+  });
 });
 
 describe('the news', () => {
@@ -336,6 +349,33 @@ describe('exit skills', () => {
     t.wait();
     expect(t.stage.kind).toBe('exit');
     expect(t.view('screen').game!.seats[target - 1]!.out).toBe('shot');
+  });
+  it('a shot that was not confirmed counts when time is up', () => {
+    const { t, victim, wolves } = morning({ kill: 'hunter' });
+    until(t, 'exit');
+    const [first, second] = wolves.map(t.seat);
+    const others = t.tokens.filter((x) => x !== victim).map((x) => JSON.stringify(t.view(x)));
+    t.do(victim, { type: 'choose', skill: 'shoot', targets: [first!] });
+    t.do(victim, { type: 'choose', skill: 'shoot', targets: [second!] });
+    expect(day(t, victim).draft).toEqual({ skill: 'shoot', target: second });
+    // Nobody else can tell, and the time stays the same.
+    expect(t.tokens.filter((x) => x !== victim).map((x) => JSON.stringify(t.view(x)))).toEqual(others);
+    expect(() => t.do(wolves[0]!, { type: 'choose', skill: 'shoot', targets: [1] })).toThrow('notNow');
+    expect(() => t.do(victim, { type: 'choose', skill: 'badge', targets: [1] })).toThrow('notNow');
+    t.wait();
+    expect(news(t)).toEqual([{ type: 'shoot', by: t.seat(victim), target: second }]);
+    t.wait();
+    expect(t.stage.kind).toBe('exit');
+    expect(day(t, victim).draft).toBeUndefined();
+  });
+  it('choosing not to shoot, or nothing at all, passes', () => {
+    for (const choose of [true, false]) {
+      const { t, victim } = morning({ kill: 'hunter' });
+      until(t, 'exit');
+      if (choose) t.do(victim, { type: 'choose', skill: 'shoot', targets: [] });
+      t.wait();
+      expect(t.stage.kind).toBe('lastWords');
+    }
   });
   it('the hunter learns at night only whether the Nightmare blocked them, never of the poison, and nobody else sees it', () => {
     for (const feared of [true, false]) {

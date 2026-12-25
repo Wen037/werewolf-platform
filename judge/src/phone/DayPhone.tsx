@@ -21,7 +21,7 @@ import { StatusLine } from './StatusLine.tsx';
 import { TalkTimer } from './TalkTimer.tsx';
 import type { Mine, PhoneProps } from './types.ts';
 
-/** From here on the player is told that nothing counts yet. */
+/** From here on the player is told that nothing is chosen yet. */
 const HURRY_SECONDS = 5;
 
 /** Nothing to choose here, so there is time to mark the others. */
@@ -37,12 +37,13 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   const t = dayTexts[lang];
   const mySeat = room.me.seat!;
   const day = me.day!;
+  /** null is "nobody": do not shoot, or tear up the badge. It counts when time is up, so the server has it from the first tap. */
+  const drafted = waiting.findLast((m) => m.type === 'choose');
+  const draft = drafted ? { skill: drafted.skill, target: drafted.targets[0] ?? null } : day.draft;
   const isHost = room.me.kind === 'host';
   const out = game.seats[mySeat - 1]!.out !== null;
   const most = stage.kind in room.seconds ? stageSeconds(stage, room.seconds) : 0;
   const left = useSeconds(game.endsAt, clockGap, most);
-  /** null is "nobody": abstain, do not shoot, or tear up the badge. */
-  const [pick, setPick] = useState<number | null | undefined>(undefined);
   const [sheet, setSheet] = useState<'skill' | 'end' | 'next' | 'withdraw' | 'votes' | 'back' | null>(null);
   const { marks, mark } = useMarks(game.at, mySeat);
   const [marking, setMarking] = useState<number | null>(null);
@@ -57,8 +58,11 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   const canVote = live && left > 0;
 
   const task = taskNow();
+  const pick = task && draft?.skill === task.skill ? draft.target : undefined;
+  /** Taps on seats can come faster than the answers to them. */
+  const canPick = live && left > 0 && waiting.every((m) => m.type === 'choose');
   const chosen = ballot ? vote : task ? pick : undefined;
-  const seats = ballot && canVote ? ballot.candidates : task && can ? task.seats : [];
+  const seats = ballot && canVote ? ballot.candidates : task && canPick ? task.seats : [];
   /** By day others can look at this phone, so what only this player knows shows while the button is held. */
   const [peeking, setPeeking] = useState(false);
   const secret = peeking ? knownTo(game, mySeat, lang) : {};
@@ -80,20 +84,21 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   const leads = isHost || !!room.tester;
 
   /** Choosing one player, when this player has to. */
-  function taskNow(): { title?: string; label: string; none: string | null; seats: number[]; confirm: string; go: (target: number | null) => void } | null {
+  function taskNow(): { skill: string; title?: string; label: string; none: string | null; seats: number[]; confirm: string; go: (target: number | null) => void } | null {
     const [skill] = day.skills;
     if ((stage.kind === 'exit' || stage.kind === 'verdict') && skill) {
       return {
+        skill: skill.skill,
         title: t.skills[skill.skill]!.button,
         label: stage.kind === 'exit' ? t.take : t.name,
         none: stage.kind === 'exit' ? t.noShoot : null,
         seats: skill.seats,
         confirm: t.confirm,
-        go: (target) => { send({ type: 'move', skill: skill.skill, targets: target === null ? [] : [target] }); setPick(undefined); },
+        go: (target) => { send({ type: 'move', skill: skill.skill, targets: target === null ? [] : [target] }); },
       };
     }
     if (stage.kind === 'exit' && day.badge) {
-      return { title: t.badgeAsk, label: t.badgeTo, none: t.tear, seats: day.badge, confirm: t.confirm, go: (target) => { send({ type: 'badge', target }); setPick(undefined); } };
+      return { skill: 'badge', title: t.badgeAsk, label: t.badgeTo, none: t.tear, seats: day.badge, confirm: t.confirm, go: (target) => { send({ type: 'badge', target }); } };
     }
     return null;
   }
@@ -109,15 +114,15 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
       if (allowed && target !== vote) send({ type: 'vote', target });
       return;
     }
-    if (!can || !task) return;
+    if (!canPick || !task) return;
     const ok = target === null || task.seats.includes(target);
     setRefused(ok ? null : target);
-    if (ok) setPick(target);
+    if (ok && target !== pick) send({ type: 'choose', skill: task.skill, targets: target === null ? [] : [target] });
   };
   const note = () => {
     if (!task && !ballot) return undefined;
     if (refused !== null) return common.cannotPick(refused);
-    if (!ballot && stage.kind in room.seconds && left <= HURRY_SECONDS && (left > 0 || pick !== undefined)) return common.notSentSoon(left);
+    if (!ballot && stage.kind in room.seconds && pick === undefined && left <= HURRY_SECONDS && left > 0) return common.notPickedSoon(left);
     return undefined;
   };
   /** What to do now, for a newcomer. */
