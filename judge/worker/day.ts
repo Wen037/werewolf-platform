@@ -121,11 +121,11 @@ function revoteIdle(s: GameState): boolean {
 }
 export const mimics = (role: Role) => Object.values(role.night).flat().some((k) => k.id === 'mimic');
 
-/** Everyone else who is out has shot already. Otherwise the question stays open to all, because a shot cuts their time short. */
+/** Who was just shot, or made to self-destruct, when everyone else who is out has shot already. Otherwise the question stays open to all, because a shot cuts their time short. */
 function justShot(s: GameState): { named?: number } {
   const last = s.log.findLast((e) => e.public && e.type !== 'cardLost');
-  if (!last || !shotBy(s, last) || s.phase.kind !== 'skills') return {};
-  const seat = last['target'] as Seat;
+  if (!last || s.phase.kind !== 'skills' || !(last.type === 'induced' || shotBy(s, last))) return {};
+  const seat = last[last.type === 'induced' ? 'seat' : 'target'] as Seat;
   const shot = s.log.filter((e) => shotBy(s, e)).map((e) => e['by']);
   return s.phase.entries.every((e) => e.seat === seat || shot.includes(e.seat)) ? { named: seat } : {};
 }
@@ -152,7 +152,7 @@ export function dayStage(s: GameState): DayStage {
     case 'sheriffVote':
       return { kind: 'sheriffVote', day, round: s.election.round, candidates: s.election.candidates, voters: engine.sheriffVoters(s) };
     case 'skills':
-      return { kind: 'exit', day, badge: phase.entries.find((e) => e.hasBadge)?.seat ?? null, keeps: phase.entries.some((e) => e.hasBadge && !s.players[e.seat - 1]!.out), asks: engine.exitAsked(s), ...justShot(s) };
+      return { kind: 'exit', day, badge: phase.entries.find((e) => e.hasBadge)?.seat ?? null, keeps: phase.entries.some((e) => e.hasBadge && !s.players[e.seat - 1]!.out), asks: engine.exitAsked(s), ...justShot(s), ...(s.log.findLast((e) => e.public && !['cardLost', 'followed', 'nightDeaths'].includes(e.type))?.type === 'induced' && { blown: true as const }) };
     case 'speech':
       return speaking!.chosenBy !== null
         ? { kind: 'direction', day, sheriff: speaking!.chosenBy, first: { clockwise: firstAfter(s, speaking!.chosenBy, true), counter: firstAfter(s, speaking!.chosenBy, false) } }
