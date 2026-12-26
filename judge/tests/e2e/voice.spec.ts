@@ -77,18 +77,19 @@ test('the pause before daybreak is heard and seen in full, however fast the test
   await turnOnVoice(page);
   await page.getByRole('dialog').getByRole('button', { name: '关闭' }).last().click();
   await page.getByRole('button', { name: '开始游戏' }).click();
-  const pause = page.getByRole('heading', { name: '请整理表情' });
+  const pause = page.getByRole('heading', { name: '请所有玩家整理表情' });
   let before = 0;
   for (let i = 0; i < 40 && !(await pause.isVisible()); i++) {
     before = (await sounds()).recorded;
     await step();
   }
   await expect(pause).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/dawn-pause.png` });
   await expect(page.getByRole('button', { name: '下一步' })).toBeDisabled();
-  for (const n of [5, 4, 3, 2, 1]) await expect(page.getByRole('timer', { name: `剩 ${n} 秒` })).toBeVisible({ timeout: 7_000 });
+  for (const n of [3, 2, 1]) await expect(page.getByRole('timer', { name: `剩 ${n} 秒` })).toBeVisible({ timeout: 7_000 });
   await expect(pause).toHaveCount(0);
-  // "请所有玩家整理表情。" and five numbers.
-  expect((await sounds()).recorded).toBeGreaterThanOrEqual(before + 6);
+  // "请所有玩家整理表情。" and three numbers.
+  expect((await sounds()).recorded).toBeGreaterThanOrEqual(before + 4);
   expect((await sounds()).readAloud).toEqual([]);
 });
 

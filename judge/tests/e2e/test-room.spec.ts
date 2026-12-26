@@ -115,7 +115,7 @@ test('a real room refuses every test action, even from its host', async ({ page 
 });
 
 test('the Hidden Wolf sees whom it became, at once and on its card later', async ({ page }) => {
-  // Plays through a night, and the pause before daybreak takes ten seconds by itself.
+  // Plays through a night, and the pause before daybreak takes eight seconds by itself.
   test.setTimeout(60_000);
   const step = await stepper(page);
   await page.goto('/test');
@@ -213,7 +213,7 @@ test('the witch changes her mind without confirming, and the last choice counts'
   await expect(page.getByRole('heading', { name: `今晚 ${victim} 号倒下了` })).toBeVisible();
   await expect(main.getByText('先选用哪瓶药')).toBeVisible();
   // How to do it, and when to close her eyes, at the same time.
-  await expect(main.getByRole('button', { name: '毒药', exact: true })).toContainText('先点药瓶，再点头像');
+  await expect(main.getByRole('button', { name: '毒药', exact: true })).toContainText('先点毒药，再选玩家');
   await expect(main.getByRole('status').first()).toHaveText('倒数到 1 时请闭眼！');
   await shot(page, 'witch-asks');
   await expect(main.getByRole('button', { name: '取消', exact: true })).toHaveCount(0);

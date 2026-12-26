@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { findBoard } from '../../shared/boards.ts';
-import { COUNTDOWN, nightSeconds, stageSeconds, stepName } from '../../shared/steps.ts';
+import { DAWN_COUNTDOWN, nightSeconds, stageSeconds, stepName } from '../../shared/steps.ts';
 import type { GameView } from '../../shared/protocol.ts';
 import { dropTicket } from '../api.ts';
 import { GuideButton } from '../BoardGuide.tsx';
@@ -77,7 +77,7 @@ export function WatchPhone({ game, clockGap, ...phone }: PhoneProps & { game: Ga
         <StatusLine live={live} waiting={waiting} error={error} note={hints && isHost && game.next ? day.tips.talk : undefined} />
         <SeatColumns seats={seats} robot={robotSeat(room.seats)}>
           {stage.kind !== 'cards' && !night && <PublicRecord game={game} dayFirst={!!findBoard(room.board)!.guess} day={stage.day} me={0} fresh={stage.kind === 'news' ? stage.events.length : 0} />}
-          {most > 0 && (!dawn || left <= COUNTDOWN) && <Clock left={left} most={most} night={night} />}
+          {most > 0 && (!dawn || left <= DAWN_COUNTDOWN) && <Clock left={left} most={most} night={night} />}
           {stage.kind === 'cards' && <span className="text-xl">{t.readyCount(game.ready, room.seats.length)}</span>}
         </SeatColumns>
         <div className="flex-1" />
