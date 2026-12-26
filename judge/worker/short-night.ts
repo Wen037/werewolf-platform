@@ -16,21 +16,13 @@ const DANCERS = 3;
  * Uses the public events and the board alone, never the cards: a step left out for any other reason would give a role away.
  */
 export function idle(s: GameState, id: string, night: number): boolean {
+  if (gone(s, id)) return true;
   const step = s.turns[id]?.step ?? id;
   const board = s.players.flatMap((p) => [...p.lost, ...p.cards]).map((c) => c.role);
-  // The table expects the Hunter to be called every night with a Nightmare around, so that goes on whatever happened.
-  // With two cards each, whoever showed a card may hold the same one again.
-  if (ALWAYS.includes(step) || (step === 'hunter' && board.includes('nightmare')) || board.length > s.players.length) return false;
-  const shown = publicRoles(s, board);
+  if (lasts(step, board, s)) return false;
   const yesterday = (type: string) => s.log.find((e) => e.public && e.type === type && e.day === night - 1);
 
-  const holders = board.filter((r) => step in roleOf(r).night);
-  // Whoever mimicked somebody shows that role, so a card that was shown may not be the real one.
   const mimicked = board.some((r) => mimics(roleOf(r)));
-  const known = mimicked ? [] : s.players.filter((p) => holders.includes(shown[p.seat]!));
-  // The Phantom Wolf only shows its card when it leaves or when its one shield is used up.
-  if (holders.length > 0 && known.length === holders.length && (step === 'phantomKing' || known.every((p) => p.out))) return true;
-
   switch (step) {
     case 'gravekeeper': return !yesterday('exiled');
     case 'dog': {
@@ -43,6 +35,25 @@ export function idle(s: GameState, id: string, night: number): boolean {
     case 'masker': return !mimicked && idle(s, 'dancer', night);
     default: return false;
   }
+}
+
+/** Whom the table expects to be called every night, whatever happened. With two cards each, whoever showed a card may hold the same one again. */
+const lasts = (step: string, board: string[], s: GameState): boolean =>
+  ALWAYS.includes(step) || (step === 'hunter' && board.includes('nightmare')) || board.length > s.players.length;
+
+/** Everyone can see that whoever would be called is out, so nobody could wake up as this role any more either. */
+export function gone(s: GameState, id: string): boolean {
+  const step = s.turns[id]?.step ?? id;
+  const board = s.players.flatMap((p) => [...p.lost, ...p.cards]).map((c) => c.role);
+  if (lasts(step, board, s)) return false;
+  const { wakeOnly } = stepInfo[step]!;
+  const holders = board.filter((r) => step in ((wakeOnly && roleOf(r).joins) || roleOf(r).night));
+  // Whoever mimicked somebody shows that role, so a card that was shown may not be the real one.
+  if (board.some((r) => mimics(roleOf(r)))) return false;
+  const shown = publicRoles(s, board);
+  const known = s.players.filter((p) => holders.includes(shown[p.seat]!));
+  // The Phantom Wolf only shows its card when it leaves or when its one shield is used up.
+  return holders.length > 0 && known.length === holders.length && (step === 'phantomKing' || known.every((p) => p.out));
 }
 
 /** With one of these, looking at somebody can send them away. */

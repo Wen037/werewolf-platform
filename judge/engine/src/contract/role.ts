@@ -27,7 +27,7 @@ export interface RoleSpec {
   settlesLast?: boolean;
   /** 这张牌还没轮到用时，夜里就能用的技能（每人几张牌的板子） */
   waitingNight?: Record<StepId, Skill[]>;
-  /** 谍影重重：在这些步骤睁眼就算猜对，那一步的技能换成这里写的 */
+  /** 谍影重重：在这些步骤睁眼就算猜对，那一步的技能换成这里写的。夜里没有事做的角色写自己的一步，好认出自己；别的板子没有这一步。 */
   joins?: Record<StepId, Skill[]>;
   /** 这张牌还没轮到用时，查好坏看不出它的阵营 */
   concealed?: boolean;

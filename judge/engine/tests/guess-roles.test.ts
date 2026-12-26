@@ -181,3 +181,28 @@ test('觉醒隐狼猜对后，下一夜可以模仿', () => {
   t.to('wolves').do({ type: 'wolfVote', seat: 8, target: 5 }).dawn();
   assert.equal(t.alive(5), false);
 });
+
+test('没猜对的咒狐会被刀死、舞者会被毒死；猜对了就不会', () => {
+  const played = (right: boolean) => {
+    const t = new Table('guessRoles').assign(4, 'curseFox').assign(5, 'dancer');
+    t.s.steps = ['dancer', 'wolves', 'witch', 'curseFox'];
+    day(t, 1);
+    if (right) open(t, 5, 'dancer');
+    open(t, 7, 'wolves').do({ type: 'wolfVote', seat: 7, target: 4 });
+    open(t, 2, 'witch').do({ type: 'poison', seat: 2, target: 5 });
+    if (right) open(t, 4, 'curseFox');
+    t.dawn();
+    return [t.alive(4), t.alive(5)];
+  };
+  assert.deepEqual([played(false), played(true)], [[false, false], [true, true]]);
+});
+test('熊猜对以前不咆哮', () => {
+  const omen = (right: boolean) => {
+    const t = new Table('guessRoles').assign(6, 'bear');
+    t.s.steps = ['wolves', 'bear'];
+    day(t, 1);
+    if (right) open(t, 6, 'bear');
+    return t.dawn().last('roar')!.yes;
+  };
+  assert.deepEqual([omen(false), omen(true)], [false, true]);
+});

@@ -94,7 +94,8 @@ export abstract class NightSkill extends Skill implements NightUsable {
     const code = this.ready(g, me);
     if (code) return code;
     const { from = 1, to = Infinity } = this.nights;
-    if (g.s.round < from || g.s.round > to) return 'notThisNight';
+    // 谍影重重：不一定第一夜就猜对，所以只有第一夜能用的，改成猜对那一夜起能用
+    if (g.s.round < from || (g.s.round > to && !g.s.rules.guessRoles)) return 'notThisNight';
     if (this.spent(g, me)) return this.perGame!.code;
     if (this.oneOf && g.s.night.groups.includes(`${me}:${this.oneOf.group}`)) return this.oneOf.code;
     return null;

@@ -23,7 +23,7 @@ function stepsOf(content: Content, b: BoardConfig): Set<StepId> {
     const skills = content.roles[r].night[step] ?? [];
     return !skills.length || skills.some((k) => !(k instanceof PassiveSkill) || k.wakesOn(b));
   };
-  return new Set([...b.roles.flatMap((r) => content.roles[r].steps().filter((step) => wakes(r, step))), ...combos.flatMap((x) => Object.keys(x.night ?? {}))]);
+  return new Set([...b.roles.flatMap((r) => [...content.roles[r].steps(), ...(b.rules?.guessRoles ? Object.keys(content.roles[r].joins ?? {}) : [])].filter((step) => wakes(r, step))), ...combos.flatMap((x) => Object.keys(x.night ?? {}))]);
 }
 
 /** 检查板子能不能开局。返回问题列表，空的就是没问题；界面可以在玩家自定义板子时使用。 */
@@ -70,7 +70,7 @@ export function checkContent(content: Content) {
     for (const k of Object.keys(r.untargetable)) must(skills[k], `角色 ${id} 提到不存在的技能 ${k}`);
     if (r.selfRole) must(roles[r.selfRole], `角色 ${id} 提到不存在的角色 ${r.selfRole}`);
     for (const c of r.immune) must(causes[c], `角色 ${id} 用了不存在的死因 ${c}`);
-    for (const step of r.steps()) must(content.nightOrder.includes(step), `夜间总顺序漏了 ${id} 的 ${step}`);
+    for (const step of [...r.steps(), ...Object.keys(r.joins ?? {})]) must(content.nightOrder.includes(step), `夜间总顺序漏了 ${id} 的 ${step}`);
   }
   for (const [id, x] of Object.entries(content.combos)) {
     for (const k of Object.values(x.night ?? {}).flat()) must(skills[k.id] === k, `组合 ${id} 用了没有登记的技能 ${k.id}`);

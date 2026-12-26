@@ -4,7 +4,7 @@ import { stepName } from '../shared/steps.ts';
 import { knownTo } from '../src/known.ts';
 import { lineFor } from '../src/voice.tsx';
 import { texts } from '../src/i18n.tsx';
-import { content, type RoleName } from '../engine/src/index.ts';
+import { content, type Role, type RoleName } from '../engine/src/index.ts';
 import { Table } from './table.ts';
 
 const BOARD = 'guessRoles';
@@ -154,12 +154,50 @@ describe('a game in which nobody knows their own role', () => {
     expect(me(t, nightmare).turn!.skills.map((k) => k.skill)).toEqual(['fear']);
   });
 
+  /** Where waking is right. */
+  const guessedAt = (role: string): object => {
+    if (roles[role]!.camp === 'wolf') return { wolves: [] };
+    const { joins, night }: Role = content.roles[role as RoleName];
+    return joins ?? night;
+  };
+  it('calls everyone who has a skill, every night, also those who only act by day or on other nights', () => {
+    const board = customId({ wolf: 3, lonelyGirl: 1, dancer: 1, detective: 1, dog: 1, knight: 1, bear: 1, alpaca: 1, villager: 2 }, 'guess');
+    const t = begin(5, board, 12);
+    const night = (wake: Record<string, string> = {}) => {
+      const parts: string[] = [];
+      while (t.stage.kind === 'night') {
+        const { stage } = t;
+        if ('step' in stage && stage.step !== 'wolves') parts.push(`${stage.part} ${stage.step}`);
+        if (stage.part === 'wake' && wake[stage.step]) open(t, seatOf(t, wake[stage.step]!), stage.step);
+        t.wait();
+      }
+      return parts;
+    };
+    const only = (...steps: string[]) => steps.flatMap((s) => [`wake ${s}`, `close ${s}`]);
+    const full = (s: string) => [`wake ${s}`, `act ${s}`, `close ${s}`];
+    const wolves = t.s.game!.state.players.filter((p) => p.role === 'wolf').map((p) => p.seat);
+    day(t, seatOf(t, 'alpaca'));
+    expect(night({ knight: 'knight' })).toEqual([...full('lonelyGirl'), ...only('dancer', 'dog', 'knight', 'detective', 'bear')]);
+    expect(me(t, seatOf(t, 'knight'))).toMatchObject({ cards: [{ role: 'knight' }], opened: { right: true } });
+    // Found out in the second night, and still picks an idol: chance does it here.
+    day(t, wolves[0]!);
+    expect(night({ lonelyGirl: 'lonelyGirl' })).toEqual([...full('lonelyGirl'), ...full('dancer'), ...only('dog', 'knight', 'detective', 'bear')]);
+    expect(t.s.game!.state.players[seatOf(t, 'lonelyGirl') - 1]!.follows).not.toBeNull();
+    // The Knight knows, so the duel works.
+    while (t.stage.kind !== 'speech') step(t);
+    t.do(`t${seatOf(t, 'knight')}`, { type: 'move', skill: 'duel', targets: [wolves[1]!] });
+    expect(t.s.game!.state.players[wolves[1]! - 1]!.alive).toBe(false);
+  });
+
   const custom = [
     customId({ wolf: 2, wolfKing: 1, seer: 1, witch: 1, hunter: 1, villager: 3 }, 'guess'),
     customId({ wolf: 3, wolfKing: 1, seer: 1, witch: 1, hunter: 1, guard: 1, magician: 1, mirror: 1, villager: 4 }, 'guess'),
     customId({ wolf: 2, villager: 4 }, 'guess'),
     customId({ nightmare: 1, eclipseConsort: 1, wolfBeauty: 1, wolfWitch: 1, seer: 1, witch: 1, hunter: 1, guard: 1, villager: 4 }, 'guess'),
     customId({ gargoyle: 1, hiddenWolf: 1, ravenClaw: 1, seer: 1, witch: 1, hunter: 1, villager: 3 }, 'guess'),
+    customId({ masker: 1, wolfKing: 1, wolf: 1, dancer: 1, detective: 1, dog: 1, dreamer: 1, crow: 1, lonelyGirl: 1, villager: 3 }, 'guess'),
+    customId({ wolf: 3, wolfWitch: 1, awakenedGuard: 1, foxKit: 1, witcher: 1, pureLady: 1, alchemist: 1, gravekeeper: 1, alpaca: 1, villager: 4 }, 'guess'),
+    customId({ wolf: 4, idiot: 1, knight: 1, scapegoat: 1, pufferfish: 1, whiteCat: 1, bear: 1, sequencePrince: 1, curseFox: 1, villager: 4 }, 'guess'),
     customId({ phantomKing: 1, bloodMoon: 1, whiteWolfKing: 1, awakenedWhiteWolfKing: 1, seer: 1, witch: 1, hunter: 1, magician: 1, villager: 4 }, 'guess'),
   ];
   // One board per test: a whole game with every phone's view takes a while on a busy machine.
@@ -173,7 +211,7 @@ describe('a game in which nobody knows their own role', () => {
           expect(stepName(stage.step).zh).toBeTruthy();
           for (const x of t.tokens) {
             const seat = t.seat(x);
-            if (t.turn(x)?.open && (roles[real(t, seat)]!.camp === 'wolf' ? stage.step === 'wolves' : stage.step in content.roles[real(t, seat) as RoleName].night) && (seat + i) % 2) open(t, seat, stage.step);
+            if (t.turn(x)?.open && stage.step in guessedAt(real(t, seat)) && (seat + i) % 2) open(t, seat, stage.step);
             for (const k of t.turn(x)?.skills.slice(0, 1) ?? []) t.do(x, { type: 'move', skill: k.skill, targets: k.seats.slice(-k.pick), choice: k.choices[0] });
           }
         }

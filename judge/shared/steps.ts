@@ -7,6 +7,8 @@ export interface Step {
   nights?: { from?: number; to?: number };
   /** There is something to choose here, so there is a button to confirm it. Without that it counts when time is up. */
   confirm?: true;
+  /** Only called where everyone guesses their own role, so that whoever has nothing to do at night can find out too. */
+  wakeOnly?: true;
 }
 
 const DEFAULT_SECONDS = 15;
@@ -35,7 +37,7 @@ const firstNames: Record<string, Text> = { wolves: { zh: '狼人（第一夜）'
 /** Which of the host's settings times this step of the night. */
 export const timerOf = (step: string, night: number): string => (night > 1 && `${step}Later` in laterTimers ? `${step}Later` : step);
 /** Every setting for this step of the night. */
-export const timersOf = (step: string): string[] => [...new Set([timerOf(step, 1), timerOf(step, 2)])];
+export const timersOf = (step: string): string[] => steps[step]!.wakeOnly ? [] : [...new Set([timerOf(step, 1), timerOf(step, 2)])];
 
 const timed = (id: string) => laterTimers[id] ?? (id in daySteps ? daySteps[id as DayStep] : steps[id]!);
 export const stepName = (id: string): Text => timed(id).name;
@@ -108,13 +110,23 @@ export const steps: Record<string, Step> = {
   seer1: { ...step('预言家 1', 'Seer 1'), confirm: true },
   seer2: { ...step('预言家 2', 'Seer 2'), confirm: true },
   lucky: { ...step('幸运儿', 'Lucky One'), confirm: true },
+  idiot: { ...step('白痴', 'Idiot'), wakeOnly: true },
+  knight: { ...step('骑士', 'Knight'), wakeOnly: true },
+  detective: { ...step('侦探', 'Detective'), wakeOnly: true },
+  scapegoat: { ...step('替罪羊', 'Scapegoat'), wakeOnly: true },
+  pufferfish: { ...step('河豚', 'Pufferfish'), wakeOnly: true },
+  whiteCat: { ...step('白猫', 'White Cat'), wakeOnly: true },
+  bear: { ...step('熊', 'Bear'), wakeOnly: true },
+  sequencePrince: { ...step('定序王子', 'Sequence Prince'), wakeOnly: true },
+  curseFox: { ...step('咒狐', 'Cursed Fox'), wakeOnly: true },
 };
 
 function step(zh: string, en: string, seconds = DEFAULT_SECONDS): Step {
   return { name: { zh, en }, seconds };
 }
 
-export function happens(id: string, night: number): boolean {
+/** `guess`: what is done in the first night waits for whoever finds out later who they are. */
+export function happens(id: string, night: number, guess = false): boolean {
   const { from = 1, to = Infinity } = steps[id]!.nights ?? {};
-  return night >= from && night <= to;
+  return !steps[id]!.wakeOnly && night >= from && (guess || night <= to);
 }
