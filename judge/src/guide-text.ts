@@ -42,7 +42,7 @@ export const boardIntros: Record<string, Text> = {
     en: 'You only see the next player\'s role, never your own. The day comes first, and day 1 has two rounds of talk: speak freely, then everyone tells the next player a role, true or false. Then all vote. At night, open your eyes when you think your role is called.',
   },
   dualIdentity: { zh: `9 个人，${twoCards.zh}每局至少有两个金宝宝。`, en: `9 players. ${twoCards.en} Every game has at least two Golden Babies.` },
-  dualIdentitySix: { zh: `6 个人，${twoCards.zh}每局至少有一个金宝宝，没有人会拿到两张狼人。`, en: `6 players. ${twoCards.en} Every game has at least one Golden Baby, and nobody gets two Werewolf cards.` },
+  dualIdentitySix: { zh: `6 个人，${twoCards.zh}每局至少有一个金宝宝，没有人会拿到两张狼人牌。`, en: `6 players. ${twoCards.en} Every game has at least one Golden Baby, and nobody gets two wolf cards.` },
 };
 
 /** A custom board with two cards each needs the same explanation as the preset. */
@@ -407,8 +407,8 @@ const combos: { name: Text; text: Text; notOn?: (board: Board) => boolean }[] = 
     // The cards are dealt again when somebody gets two wolves.
     notOn: (board) => board.players === 6,
     text: {
-      zh: '两张都是狼人牌，隐狼也算。一局一次「完杀」：狼队当晚这一刀打掉对方两张牌，守护和解药都挡不住，不会另外多一刀。自己掉过牌就不能用。',
-      en: 'Both are wolf cards, and the Lurking Wolf counts. Once a game the pack\'s kill that night takes both cards of the victim, and neither guard nor antidote helps. There is no second kill. Not after losing a card yourself.',
+      zh: '两张都是狼人牌，狼王和隐狼也算。一局一次「完杀」：狼队当晚这一刀打掉对方两张牌，守护和解药都挡不住，不会另外多一刀。自己掉过牌就不能用。',
+      en: 'Both are wolf cards, and the Wolf King and the Lurking Wolf count. Once a game the pack\'s kill that night takes both cards of the victim, and neither guard nor antidote helps. There is no second kill. Not after losing a card yourself.',
     },
   },
 ];

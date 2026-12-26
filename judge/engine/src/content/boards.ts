@@ -60,23 +60,23 @@ export const boards = {
   nightmare: twelve(['seer', 'witch', 'hunter', 'guard'], ['nightmare']),
   /** 奇迹商人 */
   merchant: twelve(['seer', 'witch', 'guard', 'merchant'], ['wolfKing']),
-  /** 双身份（金宝宝）：9 人，每人两张牌、两条命，至少两个金宝宝。六张神牌可以换成任意神牌。 */
+  /** 双身份（金宝宝）：9 人，每人两张牌、两条命，至少两个金宝宝。 */
   dualIdentity: {
     cardsEach: 2,
     mustDeal: ['goldenBaby', 'goldenBaby'],
     wins: dualWins,
     roles: [
-      ...Array<RoleName>(7).fill('villager'), ...Array<RoleName>(3).fill('wolf'), 'lurkingWolf', 'copycat',
-      'seer', 'witch', 'hunter', 'guard', 'idiot', 'scapegoat',
+      ...Array<RoleName>(10).fill('villager'), 'wolf', 'wolf', 'wolfKing', 'copycat',
+      'seer', 'witch', 'hunter', 'guard',
     ],
   },
-  /** 双身份 6 人：不能有人拿到两张狼人 */
+  /** 双身份 6 人：不能有人拿到两张狼人牌，狼王也算 */
   dualIdentitySix: {
     cardsEach: 2,
     mustDeal: ['goldenBaby'],
     mustNotDeal: ['steelWolf'],
     wins: dualWins,
-    roles: [...Array<RoleName>(6).fill('villager'), 'wolf', 'wolf', 'seer', 'witch', 'hunter', 'guard'],
+    roles: [...Array<RoleName>(6).fill('villager'), 'wolf', 'wolfKing', 'copycat', 'seer', 'witch', 'hunter'],
   },
   /** 谍影重重：9 人，只看到下家的身份，夜里自己判断要不要睁眼 */
   guessRoles: {

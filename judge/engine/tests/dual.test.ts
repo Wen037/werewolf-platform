@@ -17,7 +17,10 @@ const tie = (t: Table, a: number, b: number) => {
 
 test('发牌：9 人各两张，没有金宝宝就重发；复刻牌变成另一张牌', () => {
   for (let seed = 1; seed <= 60; seed++) {
-    const s = newGame({ board: 'dualIdentity', seed });
+    const { roles: preset } = BOARDS.dualIdentity;
+    // 一半的局把一张狼人换成隐狼
+    const board = seed % 2 ? 'dualIdentity' as const : { ...BOARDS.dualIdentity, roles: preset.map((r, i) => (i === preset.indexOf('wolf') ? 'lurkingWolf' : r)) };
+    const s = newGame({ board, seed });
     assert.equal(s.players.length, 9);
     assert.ok(s.players.every((p) => p.cards.length === 2 && p.role === p.cards[0].role));
     assert.ok(s.players.filter((p) => p.combos.includes('goldenBaby')).length >= 2, '至少两个金宝宝');
@@ -181,7 +184,23 @@ test('隐狼加一张狼人也是金刚狼，完杀代替当晚的狼刀', () =>
   assert.deepEqual(s.players.filter((p) => !p.alive || p.lost.length).map((p) => p.seat), [3]);
   assert.equal(s.players[2].alive, false);
 });
-test('6 人局：2 狼 4 神 6 民，没有人拿到两张狼人，至少一个金宝宝', () => {
+test('狼王加一张狼人也是金刚狼，只在 9 人局发得出来；狼王那张掉了，照样带走一人', () => {
+  const dealt = (board: 'dualIdentity' | 'dualIdentitySix') => Array.from({ length: 300 }, (_, seed) => newGame({ board, seed })).flatMap((s) => s.players)
+    .filter((p) => p.cards.some((c) => c.role === 'wolfKing') && p.cards.every((c) => ['wolf', 'wolfKing'].includes(c.role)));
+  assert.ok(dealt('dualIdentity').length > 0 && dealt('dualIdentity').every((p) => p.combos.includes('steelWolf')));
+  assert.equal(dealt('dualIdentitySix').length, 0);
+  const cards = ['wolfKing', 'wolf', ...Array(16).fill('villager')] as RoleName[];
+  let s = newGame({ board: 'dualIdentity', seed: 1, roles: cards });
+  const go = (a: Action) => { s = apply(s, a); };
+  while (s.phase.kind !== 'speech') go({ type: 'next' });
+  go({ type: 'next' });
+  for (let seat = 2; seat <= 9; seat++) go({ type: 'vote', seat, target: 1 });
+  go({ type: 'next' });
+  assert.equal(s.phase.kind, 'skills');
+  go({ type: 'shoot', seat: 1, target: 2 });
+  assert.deepEqual([s.players[0], s.players[1]].map((p) => [p.alive, p.lost.length]), [[true, 1], [true, 1]]);
+});
+test('6 人局：狼王、狼人、复刻、3 神、6 民，没有人拿到两张狼人牌，至少一个金宝宝', () => {
   for (let seed = 1; seed <= 200; seed++) {
     const { players } = newGame({ board: 'dualIdentitySix', seed });
     assert.equal(players.length, 6);

@@ -85,8 +85,13 @@ export function withMode(board: Board, mode: Mode): string {
   }
   if (mode === 'two' && board.cardsEach === 1) {
     // Twice the cards need more roles: those of the preset board, as far as there is room.
-    for (const role of Object.keys(boards.find((b) => b.id === 'dualIdentity')!.roles).filter((r) => !MANY.includes(r) && !counts[r])) {
-      if (roles[role]!.camp === 'wolf' ? (total('wolf') + 1) * 2 <= board.players : cards - total() > cards / 3) counts[role] = 1;
+    const preset = boards.find((b) => b.cardsEach === 2 && b.players === board.players) ?? boards.find((b) => b.id === 'dualIdentity')!;
+    // A host who chose no special wolf gets the preset's in place of a plain one.
+    const plain = total('wolf') === counts.wolf;
+    for (const role of Object.keys(preset.roles).filter((r) => !MANY.includes(r) && !counts[r])) {
+      if (roles[role]!.camp === 'wolf') {
+        if (plain) Object.assign(counts, { wolf: counts.wolf! - 1, [role]: 1 });
+      } else if (cards - total() > cards / 3) counts[role] = 1;
     }
   } else if (mode !== 'two' && board.cardsEach === 2) {
     // Half the cards: the last specials go, until there are about as many villagers.

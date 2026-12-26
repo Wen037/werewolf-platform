@@ -127,6 +127,7 @@ test('two cards each: the host sets the real number of players, and everyone get
   await expect(page.getByText('9 人 · 18 张牌：')).toBeVisible();
   await expect(page.getByRole('button', { name: '复刻牌', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: '觉醒石像鬼', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: '狼人增加' }).click();
   for (let i = 9; i > 6; i--) await page.getByRole('button', { name: '人数减少' }).click();
   await expect(page.getByText('6 人 · 12 张牌：')).toBeVisible();
   await expect(page.getByRole('alert')).toHaveText('狼人牌太多，最多是人数的一半。');
