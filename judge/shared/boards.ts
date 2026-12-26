@@ -96,8 +96,8 @@ export function withMode(board: Board, mode: Mode): string {
   return customId({ ...counts, villager: Math.max(0, cards - total()) }, mode);
 }
 
-/** Somebody can guard and somebody else can poison, so the host decides what the guard does against it. The Merchant may give either away. The Awakened Guard always holds. */
-export const guardMeetsPoison = ({ roles: r }: Board): boolean => [r.guard, r.witch, r.merchant].filter(Boolean).length > 1;
+/** The Hidden Wolf can learn the Guard's skill, and somebody can use poison, so the host decides what happens when they meet. The Merchant may give a poison away. */
+export const wolfCanGuard = ({ roles: r }: Board): boolean => !!r.hiddenWolf && !!r.guard && !!(r.witch || r.merchant);
 
 /** A robot plays a villager or a plain wolf, so the board needs both. It cannot talk, so it cannot tell the next player a role. */
 export const robotFits = ({ cardsEach, guess, roles: r }: Board): boolean => cardsEach === 1 && !guess && !!r.wolf && !!r.villager;

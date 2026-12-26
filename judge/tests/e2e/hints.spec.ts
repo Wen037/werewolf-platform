@@ -20,20 +20,20 @@ test('a newcomer sees what to tap next, and can turn that off', async ({ page })
   await expect(page.getByRole('button', { name: '新手引导：关' })).toBeVisible();
 });
 
-test('the room settings glow until the host has opened them, and hold the rule for the guard', async ({ page }) => {
+test('the room settings glow until the host has opened them, and hold the rule for the mimicked Guard', async ({ page }) => {
   // Also for a host who has turned the tips off.
   await page.addInitScript(() => localStorage.setItem('tips', 'off'));
   await page.goto('/test');
   await page.getByLabel('你的名字').fill('房主');
-  await page.getByRole('radio', { name: /^狼王守卫/ }).check({ force: true });
+  await page.getByRole('radio', { name: /^魔镜少女/ }).check({ force: true });
   await page.getByRole('button', { name: '开测试房间' }).click();
   const settings = page.getByRole('button', { name: '房间设置' });
   await expect(settings).toHaveAttribute('data-glow');
-  await expect(page.getByText('每步秒数、盾毒还是弹毒')).toBeVisible();
+  await expect(page.getByText('每步秒数、机械守卫')).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/1.png` });
   await settings.click();
   const rule = (name: string) => page.getByRole('dialog').getByRole('button', { name, exact: true });
-  await expect(rule('挡不住毒')).toHaveAttribute('aria-pressed', 'true');
+  await expect(rule('盾毒')).toHaveAttribute('aria-pressed', 'true');
   await rule('弹毒').click();
   await expect(rule('弹毒')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('已保存')).toBeVisible();

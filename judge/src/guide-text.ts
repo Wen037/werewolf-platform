@@ -1,5 +1,5 @@
-import { guardMeetsPoison, roles, type Board, type Lang, type Text } from '../shared/boards.ts';
-import type { GuardPoison } from '../shared/protocol.ts';
+import { wolfCanGuard, roles, type Board, type Lang, type Text } from '../shared/boards.ts';
+import type { WolfGuard } from '../shared/protocol.ts';
 
 /** One line about a role. `with` leaves it out unless one of these roles is on the same board. */
 interface Point extends Text {
@@ -76,22 +76,24 @@ const guessRules: { title: Text; text: Text }[] = [
 ];
 
 /** The host picks one of these in the room settings. */
-export const guardPoisonRules: Record<GuardPoison, { name: Text; text: Text }> = {
-  kills: { name: { zh: '挡不住毒', en: 'No help' }, text: { zh: '守住的人被毒，照样出局。', en: 'A guarded player who is poisoned is out.' } },
-  blocks: { name: { zh: '盾毒', en: 'Blocks' }, text: { zh: '守住的人不会被毒死。', en: 'Poison does nothing to a guarded player.' } },
-  bounces: { name: { zh: '弹毒', en: 'Bounces' }, text: { zh: '守住的人不会被毒死，毒弹回去，下毒的人出局。', en: 'A guarded player is safe, and whoever used the poison is out instead.' } },
+export const wolfGuardRules: Record<WolfGuard, { name: Text; text: Text }> = {
+  blocks: { name: { zh: '盾毒', en: 'Blocks' }, text: { zh: '守住的人不会被毒死。', en: 'Poison does nothing to the guarded player.' } },
+  bounces: { name: { zh: '弹毒', en: 'Bounces' }, text: { zh: '守住的人不会被毒死，毒弹回去，下毒的人出局。', en: 'The guarded player is safe, and whoever used the poison is out instead.' } },
 };
-const guardPoisonRule = (rule?: GuardPoison): { title: Text; text: Text } => {
-  const { name, text } = guardPoisonRules[rule ?? 'kills'];
+const wolfGuardRule = (rule?: WolfGuard): { title: Text; text: Text } => {
+  const { name, text } = wolfGuardRules[rule ?? 'blocks'];
   // Outside a room nothing has been picked yet.
-  const open = rule ? { zh: '', en: '' } : { zh: '房主开局前可以改成盾毒或弹毒。', en: ' The host can change this before the game.' };
-  return { title: { zh: '守卫和毒药', en: 'Guard and poison' }, text: { zh: `${name.zh}：${text.zh}${open.zh}`, en: `${name.en}: ${text.en}${open.en}` } };
+  const open = rule ? { zh: '', en: '' } : { zh: '房主开局前可以改成弹毒。', en: ' The host can make it bounce back instead.' };
+  return {
+    title: { zh: '机械守卫和毒药', en: 'Mimicked Guard and poison' },
+    text: { zh: `觉醒隐狼模仿了守卫，就是机械守卫。${name.zh}：${text.zh}${open.zh}`, en: `When the Hidden Wolf has mimicked the Guard. ${name.en}: ${text.en}${open.en}` },
+  };
 };
 
-/** Win conditions, the guard against poison and the badge, each with its heading. `guardPoison` is what the host of this room picked. */
-export const boardRules = (board: Board, guardPoison?: GuardPoison): { title: Text; text: Text }[] => [
+/** Win conditions, the mimicked Guard and the badge, each with its heading. `wolfGuard` is what the host of this room picked. */
+export const boardRules = (board: Board, wolfGuard?: WolfGuard): { title: Text; text: Text }[] => [
   { title: { zh: '怎么赢', en: 'How to win' }, text: board.cardsEach > 1 ? winTwoCards : winNormal },
-  ...(guardMeetsPoison(board) ? [guardPoisonRule(guardPoison)] : []),
+  ...(wolfCanGuard(board) ? [wolfGuardRule(wolfGuard)] : []),
   ...(board.guess ? guessRules : [{ title: { zh: '警长', en: 'Sheriff' }, text: sheriff(board.players < 12) }]),
 ];
 
@@ -293,7 +295,7 @@ export const rolePoints: Record<string, Point[]> = {
   ],
   guard: [
     p('可以守自己，也可以不守。', 'You may guard yourself, or nobody.'),
-    p('挡得住狼刀。挡不挡得住毒药，看上面的「守卫和毒药」。', 'Stops the wolves\' kill. For poison, see “Guard and poison” above.', 'witch', 'merchant'),
+    p('只能挡狼刀，挡不住毒药。', 'Stops the wolves\' kill, not poison.', 'witch', 'merchant'),
     p('守的人又被女巫用解药救，还是会出局。', 'If the Witch also saves the player you guard, that player still dies.', 'witch'),
     p('挡不住魅惑带来的殉情。', 'Does not stop a death by the Wolf Beauty\'s charm.', 'wolfBeauty'),
     p('挡不住警犬撕咬。', 'Does not stop the Police Dog\'s bite.', 'dog'),

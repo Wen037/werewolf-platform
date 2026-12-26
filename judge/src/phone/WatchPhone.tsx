@@ -86,7 +86,7 @@ export function WatchPhone({ game, clockGap, ...phone }: PhoneProps & { game: Ga
         {/* At night there is nothing for the host to press. */}
         <div className={`mb-3 flex text-sm font-bold ${isHost && stage.kind === 'cards' ? 'justify-between gap-2' : 'justify-center gap-6'}`}>
           {isHost && !night && <button type="button" className="min-h-11 underline" onClick={() => setAsk('end')}>{t.endGame}</button>}
-          <GuideButton board={room.board} guardPoison={room.guardPoison} className="underline" />
+          <GuideButton board={room.board} wolfGuard={room.wolfGuard} className="underline" />
           {isHost && stage.kind === 'cards' && <button type="button" className="min-h-11 underline" onClick={() => setAsk('night')}>{stage.guess ? t.talkNow : t.nightNow}</button>}
           {!isHost && <button type="button" className="min-h-11 underline" onClick={() => setClaiming(true)}>{t.newPhone}</button>}
         </div>

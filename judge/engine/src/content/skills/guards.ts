@@ -1,6 +1,6 @@
 import { DaySkill, NightSkill, type CauseId, type DayResult, type GameContext, type GameView, type Repeat, type Seat, type SkillId, type Target, type Window, type Withholder } from '../../contract/index.ts';
 
-/** 守护一人。blocks 是能挡的死因，板子的规则可以加上毒药。可以守自己，不能连续两晚守同一人。 */
+/** 守护一人。blocks 是能挡的死因。可以守自己，不能连续两晚守同一人。 */
 export class GuardSkill extends NightSkill {
   readonly id: SkillId;
   readonly blocks: CauseId[];
@@ -16,10 +16,17 @@ export class GuardSkill extends NightSkill {
     return { rule: 'consecutive', code: 'sameTargetTwice' };
   }
   protected use(g: GameContext, me: Seat, [target]: Target[]) {
-    const { guardPoison } = g.s.rules;
-    // 本来就挡得住毒的（觉醒隐狼模仿来的守护），不受这条规则影响
-    if (this.blocks.includes('poison') || (guardPoison !== 'blocks' && guardPoison !== 'bounces')) return g.shield(target, this.blocks, me);
-    g.shield(target, [...this.blocks, 'poison'], me, guardPoison === 'bounces' ? ['poison'] : []);
+    g.shield(target, this.blocks, me);
+  }
+}
+
+/** 觉醒隐狼模仿守卫，也叫机械守卫：刀和毒都挡。板子可以让挡下的毒弹回下毒的人。 */
+export class WolfGuard extends GuardSkill {
+  constructor() {
+    super('guardAll', ['knife', 'poison']);
+  }
+  protected override use(g: GameContext, me: Seat, [target]: Target[]) {
+    g.shield(target, this.blocks, me, g.s.rules.wolfGuard === 'bounces' ? ['poison'] : []);
   }
 }
 

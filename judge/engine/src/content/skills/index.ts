@@ -3,7 +3,7 @@ import { Bite, ExtraKnife, Hunt, KnifeSkill, Poison, RavenClaw } from './attacks
 import { CheckCamp, CheckRole, FalseCheckCamp, Hex, Peek, Purge, SeeExiled } from './checks.ts';
 import { Accuse, BloodMoon, BoomTake, Duel, Induce, InducedTake, Investigate, LaterSelfDestruct, Rewind, SelfDestruct, SelfDestructAfterInduce, Shoot, Sting } from './days.ts';
 import { GiftCheck, GiftGuard, GiftPoison } from './gifts.ts';
-import { GuardSkill, Revive, Save, Ward, WardByDay } from './guards.ts';
+import { GuardSkill, WolfGuard, Revive, Save, Ward, WardByDay } from './guards.ts';
 import { Dream } from './dreams.ts';
 import { Bewitch, Charm, Convert, Curse, Dance, Eclipse, Mask, Mist } from './marks.ts';
 import { PackKnife, Slaughter } from './pack.ts';
@@ -22,8 +22,7 @@ export const bite = new Bite();
 export const hunt = new Hunt();
 
 export const guard = new GuardSkill('guard', ['knife']);
-/** 觉醒隐狼模仿守卫：刀和毒都挡 */
-export const guardAll = new GuardSkill('guardAll', ['knife', 'poison']);
+export const guardAll = new WolfGuard();
 
 export const checkCamp = new CheckCamp();
 export const falseCheckCamp = new FalseCheckCamp();
