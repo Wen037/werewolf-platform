@@ -333,6 +333,7 @@ function Middle({ turn, team, solo, single, active, me, vote, sheriff, choice, u
   act: Actions;
 }) {
   const { t } = useLang();
+  const hints = useHints().on;
   const big = (label: string, value: string) => (
     <>
       <span className="text-sm">{label}</span>
@@ -409,6 +410,7 @@ function Middle({ turn, team, solo, single, active, me, vote, sheriff, choice, u
       {turn.gift && solo.length > 0 && <span className="text-sm text-balance">{t.giftLater}</span>}
       {turn.dreamt !== undefined && solo.length > 0 && <span className="text-sm text-balance">{t.dreamt(turn.dreamt)}</span>}
       {turn.dancing ? masked() : picked() && <strong className="text-2xl leading-tight">{picked()}</strong>}
+      {turn.potions && hints && undecided && solo.length > 0 && <span className="text-sm text-balance">{t.nightTips.potion}</span>}
       {turn.potions ? (['save', 'poison'] as const).map(bottle) : !single && solo.map((k) => (
         <NightButton key={k.skill} glow={undecided} on={active === k} onClick={() => act.skill(k)}>{t.skills[k.skill]?.button ?? k.skill}</NightButton>
       ))}

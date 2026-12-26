@@ -40,6 +40,8 @@ const zh = {
     /** For everyone whose eyes are open: the next role is called right after the countdown. */
     shut: '倒数到 1 时请闭眼！',
     done: '已经提交，可以闭眼了',
+    /** In the middle of the witch's phone, so that the line at the top can say when to close her eyes. */
+    potion: '先点药瓶，再点头像',
   },
   create: '创建房间',
   already: '朋友已经开好房',
@@ -588,6 +590,7 @@ const en: typeof zh = {
     awake: 'You act after the countdown',
     shut: 'Close your eyes when it reaches 1!',
     done: 'Sent. You can close your eyes',
+    potion: 'Tap a potion, then a player',
   },
   create: 'Create a room',
   already: 'Friends already have a room',
