@@ -284,6 +284,8 @@ test('the Bear is heard at daybreak, before the election', async ({ page }) => {
   await shot('bear-1-pick');
   await page.getByLabel('你的名字').fill('房主');
   await page.getByRole('button', { name: '开测试房间' }).click();
+  // The page before this one has the same button.
+  await expect(page.getByText('人齐了', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '板子说明' }).first().click();
   await page.getByRole('dialog').getByRole('heading', { name: '熊', exact: true }).scrollIntoViewIfNeeded();
   await shot('bear-2-guide');
