@@ -130,7 +130,8 @@ describe('the Awakened White Wolf King', () => {
     // Whoever is guarded cannot be voted out either.
     t.vote(witch);
     t.goOn();
-    expect(t.news.map((e) => e.type)).toEqual(['exileVote', 'noExile']);
+    expect(t.news).toMatchObject([{ type: 'exileVote' }, { type: 'exileHeld', seat: t.seat(witch) }]);
+    expect(t.view('screen').game!.seats[t.seat(witch) - 1]).toMatchObject({ out: null, shielded: true });
     expect(t.isOut(witch)).toBeNull();
   });
 });
@@ -172,6 +173,30 @@ describe('the Awakened Guard', () => {
     expect(t.stage).toMatchObject({ kind: 'speech', start: 'again' });
     t.until('exileVote');
   });
+});
+
+it('says who is guarded and cannot be exiled, with a shield until night falls', () => {
+  const t = Game.of({ wolf: 2, awakenedGuard: 1, villager: 6 });
+  const [guard, villager] = [t.who('awakenedGuard'), t.who('villager')];
+  t.until('speech');
+  t.use(guard, 'wardByDay', villager);
+  t.vote(villager);
+  t.goOn();
+  expect(t.news).toMatchObject([{ type: 'exileVote' }, { type: 'exileHeld', seat: t.seat(villager) }]);
+  expect(dayTexts.zh.news(t.news[1]!)).toBe(`${t.seat(villager)} 号被守护，免疫放逐。平安日。`);
+  expect(t.view('screen').game!.votes.at(-1)).toMatchObject({ type: 'exileVote', held: true });
+  for (const x of ['screen', ...t.tokens]) expect(t.view(x).game!.seats[t.seat(villager) - 1]).toMatchObject({ out: null, shielded: true });
+  t.until('speech');
+  expect(t.view('screen').game!.seats[t.seat(villager) - 1]!.shielded).toBeUndefined();
+});
+
+it('asks everyone who has just left about a skill, and nobody else', () => {
+  const t = Game.of({ wolf: 2, hunter: 1, villager: 6 });
+  const villager = t.who('villager');
+  t.until('speech');
+  t.vote(villager);
+  t.until('exit');
+  expect(t.tokens.filter((x) => t.day(x).asked)).toEqual([villager]);
 });
 
 it('says that whoever is guarded by day survives a shot', () => {

@@ -67,7 +67,7 @@ export function WatchPhone({ game, clockGap, ...phone }: PhoneProps & { game: Ga
       <main className="over-rose flex flex-1 flex-col gap-2 px-5" style={seatSize(room.seats.length, DAY_AROUND)}>
         <div className="flex min-h-11 flex-none items-center justify-between gap-3">
           <h1 className="min-w-0 text-[26px]">{title}</h1>
-          {isHost && game.next && <button type="button" disabled={!live || busy} data-hint onClick={() => setAsk('next')} className="btn-gold min-h-11 flex-none rounded-xl px-4 text-[15px] font-bold whitespace-nowrap">{day.nextStage}</button>}
+          {isHost && game.next && <button type="button" disabled={!live || busy} data-glow onClick={() => setAsk('next')} className="btn-gold min-h-11 flex-none rounded-xl px-4 text-[15px] font-bold whitespace-nowrap">{day.nextStage}</button>}
         </div>
         <StatusLine live={live} waiting={waiting} error={error} note={hints && isHost && game.next ? day.tips.talk : undefined} />
         <SeatColumns seats={seats} robot={robotSeat(room.seats)}>

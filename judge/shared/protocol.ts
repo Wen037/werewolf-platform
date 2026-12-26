@@ -212,7 +212,8 @@ export type PublicEvent =
   | { type: 'withdraw' | 'sheriffElected' | 'idiotRevealed' | 'lastStand' | 'standIn' | 'disqualified' | 'badgeTaken' | 'exiled' | 'selfDestruct'; seat: number }
   /** `boomFailed`, `induceFailed`: this player is protected, so the talk goes on. `induced`: was made to self-destruct. `venom`: the Pufferfish was killed by the wolves. */
   /** `catRevealed`, `catLeaves`: the White Cat stays for a while, and is out in the end. `stayed`: was shot or named, but is protected. */
-  | { type: 'boomFailed' | 'induceFailed' | 'induced' | 'venom' | 'catRevealed' | 'catLeaves' | 'stayed' | 'rewind'; seat: number }
+  | { type: 'boomFailed' | 'induceFailed' | 'induced' | 'venom' | 'catRevealed' | 'catLeaves' | 'stayed' | 'rewind' | 'exileHeld'; seat: number }
+  /** `exileHeld`: got the most votes, but the Awakened Guard's shield held, so nobody left today. */
   /** `rewind`: the Sequence Prince undoes the vote. */
   /** The Pufferfish takes everyone who voted for it. */
   | { type: 'sting'; seat: number; targets: number[] }
@@ -249,7 +250,7 @@ export interface SeatStatus {
   role: string | null;
   /** Dual identity: has lost one of two cards. */
   hurt: boolean;
-  /** Tried to self-destruct today, or was made to, and the Awakened Guard's shield held. */
+  /** Tried to self-destruct today, was made to, or was voted out, and the Awakened Guard's shield held. */
   shielded?: true;
 }
 
@@ -268,6 +269,8 @@ export interface DayView {
   revived?: number;
   /** Why this player's exit skills cannot be used, such as 'poison' or 'poisonOrDream'. Only for that player, once they are out. */
   blocked?: string[];
+  /** Has just left and is asked about exit skills, with a skill or without. */
+  asked?: true;
   /** Chosen but not confirmed. It counts when time is up. */
   draft?: { skill: string; target: number | null };
   /** Whom the badge can go to, when this player has to pass it on. */
@@ -377,7 +380,7 @@ export type RecordEntry = { day: number } & (
 /** A skill that has to be used, and was used at random because its owner did not choose. */
 export interface DrawnPick { skill: string; targets: number[]; choice?: string }
 
-export interface VoteNote { day: number; type: 'sheriffVote' | 'exileVote'; round: 1 | 2; /** The Sequence Prince undid it. */ undone?: true; votes: Record<number, number | null>; /** With the sheriff's extra half. */ rows: VoteRow[]; /** Who wore the badge while voting. */ sheriff: number | null }
+export interface VoteNote { day: number; type: 'sheriffVote' | 'exileVote'; round: 1 | 2; /** The Sequence Prince undid it. */ undone?: true; /** Whoever got the most votes is protected, and stayed. */ held?: true; votes: Record<number, number | null>; /** With the sheriff's extra half. */ rows: VoteRow[]; /** Who wore the badge while voting. */ sheriff: number | null }
 
 export type PastNote = { night: number } & (
   | { kind: 'skill'; skill: string; targets: number[]; result?: string | boolean; choice?: string }

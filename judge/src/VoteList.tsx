@@ -33,7 +33,7 @@ export function VoteList({ note, me, big = false }: { note: VoteNote; me?: numbe
       const extra = note.rows.find((r) => r.target === target)?.extra;
       return { target, by, extra, top: target !== null && score(target) === most, spoken: [by.length ? t.voteLine(target, by) : '', extra ? t.voteExtra(target!, extra) : ''].filter(Boolean).join(' ') };
     });
-  return <Rows rows={rows} win={t.voteWon[note.type]} none={t.abstained} sheriff={note.sheriff} me={me} big={big} />;
+  return <Rows rows={rows} win={note.held ? t.held : t.voteWon[note.type]} none={t.abstained} sheriff={note.sheriff} me={me} big={big} />;
 }
 
 /** Whom each wolf wants to kill, and once that is settled, whom they do. Only the pack is sent this. */

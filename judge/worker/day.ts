@@ -15,7 +15,10 @@ const QUIET = new Set(['speakingOrder', 'withdraw']);
 /** Public events that have not been announced yet. */
 export function newsSince(s: GameState, told: number): PublicEvent[] {
   const m = new Match(content, s);
-  const events = s.log.slice(told).filter((e) => e.public && !QUIET.has(e.type)).map(toPublic);
+  const events = s.log.slice(told).filter((e) => e.public && !QUIET.has(e.type)).map((e): PublicEvent => {
+    const seat = heldExile(s, e);
+    return seat === null ? toPublic(e) : { type: 'exileHeld', seat };
+  });
   // Who turns out to be shielded was not sent away, so "named to leave" would be wrong. One line says it all.
   const shield = events.findIndex((e, i) => e.type === 'revealed' && e.role === 'phantomKing' && events[i + 1]?.type === 'noExile');
   if (shield >= 0) {
@@ -37,6 +40,17 @@ export function newsSince(s: GameState, told: number): PublicEvent[] {
     if (e.type === (events.some((x) => x.type === 'take') ? 'take' : 'selfDestruct') && s.election.status === 'suspended') return [e, { type: 'electionPaused' }];
     return [e];
   });
+}
+
+/** Who was voted out but is protected, when `e` says that nobody left. A clear vote right before it can mean nothing else. */
+function heldExile(s: GameState, e: LogEvent): Seat | null {
+  if (e.type !== 'noExile') return null;
+  const vote = s.log.slice(0, s.log.indexOf(e)).findLast((x) => x.public);
+  if (vote?.type !== 'exileVote' || vote.day !== e.day) return null;
+  const rows = vote['rows'] as VoteNote['rows'];
+  const most = Math.max(...rows.map((r) => r.score));
+  const top = rows.filter((r) => r.score === most);
+  return top.length === 1 ? top[0]!.target : null;
 }
 
 /** Was shot or named and is still in, and nothing else in the news says why. */
@@ -212,7 +226,8 @@ function over(s: GameState): DayStage {
 /** Who voted for whom, from public events only. */
 export function votesOf(s: GameState): VoteNote[] {
   let sheriff: Seat | null = null;
-  return s.log.filter((e) => e.public).flatMap((e): VoteNote[] => {
+  const open = s.log.filter((e) => e.public);
+  return open.flatMap((e, i): VoteNote[] => {
     switch (e.type) {
       case 'sheriffElected':
       case 'badgeTaken': sheriff = e['seat'] as Seat; return [];
@@ -220,7 +235,7 @@ export function votesOf(s: GameState): VoteNote[] {
       case 'badgeTorn':
       case 'badgeLost': sheriff = null; return [];
       case 'sheriffVote':
-      case 'exileVote': return [{ day: e.day!, type: e.type, round: e.round as 1 | 2, votes: e.votes as VoteNote['votes'], rows: e.rows as VoteNote['rows'], sheriff, ...(e['undone'] === true && { undone: true as const }) }];
+      case 'exileVote': return [{ day: e.day!, type: e.type, round: e.round as 1 | 2, votes: e.votes as VoteNote['votes'], rows: e.rows as VoteNote['rows'], sheriff, ...(e['undone'] === true && { undone: true as const }), ...(open[i + 1] && heldExile(s, open[i + 1]!) !== null && { held: true as const }) }];
       default: return [];
     }
   });
@@ -240,6 +255,9 @@ function shootersOf(board: string[]): string[] {
  */
 export function statuses(s: GameState, board: string): SeatStatus[] {
   const { ways, shown } = seenByAll(s, Object.keys(findBoard(board)!.roles));
+  // The engine may be in the next night already while the judge still announces the day.
+  const today = s.phase.kind === 'night' ? s.round - 1 : s.round;
+  const held = new Set(s.log.filter((e) => e.day === today).map((e) => (e.type === 'boomFailed' || e.type === 'induceFailed' ? e['seat'] : heldExile(s, e))));
   return s.players.map((p) => ({
     seat: p.seat,
     out: p.out ? ways[p.seat] ?? 'love' : null,
@@ -247,7 +265,7 @@ export function statuses(s: GameState, board: string): SeatStatus[] {
     role: shown[p.seat] ?? null,
     // A card lost at night stays secret until the judge has announced it.
     hurt: !p.out && p.lost.length > 0 && !s.unannounced.includes(p.seat),
-    ...(s.log.some((e) => (e.type === 'boomFailed' || e.type === 'induceFailed') && e['seat'] === p.seat && e.day === s.round) && { shielded: true as const }),
+    ...(held.has(p.seat) && { shielded: true as const }),
   }));
 }
 
@@ -312,6 +330,7 @@ export function dayView(s: GameState, stage: DayStage, seat: Seat, ballots: Reco
     view.badge = m.present().filter((x) => m.can(x, 'badge'));
   }
   view.skills = daySkills(s, seat);
+  if (stage.kind === 'exit' && stage.asks && (stage.named ?? seat) === seat && phase.kind === 'skills' && phase.entries.some((e) => e.seat === seat && !e.known) && !s.log.some((e) => shotBy(s, e) && e['by'] === seat)) view.asked = true;
   if (draft) view.draft = { skill: draft.skill, target: draft.targets[0] ?? null };
   const ward = s.log.findLast((e) => ['guard', 'wardByDay'].includes(e.type) && e['by'] === seat && new Match(content, s).context.has(seat, 'ward'));
   if (ward && (ward.night ?? ward.day) === s.round) view.ward = ward['target'] as Seat;

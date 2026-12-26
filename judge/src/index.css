@@ -272,8 +272,12 @@
     transform: scale(var(--size));
   }
 }
-/* What a newcomer should tap next, see hints.ts. Never used at night. Only its opacity moves, so old phones keep up. */
-[data-hints] [data-hint]:not(:disabled) {
+/*
+ * `data-glow`: a button to tap now, on the phone of everyone who may. `data-hint`: what a newcomer should tap next, see hints.ts.
+ * Only its opacity moves, so old phones keep up.
+ */
+:is([data-glow], [data-hints] [data-hint]):not(:disabled) {
+  --glow: #ffd27a;
   position: relative;
   &::before {
     content: '';
@@ -281,12 +285,20 @@
     inset: 0;
     border-radius: inherit;
     /* A shadow keeps to the corners of the button, however round they are. A border around it would leave a gap there. */
-    box-shadow: 0 0 0 3px #ffd27a, 0 0 14px 5px #ffd27a;
+    box-shadow: 0 0 0 3px var(--glow), 0 0 14px 5px var(--glow);
     pointer-events: none;
     animation: hint 1.4s ease-in-out infinite alternate;
     @media (prefers-reduced-motion: reduce) {
       animation: none;
     }
+  }
+}
+/* As dark as everything else at night, so that it lights up nobody's face. */
+.btn-night[data-glow]:not(:disabled) {
+  --glow: #a89eca;
+  &::before {
+    inset: -2px;
+    box-shadow: 0 0 0 2px var(--glow);
   }
 }
 @keyframes hint {
@@ -405,7 +417,7 @@
 [data-still] :is(.firefly, .turns) {
   animation-play-state: paused;
 }
-[data-still][data-hints] [data-hint]:not(:disabled)::before {
+[data-still] :is([data-glow], [data-hints] [data-hint]):not(:disabled)::before {
   animation: none;
 }
 /* The fireflies and the wolf in the logo are small and keep moving. Large movements and flashes stop. */
@@ -451,17 +463,14 @@
 }
 /*
  * The gold frame around a big picture, the same for every role so that its colour tells a neighbour nothing.
+ * There is nothing behind the picture: the page shows through.
  * The corners and the sun keep their shape and only the lines between them stretch, so it fits a card of any shape.
  * The card needs a width and a height of its own.
  */
 @utility framed {
   position: relative;
   container-type: size;
-  /* The card is dark, also where the page around it is not made of glass. */
   --color-muted: #c9c0de;
-  border-radius: 10px;
-  background: radial-gradient(90% 60% at 50% 45%, #453a78, #1d1740 75%, #15112f);
-  box-shadow: 0 8px 22px rgb(0 0 0 / 0.4);
   &::before,
   &::after {
     --corner: min(21cqw, 17cqh);

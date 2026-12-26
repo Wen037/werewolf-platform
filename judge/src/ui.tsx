@@ -164,7 +164,7 @@ const BIG_SEAT = 'size-[clamp(2.25rem,(102dvh-10.5rem)/var(--rows)-2dvh,6rem)]';
 export const robotSeat = (seats: SeatView[]) => seats.find((s) => s.robot)?.seat;
 
 /** Seats 1 to N/2 on the left, the rest on the right, as people sit around the table. */
-export function SeatColumns({ seats, robot, big = false, onPick, foot, children }: {
+export function SeatColumns({ seats, robot, big = false, onPick, foot, bare = false, children }: {
   seats: SeatLook[];
   /** The seat of the robot, which says what it is while its picture is held. */
   robot?: number;
@@ -172,6 +172,8 @@ export function SeatColumns({ seats, robot, big = false, onPick, foot, children 
   onPick?: (seat: number) => void;
   /** Goes between the last seat on the left and the last on the right, and stays on screen when they do not. */
   foot?: ReactNode;
+  /** Hides what is between the seats, because something else shows there. */
+  bare?: boolean;
   children: ReactNode;
 }) {
   const { lang, t } = useLang();
@@ -234,7 +236,7 @@ export function SeatColumns({ seats, robot, big = false, onPick, foot, children 
   return (
     <div className={`flex justify-between gap-3 ${big ? 'items-center' : 'items-stretch'} ${!big && seats.some((s) => s.face) ? 'pb-4' : ''}`}>
       {column(seats.slice(0, half), 'left')}
-      <div className="flex min-w-0 flex-1 flex-col text-center">
+      <div className={`flex min-w-0 flex-1 flex-col text-center ${bare ? 'invisible' : ''}`}>
         <div className="flex flex-1 flex-col items-center justify-center gap-3">{children}</div>
         {foot && <div className="sticky bottom-3 z-5 flex min-h-(--seat,3.25rem) flex-none items-center justify-center pt-2">{foot}</div>}
       </div>

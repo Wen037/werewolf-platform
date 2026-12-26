@@ -110,6 +110,7 @@ const zh = {
   voteLine: (target: number | null, by: number[]) => (target === null ? `弃票：${by.join('、')} 号` : `${by.join('、')} 号投 ${target} 号`),
   voteExtra: (target: number, n: number) => `${target} 号被诅咒，多 ${n} 票`,
   voteWon: { exileVote: '放逐', sheriffVote: '当选' },
+  held: '被守护',
   voteName: (v: Pick<VoteNote, 'type' | 'round'>) => `${v.type === 'sheriffVote' ? '选警长' : '放逐投票'}${v.round === 2 ? '，平票再投' : ''}`,
   voteTitle: (v: VoteNote): string => `第 ${v.day} 天${zh.voteName(v)}${v.undone ? '（作废）' : ''}`,
   blocked: (causes: string[]) => `${whyBlocked({ poison: '被毒', poisonOrDream: '被毒或被梦亡', sealed: '被恐惧', lovesick: '殉情', exposed: '被纯白之女查验', hexed: '被狼巫查验', induced: '被引爆' }, causes, (list) => `你${list.join('、')}`) ?? '这样出局'}，无法发动技能。`,
@@ -215,6 +216,7 @@ const zh = {
       case 'selfDestruct': return `${e.seat} 号自爆。`;
       case 'badgeLost': return '警徽流失。';
       case 'noExile': return '无人出局。';
+      case 'exileHeld': return `${e.seat} 号留在场上。无人出局。`;
       case 'cardLost': return `${e.seat} 号掉了一张牌${e.muted ? '，今天不能发言和投票' : ''}。`;
       case 'duel': return `${e.by} 号决斗 ${e.target} 号。${e.held ? `${e.target} 号是${e.hit ? '狼人' : '好人'}。` : e.hit ? `${e.target} 号是狼人，出局。` : `${e.target} 号是好人，${e.by} 号出局。`}`;
       default: return zh.news(e);
@@ -240,6 +242,7 @@ const zh = {
       case 'electionPaused': return '竞选明天继续。';
       case 'noLastWords': return '没有遗言。';
       case 'noExile': return '今天没有人出局。';
+      case 'exileHeld': return `${e.seat} 号被守护，免疫放逐。平安日。`;
       case 'sheriffVote':
       case 'exileVote': return e.rows.length ? `${e.rows.filter((r) => r.voters.length).map((r) => `${seatsZh(r.voters)}投给 ${r.target} 号。`).join('')}${tiedAgain(e) ? '再次平票。' : ''}` : '所有人弃票。';
       case 'cardLost': return `${e.seat} 号掉了一张牌，${e.muted ? '今天不能发言和投票' : '还留在场上'}。`;
@@ -375,6 +378,7 @@ const en: typeof zh = {
   voteLine: (target, by) => (target === null ? `Abstained: ${by.join(', ')}` : `${by.join(', ')} for seat ${target}`),
   voteExtra: (target, n) => `Seat ${target} is cursed: ${n} more`,
   voteWon: { exileVote: 'Exile', sheriffVote: 'Elected' },
+  held: 'Protected',
   voteName: (v) => `${v.type === 'sheriffVote' ? 'Sheriff' : 'Exile'} vote${v.round === 2 ? ', after a tie' : ''}`,
   voteTitle: (v) => `Day ${v.day}: ${en.voteName(v)}${v.undone ? ' (undone)' : ''}`,
   blocked: (causes) => {
@@ -477,6 +481,7 @@ const en: typeof zh = {
       case 'badgeTaken': return `Seat ${e.seat} takes the badge. No vote today.`;
       case 'selfDestruct': return `Seat ${e.seat} self-destructs.`;
       case 'badgeLost': return 'The badge is lost.';
+      case 'exileHeld': return `Seat ${e.seat} stays in. Nobody is out today.`;
       case 'cardLost': return `Seat ${e.seat} loses a card${e.muted ? ' and cannot speak or vote today' : ''}.`;
       case 'duel': return `Seat ${e.by} duels seat ${e.target}. ${e.held ? `Seat ${e.target} is ${e.hit ? 'a wolf' : 'good'}.` : e.hit ? `Seat ${e.target} is a wolf and is out.` : `Seat ${e.target} is good, so seat ${e.by} is out.`}`;
       default: return en.news(e);
@@ -502,6 +507,7 @@ const en: typeof zh = {
       case 'electionPaused': return 'The election continues tomorrow.';
       case 'noLastWords': return 'There are no last words.';
       case 'noExile': return 'Nobody is out today.';
+      case 'exileHeld': return `Seat ${e.seat} is protected and cannot be exiled. Nobody is out today.`;
       case 'sheriffVote':
       case 'exileVote': return e.rows.length ? `${e.rows.filter((r) => r.voters.length).map((r) => `${seatsEn(r.voters)} ${r.voters.length > 1 ? 'vote' : 'votes'} for seat ${r.target}.`).join(' ')}${tiedAgain(e) ? ' Tied again.' : ''}` : 'Everyone abstained.';
       case 'cardLost': return `Seat ${e.seat} loses a card and ${e.muted ? 'cannot speak or vote today' : 'stays in'}.`;

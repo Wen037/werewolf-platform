@@ -36,7 +36,7 @@ const winners = ['good', 'wolf', 'third', 'fox'].map((winner) => ({ winner }));
 const events: Events = {
   signup: seats, nightDeaths: seats, followed: seats.slice(1),
   withdraw: seat, sheriffElected: seat, idiotRevealed: seat, lastStand: seat, standIn: seat, disqualified: seat, badgeTaken: seat, exiled: seat, selfDestruct: seat,
-  boomFailed: seat, induceFailed: seat, induced: seat, venom: seat, catRevealed: seat, catLeaves: seat, stayed: seat, rewind: seat,
+  boomFailed: seat, induceFailed: seat, induced: seat, venom: seat, catRevealed: seat, catLeaves: seat, stayed: seat, rewind: seat, exileHeld: seat,
   sting: lists.map((targets) => ({ seat: other(targets[0]!), targets })),
   badgeLost: [{}], noExile: [{}], electionPaused: [{}], noLastWords: [{}],
   sheriffVote: votes, exileVote: votes,

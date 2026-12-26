@@ -33,7 +33,7 @@ const zh = {
   /** One line for every phone at night, whoever acts, so that none looks different. Short enough not to wrap. */
   nightTips: {
     asleep: '闭眼听，叫到你的角色再睁眼',
-    dawn: '听到天亮了再睁眼',
+    dawn: ['倒数到 1 时必须闭眼', '听到天亮了再睁眼', '天亮后按住看身份，可以看夜间记录'],
     out: '你已出局，别说话，看着就好',
     openEyes: '觉得叫的是你，就点「睁眼」',
     awake: '等倒数结束再行动',
@@ -359,6 +359,7 @@ const zh = {
   whoClose: (who: string) => `${calledZh(who)}请闭眼`,
   allClose: '所有人请闭眼',
   compose: '请整理表情',
+  noPast: '夜里你没有行动过，所以没有夜间记录',
   pastTitle: '夜里的记录，只有你看得到。按住上下滑，可以看更多',
   outOfRange: (min: number, max: number) => `请输入 ${min} 到 ${max}`,
   mimicNothing: '没有技能可以学。',
@@ -576,7 +577,7 @@ const en: typeof zh = {
   },
   nightTips: {
     asleep: 'Eyes closed until your role is called',
-    dawn: 'Open your eyes when day breaks',
+    dawn: ['Eyes shut when the count reaches 1', 'Open them when day breaks', 'By day, hold for role to see your nights'],
     out: 'You are out: watch, but do not talk',
     openEyes: 'Think it is you? Tap Open my eyes',
     awake: 'You act after the countdown',
@@ -902,6 +903,7 @@ const en: typeof zh = {
   whoClose: (who) => `${calledEn(who)}, close your eyes`,
   allClose: 'Everyone, close your eyes',
   compose: 'Compose your faces',
+  noPast: 'You did nothing at night, so there is no record',
   pastTitle: 'Your nights. Only you see this. Slide up for more',
   outOfRange: (min, max) => `Enter ${min} to ${max}`,
   mimicNothing: 'There is no skill to learn.',
