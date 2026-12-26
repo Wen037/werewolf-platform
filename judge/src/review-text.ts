@@ -211,7 +211,7 @@ export const roleNames = (list: string[], lang: Lang) => list.map((r) => roles[r
 export const isWolf = (list: string[]) => list.some((r) => roles[r]!.camp === 'wolf');
 
 export const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
-/** What a score is made of. What counted more than once in a game is added up. */
+/** Every reason for a score, for the player's own phone. What counted more than once in a game is added up. */
 export function pointsText(items: { key: string; points: number }[], lang: Lang) {
   const sums = new Map<string, number>();
   for (const { key, points } of items) {
@@ -219,6 +219,12 @@ export function pointsText(items: { key: string; points: number }[], lang: Lang)
     sums.set(text, (sums.get(text) ?? 0) + points);
   }
   return [...sums].map(([text, points]) => `${text}${lang === 'zh' ? '' : ' '}${signed(points)}`).join(lang === 'zh' ? '，' : ', ');
+}
+
+/** The two halves of a score: for winning or losing, and everything else together. */
+export function scoreText(items: { key: string; points: number }[], lang: Lang): string {
+  const sum = (base: boolean) => signed(items.filter((x) => (x.key === 'win' || x.key === 'lose') === base).reduce((n, x) => n + x.points, 0));
+  return lang === 'zh' ? `基础${sum(true)}，修正${sum(false)}` : `Base ${sum(true)}, adjusted ${sum(false)}`;
 }
 
 /** The highest score first. */

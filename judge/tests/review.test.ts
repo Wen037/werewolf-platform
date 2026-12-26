@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { boards } from '../shared/boards.ts';
 import { fileName, reviewHtml, reviewTxt } from '../src/review-file.ts';
 import { LINE_MAX, linesOf, lineTexts } from '../src/review-lines.ts';
-import { daysOf, pointsText, reviewTexts } from '../src/review-text.ts';
+import { daysOf, pointsText, reviewTexts, scoreText } from '../src/review-text.ts';
 import type { Review } from '../shared/review.ts';
 import { finishedGame, ReviewStore } from '../worker/review-store.ts';
 import { newTestRoom, testAction } from '../worker/test-room.ts';
@@ -143,7 +143,13 @@ describe('the lines of a review are short', () => {
     expect(linesOf(review, { night: 1 }, 'zh').map((l) => l.who + l.text)).toEqual(['狼人2刀1', '3号平民睁狼人失败', '1号骑士睁眼成功', '4号纯白之女验2狼王']);
   });
 
-  it('points for the same thing are added up', () => {
+  it('a review only tells the base and the rest of a score', () => {
+    const items = [{ key: 'lose', points: -3 }, { key: 'voteEnemy', points: 0.5 }, { key: 'skillGood', points: 0.5 }];
+    expect(scoreText(items, 'zh')).toBe('基础-3，修正+1');
+    expect(scoreText([{ key: 'win', points: 3 }], 'zh')).toBe('基础+3，修正0');
+  });
+
+  it('on the own phone, points for the same thing are added up', () => {
     const items = [{ key: 'win', points: 3 }, { key: 'voteEnemy', points: 0.5 }, { key: 'skillBad', points: -0.5 }, { key: 'voteEnemy', points: 0.5 }];
     expect(pointsText(items, 'zh')).toBe('胜利+3，投狼+1，技能误伤-0.5');
   });

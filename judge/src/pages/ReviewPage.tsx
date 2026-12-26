@@ -6,7 +6,7 @@ import { Avatar } from '../Avatar.tsx';
 import { dayTexts } from '../day-text.ts';
 import { useLang } from '../i18n.tsx';
 import { RoleGrid } from '../phone/OverPhone.tsx';
-import { daysOf, headOfReview, pointsText, ranking, reviewTexts, signed } from '../review-text.ts';
+import { daysOf, headOfReview, scoreText, ranking, reviewTexts, signed } from '../review-text.ts';
 import { partsOf, type Line } from '../review-lines.ts';
 import { SaveReview } from '../SaveReview.tsx';
 import { reviewLink, ShareButton } from '../ShareButton.tsx';
@@ -64,7 +64,7 @@ function Game({ id, review }: { id: string; review: Review }) {
               <Avatar seed={p.avatar} className="size-10 flex-none" />
               <div className="min-w-0 flex-1">
                 <strong className="block truncate">{common.seatNo(p.seat)} {p.name}{p.mvp && <span className="ml-2 rounded bg-gold px-1.5 text-xs text-ink">{day.mvp}</span>}</strong>
-                <span className="block text-sm text-muted">{pointsText(p.items, lang)}</span>
+                <span className="block text-sm text-muted">{scoreText(p.items, lang)}</span>
               </div>
               <strong className="flex-none text-xl tabular-nums">{signed(p.score)}</strong>
             </li>
