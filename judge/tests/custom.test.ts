@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { content, engine, type BoardConfig } from '../engine/src/index.ts';
-import { boardProblem, boards, choicesOf, customId, findBoard, skillText, withMode } from '../shared/boards.ts';
+import { boardProblem, boards, canRepeat, choicesOf, customId, findBoard, skillText, withMode } from '../shared/boards.ts';
 import { engineBoard } from '../worker/board.ts';
 import { newRoom, viewFor } from '../worker/room-state.ts';
 import { customBoards } from './custom-boards.ts';
@@ -32,6 +32,21 @@ describe('custom boards', () => {
     expect(problem({ wolf: 2, dog: 1, detective: 1, villager: 4 })).toBeNull();
     for (const b of boards) expect(boardProblem(b)).toBeNull();
     expect(() => room(customId({ wolf: 3, villager: 3 }))).toThrow('badRequest');
+  });
+
+  it('may have several of the same special wolf, but not of one that would break a rule', () => {
+    const id = customId({ wolf: 1, whiteWolfKing: 2, seer: 1, witch: 1, hunter: 1, villager: 3 });
+    expect(findBoard(id)).toMatchObject({ id, players: 9, name: { zh: '自定义 3 狼 3 神 3 民' } });
+    expect(boardProblem(findBoard(id)!)).toBeNull();
+    // In every way to play, as far as the role fits there. Going there and back keeps the number of wolves.
+    for (const mode of ['usual', 'guess', 'two'] as const) {
+      for (const role of choicesOf('wolf', mode)) {
+        const board = findBoard(customId({ wolf: 1, [role]: 2, villager: mode === 'two' ? 15 : 6 }, mode))!;
+        expect(boardProblem(board)?.code, `${mode} ${role}`).toBe(canRepeat(role) ? undefined : 'badRoles');
+      }
+    }
+    expect(findBoard(withMode(findBoard(id)!, 'two'))!.roles.wolf).toBe(3);
+    for (const role of ['nightmare', 'awakenedGargoyle', 'gargoyle', 'hiddenWolf', 'masker', 'ravenClaw', 'lurkingWolf', 'seer']) expect(canRepeat(role), role).toBe(false);
   });
 
   it('are fine for the engine too, and the witch card says what the engine lets her do', () => {

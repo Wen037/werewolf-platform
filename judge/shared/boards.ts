@@ -35,8 +35,15 @@ export const modeOf = (board: Board): Mode => (board.guess ? 'guess' : board.car
 export const isCustom = (id: string) => id.startsWith(CUSTOM);
 export const PLAYERS_MIN = 6;
 export const PLAYERS_MAX = 18;
-/** These may be dealt to several players. Two of any other role would see each other at night. */
+/** The plain ones, who fill up a board. */
 const MANY = ['wolf', 'villager'];
+/**
+ * Special wolves that may be dealt to several players: they know each other from the pack, and each uses their own skill.
+ * Two of any other role would see each other at night, or decide more than the rules say. The Nightmare could stop another
+ * Nightmare in the same step, the Awakened Gargoyle turns one player a game, and wolves who keep to themselves know nobody.
+ */
+const SEVERAL = ['wolfKing', 'whiteWolfKing', 'awakenedWhiteWolfKing', 'wolfWitch', 'eclipseConsort', 'wolfBeauty', 'phantomKing', 'bloodMoon'];
+export const canRepeat = (role: string) => SEVERAL.includes(role);
 /** Only make sense when everyone has two cards. */
 const TWO_CARDS = ['copycat', 'lurkingWolf'];
 /** Who can do nothing without someone else. */
@@ -73,7 +80,7 @@ export function withMode(board: Board, mode: Mode): string {
   const cards = board.players * (mode === 'two' ? 2 : 1);
   const total = (camp?: Camp) => Object.entries(counts).reduce((a, [r, n]) => a + (!camp || roles[r]!.camp === camp ? n : 0), 0);
   for (const role of Object.keys(counts).filter((r) => !fits(r, mode))) {
-    if (roles[role]!.camp === 'wolf' && role !== 'lurkingWolf') counts.wolf = (counts.wolf ?? 0) + 1;
+    if (roles[role]!.camp === 'wolf' && role !== 'lurkingWolf') counts.wolf = (counts.wolf ?? 0) + counts[role]!;
     delete counts[role];
   }
   if (mode === 'two' && board.cardsEach === 1) {
@@ -117,7 +124,7 @@ export function boardProblem(board: Board): { code: BoardProblem; role?: string 
   if (!isCustom(board.id)) return null;
   const mode = modeOf(board);
   if (board.players < PLAYERS_MIN || board.players > PLAYERS_MAX || !Number.isInteger(board.players)) return { code: 'badPlayers' };
-  if (Object.entries(board.roles).some(([r, n]) => !(mode === 'guess' || fits(r, mode)) || (n > 1 && !MANY.includes(r)))) return { code: 'badRoles' };
+  if (Object.entries(board.roles).some(([r, n]) => !(mode === 'guess' || fits(r, mode)) || (n > 1 && !MANY.includes(r) && !canRepeat(r)))) return { code: 'badRoles' };
   const known = mode === 'guess' && Object.keys(board.roles).find((r) => !fits(r, mode));
   if (known) return { code: 'noGuess', role: known };
   const alone = Object.keys(partners).find((r) => board.roles[r] && !board.roles[partners[r]!]);

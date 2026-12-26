@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { boardProblem, campCounts, castText, choicesOf, customId, findBoard, modeOf, partners, PLAYERS_MAX, PLAYERS_MIN, roles, skillText, withMode, type Board, type Camp } from '../shared/boards.ts';
+import { boardProblem, campCounts, canRepeat, castText, choicesOf, customId, findBoard, modeOf, partners, PLAYERS_MAX, PLAYERS_MIN, roles, skillText, withMode, type Board, type Camp } from '../shared/boards.ts';
 import { artOf } from './art.ts';
 import { useLang } from './i18n.tsx';
 
@@ -23,9 +23,11 @@ export function CustomBoard({ board, onChange }: { board: Board; onChange: (id: 
   const swapsWith = (camp: Camp) => (camp === 'wolf' && !wolf ? 'villager' : plain(camp));
   const toggle = (role: string, camp: Camp) => {
     setLast(role);
-    if (have(role)) change({ [role]: -1, [plain(camp)]: 1 });
-    else change({ [role]: 1, [swapsWith(camp)]: -1 });
+    if (have(role)) change({ [role]: -have(role), [plain(camp)]: have(role) });
+    else add(role, camp);
   };
+  const add = (role: string, camp: Camp) => change({ [role]: 1, [swapsWith(camp)]: -1 });
+  const remove = (role: string, camp: Camp) => change({ [role]: -1, [plain(camp)]: 1 });
 
   const nameOf = (role: string) => roles[role]!.name[lang];
   const groups = [
@@ -56,15 +58,22 @@ export function CustomBoard({ board, onChange }: { board: Board; onChange: (id: 
             ? <Count name={title} value={counts.wolf} less={wolf > 0 && counts.wolf > 1} more={villager > 0} onChange={(n) => change({ wolf: n, villager: -n })} />
             : <h3 className="flex min-h-11 items-center justify-between text-lg font-bold">{title}<span className="w-33 text-center tabular-nums">{counts[camp]}</span></h3>}
           <p className="pb-2 text-[13px] text-muted">{note}</p>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 items-start gap-2">
             {choicesOf(camp, mode).map((role) => {
               const on = have(role) > 0;
               return (
-                <button key={role} type="button" aria-pressed={on} disabled={!on && !have(swapsWith(camp))} onClick={() => toggle(role, camp)}
-                  className={`flex min-h-11 items-center gap-2 rounded-lg border-[1.5px] px-2 py-1 text-left text-sm font-bold disabled:opacity-40 ${on ? 'border-gold bg-gold text-ink' : 'border-rule bg-white/6'}`}>
-                  <span aria-hidden="true" className="size-8 flex-none rounded-full bg-[#dcd5ea] bg-size-[170%] bg-top bg-no-repeat" style={{ backgroundImage: `url(${artOf(role)})` }} />
-                  {nameOf(role)}
-                </button>
+                <div key={role} className={`rounded-lg border-[1.5px] text-sm font-bold ${on ? 'border-gold bg-gold text-ink' : 'border-rule bg-white/6'}`}>
+                  <button type="button" aria-pressed={on} disabled={!on && !have(swapsWith(camp))} onClick={() => toggle(role, camp)}
+                    className="flex min-h-11 w-full items-center gap-2 px-2 py-1 text-left disabled:opacity-40">
+                    <span aria-hidden="true" className="size-8 flex-none rounded-full bg-[#dcd5ea] bg-size-[170%] bg-top bg-no-repeat" style={{ backgroundImage: `url(${artOf(role)})` }} />
+                    {nameOf(role)}
+                  </button>
+                  {on && canRepeat(role) && (
+                    <div className="flex justify-center border-t border-ink/20">
+                      <Stepper name={nameOf(role)} value={have(role)} less more={have(swapsWith(camp)) > 0} onChange={(n) => { setLast(role); (n > 0 ? add : remove)(role, camp); }} />
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>
@@ -87,17 +96,25 @@ export function ProblemText({ board }: { board: string }) {
   return <p role="alert" className="font-bold text-wolf">{t.boardProblems[problem.code](nameOf(problem.role), nameOf(partners[problem.role ?? '']))}</p>;
 }
 
-function Count({ name, value, less, more, onChange }: { name: string; value: number; less: boolean; more: boolean; onChange: (by: number) => void }) {
+interface Steps { name: string; value: number; less: boolean; more: boolean; onChange: (by: number) => void }
+
+function Count(steps: Steps) {
+  return (
+    <div className="flex min-h-11 items-center justify-between text-lg font-bold">
+      <span>{steps.name}</span>
+      <Stepper {...steps} />
+    </div>
+  );
+}
+
+function Stepper({ name, value, less, more, onChange }: Steps) {
   const { t } = useLang();
   const button = 'size-11 text-2xl disabled:opacity-30';
   return (
-    <div className="flex min-h-11 items-center justify-between text-lg font-bold">
-      <span>{name}</span>
-      <span className="flex flex-none items-center">
-        <button type="button" aria-label={t.less(name)} disabled={!less} onClick={() => onChange(-1)} className={button}>−</button>
-        <output aria-label={name} className="w-11 text-center tabular-nums">{value}</output>
-        <button type="button" aria-label={t.more(name)} disabled={!more} onClick={() => onChange(1)} className={button}>+</button>
-      </span>
-    </div>
+    <span className="flex flex-none items-center text-lg">
+      <button type="button" aria-label={t.less(name)} disabled={!less} onClick={() => onChange(-1)} className={button}>−</button>
+      <output aria-label={name} className="w-11 text-center tabular-nums">{value}</output>
+      <button type="button" aria-label={t.more(name)} disabled={!more} onClick={() => onChange(1)} className={button}>+</button>
+    </span>
   );
 }

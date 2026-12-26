@@ -1,4 +1,4 @@
-import { boardProblem, choicesOf, customId, findBoard, PLAYERS_MAX, PLAYERS_MIN, type Board, type Mode } from '../shared/boards.ts';
+import { boardProblem, canRepeat, choicesOf, customId, findBoard, PLAYERS_MAX, PLAYERS_MIN, type Board, type Mode } from '../shared/boards.ts';
 
 /** Boards as a host might put them together: always the same ones, of every size, and every role is on one of them. */
 export function customBoards(n: number, mode: Mode = 'usual'): Board[] {
@@ -20,6 +20,9 @@ export function customBoards(n: number, mode: Mode = 'usual'): Board[] {
     const picked = special('wolf', wolves);
     picked.forEach(add);
     counts.wolf = wolves - picked.length;
+    // Every other board has two of the same special wolf, if it can.
+    const twice = picked.find(canRepeat);
+    if (twice && counts.wolf && found.length % 2) { add(twice); counts.wolf--; }
     const rest = [...special('god', cards - wolves), ...special('villager', 2), ...special('third', 1)].slice(0, cards - wolves);
     rest.forEach(add);
     counts.villager = cards - wolves - rest.length;
