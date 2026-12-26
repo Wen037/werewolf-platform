@@ -94,6 +94,17 @@ describe('custom boards', () => {
     }
   });
 
+  it('for six players with two cards each never deal two wolves to one player', () => {
+    for (const wolf of [2, 3]) {
+      const id = customId({ wolf, seer: 1, witch: 1, hunter: 1, guard: 1, villager: 8 - wolf }, 'two');
+      for (let seed = 1; seed <= 200; seed++) {
+        const combos = engine.newGame({ board: engineBoard(id), seed }).players.flatMap((p) => p.combos);
+        expect(combos).toContain('goldenBaby');
+        expect(combos).not.toContain('steelWolf');
+      }
+    }
+  });
+
   it('say what is wrong with two cards each', () => {
     const two = (counts: Record<string, number>) => boardProblem(findBoard(customId(counts, 'two'))!);
     expect(two({ wolf: 2, villager: 11 })).toEqual({ code: 'badPlayers' });

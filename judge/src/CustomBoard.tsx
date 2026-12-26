@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { boardProblem, campCounts, canRepeat, castText, choicesOf, customId, findBoard, modeOf, partners, PLAYERS_MAX, PLAYERS_MIN, roles, skillText, withMode, type Board, type Camp } from '../shared/boards.ts';
+import { boardProblem, campCounts, canRepeat, castText, choicesOf, customId, findBoard, modeOf, partners, PLAYERS_MAX, PLAYERS_MIN, roles, skillText, type Board, type Camp, type Mode } from '../shared/boards.ts';
 import { artOf } from './art.ts';
 import { useLang } from './i18n.tsx';
 
@@ -7,7 +7,7 @@ import { useLang } from './i18n.tsx';
  * The host sets how many play and picks the wolves and specials; everyone left is a villager.
  * So only the first stepper changes the number of players, and there is nothing to add up.
  */
-export function CustomBoard({ board, onChange }: { board: Board; onChange: (id: string) => void }) {
+export function CustomBoard({ board, onChange, onMode }: { board: Board; onChange: (id: string) => void; onMode: (mode: Mode) => void }) {
   const { lang, t } = useLang();
   /** What was tapped last, to say what it does. */
   const [last, setLast] = useState<string | null>(null);
@@ -43,7 +43,7 @@ export function CustomBoard({ board, onChange }: { board: Board; onChange: (id: 
         <h3 className="flex min-h-11 items-center text-lg font-bold">{t.modes}</h3>
         <div className="grid grid-cols-3 gap-2">
           {(['usual', 'guess', 'two'] as const).map((m) => (
-            <button key={m} type="button" aria-pressed={m === mode} onClick={() => { if (m === mode) return; setLast(null); onChange(withMode(board, m)); }}
+            <button key={m} type="button" aria-pressed={m === mode} onClick={() => { if (m === mode) return; setLast(null); onMode(m); }}
               className={`min-h-11 rounded-lg border-[1.5px] px-1 py-1 text-sm font-bold ${m === mode ? 'border-gold bg-gold text-ink' : 'border-rule bg-white/6'}`}>
               {t.modeNames[m]}
             </button>

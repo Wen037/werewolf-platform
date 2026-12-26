@@ -166,6 +166,38 @@ test('two cards each: after losing one, a player still sees both, and which one 
   }
 });
 
+test('each way to play keeps the board the host put together for it', async ({ page }) => {
+  // A board from before each way had its own.
+  const mine = 'custom:two:wolf2-seer1-witch1-hunter1-guard1-villager6';
+  await page.addInitScript((id) => { if (!localStorage.getItem('customBoard')) localStorage.setItem('customBoard', id); }, mine);
+  await custom(page, '/test');
+  const cast = page.getByText('6 人 · 12 张牌：狼人×2、预言家、女巫、猎人、守卫、平民×6');
+  const mode = (name: string) => page.getByRole('button', { name, exact: true });
+  await expect(cast).toBeVisible();
+  await mode('普通').click();
+  await mode('骑士').click();
+  await mode('谍影重重').click();
+  await mode('金宝宝').click();
+  await expect(cast).toBeVisible();
+  // Also in a new visit, after the last board was one of another way.
+  await mode('普通').click();
+  await expect(mode('骑士')).toHaveAttribute('aria-pressed', 'true');
+  await custom(page, '/test');
+  await expect(mode('普通')).toHaveAttribute('aria-pressed', 'true');
+  await mode('金宝宝').click();
+  await expect(cast).toBeVisible();
+  // Too many wolves for a moment does not lose the board either.
+  await page.getByRole('button', { name: '狼人增加' }).click();
+  await page.getByRole('button', { name: '狼人增加' }).click();
+  await expect(page.getByRole('alert')).toHaveText('狼人牌太多，最多是人数的一半。');
+  await mode('普通').click();
+  await mode('金宝宝').click();
+  await expect(page.getByText('6 人 · 12 张牌：狼人×3、')).toBeVisible();
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  await expect(page.getByText('6 人 · 12 张牌：狼人×3、')).toBeVisible();
+});
+
 test('on a big custom board on a small phone, what each role does is in reach all day', async ({ page }) => {
   test.setTimeout(90_000);
   const next = await stepper(page);

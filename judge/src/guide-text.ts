@@ -400,12 +400,12 @@ export const rolePoints: Record<string, Point[]> = {
 };
 
 /** Roles that come from holding two certain cards. */
-const combos: { name: Text; text: Text; notOn?: string }[] = [
+const combos: { name: Text; text: Text; notOn?: (board: Board) => boolean }[] = [
   { name: { zh: '金宝宝', en: 'Golden Baby' }, text: { zh: '两张牌都是平民。第一夜睁眼，互相认识，之后不用再睁眼。', en: 'Both cards are Villager. Golden Babies wake on the first night only and see each other.' } },
   {
     name: { zh: '金刚狼', en: 'Steel Wolf' },
     // The cards are dealt again when somebody gets two wolves.
-    notOn: 'dualIdentitySix',
+    notOn: (board) => board.players === 6,
     text: {
       zh: '两张都是狼人牌，隐狼也算。一局一次「完杀」：狼队当晚这一刀打掉对方两张牌，守护和解药都挡不住，不会另外多一刀。自己掉过牌就不能用。',
       en: 'Both are wolf cards, and the Lurking Wolf counts. Once a game the pack\'s kill that night takes both cards of the victim, and neither guard nor antidote helps. There is no second kill. Not after losing a card yourself.',
@@ -413,7 +413,7 @@ const combos: { name: Text; text: Text; notOn?: string }[] = [
   },
 ];
 
-export const combosOn = (board: Board) => combos.filter((x) => x.notOn !== board.id);
+export const combosOn = (board: Board) => combos.filter((x) => !x.notOn?.(board));
 
 /** The lines about a role that matter on this board. `mimicGives` says what the Hidden Wolf learns from each role. */
 export function pointsOf(role: string, board: Board, lang: Lang, mimicGives: Record<string, string>): string[] {
