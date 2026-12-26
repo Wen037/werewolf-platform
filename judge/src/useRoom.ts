@@ -230,7 +230,10 @@ export function useRoom({ code, token }: Ticket) {
       window.removeEventListener('pageshow', wake);
       window.removeEventListener('online', wake);
       document.removeEventListener('pointerdown', touch);
-      socket?.close();
+      // The server ignores a message whose connection is closed already, so whoever leaves would keep the seat. It closes this one itself.
+      const last = socket;
+      if ([...pending.values()].some((m) => m.type === 'leave')) window.setTimeout(() => last?.close(), ANSWER_MS);
+      else last?.close();
     };
   }, [code, token]);
 

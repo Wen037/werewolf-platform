@@ -82,6 +82,11 @@ test('wrong passwords are refused, then blocked', async ({ page: host, request }
 test('a player leaves and the language switches', async ({ page: host, browser }) => {
   const room = await openRoom(host);
   const a = await device(browser);
+  // On a slow network the server hears of a closed connection before what was sent just before, and then ignores that.
+  await a.routeWebSocket(/\/ws$/, (ws) => {
+    const server = ws.connectToServer();
+    ws.onMessage((m) => { setTimeout(() => server.send(m), 200); });
+  });
   await scan(a, room, '甲');
   await a.getByRole('button', { name: '2 号，空位', exact: true }).click();
   await expect(host.getByRole('button', { name: '2 号，甲', exact: true })).toBeVisible();
