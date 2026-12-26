@@ -15,7 +15,9 @@ export function deal(content: Content, s: Pick<GameState, 'seed'>, b: BoardConfi
     const deck = fixed ?? shuffle(s, b.roles);
     const hands = Array.from({ length: deck.length / each }, (_, x) => handOf(content, deck.slice(x * each, (x + 1) * each)));
     const found = hands.flatMap((cards) => combosOf(content, cards));
-    if (fixed || (b.mustDeal ?? []).every((id) => found.includes(id))) return hands;
+    const count = (list: string[], id: string) => list.filter((x) => x === id).length;
+    const { mustDeal = [], mustNotDeal = [] } = b;
+    if (fixed || (mustDeal.every((id) => count(found, id) >= count(mustDeal, id)) && !mustNotDeal.some((id) => found.includes(id)))) return hands;
   }
   need(false, 'badBoard'); // 牌里凑不出要的组合
   return [];

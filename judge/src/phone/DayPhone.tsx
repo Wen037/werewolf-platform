@@ -159,7 +159,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
       <>
         {acts && SKILL_STAGES.includes(stage.kind) && <button type="button" data-glow={(can && SKILL_COUNTS.includes(stage.kind)) || undefined} onClick={() => setSheet('skill')} className="btn-line min-h-11 rounded-lg px-2.5 text-sm font-bold">{t.skill}</button>}
         <TalkTimer at={game.at} />
-        <PeekButton me={me} seat={mySeat} seats={room.seats.length} board={room.board} turns={turns} nights={!me.neighbour || stage.day > 1} onHeld={setPeeking} />
+        <PeekButton me={me} out={!!game.seats[mySeat - 1]!.out} seat={mySeat} seats={room.seats.length} board={room.board} turns={turns} nights={!me.neighbour || stage.day > 1} onHeld={setPeeking} />
       </>
     }>
       <main className="over-rose flex flex-1 flex-col gap-2 px-5 [&_button]:[text-shadow:none]" style={seatSize(room.seats.length, DAY_AROUND)}>

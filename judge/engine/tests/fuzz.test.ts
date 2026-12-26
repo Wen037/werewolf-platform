@@ -17,11 +17,13 @@ const guessedAt = (role: RoleName) => {
 const run = (name: string, boardOf: (rnd: (n: number) => number) => BoardId | BoardConfig) => {
   test(`随机对局 ${name}`, () => {
     const wins = { good: 0, wolf: 0, fox: 0 };
+    let quiet = false;
     for (let g = 0; g < GAMES; g++) {
       let x = g * 7919 + 1;
       const rnd = (n: number) => ((x = (x * 48271) % 2147483647), x % n);
       let s = newGame({ board: boardOf(rnd), seed: g });
       const seats = s.players.length;
+      quiet = s.wins.includes('goodKeepQuiet');
       let turns = 0;
       while (s.phase.kind !== 'ended') {
         assert.ok(++turns < 10000, `第 ${g} 局没有结束`);
@@ -47,10 +49,11 @@ const run = (name: string, boardOf: (rnd: (n: number) => number) => BoardId | Bo
       const scores = score(s);
       assert.ok(scores.length === seats && scores.every((x) => Number.isFinite(x.total)));
       const wolvesLeft = s.players.some((p) => p.alive && (p.turned?.camp ?? sideOf(p.role as RoleName)) === 'wolf');
-      if (s.winner === 'good') assert.equal(wolvesLeft, false);
+      if (s.winner === 'good' && !(s.wins.includes('goodKeepQuiet') && s.quietNights! >= 3)) assert.equal(wolvesLeft, false);
       wins[s.winner as 'good' | 'wolf' | 'fox']++;
     }
-    assert.ok(wins.good > 0 && wins.wolf > 0, JSON.stringify(wins));
+    // 乱点的狼人很少刀中人，连续平安夜能赢的板子几乎都是好人赢；狼人赢的情况由 dual.test.ts 检查
+    assert.ok(wins.good > 0 && (wins.wolf > 0 || quiet), JSON.stringify(wins));
   });
 };
 

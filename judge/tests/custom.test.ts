@@ -84,7 +84,7 @@ describe('custom boards', () => {
     expect(boardProblem(findBoard(id)!)).toBeNull();
     const { roles: mine, ...rules } = engineBoard(id) as BoardConfig;
     const { roles: preset, ...presetRules } = content.boards.dualIdentity;
-    expect(rules).toEqual(presetRules);
+    expect(rules).toEqual({ ...presetRules, mustDeal: ['goldenBaby'] });
     expect([...mine].sort()).toEqual([...preset].sort());
     // As few villagers as the page allows, among the most cards.
     const few = customId({ wolf: 9, ...Object.fromEntries([...choicesOf('god', 'two'), 'lampSeer', 'lonelyGirl'].map((r) => [r, 1])), villager: 8 }, 'two');

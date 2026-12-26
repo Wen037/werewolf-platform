@@ -41,7 +41,8 @@ export const boardIntros: Record<string, Text> = {
     zh: '每个人只看得到下家的身份，自己的看不到。从白天开始，第一天发言两轮：第一轮随便说，第二轮每人必须告诉下家一个身份，真假都可以，然后投票。夜里觉得自己是谁，叫到时再睁眼。',
     en: 'You only see the next player\'s role, never your own. The day comes first, and day 1 has two rounds of talk: speak freely, then everyone tells the next player a role, true or false. Then all vote. At night, open your eyes when you think your role is called.',
   },
-  dualIdentity: { zh: `9 个人，${twoCards.zh}`, en: `9 players. ${twoCards.en}` },
+  dualIdentity: { zh: `9 个人，${twoCards.zh}每局至少有两个金宝宝。`, en: `9 players. ${twoCards.en} Every game has at least two Golden Babies.` },
+  dualIdentitySix: { zh: `6 个人，${twoCards.zh}每局至少有一个金宝宝，没有人会拿到两张狼人。`, en: `6 players. ${twoCards.en} Every game has at least one Golden Baby, and nobody gets two Werewolf cards.` },
 };
 
 /** A custom board with two cards each needs the same explanation as the preset. */
@@ -52,8 +53,8 @@ const winNormal: Text = {
   en: 'Good wins when every wolf is out. Wolves win when all villagers or all specials are out. At night the wolves\' kill counts first.',
 };
 const winTwoCards: Text = {
-  zh: '场上没有狼人牌了，好人赢。金宝宝全部出局，狼人赢。',
-  en: 'Good wins when no wolf card is left in play. Wolves win when every Golden Baby is out.',
+  zh: '场上没有狼人牌了，或者连续 3 个平安夜，好人赢。有人掉一张牌，就不算平安夜。金宝宝全部出局，狼人赢。',
+  en: 'Good wins when no wolf card is left in play, or after 3 quiet nights in a row. A night when anyone loses a card is not quiet. Wolves win when every Golden Baby is out.',
 };
 /** The badge follows the engine's default for the number of players. */
 const sheriff = (small: boolean): Text => ({
@@ -399,16 +400,20 @@ export const rolePoints: Record<string, Point[]> = {
 };
 
 /** Roles that come from holding two certain cards. */
-export const comboGuide: { name: Text; text: Text }[] = [
-  { name: { zh: '金宝宝', en: 'Golden Baby' }, text: { zh: '两张牌都是平民。每晚睁眼，互相认识。', en: 'Both cards are Villager. Golden Babies wake every night and see each other.' } },
+const combos: { name: Text; text: Text; notOn?: string }[] = [
+  { name: { zh: '金宝宝', en: 'Golden Baby' }, text: { zh: '两张牌都是平民。第一夜睁眼，互相认识，之后不用再睁眼。', en: 'Both cards are Villager. Golden Babies wake on the first night only and see each other.' } },
   {
     name: { zh: '金刚狼', en: 'Steel Wolf' },
+    // The cards are dealt again when somebody gets two wolves.
+    notOn: 'dualIdentitySix',
     text: {
-      zh: '两张牌都是普通狼人。一局一次，可以让狼队这一刀打掉对方所有的牌，守护和解药都挡不住。自己掉过牌就不能用。',
-      en: 'Both cards are plain Werewolf. Once a game the pack\'s kill can take every card the victim has, and neither guard nor antidote helps. Not after losing a card yourself.',
+      zh: '两张都是狼人牌，隐狼也算。一局一次「完杀」：狼队当晚这一刀打掉对方两张牌，守护和解药都挡不住，不会另外多一刀。自己掉过牌就不能用。',
+      en: 'Both are wolf cards, and the Lurking Wolf counts. Once a game the pack\'s kill that night takes both cards of the victim, and neither guard nor antidote helps. There is no second kill. Not after losing a card yourself.',
     },
   },
 ];
+
+export const combosOn = (board: Board) => combos.filter((x) => x.notOn !== board.id);
 
 /** The lines about a role that matter on this board. `mimicGives` says what the Hidden Wolf learns from each role. */
 export function pointsOf(role: string, board: Board, lang: Lang, mimicGives: Record<string, string>): string[] {

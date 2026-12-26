@@ -40,7 +40,7 @@ export function boardProblems(content: Content, b: BoardConfig): { code: string;
     ...(cards ? [] : [{ code: 'badCards' }]),
     // 不能有人拿到的全是复刻牌，那样没有牌可以复刻
     ...(b.roles.filter((r) => content.roles[r].copiesCard).length >= each ? [{ code: 'badCopies' }] : []),
-    ...bad('unknownCombo', (b.mustDeal ?? []).filter((x) => !Object.hasOwn(content.combos, x))),
+    ...bad('unknownCombo', [...(b.mustDeal ?? []), ...(b.mustNotDeal ?? [])].filter((x) => !Object.hasOwn(content.combos, x))),
     ...(camps.size < 2 ? [{ code: 'needTwoCamps' }] : []),
     ...bad('missingStep', [...needed].filter((x) => !steps.includes(x))),
     ...bad('unknownWin', wins.filter((w) => !Object.hasOwn(content.wins, w))),

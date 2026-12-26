@@ -1,7 +1,7 @@
 import { isNewsListener, type CauseId, type ExitEntry, type Player, type Seat, type Then } from '../contract/index.ts';
 import type { Deaths, Elections, Exits, Flow, MatchBase, Speaking } from './ports.ts';
 
-type Needs = Pick<MatchBase, 's' | 'context' | 'at' | 'cause' | 'skillsOf' | 'exitState' | 'log' | 'go'> & {
+type Needs = Pick<MatchBase, 's' | 'content' | 'context' | 'at' | 'cause' | 'skillsOf' | 'exitState' | 'log' | 'go'> & {
   deaths: Pick<Deaths, 'strike'>; election: Pick<Elections, 'interruptedBy'>; flow: Flow; speaking: Pick<Speaking, 'day'>;
 };
 
@@ -20,7 +20,10 @@ export class ExitService implements Exits {
     this.m.go({ kind: 'speech' });
     const dead = s.unannounced;
     const first = !s.announced;
-    if (first) this.m.log(true, 'nightDeaths', { seats: dead });
+    const { quietNights = 0 } = s;
+    // 连续平安夜能赢的板子，报出是第几个
+    const inRow = quietNights > 1 && s.wins.some((id) => this.m.content.wins[id].atNightEnd);
+    if (first) this.m.log(true, 'nightDeaths', { seats: dead, ...(inRow && { inRow: quietNights }) });
     s.announced = true;
     s.unannounced = [];
     if (first) this.news(dead);

@@ -35,6 +35,7 @@ export interface MatchBase {
 
 export interface Judge {
   check(): void;
+  nightOver(): void;
   winners(): Seat[];
 }
 export interface Deaths {

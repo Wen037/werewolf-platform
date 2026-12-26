@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { campCounts, castText, findBoard, roles, skillText, type Board, type Camp } from '../shared/boards.ts';
 import { artOf } from './art.ts';
-import { boardRules, comboGuide, introOf, pointsOf, type Picked } from './guide-text.ts';
+import { boardRules, combosOn, introOf, pointsOf, type Picked } from './guide-text.ts';
 import { useLang } from './i18n.tsx';
 import { ShareButton } from './ShareButton.tsx';
 import { Sheet } from './ui.tsx';
@@ -103,7 +103,7 @@ export function Guide({ board, picked }: { board: Board; picked?: Picked }) {
       {board.cardsEach > 1 && (
         <section>
           <h3 className="border-b border-rule pb-1 text-lg font-bold">{t.guideCombos}</h3>
-          {comboGuide.map(({ name, text }) => (
+          {combosOn(board).map(({ name, text }) => (
             <article key={name.en} className="border-b border-rule py-3 last:border-0">
               <h4 className="font-bold">{name[lang]}</h4>
               <p className="text-[15px]">{text[lang]}</p>

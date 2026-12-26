@@ -1,7 +1,7 @@
 // 双身份（金宝宝）：9 人，每人两张牌、两条命
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { boardProblems, BOARDS, engine, newGame, score } from './api.ts';
+import { apply, boardProblems, BOARDS, engine, newGame, score, type Action, type RoleName } from './api.ts';
 import { Table } from './helpers.ts';
 
 /** 1 预+民 2 女+民 3 猎+守 4 白痴+替罪羊 5、6 金宝宝 7 金刚狼 8 民+狼 9 民+隐狼 */
@@ -20,7 +20,7 @@ test('发牌：9 人各两张，没有金宝宝就重发；复刻牌变成另一
     const s = newGame({ board: 'dualIdentity', seed });
     assert.equal(s.players.length, 9);
     assert.ok(s.players.every((p) => p.cards.length === 2 && p.role === p.cards[0].role));
-    assert.ok(s.players.some((p) => p.combos.includes('goldenBaby')));
+    assert.ok(s.players.filter((p) => p.combos.includes('goldenBaby')).length >= 2, '至少两个金宝宝');
     const copy = s.players.find((p) => p.cards.some((c) => c.copied))!;
     assert.equal(copy.cards[0].role, copy.cards[1].role);
     assert.ok(s.players.every((p) => p.cards.findIndex((c) => c.role === 'lurkingWolf') !== 0 || p.cards[1].role === 'lurkingWolf'), '隐狼放最后');
@@ -137,8 +137,9 @@ test('胜负：金宝宝全部彻底出局狼赢；场上没有狼牌好人赢',
   assert.deepEqual(t.s.winners, [7, 8, 9]);
 
   const g = start().toSpeech();
-  for (const x of [7, 7, 8, 8, 9]) {
-    g.exile(x).sleep().toSpeech();
+  // 隔一夜刀一人，免得连续 3 个平安夜
+  for (const [i, x] of [7, 7, 8, 8, 9].entries()) {
+    g.exile(x).sleep().knife(i % 2 ? null : 1 + i / 2).toSpeech();
     assert.equal(g.s.winner, null);
   }
   g.exile(9);
@@ -146,9 +147,51 @@ test('胜负：金宝宝全部彻底出局狼赢；场上没有狼牌好人赢',
   // 只针对预言家的计分不套用：投出狼照样加分
   assert.equal(score(g.s)[0].items.filter((x) => x.key === 'voteEnemy').length, 6);
 });
+test('连续 3 个平安夜好人赢；中间有人掉一张牌就重新数', () => {
+  const quiet = (t: Table) => t.sleep().knife(null).dawn();
+  const day = (t: Table) => t.toSpeech().next().next();
+  const t = quiet(start());
+  assert.equal(quiet(day(t)).s.winner, null);
+  t.toSpeech();
+  assert.equal(t.last('nightDeaths')!.inRow, 2);
+  t.next().next();
+  quiet(t);
+  assert.deepEqual([t.kind, t.s.winner, t.last('nightDeaths')!.inRow], ['ended', 'good', 3]);
+  assert.deepEqual(t.s.winners, [1, 2, 3, 4, 5, 6]);
+
+  const hit = quiet(day(quiet(start())));
+  day(hit).knife(1).dawn();
+  assert.deepEqual([hit.s.quietNights, quiet(day(hit)).s.winner, quiet(day(hit)).s.winner, quiet(day(hit)).s.winner], [0, null, null, 'good']);
+
+  // 守住也是平安夜；别的板子不这样算
+  const other = new Table('wolfKing');
+  for (let i = 0; i < 4; i++) other.dawn().toSpeech().next().next();
+  assert.deepEqual([other.s.winner, other.last('nightDeaths')!.inRow], [null, undefined]);
+});
+test('隐狼加一张狼人也是金刚狼，完杀代替当晚的狼刀', () => {
+  const cards = ['wolf', 'lurkingWolf', ...Array(14).fill('villager'), 'seer', 'wolf'] as RoleName[];
+  let s = newGame({ board: 'dualIdentity', seed: 1, roles: cards });
+  assert.deepEqual(s.players[0].combos, ['steelWolf']);
+  const go = (a: Action) => { s = apply(s, a); };
+  go({ type: 'next' });
+  while (s.phase.kind !== 'night' || s.steps[s.phase.step] !== 'wolves') go({ type: 'next' });
+  go({ type: 'slaughter', seat: 1 });
+  go({ type: 'wolfVote', seat: 1, target: 3 });
+  while (s.phase.kind === 'night') go({ type: 'next' });
+  assert.deepEqual(s.players.filter((p) => !p.alive || p.lost.length).map((p) => p.seat), [3]);
+  assert.equal(s.players[2].alive, false);
+});
+test('6 人局：2 狼 4 神 6 民，没有人拿到两张狼人，至少一个金宝宝', () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    const { players } = newGame({ board: 'dualIdentitySix', seed });
+    assert.equal(players.length, 6);
+    assert.ok(players.every((p) => p.cards.length === 2 && !p.combos.includes('steelWolf')));
+    assert.ok(players.some((p) => p.combos.includes('goldenBaby')));
+  }
+});
 test('狼牌先掉、剩下平民的人不再算威胁', () => {
   const g = new Table('dualIdentity').do({ type: 'arrange', seat: 8, order: [1, 0] }).next().toSpeech();
-  for (const x of [7, 7, 9, 9]) g.exile(x).sleep().toSpeech();
+  for (const [i, x] of [7, 7, 9, 9].entries()) g.exile(x).sleep().knife(i % 2 ? null : 1 + i / 2).toSpeech();
   g.exile(8);
   assert.deepEqual([g.kind, g.s.winner, g.alive(8)], ['ended', 'good', true]);
 });

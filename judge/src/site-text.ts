@@ -58,6 +58,7 @@ export const releases: Release[] = [
     version: '0.5',
     date: '2026-12-26',
     lines: [
+      { zh: '金宝宝加了 6 人局，连续 3 个平安夜好人赢', en: 'Golden Baby for 6 players, and good wins after 3 quiet nights in a row' },
       { zh: '自定义板子里，白狼王等特殊狼人可以选几个', en: 'Your own sets can have several of the same special wolf, such as the White Wolf King' },
       { zh: '自定义板子加了熊，谍影重重也能放各种狼人', en: 'The Bear for your own sets, and more kinds of wolves in Shadow Spies' },
       { zh: '能点的才亮；房主白天在上面就能「退回上一步」', en: 'Only what you can tap is bright, and the host finds Go back at the top of the page by day' },

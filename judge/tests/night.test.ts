@@ -97,6 +97,39 @@ describe('dealing', () => {
     t.do('t1', { type: 'nightfall' });
     expect(() => t.do('t1', { type: 'swapCards' })).toThrow('notNow');
   });
+  it('shows a dual-identity player both cards after losing one, but not before the judge has said so', () => {
+    const t = Table.start('dualIdentity', boards.find((b) => b.id === 'dualIdentity')!.players, 3);
+    const me = (token: string) => t.view(token).game!.me!;
+    const before = Object.fromEntries(t.tokens.map((x) => [x, me(x).cards]));
+    t.do('t1', { type: 'nightfall' });
+    t.waitFor('wolves');
+    const pack = t.tokens.filter((x) => t.turn(x)?.teammates);
+    const victim = t.tokens.find((x) => !pack.includes(x))!;
+    for (const x of pack) t.do(x, { type: 'move', skill: 'wolfVote', targets: [t.seat(victim)] });
+    while (!t.s.game!.state.unannounced.length) t.wait();
+    expect(t.s.game!.state.players[t.seat(victim) - 1]!.lost).toHaveLength(1);
+    expect(me(victim)).toMatchObject({ cards: before[victim], lost: [] });
+    for (let i = 0; t.s.game!.state.unannounced.length && i < 30; i++) {
+      if (t.s.game!.endsAt === null) t.do('t1', { type: 'next' });
+      else t.wait();
+    }
+    const [first, second] = before[victim]!;
+    expect(me(victim)).toMatchObject({ cards: [second], lost: [first] });
+    // Nobody else is told which card it was.
+    for (const x of t.tokens.filter((x) => x !== victim)) expect(me(x).lost).toEqual([]);
+  });
+  it('calls the Golden Babies in the first night only', () => {
+    const t = Table.start('dualIdentity', boards.find((b) => b.id === 'dualIdentity')!.players, 3);
+    t.do('t1', { type: 'nightfall' });
+    const called: number[] = [];
+    for (let i = 0; i < 200 && !(t.stage.kind === 'night' && t.stage.night === 3) && t.stage.kind !== 'over'; i++) {
+      if (t.stage.kind === 'night' && t.stage.part === 'act' && t.stage.step === 'goldenBaby') called.push(t.stage.night);
+      if (t.s.game!.endsAt === null) t.do('t1', { type: 'next' });
+      else t.wait();
+    }
+    expect(t.stage).toMatchObject({ kind: 'night', night: 3 });
+    expect(called).toEqual([1]);
+  });
   it('locks the seats while a game is on', () => {
     const t = Table.start('classic', 12, 7);
     expect(() => t.do('t2', { type: 'stand' })).toThrow('gameOn');

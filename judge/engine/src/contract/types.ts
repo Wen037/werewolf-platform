@@ -40,8 +40,10 @@ export interface BoardConfig {
   roles: RoleId[];
   /** 每人几张牌，也就是几条命；不写就是 1 */
   cardsEach?: number;
-  /** 发牌后至少有一个人凑成这些组合，否则重新发牌 */
+  /** 发牌后要有人凑成这些组合，写几次就至少几个人，否则重新发牌 */
   mustDeal?: ComboId[];
+  /** 发牌后不能有人凑成这些组合，否则重新发牌 */
+  mustNotDeal?: ComboId[];
   /** 和默认值不同的规则 */
   rules?: Record<string, RuleValue>;
   /** 胜利条件，不写就用默认的 */
@@ -76,6 +78,7 @@ export interface Card {
 /** 掉了的一张牌，人还在场 */
 export interface LostCard {
   role: RoleId;
+  copied: boolean;
   causes: CauseId[];
   night?: number;
   day?: number;
@@ -250,6 +253,8 @@ export interface GameState {
   /** 昨夜还没有结算，等白天发言完才结算、公布。旧对局没有这一项。 */
   withheld?: boolean;
   /** 胜负一旦产生就不再改变；夜里产生的要等公布死讯才宣布 */
+  /** 到昨夜为止连续几个平安夜。旧对局没有这一项。 */
+  quietNights?: number;
   winner: CampId | null;
   /** 获胜的玩家，游戏结束时填写 */
   winners: Seat[];

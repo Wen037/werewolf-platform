@@ -43,6 +43,19 @@ export class NoWolfCards implements WinCondition {
   }
 }
 
+/** 好人赢：连续这么多个平安夜。掉一张牌也不算平安夜。 */
+export class QuietNights implements WinCondition {
+  readonly camp = GOOD;
+  readonly atNightEnd = true;
+  private readonly nights: number;
+  constructor(nights: number) {
+    this.nights = nights;
+  }
+  reached(g: GameView) {
+    return (g.s.quietNights ?? 0) >= this.nights;
+  }
+}
+
 /** 咒狐赢：别的阵营达成条件时，咒狐还在场 */
 export class FoxSurvives implements WinCondition {
   readonly camp = FOX;
@@ -52,7 +65,7 @@ export class FoxSurvives implements WinCondition {
   }
 }
 
-export const wins: Record<'wolfKillSide' | 'wolfKillAll' | 'goodKillWolves' | 'wolfKillBabies' | 'goodKillWolfCards' | 'foxSurvives', WinCondition> = {
+export const wins: Record<'wolfKillSide' | 'wolfKillAll' | 'goodKillWolves' | 'wolfKillBabies' | 'goodKillWolfCards' | 'goodKeepQuiet' | 'foxSurvives', WinCondition> = {
   foxSurvives: new FoxSurvives(),
   /** 屠边：平民全部出局，或神职全部出局 */
   wolfKillSide: new AllDead('wolf', { group: 'villager' }, { group: 'god' }),
@@ -62,6 +75,8 @@ export const wins: Record<'wolfKillSide' | 'wolfKillAll' | 'goodKillWolves' | 'w
   /** 双身份：金宝宝全部彻底出局 */
   wolfKillBabies: new AllDead('wolf', { group: 'goldenBaby' }),
   goodKillWolfCards: new NoWolfCards(),
+  /** 双身份：连续 3 个平安夜 */
+  goodKeepQuiet: new QuietNights(3),
 };
 
 /** 狼先行动，所以同一刻同时达成时狼人赢，狼人的条件排在前面 */

@@ -225,7 +225,7 @@ const zh = {
   news(e: PublicEvent): string {
     switch (e.type) {
       case 'signup': return e.seats.length ? `${seatsZh(e.seats)}上警。` : '没有人上警。';
-      case 'nightDeaths': return e.seats.length ? `昨晚 ${seatsZh(e.seats)}玩家出局。` : '昨晚是平安夜。';
+      case 'nightDeaths': return e.seats.length ? `昨晚 ${seatsZh(e.seats)}玩家出局。` : `昨晚是平安夜${e.inRow ? `，连续第${'零一二三'[e.inRow]}个` : ''}。`;
       case 'followed': return `${seatsZh(e.seats)}跟着出局。`;
       case 'withdraw': return `${e.seat} 号退水。`;
       case 'sheriffElected': return `${e.seat} 号当选警长。`;
@@ -245,7 +245,7 @@ const zh = {
       case 'exileHeld': return `${e.seat} 号被守护，免疫放逐。平安日。`;
       case 'sheriffVote':
       case 'exileVote': return e.rows.length ? `${e.rows.filter((r) => r.voters.length).map((r) => `${seatsZh(r.voters)}投给 ${r.target} 号。`).join('')}${tiedAgain(e) ? '再次平票。' : ''}` : '所有人弃票。';
-      case 'cardLost': return `${e.seat} 号掉了一张牌，还留在场上。`;
+      case 'cardLost': return `${e.seat} 号第一张身份阵亡，使用第二身份。`;
       case 'revealed': return e.shielded ? `${e.seat} 号翻牌为${roles[e.role]!.name.zh}（顶盾）。平安日。` : e.dead ? `${e.seat} 号翻牌为${roles[e.role]!.name.zh}，死亡。` : `${e.seat} 号翻牌，是${roles[e.role]!.name.zh}。`;
       case 'duel': return `${e.by} 号是骑士，决斗 ${e.target} 号。${e.held ? `${e.target} 号是${e.hit ? '狼人' : '好人'}。` : e.hit ? `${e.target} 号是狼人，出局。今天不投票。` : `${e.target} 号是好人，${e.by} 号出局。`}`;
       case 'shoot':
@@ -494,7 +494,7 @@ const en: typeof zh = {
   news(e) {
     switch (e.type) {
       case 'signup': return e.seats.length ? `${seatsEn(e.seats)} running for sheriff.` : 'Nobody runs for sheriff.';
-      case 'nightDeaths': return e.seats.length ? `Out last night: ${seatsEn(e.seats).toLowerCase()}.` : 'Nobody died last night.';
+      case 'nightDeaths': return e.seats.length ? `Out last night: ${seatsEn(e.seats).toLowerCase()}.` : `Nobody died last night${e.inRow ? `, the ${['', 'first', 'second', 'third'][e.inRow]} quiet night in a row` : ''}.`;
       case 'followed': return `Leaving too: ${seatsEn(e.seats).toLowerCase()}.`;
       case 'withdraw': return `Seat ${e.seat} withdraws.`;
       case 'sheriffElected': return `Seat ${e.seat} is the sheriff.`;
@@ -514,7 +514,7 @@ const en: typeof zh = {
       case 'exileHeld': return `Seat ${e.seat} is protected and cannot be exiled. Nobody is out today.`;
       case 'sheriffVote':
       case 'exileVote': return e.rows.length ? `${e.rows.filter((r) => r.voters.length).map((r) => `${seatsEn(r.voters)} ${r.voters.length > 1 ? 'vote' : 'votes'} for seat ${r.target}.`).join(' ')}${tiedAgain(e) ? ' Tied again.' : ''}` : 'Everyone abstained.';
-      case 'cardLost': return `Seat ${e.seat} loses a card and stays in.`;
+      case 'cardLost': return `Seat ${e.seat} loses the first role and now plays the second.`;
       case 'revealed': return e.shielded ? `Seat ${e.seat} reveals: ${roles[e.role]!.name.en} (shielded). Nobody is out today.` : e.dead ? `Seat ${e.seat} reveals: ${roles[e.role]!.name.en}. That player is out.` : `Seat ${e.seat} reveals: ${roles[e.role]!.name.en}.`;
       case 'duel': return `Seat ${e.by} is the Knight and duels seat ${e.target}. ${e.held ? `Seat ${e.target} is ${e.hit ? 'a wolf' : 'good'}.` : e.hit ? `Seat ${e.target} is a wolf and is out. No vote today.` : `Seat ${e.target} is good, so seat ${e.by} is out.`}`;
       case 'shoot':

@@ -492,6 +492,15 @@
     translate: -50%;
     background: url('/art/frame-sun.webp') center / contain no-repeat;
   }
+  /* Two cards each: the one in use is green, and a lost one is faded. */
+  &[data-state='inUse']::before,
+  &[data-state='inUse']::after {
+    filter: hue-rotate(95deg) saturate(1.5) brightness(1.25);
+  }
+  &[data-state='gone'] {
+    opacity: 0.55;
+    filter: grayscale(1);
+  }
 }
 @utility over-rose {
   text-shadow: 0 0 6px #13112a, 0 0 12px #13112a, 0 0 18px #13112a;
