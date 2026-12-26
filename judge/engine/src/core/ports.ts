@@ -28,8 +28,8 @@ export interface MatchBase {
   exitState(seat: Seat, atNight: boolean): ExitState;
   /** 掉一张牌，换用下一张 */
   loseCard(seat: Seat): void;
-  /** 今天能不能发言和投票 */
-  muted(seat: Seat): boolean;
+  /** 今天能不能投票 */
+  canVote(seat: Seat): boolean;
   go(phase: PhaseData): void;
 }
 

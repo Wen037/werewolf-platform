@@ -104,7 +104,7 @@ const zh: Words = {
       case 'noLastWords': return '没有遗言';
       case 'noExile': return '无人放逐';
       case 'exileHeld': return `${e.seat}号免疫放逐`;
-      case 'cardLost': return `${e.seat}号掉牌${e.muted ? '禁言' : ''}`;
+      case 'cardLost': return `${e.seat}号掉牌${e.muted ? '不能投票' : ''}`;
       case 'revealed': return e.shielded ? `${e.seat}号顶盾没出局` : `${e.seat}号${name(e.role, 'zh')}${e.dead ? '出局' : '翻牌'}`;
       case 'duel': return `${e.by}号决斗${e.target}${e.held ? '免死' : e.hit ? '成功' : '失败'}`;
       case 'shoot':
@@ -190,7 +190,7 @@ const en: Words = {
       case 'noLastWords': return 'No last words';
       case 'noExile': return 'Nobody exiled';
       case 'exileHeld': return `${e.seat} protected from exile`;
-      case 'cardLost': return `${e.seat} loses a card${e.muted ? ', muted' : ''}`;
+      case 'cardLost': return `${e.seat} loses a card${e.muted ? ', no vote' : ''}`;
       case 'revealed': return e.shielded ? `${e.seat} shielded, stays` : `${e.seat} ${name(e.role, 'en')} ${e.dead ? 'out' : 'revealed'}`;
       case 'duel': return `${e.by} duels ${e.target}: ${e.held ? 'protected' : e.hit ? 'won' : 'lost'}`;
       case 'shoot':

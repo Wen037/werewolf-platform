@@ -2,7 +2,7 @@ import { need, type GameState, type Seat, type SpeakingPick } from '../contract/
 import { nextRandom } from './random.ts';
 import type { MatchBase, Speaking } from './ports.ts';
 
-type Needs = Pick<MatchBase, 's' | 'at' | 'present' | 'muted' | 'log'>;
+type Needs = Pick<MatchBase, 's' | 'at' | 'present' | 'log'>;
 
 /**
  * 发言顺序：上警发言，以及没有警长的白天，随机从一人开始，方向也随机；有警长时由警长选方向，自己最后发言。
@@ -25,7 +25,7 @@ export class SpeakingService implements Speaking {
     const { s } = this.m;
     if (s.speaking?.for === 'speech' && s.speaking.day === s.round) return;
     const dead = this.onlyDead();
-    if (s.sheriff === null && dead === undefined) return this.roll('speech', this.m.present().filter((x) => !this.m.muted(x)));
+    if (s.sheriff === null && dead === undefined) return this.roll('speech', this.m.present().filter((x) => !this.m.at(x).absent));
     // 先随机定一边，警长没选就按这个；警长违规离场就不能再选
     this.beside(this.pick?.clockwise ?? this.dice(2) === 0, s.sheriff === null || this.m.at(s.sheriff).absent ? null : s.sheriff, dead);
   }
@@ -46,7 +46,7 @@ export class SpeakingService implements Speaking {
     const { sheriff } = this.m.s;
     const from = dead ?? sheriff!;
     const rest = circle([...new Set([...this.m.present(), from])], from, clockwise).filter((x) => x !== from && x !== sheriff);
-    return [...rest, ...(sheriff === null ? [] : [sheriff])].filter((x) => !this.m.muted(x));
+    return [...rest, ...(sheriff === null ? [] : [sheriff])].filter((x) => !this.m.at(x).absent);
   }
 
   /** 按规则从死者旁边开始时，昨晚唯一出局的人。白天才被带走的人不算，还没公布的也不算。 */
