@@ -136,6 +136,14 @@ export interface NightEndListener {
   onNightEnd(g: GameContext, me: Seat): void;
 }
 
+/**
+ * 天亮时公布一件事，每天都公布：在场的人里有一个答是，就公布是；都答不是，或者有这个技能的人都出局了，就公布不是。
+ * 在夜晚结算之前问，所以当夜出局的人还算在场。
+ */
+export interface OmenTeller {
+  omen(g: GameView, me: Seat): boolean;
+}
+
 /** 有人被代替放逐的技能指定出局之后 */
 export interface VerdictListener {
   onVerdict(g: GameContext, me: Seat, target: Seat): void;
@@ -165,6 +173,7 @@ export const isTargetedListener = has<TargetedListener>('onTargeted');
 export const isNightfallListener = has<NightfallListener>('onNightfall');
 export const isWithholder = has<Withholder>('withholds');
 export const isNightEndListener = has<NightEndListener>('onNightEnd');
+export const isOmenTeller = has<OmenTeller>('omen');
 export const isVerdictListener = has<VerdictListener>('onVerdict');
 export const isSkillReplacer = has<SkillReplacer>('keepsOnly');
 

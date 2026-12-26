@@ -1,8 +1,8 @@
 import {
-  PassiveSkill, type BoardConfig, type CauseId, type DeathDelayer, type DuskListener, type ExileListener, type GameContext, type GameView, type NewsListener, type NightfallListener, type Seat,
+  PassiveSkill, type BoardConfig, type CauseId, type DeathDelayer, type DuskListener, type ExileListener, type GameContext, type GameView, type NewsListener, type NightfallListener, type OmenTeller, type Seat,
   type SkillId, type SkillReplacer, type TalkEndListener, type TargetedListener, type TieListener, type VerdictListener,
 } from '../../contract/index.ts';
-import { isWolf, otherWolfAlive } from '../camps.ts';
+import { isWolf, otherWolfAlive, WOLF } from '../camps.ts';
 
 /** 白痴：被放逐时翻牌免死，之后不能投票、不能被投、不能持有警徽 */
 export class Flip extends PassiveSkill implements ExileListener {
@@ -80,6 +80,20 @@ export class Divined extends PassiveSkill implements TargetedListener {
   override readonly immune = ['knife'];
   onTargeted(g: GameContext, me: Seat, skill: SkillId, by: Seat) {
     if (['checkCamp', 'giftCheck'].includes(skill)) g.attack('divined', me, by);
+  }
+}
+
+/** 熊：左右最近的存活玩家里有狼，天亮就咆哮。觉醒隐狼模仿过别人，就看他模仿的身份。 */
+export class Roar extends PassiveSkill implements OmenTeller {
+  readonly id = 'roar';
+  omen(g: GameView, me: Seat) {
+    const ring = g.s.players.filter((p) => p.alive).map((p) => p.seat);
+    const i = ring.indexOf(me);
+    return [ring.at(i - 1)!, ring[(i + 1) % ring.length]].some((x) => x !== me && this.scent(g, x) === WOLF);
+  }
+  private scent(g: GameView, seat: Seat) {
+    const { disguise } = g.at(seat);
+    return disguise === null ? g.seenCamp(seat) : g.role(disguise).camp;
   }
 }
 

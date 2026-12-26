@@ -38,6 +38,7 @@ const events: Events = {
   withdraw: seat, sheriffElected: seat, idiotRevealed: seat, lastStand: seat, standIn: seat, disqualified: seat, badgeTaken: seat, exiled: seat, selfDestruct: seat,
   boomFailed: seat, induceFailed: seat, induced: seat, venom: seat, catRevealed: seat, catLeaves: seat, stayed: seat, rewind: seat,
   sting: lists.map((targets) => ({ seat: other(targets[0]!), targets })),
+  roar: both.map((yes) => ({ yes })),
   badgeLost: [{}], noExile: [{}], electionPaused: [{}], noLastWords: [{}],
   sheriffVote: votes, exileVote: votes,
   cardLost: SEATS.flatMap((s) => both.map((muted) => ({ seat: s, left: 1, muted }))),
@@ -52,7 +53,7 @@ const allEvents = Object.entries(events).flatMap(([type, list]) => list.map((e) 
 const starts: SpeechStart[] = ['random', 'chosen', 'silent', 'absent', 'again'];
 type Stages = { [K in DayStage['kind']]: Omit<Extract<DayStage, { kind: K }>, 'kind' | 'day'>[] };
 const stages: Stages = {
-  signup: [...both.map((dawn) => ({ dawn })), { dawn: true, turns: true as const }],
+  signup: [...both.map((dawn) => ({ dawn })), ...both.map((dawn) => ({ dawn, turns: true as const }))],
   campaign: both.flatMap((clockwise) => lists.flatMap((order) => [
     { withdrawn: [], round: 1 as const, resumed: false, dawn: true },
     { withdrawn: [], round: 1 as const, resumed: true, dawn: false },

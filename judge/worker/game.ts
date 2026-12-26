@@ -491,8 +491,10 @@ function enter(g: Game, seconds: Seconds, now: number): Game {
   if (state.phase.kind === 'night') return fall(g, now);
   const stage = stageOf(g, state);
   const dawn = g.stage.kind === 'night';
+  // The Bear is heard before the election.
+  const firstLook = dawn || (g.stage.kind === 'news' && g.stage.dawn);
   // Everybody has to look, so that nobody can tell who was turned.
-  if (stage.kind === 'signup') return open(g, { ...stage, dawn, ...(dawn && stage.day === 1 && state.steps.includes('awakened') && { turns: true }) }, seconds, now);
+  if (stage.kind === 'signup') return open(g, { ...stage, dawn, ...(firstLook && stage.day === 1 && state.steps.includes('awakened') && { turns: true }) }, seconds, now);
   // Nothing came of it, so the last call before the vote goes on as well.
   if (stage.kind === 'campaign' && goesOn(g) && g.back?.at(-1)?.stage.kind === 'lastCall') return open(g, lastCall(state), seconds, now);
   if (stage.kind === 'campaign') return open(g, { ...stage, dawn }, seconds, now);

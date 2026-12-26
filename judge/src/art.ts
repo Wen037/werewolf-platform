@@ -20,6 +20,7 @@ const files: Record<string, string> = {
   foxKit: 'fox-kit',
   pufferfish: 'pufferfish',
   whiteCat: 'white-cat',
+  bear: 'bear',
   alpaca: 'alpaca',
   curseFox: 'curse-fox',
   eclipseConsort: 'eclipse-consort',

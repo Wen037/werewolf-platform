@@ -195,6 +195,13 @@ export const rolePoints: Record<string, Point[]> = {
     p('留下的时候谁都选不中你：不能被投，狼刀、毒药、开枪和别的技能也都不能选你。', 'While you stay, nobody can pick you: not in a vote, not with a kill, poison, shot or any other skill.'),
     p('白天有狼人自爆，你当天就跟着出局。最后出局时有遗言。', 'If a wolf breaks off the day, you leave right after. You have last words in the end.'),
   ],
+  bear: [
+    p('按天亮前的座位算：你当晚出局了，旁边有狼人也照样咆哮。', 'It goes by who was there before the night is settled: if you die that night next to a wolf, the Bear still growls.'),
+    p('旁边的人出局了，就看再过去的那一个。', 'When a neighbour is out, the next living player counts.'),
+    p('你出局以后，每天都公布没有咆哮。', 'After you are out, the judge says every day that the Bear does not growl.'),
+    p('你被转化了，也只看旁边有没有别的狼人。', 'If you are turned, only wolves next to you count.', 'awakenedGargoyle'),
+    p('觉醒隐狼模仿了好人，就不算狼人。他模仿了你，就有两只熊，有一只旁边有狼人就咆哮。', 'A Hidden Wolf who copied a good role does not count as a wolf. If they copied you there are two Bears, and one next to a wolf is enough.', 'hiddenWolf'),
+  ],
   eclipseConsort: [
     p('好人对他用的技能，都改成用在自己身上。例如女巫毒他，出局的是女巫；预言家查他，查到的是自己。', 'Good skills used on that player land on whoever used them. The Witch who poisons them dies. The Seer who checks them sees their own result.'),
     p('弹回以后，你下一晚才知道，技能也就没有了。', 'Once a skill has bounced, you learn it the next night, and you have no skill any more.'),

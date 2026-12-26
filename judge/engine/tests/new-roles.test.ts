@@ -343,3 +343,64 @@ test('觉醒隐狼模仿河豚：放逐投票后也能带走投自己的人', ()
   t.to('dusk').do({ type: 'sting', seat: 8 });
   assert.equal(t.alive(4), false);
 });
+
+const roars = (t: Play) => t.seen('roar').map((e) => e.yes);
+test('熊：左右最近的存活玩家里有狼就咆哮，先公布再上警', () => {
+  assert.deepEqual(roars(new Play(['bear', v, v, v, 'seer', 'wolf']).dawn()), [true]); // 6 号在 1 号旁边
+  assert.deepEqual(roars(new Play(['bear', v, v, v, 'wolf', 'seer']).dawn()), [false]);
+  const signup = new Play(['bear', v, v, v, 'seer', 'wolf'], true).dawn();
+  assert.deepEqual([signup.step, roars(signup)], ['signup', [true]]);
+  assert.equal(signup.seen('nightDeaths').length, 0);
+});
+test('熊：按结算前的邻座算，出局的人跳过', () => {
+  const roles: RoleName[] = ['bear', v, 'wolf', v, v, 'seer', 'wolf', v];
+  // 熊当夜出局，旁边原来没有狼
+  const t = new Play(roles).knife(2).day();
+  assert.deepEqual([roars(t), t.alive(2)], [[false], false]);
+  t.night(2, 'wolves').day();
+  assert.deepEqual(roars(t), [false, true]); // 2 号不在了，旁边是 3 号
+  // 熊旁边有狼，当夜出局：先公布咆哮，再公布出局；以后每天都公布没有咆哮
+  const near = new Play(['wolf', 'bear', v, v, v, 'seer', 'wolf', v, v]).knife(2).day();
+  assert.deepEqual(near.s.log.filter((e) => e.public).map((e) => e.type).slice(0, 2), ['roar', 'nightDeaths']);
+  assert.deepEqual([roars(near), near.alive(2)], [[true], false]);
+  near.night(2, 'wolves').day();
+  assert.deepEqual(roars(near), [true, false]);
+});
+test('熊：转化的人算狼；觉醒隐狼模仿过别人，就看模仿的身份', () => {
+  const by = (roles: RoleName[], ...first: Parameters<Play['do']>) => {
+    const t = new Play(roles);
+    for (const a of first) t.to(a.type === 'mimic' ? 'hiddenWolf' : 'awakened').do(a);
+    return roars(t.day())[0];
+  };
+  const beside: RoleName[] = ['bear', 'hiddenWolf', 'seer', v, 'awakenedGargoyle', v, 'wolf', v];
+  assert.equal(by(beside), true); // 没模仿过
+  assert.equal(by(beside, { type: 'mimic', seat: 2, target: 3 }), false);
+  assert.equal(by(beside, { type: 'mimic', seat: 2, target: 5 }), true);
+  assert.equal(by(beside, { type: 'mimic', seat: 2, target: 7 }), true);
+  const turned: RoleName[] = ['bear', v, 'seer', 'awakenedGargoyle', v, v];
+  assert.equal(by(turned), false);
+  assert.equal(by(turned, { type: 'convert', seat: 4, target: 5 }), false);
+  assert.equal(by(['bear', v, 'awakenedGargoyle', v, v, 'seer'], { type: 'convert', seat: 3, target: 2 }), true);
+  assert.equal(by(['bear', 'curseFox', 'wolf', v, v, 'seer']), false);
+});
+test('熊自己被转化：旁边没有别的狼就不咆哮', () => {
+  const t = new Play([v, 'bear', 'awakenedGargoyle', v, 'seer', v, 'wolf', v]);
+  t.to('awakened').do({ type: 'convert', seat: 3, target: 2 }).day();
+  assert.deepEqual(roars(t), [true]); // 旁边是觉醒石像鬼
+  t.vote(3).night(2, 'wolves').day();
+  assert.deepEqual(roars(t), [true, false]);
+});
+test('熊：觉醒隐狼模仿熊，就有两只熊', () => {
+  const roles: RoleName[] = ['bear', v, v, 'seer', 'wolf', 'hiddenWolf', v, 'witch', v];
+  assert.deepEqual(roars(new Play(roles).day()), [false]);
+  const t = new Play(roles).to('hiddenWolf').do({ type: 'mimic', seat: 6, target: 1 }).day();
+  assert.deepEqual(roars(t), [true]);
+  // 真的熊出局了，模仿的那只还在
+  t.vote(1).night(2, 'wolves').day();
+  assert.deepEqual(roars(t), [true, true]);
+});
+test('熊：昨夜压着不公布时，天亮照样公布', () => {
+  const t = new Play(['bear', 'wolf', v, 'alchemist', 'seer', v, v, 'wolf']).knife(1).day();
+  assert.deepEqual([roars(t), t.s.withheld, t.seen('nightDeaths').length], [[true], true, 0]);
+  assert.deepEqual(roars(new Play(['seer', 'wolf', v, v]).day()), []); // 板子上没有熊，什么都不说
+});
