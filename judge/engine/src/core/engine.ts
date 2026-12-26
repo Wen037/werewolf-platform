@@ -62,7 +62,7 @@ export class Engine<Board extends string = string> {
       log: [],
     };
     s.players = deal(this.content, s, b, roles).map((cards, i) => ({
-      seat: i + 1, role: cards[0].role, cards, lost: [], combos: combosOf(this.content, cards), absent: false, muted: [],
+      seat: i + 1, role: cards[0].role, cards, lost: [], combos: combosOf(this.content, cards), absent: false,
       alive: true, out: false, causes: [], usage: {}, granted: [], protections: [], disguise: null, follows: null,
       revoked: [], turned: null, sealed: [], known: false,
     }));

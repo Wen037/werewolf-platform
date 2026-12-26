@@ -233,7 +233,7 @@ export type PublicEvent =
   | ({ type: 'sheriffVote' | 'exileVote' } & Votes)
   /** The Bear, every day at daybreak. `yes`: a wolf is next to it. */
   | { type: 'roar'; yes: boolean }
-  | { type: 'cardLost'; seat: number; left: number; /** May not talk or vote today. */ muted: boolean }
+  | { type: 'cardLost'; seat: number; left: number }
   /** `shielded`: the Phantom Wolf's shield held, so nobody left today. */
   /** `dead`: the detective named this player, who is out. */
   | { type: 'revealed'; seat: number; role: string; shielded?: true; dead?: true }

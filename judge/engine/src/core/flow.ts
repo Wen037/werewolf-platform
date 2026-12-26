@@ -2,7 +2,7 @@ import { isDayUsable, isDuskListener, isExileListener, isNightfallListener, isTa
 import type { Deaths, Elections, Exits, Flow, Judge, MatchBase } from './ports.ts';
 import { emptyNight } from './night-resolver.ts';
 
-type Needs = Pick<MatchBase, 's' | 'content' | 'context' | 'at' | 'present' | 'can' | 'muted' | 'skillsOf' | 'listeners' | 'log' | 'go'> & {
+type Needs = Pick<MatchBase, 's' | 'content' | 'context' | 'at' | 'present' | 'can' | 'canVote' | 'skillsOf' | 'listeners' | 'log' | 'go'> & {
   judge: Pick<Judge, 'winners'>; deaths: Pick<Deaths, 'strike'>; election: Pick<Elections, 'open'>; exits: Exits;
 };
 
@@ -70,7 +70,7 @@ export class DayFlow implements Flow {
   /** 放逐投票。返回后如果没有人能投，由阶段立即计票。 */
   openExile(round: 1 | 2, candidates: Seat[], again = false) {
     // 第二轮里平票的人自己不能投
-    const voters = this.m.present().filter((x) => this.m.can(x, 'vote') && !this.m.muted(x) && (round === 1 || !candidates.includes(x)));
+    const voters = this.m.present().filter((x) => this.m.canVote(x) && (round === 1 || !candidates.includes(x)));
     if (voters.length === 0) return this.noExile({ round, votes: {}, rows: [] });
     this.m.go({ kind: 'exileVote', round, candidates, voters, votes: {}, ...(again && { again: true as const }) });
   }

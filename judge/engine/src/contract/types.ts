@@ -96,8 +96,6 @@ export interface Player {
   absent: boolean;
   /** 谍影重重：在哪一步睁过眼，对不对。一局只有一次，睁对了以后每晚照常行动。 */
   opened?: { step: StepId; right: boolean };
-  /** 在这些天不能发言和投票 */
-  muted: number[];
   /** 结算上是否存活，也就是还有没有牌。夜里死亡的人在这里已经是 false。 */
   alive: boolean;
   /** 出局是否已公布。alive=false 且 out=false 就是「已死亡、未公布」。 */

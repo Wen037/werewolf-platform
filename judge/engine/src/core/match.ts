@@ -61,8 +61,8 @@ export class Match implements MatchBase {
     return !this.at(seat).revoked.includes(right);
   }
 
-  muted(seat: Seat): boolean {
-    return this.at(seat).absent || this.at(seat).muted.includes(this.s.round);
+  canVote(seat: Seat): boolean {
+    return this.can(seat, 'vote') && !this.at(seat).absent;
   }
   /** 现在这张牌的出局技能能不能发动。死因不许，或者夜里出局时技能正被封着，就不能。 */
   exitState(seat: Seat, atNight: boolean): ExitState {
@@ -77,8 +77,6 @@ export class Match implements MatchBase {
   loseCard(seat: Seat) {
     const p = this.at(seat);
     const when = this.now();
-    // 夜里掉牌的人，天亮后这一天不能发言和投票
-    if ('night' in when) p.muted.push(when.night);
     p.lost.push({ role: p.role, causes: p.causes, ...when, exit: this.exitState(seat, 'night' in when) });
     // 新的一张牌从头算：次数、被取消的资格、翻过的身份都不带过去
     for (const k of this.context.roleOf(seat).allSkills()) delete p.usage[k.id];
