@@ -404,3 +404,12 @@ test('熊：昨夜压着不公布时，天亮照样公布', () => {
   assert.deepEqual([roars(t), t.s.withheld, t.seen('nightDeaths').length], [[true], true, 0]);
   assert.deepEqual(roars(new Play(['seer', 'wolf', v, v]).day()), []); // 板子上没有熊，什么都不说
 });
+test('熊：被恐惧，或者血月使徒自爆后的那一夜，照样公布', () => {
+  const t = new Play(['bear', 'bloodMoon', v, 'seer', v, v, 'nightmare', v, v]);
+  t.to('nightmare').do({ type: 'fear', seat: 7, target: 1 }).day();
+  assert.deepEqual(roars(t), [true]);
+  t.do({ type: 'selfDestruct', seat: 2 }).night(2, 'wolves').day();
+  assert.deepEqual(roars(t), [true, false]); // 旁边换成 3 号和 9 号
+  const near = new Play(['bear', 'bloodMoon', 'wolf', 'seer', v, v, v, v]).day().do({ type: 'selfDestruct', seat: 2 }).night(2, 'wolves').day();
+  assert.deepEqual(roars(near), [true, true]);
+});
