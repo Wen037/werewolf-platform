@@ -64,8 +64,7 @@ export function WelcomePage() {
         </p>
       </Castle>
 
-      <footer className={`${wide} flex flex-col items-center gap-2 py-8 text-[#42596b]`}>
-        <span className="flex items-center gap-3"><img src="/wolf.webp" alt="" className="size-9 animate-[spin_20s_linear_infinite]" />{t.brand}</span>
+      <footer className={`${wide} py-4 text-[#42596b]`}>
         <SiteLinks guide />
       </footer>
     </div>
