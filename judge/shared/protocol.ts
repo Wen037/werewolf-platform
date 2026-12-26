@@ -180,7 +180,7 @@ export type Stage =
   /** The judge announces what just happened. */
   | { kind: 'news'; day: number; dawn: boolean; events: PublicEvent[] }
   /** Time for exit skills and the badge. The same for every exit, so nobody can tell who had a skill. */
-  | { kind: 'exit'; day: number; badge: number | null; /** The sheriff only lost a card, so may keep the badge. */ keeps: boolean; /** False when everyone knows that nobody can use a skill, and only the badge is left. */ asks: boolean; /** The one who was just shot, if nobody else is asked. */ named?: number }
+  | { kind: 'exit'; day: number; badge: number | null; /** The sheriff only lost a card, so may keep the badge. */ keeps: boolean; /** False when everyone knows that nobody can use a skill, and only the badge is left. */ asks: boolean; /** The one who was just shot or made to self-destruct, if nobody else is asked. */ named?: number; /** Somebody was just made to self-destruct, and may take one along. */ blown?: true }
   /** Last night has not been announced yet, but is about to be: whoever can still save somebody may do so. `broke` wants to break off the talk, which happens right after. */
   | { kind: 'rescue'; day: number; broke?: { seat: number; /** Challenged by a Knight; without it this is a self-destruct. */ duel?: number } }
   | { kind: 'direction'; day: number; /** The night has just ended, with nothing to announce. */ dawn?: true; sheriff: number; /** Who speaks first either way. */ first: { clockwise: number; counter: number } }

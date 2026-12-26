@@ -135,6 +135,27 @@ test('a guarded wolf cannot self-destruct, and a player who is blown up stays un
   await expect(main.locator('[data-way="blown"]')).toHaveCount(1);
   await expect(main.getByText('被引爆').first()).toBeVisible();
   if (shots) await page.screenshot({ path: `${shots}/23-blown.png` });
+
+  // The one who was blown up takes somebody along. Only on that phone are the seats bright, and a tap there chooses.
+  const blown = await seatOf('女巫');
+  const target = await seatOf(' 狼人');
+  const on = (n: string) => main.getByRole('button', { name: new RegExp(`^${n} 号(，|$)`) });
+  await watch('女巫');
+  for (let i = 0; i < 5 && !(await main.getByRole('heading', { name: `${blown} 号是否发动技能？` }).count()); i++) await step();
+  await watch('觉醒白狼王');
+  await expect(main.getByText('请等待')).toBeVisible();
+  await expect(main.locator('[data-open]')).toHaveCount(0);
+  await on(target).click();
+  await expect(sheet).toHaveCount(0);
+  if (shots) await page.screenshot({ path: `${shots}/24-others-wait.png` });
+  await watch('女巫');
+  await expect(main.locator('[data-open]').first()).toBeAttached();
+  await on(target).click();
+  await expect(main.getByText('已选', { exact: true })).toBeVisible();
+  await expect(sheet).toHaveCount(0);
+  if (shots) await page.screenshot({ path: `${shots}/25-takes.png` });
+  await main.getByRole('button', { name: '确定' }).click();
+  await expect(main.getByText(`${blown} 号（你）带走了 ${target} 号。`)).toBeVisible();
 });
 
 test('the night is announced after the talk, and a vote can be undone', async ({ page }) => {
@@ -246,6 +267,6 @@ test('a Hidden Wolf who mimics the Magician swaps two seats the next night', asy
   await to('你学了魔术师，今晚换哪两个人？');
   await on(magician!).click();
   await on(left!).click();
-  if (shots) await page.screenshot({ path: `${shots}/24-mimic.png` });
+  if (shots) await page.screenshot({ path: `${shots}/26-mimic.png` });
   await expect(main.getByText(/已选/).first()).toBeVisible();
 });

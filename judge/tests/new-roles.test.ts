@@ -104,7 +104,7 @@ describe('the Awakened White Wolf King', () => {
     expect(t.words).toBe(`${t.seat(witch)} 号被引爆，今天的发言和投票结束。`);
     expect(t.view('screen').game!.seats[t.seat(witch) - 1]).toMatchObject({ out: 'blown', role: null });
     t.until('exit');
-    expect(t.stage).toMatchObject({ asks: true });
+    expect(t.stage).toMatchObject({ asks: true, named: t.seat(witch), blown: true });
     expect(t.skills(witch)).toEqual(['take']);
     t.use(witch, 'take', villager);
     expect(t.news).toEqual([{ type: 'take', by: t.seat(witch), target: t.seat(villager) }]);
@@ -112,6 +112,17 @@ describe('the Awakened White Wolf King', () => {
     expect(t.stage).toMatchObject({ seats: expect.arrayContaining([t.seat(witch), t.seat(villager)]) });
     t.until('night');
     expect(t.stages).not.toContain('exileVote');
+  });
+
+  it.each(['hunter', 'wolfKing', 'villager'] as const)('gives the %s one player to take along, and no other shot', (role) => {
+    const t = Game.of({ awakenedWhiteWolfKing: 1, wolf: 1, [role]: 1, seer: 1, idiot: 1, villager: role === 'villager' ? 5 : 4 });
+    t.until('speech');
+    const [shooter, other] = [t.who(role), t.who('seer')];
+    t.use(t.who('awakenedWhiteWolfKing'), 'induce', shooter);
+    t.until('exit');
+    expect(t.skills(shooter)).toEqual(['take']);
+    t.use(shooter, 'take', other);
+    expect(t.skills(shooter)).toEqual([]);
   });
 
   it('fails on whoever is guarded by day, and the talk goes on', () => {

@@ -26,6 +26,9 @@ const HURRY_SECONDS = 5;
 /** Nothing to choose here, so there is time to mark the others. */
 const TALKS = ['campaign', 'speech', 'exilePk', 'plea', 'lastWords'];
 
+/** Some players choose now. Only the seats that this player can choose are bright, and a tap on a bright seat always chooses it. */
+const CHOICES = ['exit', 'verdict', 'sheriffVote', 'exileVote', 'rescue', 'revote', 'dusk'];
+
 type Props = PhoneProps & { game: GameView; me: Mine; stage: Exclude<DayStage, { kind: 'over' }>; clockGap: number };
 
 /** Stages in which some role may step in. Everyone still in the game gets the same button. */
@@ -63,12 +66,15 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   /** Taps on seats can come faster than the answers to them. */
   const canPick = live && left > 0 && waiting.every((m) => m.type === 'choose');
   const chosen = ballot ? vote : task ? pick : undefined;
-  const seats = ballot && canVote ? ballot.candidates : task && canPick ? task.seats : [];
+  const options = ballot?.candidates ?? task?.seats ?? [];
+  const seats = (ballot ? canVote : canPick) ? options : [];
+  const choosing = CHOICES.includes(stage.kind);
   /** By day others can look at this phone, so what only this player knows shows while the button is held. */
   const [peeking, setPeeking] = useState(false);
   const secret = peeking ? knownTo(game, mySeat, lang) : {};
   const looks = daySeats(game, stage, lang).map((look) => ({ ...look, known: secret[look.seat] ?? look.known })).map((look) => ({
     ...look,
+    ...(choosing && look.tone === 'normal' && !options.includes(look.seat) ? { tone: 'dim' as const } : {}),
     face: faceOf(room.seats[look.seat - 1]!, game.seats[look.seat - 1]!),
     ...guessLook(marks[look.seat], look.known, game.seats[look.seat - 1]!.role, lang),
     mine: look.seat === mySeat,
@@ -109,7 +115,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   const [refused, setRefused] = useState<number | null>(null);
   const choose = (target: number | null) => {
     // Nobody can choose a player who is out, so that tap is for a mark.
-    if (target !== null && target !== mySeat && (!(task || ballot) || game.seats[target - 1]!.out)) return setMarking(target);
+    if (target !== null && target !== mySeat && (!choosing || (!task && game.seats[target - 1]!.out))) return setMarking(target);
     if (ballot) {
       if (!canVote) return;
       const allowed = target === null || ballot.candidates.includes(target);
