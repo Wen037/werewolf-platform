@@ -243,7 +243,12 @@ test('a Hidden Wolf who mimics the Magician swaps two seats the next night', asy
   const seats = page.getByRole('group', { name: '切换到谁的手机' });
   const main = page.getByRole('main');
   const watch = (role: string) => showPhone(seats.getByRole('button', { name: new RegExp(role) }).first());
-  const all = async (role: string) => (await seats.getByRole('button', { name: new RegExp(role) }).allTextContents()).map((x) => x.match(/\d+/)![0]);
+  const all = async (role: string) => {
+    const buttons = seats.getByRole('button', { name: new RegExp(role) });
+    // Reading a list does not wait, and the roles take a moment to arrive.
+    await expect(buttons.first()).toBeVisible();
+    return (await buttons.allTextContents()).map((x) => x.match(/\d+/)![0]);
+  };
   const on = (n: string) => main.getByRole('button', { name: new RegExp(`^${n} 号(，|$)`) });
   const to = async (name: string) => {
     const heading = main.getByRole('heading', { name });
