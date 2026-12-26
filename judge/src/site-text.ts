@@ -58,6 +58,7 @@ export const releases: Release[] = [
     version: '0.5',
     date: '2026-12-26',
     lines: [
+      { zh: '金宝宝加了 6 人局，连续 3 个平安夜好人赢', en: 'Golden Baby for 6 players, and good wins after 3 quiet nights in a row' },
       { zh: '夜里轮到你时，手机会提醒你倒数到 1 就闭眼', en: 'On your turn at night, your phone tells you to close your eyes when the count reaches 1' },
       { zh: '自定义板子里，白狼王等特殊狼人可以选几个', en: 'Your own sets can have several of the same special wolf, such as the White Wolf King' },
       { zh: '自定义板子的每种玩法各记住你上次配的板子，换玩法不会丢', en: 'Each way to play keeps the set you last put together for it' },

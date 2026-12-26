@@ -26,6 +26,8 @@ export const SEATS: Record<BoardId, RoleName[]> = {
     'seer', 'villager', 'witch', 'villager', 'hunter', 'guard', 'idiot', 'scapegoat', 'villager', 'villager', 'copycat', 'villager',
     'wolf', 'wolf', 'villager', 'wolf', 'villager', 'lurkingWolf',
   ],
+  // 每人两张：1 预+民 2 女+民 3 猎+守 4 金宝宝 5、6 民+狼
+  dualIdentitySix: ['seer', 'villager', 'witch', 'villager', 'hunter', 'guard', 'villager', 'villager', 'villager', 'wolf', 'villager', 'wolf'],
   // 神 1–3，民 4–6，狼 7–9
   guessRoles: ['seer', 'witch', 'hunter', 'villager', 'villager', 'villager', 'wolf', 'wolf', 'wolf'],
   gargoyle: ['seer', 'witch', 'hunter', 'gravekeeper', 'villager', 'villager', 'villager', 'villager', 'wolf', 'wolf', 'wolf', 'gargoyle'],

@@ -35,7 +35,7 @@ const LAST_CHANGE_MS = 3_000;
 const NEWS_VOTE_MS = 4_000;
 const CHAT_KEEP = 100;
 
-interface Hand { cards: CardView[]; combos: string[] }
+interface Hand { cards: CardView[]; /** Missing in games from before it was added. */ lost?: CardView[]; combos: string[] }
 
 /** One game. Holds every secret, so it never leaves the server; players get `gameView`. */
 export interface Game {
@@ -514,8 +514,9 @@ function withState(g: Game, state: GameState): Game {
   const hands = { ...g.hands };
   for (const { seat, alive } of state.players) {
     if (hands[seat] && (!alive || state.unannounced.includes(seat))) continue;
-    const { cards, combos } = engine.hand(state, seat);
-    hands[seat] = { cards: cards.map(({ role, copied }) => ({ role, copied })), combos };
+    const { cards, lost, combos } = engine.hand(state, seat);
+    const plain = ({ role, copied }: CardView): CardView => ({ role, copied });
+    hands[seat] = { cards: cards.map(plain), lost: lost.map(plain), combos };
   }
   return { ...g, state, hands };
 }
@@ -608,6 +609,7 @@ export function ownView(g: Game, seat: number): NonNullable<GameView['me']> {
   const { stage } = g;
   return {
     ...g.hands[seat]!,
+    lost: g.hands[seat]!.lost ?? [],
     ...told(g.state, seat),
     // Only a mimic changes how a player looks to others.
     mimic: g.state.players[seat - 1]!.disguise,

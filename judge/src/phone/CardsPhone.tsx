@@ -99,7 +99,7 @@ export function HoldCard({ me, seat, board, hint, onHeld }: { me: Mine; seat: nu
  * The same card by day, from a button in the corner. While the button is held it floats between the two columns of seats,
  * where the labels of who is who come up too.
  */
-export function PeekButton({ me, seat, seats, board, turns, nights, onHeld }: { me: Mine; seat: number; seats: number; board: string; /** Tells a player who was not turned so. */ turns: boolean; /** There was a night already. */ nights: boolean; onHeld: (held: boolean) => void }) {
+export function PeekButton({ me, out, seat, seats, board, turns, nights, onHeld }: { me: Mine; out: boolean; seat: number; seats: number; board: string; /** Tells a player who was not turned so. */ turns: boolean; /** There was a night already. */ nights: boolean; onHeld: (held: boolean) => void }) {
   const { lang } = useLang();
   const { held, hold, record } = useHold(me);
   useEffect(() => onHeld(held), [held, onHeld]);
@@ -109,7 +109,7 @@ export function PeekButton({ me, seat, seats, board, turns, nights, onHeld }: { 
       {held && (
         <div className="fixed inset-x-0 top-[calc(var(--bar-top,0px)+3.75rem)] bottom-0 z-20 mx-auto flex max-w-md px-[calc(var(--seat)+1.875rem)] py-3" style={seatSize(seats, DAY_AROUND)}>
           <span className="over-rose flex min-w-0 flex-1 px-1.5 pt-3">
-            <Shown me={me} seat={seat} board={board} turns={turns} nights={nights} record={record} />
+            <Shown me={me} playing={out ? 'out' : 'in'} seat={seat} board={board} turns={turns} nights={nights} record={record} />
           </span>
         </div>
       )}
@@ -127,8 +127,8 @@ export function useHold(me: Mine) {
   // Load the pictures before the first look, so holding the card never shows a blank.
   const next = me.neighbour?.role;
   useEffect(() => {
-    for (const src of [...frameFiles, ...[...me.cards.map((c) => c.role), ...(next ? [next] : [])].map((role) => artOf(role) ?? '')]) new Image().src = src;
-  }, [me.cards, next]);
+    for (const src of [...frameFiles, ...[...[...me.lost, ...me.cards].map((c) => c.role), ...(next ? [next] : [])].map((role) => artOf(role) ?? '')]) new Image().src = src;
+  }, [me.lost, me.cards, next]);
   const hold: ComponentProps<'button'> = {
     onPointerDown: (e) => { e.currentTarget.setPointerCapture(e.pointerId); lastY.current = e.clientY; setHeld(true); },
     onPointerMove: (e) => {
@@ -147,11 +147,15 @@ export function useHold(me: Mine) {
 }
 
 /** Small, with the same layout and colours for every role, so a neighbour cannot tell them apart. */
-function Shown({ me, seat, board, turns = false, nights = false, record }: { me: Mine; seat: number; board: string; turns?: boolean; nights?: boolean; record: RefObject<HTMLSpanElement | null> }) {
+function Shown({ me, playing, seat, board, turns = false, nights = false, record }: { me: Mine; /** Once the game is on: whether this player is still in it. */ playing?: 'in' | 'out'; seat: number; board: string; turns?: boolean; nights?: boolean; record: RefObject<HTMLSpanElement | null> }) {
   const { lang, t } = useLang();
-  const wolf = me.cards.some((c) => roles[c.role]!.camp === 'wolf');
-  const third = me.cards.some((c) => roles[c.role]!.camp === 'third');
-  const two = me.cards.length > 1;
+  /** In the order they are played, with the lost ones, which still count for the side. */
+  const cards = [...me.lost, ...me.cards];
+  const wolf = cards.some((c) => roles[c.role]!.camp === 'wolf');
+  const third = cards.some((c) => roles[c.role]!.camp === 'third');
+  const two = cards.length > 1;
+  const stateOf = (i: number): 'gone' | 'inUse' | undefined => (!two || !playing ? undefined : playing === 'out' || i < me.lost.length ? 'gone' : i === me.lost.length ? 'inUse' : undefined);
+  const orderOf = (i: number) => ({ gone: t.cardGone, inUse: t.cardInUse, none: i ? t.secondCard : t.firstCard })[stateOf(i) ?? 'none'];
   const { neighbour, opened } = me;
   /** This player knows only the next one's role, not their own. */
   const unaware = !!neighbour && !me.cards.length;
@@ -160,7 +164,7 @@ function Shown({ me, seat, board, turns = false, nights = false, record }: { me:
   return (
     <span className="flex min-h-0 min-w-0 flex-1 flex-col items-center gap-3 pb-3">
       <span className="flex h-[min(240px,40dvh-110px)] max-w-full flex-none justify-center gap-3">
-        {me.cards.map((c, i) => <SmallCard key={i} card={c} order={two ? (i ? t.secondCard : t.firstCard) : neighbour ? t.yourCard : null} number={c.role === 'seer' ? me.order : null} />)}
+        {cards.map((c, i) => <SmallCard key={i} card={c} state={stateOf(i)} order={two ? orderOf(i) : neighbour ? t.yourCard : null} number={c.role === 'seer' ? me.order : null} />)}
         {neighbour && <SmallCard card={{ role: neighbour.role, copied: false }} order={t.nextIs(neighbour.seat)} big={unaware} />}
         {learned && <SmallCard card={{ role: learned.role, copied: false }} order={t.mimicFrom(learned.seat)} />}
       </span>
@@ -170,9 +174,9 @@ function Shown({ me, seat, board, turns = false, nights = false, record }: { me:
         {me.drawn.map((d, i) => <strong key={i} className="block">{dayTexts[lang].drawn(skillLine(d, lang))}</strong>)}
         {unaware && <span className="block">{opened ? t.ownWrong + (lang === 'zh' ? '。' : '.') : t.ownUnknown}</span>}
         {!unaware && <span className="block">{[...(me.turned ? [] : [wolf ? t.wolfCamp : third ? t.thirdCamp : t.goodCamp]), ...me.combos.map((c) => t.combo[c])].join(' · ')}</span>}
-        {me.cards.map((c, i) => (
+        {cards.map((c, i) => (
           <span key={i} className="mt-1 block">
-            {two && `${roles[c.role]!.name[lang]}${t.colon}`}{skillText(c.role, board)[lang]}
+            {two && <strong className={stateOf(i) === 'inUse' ? 'text-[#6fe0a5]' : undefined}>{roles[c.role]!.name[lang]}{t.colon}</strong>}{skillText(c.role, board)[lang]}
           </span>
         ))}
         {me.armed && <span className="mt-1 block">{t.armed}{lang === 'zh' ? '。' : '. '}{t.armedPack(me.armed)}</span>}
@@ -191,15 +195,15 @@ function Shown({ me, seat, board, turns = false, nights = false, record }: { me:
 }
 
 /** `number` tells two Seers apart: the judge calls them one after the other. */
-function SmallCard({ card, order, number = null, big = !order }: { card: CardView; order: string | null; number?: number | null; big?: boolean }) {
+function SmallCard({ card, state, order, number = null, big = !order }: { card: CardView; /** With two cards each. Which one is in use is public, so the colour tells a neighbour nothing new. */ state?: 'gone' | 'inUse'; order: string | null; number?: number | null; big?: boolean }) {
   const { lang, t } = useLang();
   const art = artOf(card.role);
   return (
-    <span className={`framed block h-full min-w-0 text-center ${big ? 'w-[140px]' : 'w-28'}`}>
+    <span data-state={state} className={`framed block h-full min-w-0 text-center ${big ? 'w-[140px]' : 'w-28'}`}>
       {/* Below the sun, and the name above the corners. */}
       <span className="flex h-full flex-col px-1 pt-[min(15cqw,12cqh)] pb-[min(15cqw,12cqh)]">
         <span className="mx-[4cqw] min-h-0 flex-1 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: art ? `url(${art})` : undefined }} />
-        {order && <span className="over-rose block text-xs text-muted">{order}{card.copied && ` · ${t.copied}`}</span>}
+        {order && <span className="over-rose block text-xs text-muted in-data-[state=inUse]:font-bold in-data-[state=inUse]:text-[#6fe0a5]">{order}{card.copied && ` · ${t.copied}`}</span>}
         <strong className={`over-rose block font-serif leading-tight font-black ${big ? 'text-xl' : 'text-base'}`}>
           {roles[card.role]!.name[lang]}
           {number && <> <span className="align-[-0.12em] text-[1.9em] leading-none text-gold tabular-nums">{number}</span></>}

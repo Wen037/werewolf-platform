@@ -114,7 +114,7 @@ test('a smaller role set asks first and names who loses a seat', async ({ page: 
   await host.getByRole('button', { name: '换板子' }).click();
   const sheet = host.getByRole('dialog');
   await expect(sheet.getByRole('button', { name: '换成这副' })).toBeDisabled();
-  await sheet.getByRole('radio', { name: /双身份/ }).check();
+  await sheet.getByRole('radio', { name: /双身份金宝宝 9 人/ }).check();
   await expect(sheet.getByText('人数变少，12 号会离开座位')).toBeVisible();
   await sheet.getByRole('button', { name: '换成这副' }).click();
   await expect(host.getByText('0 / 9')).toBeVisible();

@@ -77,7 +77,7 @@ export class Match implements MatchBase {
   loseCard(seat: Seat) {
     const p = this.at(seat);
     const when = this.now();
-    p.lost.push({ role: p.role, causes: p.causes, ...when, exit: this.exitState(seat, 'night' in when) });
+    p.lost.push({ role: p.role, copied: p.cards[0].copied, causes: p.causes, ...when, exit: this.exitState(seat, 'night' in when) });
     // 新的一张牌从头算：次数、被取消的资格、翻过的身份都不带过去
     for (const k of this.context.roleOf(seat).allSkills()) delete p.usage[k.id];
     p.cards.shift();

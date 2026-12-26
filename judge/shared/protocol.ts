@@ -218,7 +218,9 @@ export type VoteRow = { target: number; voters: number[]; score: number; extra?:
 type Votes = { votes: Record<number, number | null>; rows: VoteRow[]; round: 1 | 2 };
 /** What everyone at the table may know. Never says how somebody died at night. */
 export type PublicEvent =
-  | { type: 'signup' | 'nightDeaths' | 'followed'; seats: number[] }
+  | { type: 'signup' | 'followed'; seats: number[] }
+  /** `inRow`: so many quiet nights in a row, from the second on, where they win the game. */
+  | { type: 'nightDeaths'; seats: number[]; inRow?: number }
   | { type: 'withdraw' | 'sheriffElected' | 'idiotRevealed' | 'lastStand' | 'standIn' | 'disqualified' | 'badgeTaken' | 'exiled' | 'selfDestruct'; seat: number }
   /** `boomFailed`, `induceFailed`: this player is protected, so the talk goes on. `induced`: was made to self-destruct. `venom`: the Pufferfish was killed by the wolves. */
   /** `catRevealed`, `catLeaves`: the White Cat stays for a while, and is out in the end. `stayed`: was shot or named, but is protected. */
@@ -370,7 +372,7 @@ export interface GameView {
   votes: VoteNote[];
   /** The id of the review page, once the finished game is stored. */
   review: string | null;
-  me: { /** Empty while this player does not know their own role. */ cards: CardView[]; /** The next player's role, on a board where nobody knows their own. */ neighbour?: { seat: number; role: string }; /** Whether this player was right to wake. Missing until they did. */ opened?: { step: string; right: boolean }; combos: string[]; mimic: string | null; /** First or second Seer to wake, on boards with two. */ order: number | null; /** This wolf now kills alone: the seats of the pack, which is gone. */ armed: number[] | null; /** Was turned into a wolf, and has been told so. */ turned: boolean; ready: boolean; /** What chance picked last night, because this player had not. Only for as long as it is shown. */ drawn: DrawnPick[]; /** What this player did and was told on earlier turns. */ past: PastNote[]; turn: TurnView | null; day: DayView | null } | null;
+  me: { /** Empty while this player does not know their own role. */ cards: CardView[]; /** Dual identity: the cards this player has lost, once that was announced. */ lost: CardView[]; /** The next player's role, on a board where nobody knows their own. */ neighbour?: { seat: number; role: string }; /** Whether this player was right to wake. Missing until they did. */ opened?: { step: string; right: boolean }; combos: string[]; mimic: string | null; /** First or second Seer to wake, on boards with two. */ order: number | null; /** This wolf now kills alone: the seats of the pack, which is gone. */ armed: number[] | null; /** Was turned into a wolf, and has been told so. */ turned: boolean; ready: boolean; /** What chance picked last night, because this player had not. Only for as long as it is shown. */ drawn: DrawnPick[]; /** What this player did and was told on earlier turns. */ past: PastNote[]; turn: TurnView | null; day: DayView | null } | null;
 }
 
 /** What the robot answers the pack. */

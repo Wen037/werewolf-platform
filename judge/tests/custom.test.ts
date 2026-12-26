@@ -84,13 +84,24 @@ describe('custom boards', () => {
     expect(boardProblem(findBoard(id)!)).toBeNull();
     const { roles: mine, ...rules } = engineBoard(id) as BoardConfig;
     const { roles: preset, ...presetRules } = content.boards.dualIdentity;
-    expect(rules).toEqual(presetRules);
+    expect(rules).toEqual({ ...presetRules, mustDeal: ['goldenBaby'] });
     expect([...mine].sort()).toEqual([...preset].sort());
     // As few villagers as the page allows, among the most cards.
     const few = customId({ wolf: 9, ...Object.fromEntries([...choicesOf('god', 'two'), 'lampSeer', 'lonelyGirl'].map((r) => [r, 1])), villager: 8 }, 'two');
     for (const board of [customId({ wolf: 3, seer: 1, witch: 1, hunter: 1, guard: 1, idiot: 1, knight: 1, magician: 1, villager: 2 }, 'two'), few]) {
       expect(boardProblem(findBoard(board)!), board).toBeNull();
       for (let seed = 1; seed <= 200; seed++) expect(engine.newGame({ board: engineBoard(board), seed }).players.some((p) => p.combos.includes('goldenBaby'))).toBe(true);
+    }
+  });
+
+  it('for six players with two cards each never deal two wolves to one player', () => {
+    for (const wolf of [2, 3]) {
+      const id = customId({ wolf, seer: 1, witch: 1, hunter: 1, guard: 1, villager: 8 - wolf }, 'two');
+      for (let seed = 1; seed <= 200; seed++) {
+        const combos = engine.newGame({ board: engineBoard(id), seed }).players.flatMap((p) => p.combos);
+        expect(combos).toContain('goldenBaby');
+        expect(combos).not.toContain('steelWolf');
+      }
     }
   });
 

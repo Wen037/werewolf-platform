@@ -86,7 +86,8 @@ export function knownTo(game: GameView, mySeat: number, lang: Lang): Record<numb
 
   const own = [...new Set(me?.cards.map((c) => c.role))];
   if (own.length) {
-    const side = me!.turned || own.some((r) => sideOf(r) === 'wolf') ? 'wolf' : own.length === 1 ? sideOf(own[0]!) : 'good';
+    // A lost wolf card still counts for the side.
+    const side = me!.turned || [...me!.lost.map((c) => c.role), ...own].some((r) => sideOf(r) === 'wolf') ? 'wolf' : own.length === 1 ? sideOf(own[0]!) : 'good';
     all[mySeat] = { role: own.join('+'), text: own.length > 1 ? own.map((r) => shortNames[r]![lang]).join('+') : label(own[0]!, lang), full: own.map((r) => roleName(r, lang)).join('+'), side };
   }
   return all;

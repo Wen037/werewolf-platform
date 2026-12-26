@@ -1,11 +1,11 @@
 import { isNightEndListener, isOmenTeller, type NightRecord, type Seat } from '../contract/index.ts';
-import type { Deaths, MatchBase } from './ports.ts';
+import type { Deaths, Judge, MatchBase } from './ports.ts';
 
 export const emptyNight = (): NightRecord => ({ attacks: [], shields: [], heals: [], swaps: [], mirrors: [], teamVotes: {}, groups: [] });
 
 const actors = (list: { by: Seat | null }[]) => list.map((x) => x.by);
 
-type Needs = Pick<MatchBase, 's' | 'content' | 'context' | 'at' | 'listeners' | 'log' | 'cause'> & { deaths: Deaths };
+type Needs = Pick<MatchBase, 's' | 'content' | 'context' | 'at' | 'listeners' | 'log' | 'cause'> & { deaths: Deaths; judge: Pick<Judge, 'nightOver'> };
 
 /** 夜间结算：按死因的先后逐个结算，每有一人出局就判定一次胜负 */
 export class NightResolver {
@@ -60,6 +60,8 @@ export class NightResolver {
       else dead.push(...m.deaths.strike(seat, cause));
     }
     m.s.unannounced = [...new Set(dead)].sort((a, b) => a - b);
+    m.s.quietNights = m.s.unannounced.length ? 0 : (m.s.quietNights ?? 0) + 1;
+    m.judge.nightOver();
     m.log(false, 'nightSettled', {
       dead: m.s.unannounced.map((seat) => ({
         seat, causes: [...m.at(seat).lost.filter((x) => x.night === m.s.round).flatMap((x) => x.causes), ...m.at(seat).causes],

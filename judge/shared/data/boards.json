@@ -292,6 +292,23 @@
     }
   },
   {
+    "id": "dualIdentitySix",
+    "name": {
+      "zh": "双身份金宝宝 6 人",
+      "en": "Two Cards, Golden Baby, 6 players"
+    },
+    "players": 6,
+    "cardsEach": 2,
+    "roles": {
+      "wolf": 2,
+      "seer": 1,
+      "witch": 1,
+      "hunter": 1,
+      "guard": 1,
+      "villager": 6
+    }
+  },
+  {
     "id": "guessRoles",
     "name": {
       "zh": "谍影重重",

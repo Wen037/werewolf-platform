@@ -73,7 +73,7 @@ export const COUNTED_BY_DAY = ['signup', 'lastCall', 'sheriffVote', 'exit', 'exi
 
 /** Night steps, named as in the engine. */
 export const steps: Record<string, Step> = {
-  goldenBaby: step('金宝宝', 'Golden Baby'),
+  goldenBaby: { ...step('金宝宝', 'Golden Baby'), nights: { to: 1 } },
   nightmare: { ...step('梦魇', 'Nightmare'), confirm: true },
   magician: { ...step('魔术师', 'Magician'), confirm: true },
   eclipseConsort: { ...step('蚀时狼妃', 'Eclipse Consort'), confirm: true },

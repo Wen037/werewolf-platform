@@ -141,6 +141,31 @@ test('two cards each: the host sets the real number of players, and everyone get
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test('two cards each: after losing one, a player still sees both, and which one is in use', async ({ page }) => {
+  test.setTimeout(120_000);
+  const next = await stepper(page);
+  await custom(page, '/test');
+  await page.getByRole('button', { name: '金宝宝', exact: true }).click();
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  await page.getByRole('button', { name: '开始游戏' }).click();
+  const news = page.getByRole('log').getByText(/第一张身份阵亡，使用第二身份。/).first();
+  while (!(await news.isVisible())) await next();
+  const seat = (await news.textContent())!.match(/\d+/)![0];
+  await page.getByRole('group', { name: '切换到谁的手机' }).getByRole('button', { name: new RegExp(`^${seat} `) }).click();
+  await expect(news).toContainText(`${seat} 号（你）第一张身份阵亡，使用第二身份。`);
+  for (const [width, height] of [[412, 839], [320, 568]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.getByRole('button', { name: '看身份' }).hover();
+    await page.mouse.down();
+    await expect(page.locator('[data-state="gone"]')).toContainText('已阵亡');
+    await expect(page.locator('[data-state="inUse"]')).toContainText('生效中');
+    await expect(page.locator('[data-state="inUse"]')).toBeInViewport({ ratio: 1 });
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/two-cards-${width}.png` });
+    await page.mouse.up();
+  }
+});
+
 test('each way to play keeps the board the host put together for it', async ({ page }) => {
   // A board from before each way had its own.
   const mine = 'custom:two:wolf2-seer1-witch1-hunter1-guard1-villager6';

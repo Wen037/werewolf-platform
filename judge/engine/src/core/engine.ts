@@ -137,11 +137,11 @@ export class Engine<Board extends string = string> {
   }
 
   /** 本人还在手上的牌、掉了的牌和组合，只能发给本人。每人一张牌的板子用 selfRole 就够了。 */
-  hand(s: GameState, seat: Seat): { cards: Card[]; lost: RoleId[]; combos: ComboId[] } {
+  hand(s: GameState, seat: Seat): { cards: Card[]; lost: Card[]; combos: ComboId[] } {
     const { cards, lost, combos, alive } = s.players[seat - 1];
     if (new Match(this.content, s).unaware(seat)) return { cards: [], lost: [], combos: [] };
     const shown = (role: RoleId) => this.content.roles[role].selfRole ?? role;
-    return { cards: alive ? cards.map((c) => ({ ...c, role: shown(c.role) })) : [], lost: lost.map((x) => shown(x.role)), combos };
+    return { cards: alive ? cards.map((c) => ({ ...c, role: shown(c.role) })) : [], lost: lost.map(({ role, copied }) => ({ role: shown(role), copied })), combos };
   }
 
   /** 现在走到夜里哪一步。number 是第几个时段，例如预言家1；不分时段就是 null。可以公开播报。 */

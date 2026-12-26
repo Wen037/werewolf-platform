@@ -151,7 +151,7 @@ export class StandIn extends PassiveSkill implements TieListener {
   }
 }
 
-/** 金宝宝每晚睁眼，看到其他金宝宝 */
+/** 金宝宝睁眼时看到其他金宝宝。法官只在第一夜叫他们。 */
 export class MeetBabies extends PassiveSkill {
   readonly id = 'meetBabies';
   override info(g: GameView) {

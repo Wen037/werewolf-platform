@@ -13,6 +13,11 @@ export class WinJudge implements Judge {
     const { s, content, context } = this.m;
     s.winner ??= s.wins.map((id) => content.wins[id]).find((w) => w.reached(context))?.camp ?? null;
   }
+  /** 一夜结算完，没有人出局也要判定的条件 */
+  nightOver() {
+    const { s, content, context } = this.m;
+    s.winner ??= s.wins.map((id) => content.wins[id]).find((w) => w.atNightEnd && w.reached(context))?.camp ?? null;
+  }
   /** 随获胜阵营一起赢的人 */
   winners(): Seat[] {
     return this.m.s.players.map((p) => p.seat).filter((x) => this.m.context.sideOf(x) === this.m.s.winner);

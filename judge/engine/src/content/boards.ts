@@ -25,6 +25,9 @@ const twelve = (gods: RoleName[], wolves: RoleName[], villagers: RoleName[] = ['
   return { roles: [...gods, ...fill(villagers, 4, 'villager'), ...fill(wolves, 8 - gods.length, 'wolf')] };
 };
 
+/** 双身份的胜利条件 */
+const dualWins = ['wolfKillBabies', 'goodKillWolfCards', 'goodKeepQuiet'];
+
 /** 预设板子：只有数据。玩家自定义的板子也是同样的格式。 */
 export const boards = {
   /** 预女猎白 */
@@ -57,15 +60,23 @@ export const boards = {
   nightmare: twelve(['seer', 'witch', 'hunter', 'guard'], ['nightmare']),
   /** 奇迹商人 */
   merchant: twelve(['seer', 'witch', 'guard', 'merchant'], ['wolfKing']),
-  /** 双身份（金宝宝）：9 人，每人两张牌、两条命。六张神牌可以换成任意神牌。 */
+  /** 双身份（金宝宝）：9 人，每人两张牌、两条命，至少两个金宝宝。六张神牌可以换成任意神牌。 */
   dualIdentity: {
     cardsEach: 2,
-    mustDeal: ['goldenBaby'],
-    wins: ['wolfKillBabies', 'goodKillWolfCards'],
+    mustDeal: ['goldenBaby', 'goldenBaby'],
+    wins: dualWins,
     roles: [
       ...Array<RoleName>(7).fill('villager'), ...Array<RoleName>(3).fill('wolf'), 'lurkingWolf', 'copycat',
       'seer', 'witch', 'hunter', 'guard', 'idiot', 'scapegoat',
     ],
+  },
+  /** 双身份 6 人：不能有人拿到两张狼人 */
+  dualIdentitySix: {
+    cardsEach: 2,
+    mustDeal: ['goldenBaby'],
+    mustNotDeal: ['steelWolf'],
+    wins: dualWins,
+    roles: [...Array<RoleName>(6).fill('villager'), 'wolf', 'wolf', 'seer', 'witch', 'hunter', 'guard'],
   },
   /** 谍影重重：9 人，只看到下家的身份，夜里自己判断要不要睁眼 */
   guessRoles: {

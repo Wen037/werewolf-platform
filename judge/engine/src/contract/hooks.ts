@@ -188,6 +188,8 @@ export interface NightNotice {
  */
 export interface WinCondition {
   readonly camp: CampId;
+  /** 每夜结算完也要判定，不用等有人出局 */
+  readonly atNightEnd?: true;
   reached(g: GameView): boolean;
 }
 
