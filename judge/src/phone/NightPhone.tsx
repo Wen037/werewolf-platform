@@ -395,7 +395,7 @@ function Middle({ turn, team, solo, single, active, me, vote, sheriff, choice, u
   const bottle = (skill: 'save' | 'poison') => {
     const k = solo.find((x) => x.skill === skill);
     const name = t.skills[skill]!.button;
-    if (k) return <NightButton key={skill} glow={undecided} on={active === k} onClick={() => act.skill(k)}>{name}</NightButton>;
+    if (k) return <NightButton key={skill} glow={undecided} on={active === k} onClick={() => act.skill(k)} tip={skill === 'poison' && hints ? t.nightTips.potion : undefined}>{name}</NightButton>;
     let why = t.cannotUse;
     if (used.length) why = t.onePerNight;
     else if (skill === 'save' && !turn.knives?.length) why = t.nobodyHit;
@@ -410,7 +410,6 @@ function Middle({ turn, team, solo, single, active, me, vote, sheriff, choice, u
       {turn.gift && solo.length > 0 && <span className="text-sm text-balance">{t.giftLater}</span>}
       {turn.dreamt !== undefined && solo.length > 0 && <span className="text-sm text-balance">{t.dreamt(turn.dreamt)}</span>}
       {turn.dancing ? masked() : picked() && <strong className="text-2xl leading-tight">{picked()}</strong>}
-      {turn.potions && hints && undecided && solo.length > 0 && <span className="text-sm text-balance">{t.nightTips.potion}</span>}
       {turn.potions ? (['save', 'poison'] as const).map(bottle) : !single && solo.map((k) => (
         <NightButton key={k.skill} glow={undecided} on={active === k} onClick={() => act.skill(k)}>{t.skills[k.skill]?.button ?? k.skill}</NightButton>
       ))}
@@ -425,10 +424,12 @@ function Middle({ turn, team, solo, single, active, me, vote, sheriff, choice, u
   );
 }
 
-function NightButton({ on, glow, disabled, onClick, children }: { on: boolean; glow?: boolean; disabled?: boolean; onClick?: () => void; children: string }) {
+/** `tip` is a smaller second line inside the button. */
+function NightButton({ on, glow, disabled, onClick, tip, children }: { on: boolean; glow?: boolean; disabled?: boolean; onClick?: () => void; tip?: string; children: string }) {
   return (
-    <button type="button" aria-pressed={on} disabled={disabled} onClick={onClick} data-on={on || undefined} data-glow={glow || undefined} className="btn-night min-h-11 min-w-[60%] rounded-lg px-3 py-1 text-[15px] font-bold">
+    <button type="button" aria-label={tip && children} aria-description={tip} aria-pressed={on} disabled={disabled} onClick={onClick} data-on={on || undefined} data-glow={glow || undefined} className="btn-night min-h-11 min-w-[60%] rounded-lg px-3 py-1 text-[15px] font-bold">
       {children}{on && <Tick />}
+      {tip && <span className="block text-[13px] leading-tight font-normal">{tip}</span>}
     </button>
   );
 }
