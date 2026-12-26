@@ -191,7 +191,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         {/* Stays at the bottom, because a big table pushes it off a small screen. */}
         <div className={`sticky bottom-0 z-5 -mx-5 flex flex-wrap justify-center gap-x-6 bg-night/90 px-5 pb-3 whitespace-nowrap max-[379px]:gap-x-4 ${peeking ? 'invisible' : ''}`}>
           {game.votes.length > 0 && <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setSheet('votes')}>{t.voteRecord}</button>}
-          <GuideButton board={room.board} className="text-sm underline" />
+          <GuideButton board={room.board} wolfGuard={room.wolfGuard} className="text-sm underline" />
           {isHost && <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setSheet('end')}>{common.endGame}</button>}
         </div>
       </main>

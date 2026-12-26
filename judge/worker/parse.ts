@@ -1,4 +1,4 @@
-import type { ClientMessage, Envelope } from '../shared/protocol.ts';
+import { WOLF_GUARD, type ClientMessage, type Envelope } from '../shared/protocol.ts';
 import { RoomError } from './errors.ts';
 
 const MESSAGE_LIMIT = 2000;
@@ -24,6 +24,7 @@ const fields: Record<ClientMessage['type'], Record<string, Check>> = {
   addRobot: { seat: number, lang: (v) => v === 'zh' || v === 'en' },
   setBoard: { board: text },
   setSeconds: { step: text, seconds: number },
+  setWolfGuard: { rule: (v) => (WOLF_GUARD as readonly unknown[]).includes(v) },
   start: {},
   swapCards: {},
   ready: {},

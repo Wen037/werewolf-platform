@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { boardProblem, castText, findBoard, isCustom, robotFits } from '../../shared/boards.ts';
+import { boardProblem, castText, findBoard, wolfCanGuard, isCustom, robotFits } from '../../shared/boards.ts';
 import { SECONDS_MAX, SECONDS_MIN, SECONDS_STEP, timerName } from '../../shared/steps.ts';
-import { BENCH_SECONDS, type ClientMessage, type ErrorCode } from '../../shared/protocol.ts';
+import { BENCH_SECONDS, WOLF_GUARD, type ClientMessage, type ErrorCode } from '../../shared/protocol.ts';
 import { dropTicket } from '../api.ts';
 import { GuideButton } from '../BoardGuide.tsx';
 import { BoardList } from '../BoardList.tsx';
 import { ProblemText } from '../CustomBoard.tsx';
 import { isWaiting, Tick, useDone } from '../feedback.tsx';
+import { wolfGuardRules } from '../guide-text.ts';
 import { HintsButton } from '../HintsButton.tsx';
 import { useHints } from '../hints.ts';
 import { useLang } from '../i18n.tsx';
@@ -22,6 +23,9 @@ import { BottomBar } from './BottomBar.tsx';
 import type { PhoneProps } from './types.ts';
 
 type Open = 'share' | 'board' | 'seconds' | 'voice' | 'close' | 'leave' | 'newPhone' | 'robot' | { clear: number; name: string; robot: boolean } | null;
+
+/** The room whose settings this host has opened, so that they stop glowing. */
+const SETTINGS_SEEN = 'settingsSeen';
 
 export function LobbyPhone({ room, live, waiting, done, error, send, voice, clockGap }: PhoneProps & { voice: Voice; clockGap: number }) {
   const { lang, t } = useLang();
@@ -40,9 +44,17 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
   /** Seconds until this player may sit down again, after the host moved them out. */
   const benched = useSeconds(me.benched, clockGap, BENCH_SECONDS);
   const empty = seats.filter((s) => s.name === null).map((s) => s.seat);
+  const [settingsSeen, setSettingsSeen] = useState(() => localStorage.getItem(SETTINGS_SEEN) === room.code);
+  const openSettings = () => {
+    localStorage.setItem(SETTINGS_SEEN, room.code);
+    setSettingsSeen(true);
+    setOpen('seconds');
+  };
   const hints = useHints().on;
   /** What a newcomer should do next. */
   const next = me.seat === null && empty.length ? (benched || sitting ? null : 'sit') : !isHost ? (me.seat === null ? null : 'seated') : needsVoice ? 'voice' : empty.length ? 'invite' : 'start';
+  /** Shows a tap at once, before the server has answered. */
+  const poisonNow = waiting.findLast((m) => m.type === 'setWolfGuard')?.rule ?? room.wolfGuard;
   const looks = useNamedSeats(seats, me.seat).map((s) => (s.seat === sitting ? { ...s, tag: t.sitting, mine: true } : benched ? { ...s, dim: true } : { ...s, open: hints && next === 'sit' && s.tone === 'empty' }));
 
   const othersSit = seats.some((s) => s.name !== null && s.seat !== me.seat);
@@ -62,6 +74,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
   };
   const board = findBoard(room.board)!;
   const boardName = board.name[lang];
+  const poisonRule = wolfCanGuard(board);
   if (me.claim !== null || (open === 'newPhone' && me.seat === null)) return <NewPhone room={room} live={live} waiting={waiting} done={done} error={error} send={send} onBack={shut} />;
   const quiet = 'btn min-w-[60%] btn-dark';
 
@@ -88,6 +101,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
           {!room.test && <p className="mt-1 text-sm text-soft">{isHost ? (me.seat !== null && othersSit ? t.kickHint : t.inviteSub) : benched ? t.benchedSub(benched) : me.watching ? (empty.length ? t.watchLobbySub : t.watchFullSub) : t.findSeatSub}</p>}
           {isCustom(room.board) && <p className="mt-1 text-sm"><strong>{t.players(seats.length)}{board.cardsEach > 1 && ` · ${t.cardsOf(seats.length * board.cardsEach)}`}{t.colon}</strong>{castText(board, lang)}</p>}
         </div>
+        {poisonRule && room.wolfGuard !== 'blocks' && <p className="text-sm"><strong>{t.wolfGuardShort}{wolfGuardRules[room.wolfGuard].name[lang]}{t.colon}</strong>{wolfGuardRules[room.wolfGuard].text[lang]}</p>}
         <SeatColumns seats={looks} robot={robotSeat(room.seats)} onPick={pick}>
           <span className="text-sm">{t.seated}</span>
           <strong className="text-3xl tabular-nums">
@@ -111,11 +125,11 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
           {isHost && (
             <div className="grid grid-cols-2 gap-2">
               <button type="button" className="btn btn-dark text-[15px]" onClick={() => setOpen('board')}>{t.changeBoard}</button>
-              <button type="button" className="btn btn-dark text-[15px]" onClick={() => setOpen('seconds')}>{t.settings}</button>
+              <button type="button" data-glow={!settingsSeen || undefined} className="btn btn-dark text-[15px]" onClick={openSettings}>{t.settings}</button>
             </div>
           )}
           <div className="grid auto-cols-fr grid-flow-col gap-2 text-sm">
-            <GuideButton board={room.board} className="underline" />
+            <GuideButton board={room.board} wolfGuard={room.wolfGuard} className="underline" />
             <HowToButton />
             <HintsButton />
             {!isHost && me.seat === null && !room.test && (
@@ -128,7 +142,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
             )}
           </div>
         </div>
-        <BottomBar live={live} waiting={waiting} error={error} note={taken ? t.seatHasSomeone(taken) : needsVoice && !empty.length ? t.voiceFirst : hints && next ? t.tips[next] : undefined}>
+        <BottomBar live={live} waiting={waiting} error={error} note={taken ? t.seatHasSomeone(taken) : needsVoice && !empty.length ? t.voiceFirst : next === 'start' && !settingsSeen ? t.settingsFirst(poisonRule) : hints && next ? t.tips[next] : undefined}>
           <button type="button" disabled={!isHost || empty.length > 0 || !live || busy} data-hint={next === 'start' || undefined} className="btn btn-gold" onClick={() => (needsVoice ? setOpen('voice') : send({ type: 'start' }))}>
             {isWaiting(waiting, 'start') ? t.sending : isHost ? t.startGame : empty.length ? t.waitSeats : t.waitHost}
           </button>
@@ -147,13 +161,28 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
       {open === 'seconds' && (
         <Sheet onClose={shut}>
           <h2 className="text-xl">{t.settings}</h2>
+          {poisonRule && (
+            <section aria-label={t.wolfGuard}>
+              <h3 className="font-bold">{t.wolfGuard}</h3>
+              <p className="pb-2 text-sm text-muted">{t.wolfGuardNote}</p>
+              <div className="grid grid-cols-2 gap-2">
+                {WOLF_GUARD.map((rule) => (
+                  <button key={rule} type="button" aria-pressed={rule === poisonNow} disabled={!live} onClick={() => rule !== poisonNow && send({ type: 'setWolfGuard', rule })}
+                    className={`min-h-11 rounded-lg border-[1.5px] px-1 py-1 text-sm font-bold ${rule === poisonNow ? 'border-gold bg-gold text-ink' : 'border-rule bg-white/6'}`}>
+                    {wolfGuardRules[rule].name[lang]}
+                  </button>
+                ))}
+              </div>
+              <p className="pt-2 text-sm text-muted">{wolfGuardRules[poisonNow].text[lang]}</p>
+            </section>
+          )}
           <p className="text-sm text-muted">{t.secondsHint(SECONDS_MIN, SECONDS_MAX)}</p>
           <div>
             {room.steps.map((id) => (
               <Stepper key={id} name={timerName(id)[lang]} value={room.seconds[id]!} busy={isWaiting(waiting, 'setSeconds')} onChange={(seconds) => send({ type: 'setSeconds', step: id, seconds })} />
             ))}
           </div>
-          <SavedLine saving={isWaiting(waiting, 'setSeconds')} done={done} error={error} />
+          <SavedLine saving={isWaiting(waiting, 'setSeconds') || isWaiting(waiting, 'setWolfGuard')} done={done} error={error} />
           <button type="button" className="btn btn-gold" onClick={shut}>{t.done}</button>
         </Sheet>
       )}
@@ -210,7 +239,9 @@ function BoardSheet({ room, waiting, onClose, onPick }: { room: PhoneProps['room
 
 function SavedLine({ saving, done, error }: { saving: boolean; done: ClientMessage | null; error: ErrorCode | null }) {
   const { t } = useLang();
-  const saved = useDone(done, 'setSeconds');
+  const seconds = useDone(done, 'setSeconds');
+  const rule = useDone(done, 'setWolfGuard');
+  const saved = seconds || rule;
   if (error) return <ErrorText error={error} />;
   return <p role="status" className="min-h-6 text-center text-[15px]">{saving ? t.saving : saved && <>{t.saved}<Tick /></>}</p>;
 }

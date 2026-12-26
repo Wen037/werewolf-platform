@@ -79,6 +79,10 @@ export interface Move {
   choice?: string;
 }
 
+/** What happens when somebody is poisoned whom the Hidden Wolf guards, after mimicking the Guard: they are safe, or they are safe and the poisoner is out instead. */
+export const WOLF_GUARD = ['blocks', 'bounces'] as const;
+export type WolfGuard = (typeof WOLF_GUARD)[number];
+
 export type RoomAction =
   | { type: 'sit'; seat: number }
   | { type: 'stand' }
@@ -89,6 +93,7 @@ export type RoomAction =
   | { type: 'addRobot'; seat: number; lang: 'zh' | 'en' }
   | { type: 'setBoard'; board: string }
   | { type: 'setSeconds'; step: string; seconds: number }
+  | { type: 'setWolfGuard'; rule: WolfGuard }
   | { type: 'start' }
   | { type: 'swapCards' }
   | { type: 'ready' }
@@ -439,6 +444,8 @@ export interface RoomView {
   password: string;
   board: string;
   seconds: Record<string, number>;
+  /** Only matters on a board where `wolfCanGuard`. */
+  wolfGuard: WolfGuard;
   /** Timed steps of this board, in order: the night first, then the day. */
   steps: string[];
   seats: SeatView[];

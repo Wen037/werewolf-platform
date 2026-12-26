@@ -127,7 +127,7 @@ export interface Player {
 export interface NightRecord {
   /** aimed 是出手时选的号码，target 是实际落在谁身上 */
   attacks: { cause: CauseId; target: Seat; aimed: Seat; by: Seat[] }[];
-  shields: { target: Seat; blocks: CauseId[]; by: Seat | null }[];
+  shields: { target: Seat; blocks: CauseId[]; by: Seat | null; bounces?: CauseId[] }[];
   heals: { target: Seat; cures: CauseId[]; by: Seat | null }[];
   /** 今晚互换号码的人 */
   swaps: [Seat, Seat][];
