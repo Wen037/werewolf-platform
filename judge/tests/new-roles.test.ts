@@ -92,6 +92,60 @@ describe('the White Wolf King', () => {
   });
 });
 
+describe('two of the same special wolf', () => {
+  it('each White Wolf King takes somebody along, on different days', () => {
+    const t = Game.of({ wolf: 2, whiteWolfKing: 2, seer: 1, witch: 1, hunter: 1, villager: 7 });
+    const [one, two] = t.many('whiteWolfKing');
+    const [a, b, c] = t.many('villager');
+    t.waitFor('wolves');
+    expect(Object.values(t.turn(one!)!.packRoles!).sort()).toEqual(['whiteWolfKing', 'whiteWolfKing', 'wolf', 'wolf']);
+    t.until('speech');
+    t.use(one!, 'boomTake', a!);
+    expect([t.isOut(one!), t.isOut(a!), t.isOut(two!)]).toEqual(['boom', 'taken', null]);
+    t.until('night').kill(c!);
+    t.until('speech');
+    expect(t.skills(two!)).toEqual(['selfDestruct', 'boomTake']);
+    t.use(two!, 'boomTake', b!);
+    expect([t.isOut(two!), t.isOut(b!)]).toEqual(['boom', 'taken']);
+    expect(t.view('screen').game!.seats.filter((x) => x.role === 'whiteWolfKing')).toHaveLength(2);
+  });
+
+  it('a White Wolf King may take the other one along', () => {
+    const t = Game.of({ wolf: 1, whiteWolfKing: 2, seer: 1, hunter: 1, villager: 7 });
+    const [one, two] = t.many('whiteWolfKing');
+    t.until('speech');
+    t.use(one!, 'boomTake', two!);
+    expect([t.isOut(one!), t.isOut(two!)]).toEqual(['boom', 'taken']);
+    t.until('night');
+  });
+
+  it.each([['wolfBeauty', 'charm'], ['wolfWitch', 'check'], ['eclipseConsort', 'eclipse'], ['phantomKing', 'cloak']])('two of %s act in the same step, each for themselves', (role, skill) => {
+    const t = Game.of({ wolf: 1, [role]: 2, seer: 1, hunter: 1, villager: 7 });
+    const both = t.many(role);
+    const villagers = t.many('villager');
+    t.waitFor(role);
+    both.forEach((x, i) => {
+      const targets = skill === 'cloak' ? [] : [villagers[i]!];
+      expect(t.turn(x)!.skills.map((k) => k.skill)).toEqual([skill]);
+      t.use(x, skill, ...targets);
+      expect(t.turn(x)!.used).toEqual([{ skill, targets: targets.map(t.seat) }]);
+    });
+  });
+
+  it('only the one charmed by the Wolf Beauty who leaves goes along', () => {
+    const t = Game.of({ wolf: 1, wolfBeauty: 2, seer: 1, hunter: 1, villager: 7 });
+    const [one, two] = t.many('wolfBeauty');
+    const [a, b] = t.many('villager');
+    t.waitFor('wolfBeauty');
+    t.use(one!, 'charm', a!);
+    t.use(two!, 'charm', b!);
+    t.vote(one!);
+    t.until('news');
+    t.until('night');
+    expect([t.isOut(one!), t.isOut(a!), t.isOut(two!), t.isOut(b!)]).toEqual(['exile', 'love', null, null]);
+  });
+});
+
 describe('the Awakened White Wolf King', () => {
   const cast = { wolf: 1, awakenedWhiteWolfKing: 1, awakenedGuard: 1, witch: 1, villager: 5 };
   it('makes a player leave, who takes one along although nobody on the board can shoot', () => {

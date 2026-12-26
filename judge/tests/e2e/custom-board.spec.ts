@@ -41,6 +41,40 @@ test('the host puts a board together, and the players see who is in it', async (
   await expect(page.getByRole('button', { name: '骑士', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('two White Wolf Kings: the buttons for more are there once the wolf is chosen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await custom(page, '/test');
+  const king = page.getByRole('button', { name: '白狼王', exact: true });
+  const more = page.getByRole('button', { name: '白狼王增加', exact: true });
+  const less = page.getByRole('button', { name: '白狼王减少', exact: true });
+  const count = (name: string) => page.getByRole('status', { name, exact: true });
+  await expect(more).toHaveCount(0);
+  await king.click();
+  await expect(count('白狼王')).toHaveText('1');
+  await more.click();
+  await expect(count('白狼王')).toHaveText('2');
+  await expect(count('狼人')).toHaveText('3');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  // The last one taken away turns it off, and so does a tap on the name, however many there are.
+  await less.click();
+  await less.click();
+  await expect(king).toHaveAttribute('aria-pressed', 'false');
+  await expect(more).toHaveCount(0);
+  await king.click();
+  await more.click();
+  await king.click();
+  await expect(page.getByText('9 人：狼人×3、')).toBeVisible();
+  await king.click();
+  await more.click();
+  // There is one Nightmare at most.
+  await page.getByRole('button', { name: '梦魇', exact: true }).click();
+  await expect(page.getByRole('button', { name: '梦魇增加' })).toHaveCount(0);
+
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  await expect(page.getByText(/^9 人：.*白狼王×2/)).toBeVisible();
+});
+
 test('18 players fit a small phone and a laptop screen', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await custom(page, '/test');
