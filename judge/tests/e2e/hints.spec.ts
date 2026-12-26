@@ -33,6 +33,8 @@ test('the host goes back a step by day, and the record says so', async ({ page }
     if (await next.isEnabled()) await tapNext(page, { timeout: 1000 });
     await expect(title).toHaveText('放逐投票', { timeout: 300 });
   }).toPass({ timeout: 90_000, intervals: [50] });
+  // At the top, where the host sees it without scrolling.
+  expect((await page.getByRole('button', { name: '退回上一步' }).boundingBox())!.y).toBeLessThan(300);
   await page.getByRole('button', { name: '退回上一步' }).click();
   const ask = page.getByRole('dialog');
   await expect(ask.getByRole('heading')).toHaveText('退回到「白天发言」？');

@@ -37,7 +37,7 @@ export const guide: Part[] = [
     lines: [
       { zh: '白天的手机界面平时不显示身份，可以放心使用。只有按住看身份、点开「技能」时，别让人看到。', en: 'By day your phone does not normally show your role, so you can use it freely. Just keep it to yourself while you hold for your role or open Skill.' },
       { zh: '轮流发言，说完由房主点「下一阶段」。投票在手机上点。', en: 'Take turns to talk. Then the host taps Next stage. You vote on your phone.' },
-      { zh: '点错了，房主可以「退回上一步」，只能退到当天。', en: 'Tapped wrong? The host can go back a step, within the same day.' },
+      { zh: '点错了，房主点上方的「退回上一步」，只能退到当天。', en: 'Tapped wrong? The host can go back a step at the top, within the same day.' },
     ],
   },
   {

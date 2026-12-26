@@ -158,8 +158,13 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
     }>
       <main className="over-rose flex flex-1 flex-col gap-2 px-5 [&_button]:[text-shadow:none]" style={seatSize(room.seats.length, DAY_AROUND)}>
         <div className={`flex min-h-11 flex-none items-center justify-between gap-3 ${peeking ? 'invisible' : ''}`}>
-          <h1 className="min-w-0 text-[26px]">{stage.kind === 'exit' && stage.asks ? title : task?.title ?? title}</h1>
-          {!task && leads && game.next && <button type="button" disabled={!live || busy} data-glow onClick={() => setSheet('next')} className="btn-gold min-h-11 flex-none rounded-xl px-4 text-[15px] font-bold whitespace-nowrap">{t.nextStage}</button>}
+          <h1 className="min-w-0 text-[26px] max-[379px]:text-[22px]">{stage.kind === 'exit' && stage.asks ? title : task?.title ?? title}</h1>
+          {leads && (game.back || (!task && game.next)) && (
+            <div className="flex flex-none gap-2">
+              {game.back && <button type="button" disabled={!live || busy} onClick={() => setSheet('back')} className="btn-line min-h-11 rounded-xl px-2.5 text-sm font-bold whitespace-nowrap">{t.back}</button>}
+              {!task && game.next && <button type="button" disabled={!live || busy} data-glow onClick={() => setSheet('next')} className="btn-gold min-h-11 flex-none rounded-xl px-4 text-[15px] font-bold whitespace-nowrap">{t.nextStage}</button>}
+            </div>
+          )}
         </div>
         <div className={peeking ? 'invisible' : ''}><StatusLine live={live} waiting={waiting} error={error} note={note() ?? (hints ? tip() : undefined)} /></div>
         <SeatColumns seats={looks} robot={robotSeat(room.seats)} onPick={choose} foot={foot()} bare={peeking}>
@@ -181,7 +186,6 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         <div className={`sticky bottom-0 z-5 -mx-5 flex flex-wrap justify-center gap-x-6 bg-night/90 px-5 pb-3 whitespace-nowrap max-[379px]:gap-x-4 ${peeking ? 'invisible' : ''}`}>
           {game.votes.length > 0 && <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setSheet('votes')}>{t.voteRecord}</button>}
           <GuideButton board={room.board} className="text-sm underline" />
-          {leads && game.back && <button type="button" disabled={!live || busy} className="min-h-11 text-sm font-bold underline" onClick={() => setSheet('back')}>{t.back}</button>}
           {isHost && <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setSheet('end')}>{common.endGame}</button>}
         </div>
       </main>
