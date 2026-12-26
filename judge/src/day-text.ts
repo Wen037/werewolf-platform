@@ -113,7 +113,7 @@ const zh = {
   held: '被守护',
   voteName: (v: Pick<VoteNote, 'type' | 'round'>) => `${v.type === 'sheriffVote' ? '选警长' : '放逐投票'}${v.round === 2 ? '，平票再投' : ''}`,
   voteTitle: (v: VoteNote): string => `第 ${v.day} 天${zh.voteName(v)}${v.undone ? '（作废）' : ''}`,
-  blocked: (causes: string[]) => `${whyBlocked({ poison: '被毒', poisonOrDream: '被毒或被梦亡', sealed: '被恐惧', lovesick: '殉情', exposed: '被纯白之女查验', hexed: '被狼巫查验', induced: '被引爆' }, causes, (list) => `你${list.join('、')}`) ?? '这样出局'}，无法发动技能。`,
+  blocked: (causes: string[]) => `${whyBlocked({ poison: '被毒', poisonOrDream: '被毒或被梦亡', sealed: '被恐惧', lovesick: '殉情', exposed: '被纯白之女查验', hexed: '被狼巫查验', induced: '被引爆', duel: '被骑士决斗' }, causes, (list) => `你${list.join('、')}`) ?? '这样出局'}，无法发动技能。`,
   take: '你要带走',
   name: '你指定',
   firstWay: (clockwise: boolean, seat: number) => `${turnZh(clockwise)}，${seat} 号先发言`,
@@ -383,7 +383,7 @@ const en: typeof zh = {
   voteName: (v) => `${v.type === 'sheriffVote' ? 'Sheriff' : 'Exile'} vote${v.round === 2 ? ', after a tie' : ''}`,
   voteTitle: (v) => `Day ${v.day}: ${en.voteName(v)}${v.undone ? ' (undone)' : ''}`,
   blocked: (causes) => {
-    const why = whyBlocked({ poison: 'were poisoned', poisonOrDream: 'were poisoned or lost to a dream', sealed: 'were blocked by the Nightmare', lovesick: 'left for love', exposed: 'were checked by the Pure Lady', hexed: 'were checked by the Wolf Witch', induced: 'were made to self-destruct' }, causes, (list) => list.join(' and '));
+    const why = whyBlocked({ poison: 'were poisoned', poisonOrDream: 'were poisoned or lost to a dream', sealed: 'were blocked by the Nightmare', lovesick: 'left for love', exposed: 'were checked by the Pure Lady', hexed: 'were checked by the Wolf Witch', induced: 'were made to self-destruct', duel: 'lost to the Knight in a duel' }, causes, (list) => list.join(' and '));
     return why ? `You ${why}, so you cannot use your skill.` : 'You cannot use your skill when you leave this way.';
   },
   take: 'You shoot',
