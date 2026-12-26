@@ -139,12 +139,14 @@ function justShot(s: GameState): { named?: number } {
 const shotBy = (s: GameState, e: LogEvent): boolean =>
   e.public && (e.type === 'shoot' || (e.type === 'take' && s.log.some((x) => x.type === 'induced' && x['seat'] === e['by'])));
 
-export const firstAfter = (s: GameState, sheriff: Seat, clockwise: boolean) => new Match(content, s).speaking.after(sheriff, clockwise)[0] ?? sheriff;
+/** Who speaks first if the sheriff picks this side. The robot does not talk, so it is passed over. */
+export const firstBeside = (s: GameState, clockwise: boolean, robot?: Seat): Seat => new Match(content, s).speaking.orderBeside(clockwise, s.speaking!.dead).find((x) => x !== robot) ?? s.sheriff!;
 
 /** The stage that shows the engine's current phase of the day. */
 export function dayStage(s: GameState): DayStage {
   const day = s.round;
   const { phase, speaking } = s;
+  const besideDead = speaking?.dead !== undefined && { dead: speaking.dead };
   const order = () => speaking!.order.filter((x) => !s.players[x - 1]!.out);
   switch (phase.kind) {
     case 'signup':
@@ -160,8 +162,8 @@ export function dayStage(s: GameState): DayStage {
       return { kind: 'exit', day, badge: phase.entries.find((e) => e.hasBadge)?.seat ?? null, keeps: phase.entries.some((e) => e.hasBadge && !s.players[e.seat - 1]!.out), asks: engine.exitAsked(s), ...justShot(s), ...(justBlown(s) && { blown: true as const }) };
     case 'speech':
       return speaking!.chosenBy !== null
-        ? { kind: 'direction', day, sheriff: speaking!.chosenBy, first: { clockwise: firstAfter(s, speaking!.chosenBy, true), counter: firstAfter(s, speaking!.chosenBy, false) } }
-        : { kind: 'speech', day, ...(s.withheld && { late: true as const }), order: order(), clockwise: speaking!.clockwise, start: s.sheriff === null ? 'random' : s.players[s.sheriff - 1]!.absent ? 'absent' : 'chosen' };
+        ? { kind: 'direction', day, sheriff: speaking!.chosenBy, first: { clockwise: firstBeside(s, true), counter: firstBeside(s, false) }, ...besideDead }
+        : { kind: 'speech', day, ...(s.withheld && { late: true as const }), order: order(), clockwise: speaking!.clockwise, start: s.sheriff === null ? 'random' : s.players[s.sheriff - 1]!.absent ? 'absent' : 'chosen', ...besideDead };
     case 'verdict':
       return { kind: 'verdict', day, seat: phase.seat };
     case 'exileVote':

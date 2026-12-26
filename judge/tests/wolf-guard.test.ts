@@ -73,8 +73,8 @@ describe('what the Hidden Wolf does against poison after mimicking the Guard', (
 
   it('is in the guide of the room', () => {
     for (const rule of WOLF_GUARD) for (const lang of ['zh', 'en'] as const) {
-      expect(boardRules(findBoard('mirror')!, rule).map((x) => x.text[lang]).join()).toContain(wolfGuardRules[rule].text[lang]);
+      expect(boardRules(findBoard('mirror')!, { wolfGuard: rule, speakingFrom: 'sheriff' }).map((x) => x.text[lang]).join()).toContain(wolfGuardRules[rule].text[lang]);
     }
-    expect(boardRules(findBoard('classic')!, 'blocks').map((x) => x.title.zh)).not.toContain('机械守卫和毒药');
+    expect(boardRules(findBoard('classic')!).map((x) => x.title.zh)).not.toContain('机械守卫和毒药');
   });
 });

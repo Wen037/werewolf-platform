@@ -1,8 +1,7 @@
 import { useCallback, useState } from 'react';
 import { campCounts, castText, findBoard, roles, skillText, type Board, type Camp } from '../shared/boards.ts';
-import type { WolfGuard } from '../shared/protocol.ts';
 import { artOf } from './art.ts';
-import { boardRules, comboGuide, introOf, pointsOf } from './guide-text.ts';
+import { boardRules, comboGuide, introOf, pointsOf, type Picked } from './guide-text.ts';
 import { useLang } from './i18n.tsx';
 import { ShareButton } from './ShareButton.tsx';
 import { Sheet } from './ui.tsx';
@@ -17,7 +16,7 @@ export const boardOfLink = (id = '') => findBoard(id.replaceAll('_', ':'));
  * Opens what the board is about and what each of its roles does. Shows only the public list of roles, never who has which.
  * Not on the phones of players at night: the bright page would give away whose eyes are open.
  */
-export function GuideButton({ board, wolfGuard, className = '' }: { board: string; /** What the host of this room picked. */ wolfGuard?: WolfGuard; className?: string }) {
+export function GuideButton({ board, picked, className = '' }: { board: string; /** What the host of this room picked. */ picked?: Picked; className?: string }) {
   const { lang, t } = useLang();
   const [open, setOpen] = useState(false);
   const shut = useCallback(() => setOpen(false), []);
@@ -26,16 +25,16 @@ export function GuideButton({ board, wolfGuard, className = '' }: { board: strin
       <button type="button" aria-label={t.guideOf(findBoard(board)!.name[lang])} onClick={() => setOpen(true)} className={`min-h-11 flex-none font-bold ${className}`}>
         {t.guide}
       </button>
-      {open && <GuideSheet board={board} wolfGuard={wolfGuard} onClose={shut} />}
+      {open && <GuideSheet board={board} picked={picked} onClose={shut} />}
     </>
   );
 }
 
-function GuideSheet({ board, wolfGuard, onClose }: { board: string; wolfGuard?: WolfGuard; onClose: () => void }) {
+function GuideSheet({ board, picked, onClose }: { board: string; picked?: Picked; onClose: () => void }) {
   const { t } = useLang();
   return (
     <Sheet onClose={onClose}>
-      <Guide board={findBoard(board)!} wolfGuard={wolfGuard} />
+      <Guide board={findBoard(board)!} picked={picked} />
       <div className="sticky -bottom-5 -mx-5 -mb-5 glass-bar p-4">
         <button type="button" className="btn btn-gold w-full" onClick={onClose}>{t.close}</button>
       </div>
@@ -43,7 +42,7 @@ function GuideSheet({ board, wolfGuard, onClose }: { board: string; wolfGuard?: 
   );
 }
 
-export function Guide({ board, wolfGuard }: { board: Board; wolfGuard?: WolfGuard }) {
+export function Guide({ board, picked }: { board: Board; picked?: Picked }) {
   const { lang, t } = useLang();
   const [manual, setManual] = useState(false);
   const url = guideLink(board.id);
@@ -70,7 +69,7 @@ export function Guide({ board, wolfGuard }: { board: Board; wolfGuard?: WolfGuar
       )}
       {intro && <p className="text-[15px]">{intro[lang]}</p>}
       <dl className="flex flex-col gap-2 rounded-xl border border-rule bg-white/6 p-3 text-sm">
-        {boardRules(board, wolfGuard).map(({ title, text }) => (
+        {boardRules(board, picked).map(({ title, text }) => (
           <div key={title.en}>
             <dt className="font-bold">{title[lang]}</dt>
             <dd>{text[lang]}</dd>

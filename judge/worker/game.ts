@@ -2,7 +2,7 @@ import { content, engine, isFlowAction, mvp, OPEN_EYES, RuleError, type Action, 
 import { CHAT_MAX, type CardView, type DrawnPick, type GameView, type Move, type PublicEvent, type RecordEntry, type Stage, type TurnView } from '../shared/protocol.ts';
 import { COUNTDOWN, WAKE_SECONDS, daySteps, defaultSeconds, happens, stageSeconds, timerOf } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
-import { afterTalk, dayStage, dayView, firstAfter, isDayStage, lastCall, lastWordsSince, leftSince, newsSince, silentNight, skipExit, statuses, toDayAction, votesOf, type DayAction, type DayStage } from './day.ts';
+import { afterTalk, dayStage, dayView, firstBeside, isDayStage, lastCall, lastWordsSince, leftSince, newsSince, silentNight, skipExit, statuses, toDayAction, votesOf, type DayAction, type DayStage } from './day.ts';
 import { drawnAtEnd, packKillAtEnd, type Drawn } from './chance.ts';
 import { RoomError } from './errors.ts';
 import { toAction, turnOf, type ChatLine } from './night.ts';
@@ -446,10 +446,7 @@ function stageOf({ robot }: Game, state: GameState): DayStage {
     // Someone has to be named even if everyone else is gone.
     case 'speech': return people(stage.order).length ? { ...stage, order: people(stage.order) } : stage;
     case 'exilePk': return stage.tied.includes(seat) ? { ...stage, silent: seat } : stage;
-    case 'direction': {
-      const { clockwise, counter } = stage.first;
-      return { ...stage, first: { clockwise: clockwise === seat ? firstAfter(state, seat, true) : clockwise, counter: counter === seat ? firstAfter(state, seat, false) : counter } };
-    }
+    case 'direction': return { ...stage, first: { clockwise: firstBeside(state, true, seat), counter: firstBeside(state, false, seat) } };
     case 'over': return { ...stage, mvp: mvp(people(stage.winners), Object.fromEntries(stage.players.map((p) => [p.seat, p.score]))) };
     default: return stage;
   }
@@ -477,7 +474,7 @@ function opening(g: Game, stage: DayStage): RecordEntry[] {
   const { day } = stage;
   if (goesOn(g)) return [];
   if (stage.kind === 'exilePk') return [{ day, tied: stage.tied }];
-  if (stage.kind === 'speech') return stage.start === 'again' ? [] : [{ day, order: { first: stage.order[0]!, clockwise: stage.clockwise, start: stage.start } }];
+  if (stage.kind === 'speech') return stage.start === 'again' ? [] : [{ day, order: { first: stage.order[0]!, clockwise: stage.clockwise, start: stage.start, ...(stage.dead !== undefined && { dead: stage.dead }) } }];
   if (stage.kind !== 'campaign') return [];
   if (stage.round === 2) return [{ day, tied: stage.candidates }];
   if (g.record?.some((e) => e.day === day && 'order' in e)) return [];

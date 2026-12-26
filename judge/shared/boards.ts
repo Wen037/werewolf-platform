@@ -96,6 +96,9 @@ export function withMode(board: Board, mode: Mode): string {
   return customId({ ...counts, villager: Math.max(0, cards - total()) }, mode);
 }
 
+/** Somebody can become sheriff, so the host decides where the talk starts. */
+export const sheriffRuns = ({ guess }: Board): boolean => !guess;
+
 /** The Hidden Wolf can learn the Guard's skill, and somebody can use poison, so the host decides what happens when they meet. The Merchant may give a poison away. */
 export const wolfCanGuard = ({ roles: r }: Board): boolean => !!r.hiddenWolf && !!r.guard && !!(r.witch || r.merchant);
 
