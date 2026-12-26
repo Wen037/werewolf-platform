@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { findBoard } from '../../shared/boards.ts';
 import type { GameView, RoomView, Ticket } from '../../shared/protocol.ts';
-import { COUNTDOWN, stageSeconds, stepName, nightSeconds } from '../../shared/steps.ts';
+import { COUNTDOWN, DAWN_COUNTDOWN, stageSeconds, stepName, nightSeconds } from '../../shared/steps.ts';
 import { dropTicket, loadTicket } from '../api.ts';
 import { daySeats, goneTag } from '../day-seats.ts';
 import { shownRole } from '../known.ts';
@@ -142,7 +142,7 @@ function Judge({ room, game, clockGap, note }: { room: RoomView; game: GameView;
     <>
       <span className="flex items-center gap-1 text-xl">{words.top}{note}</span>
       <h1 className="text-4xl lg:text-6xl">{words.title}</h1>
-      {(stage.kind === 'night' || step) && <strong className={`h-44 text-[11rem] leading-none tabular-nums ${stage.kind === 'night' && left > 0 && left <= COUNTDOWN ? 'text-[#f0a9bc]' : 'text-[#b9aedb]'}`}>{step || (dawn && left <= COUNTDOWN) ? left : ''}</strong>}
+      {(stage.kind === 'night' || step) && <strong className={`h-44 text-[11rem] leading-none tabular-nums ${stage.kind === 'night' && left > 0 && left <= COUNTDOWN ? 'text-[#f0a9bc]' : 'text-[#b9aedb]'}`}>{step || (dawn && left <= DAWN_COUNTDOWN) ? left : ''}</strong>}
       {stage.kind === 'news' && stage.events.map((e, i) => 'votes' in e && <div key={i} className="w-full max-w-xl"><VoteList big note={noteOf(game, stage.day, e)} /></div>)}
       {stage.kind === 'over' ? <RoleGrid players={withFaces(stage.players, room.seats)} big /> : line && (
         <p className="max-w-2xl rounded-xl border-[1.5px] border-[#4a3f70] bg-[#1a1433] px-6 py-3 text-xl">{line}</p>

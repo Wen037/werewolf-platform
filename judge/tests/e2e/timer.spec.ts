@@ -46,7 +46,7 @@ test('the talk timer counts 120 seconds, shakes for the last ten, and starts aga
 });
 
 test('last words have no countdown on the phones or the big screen, and end when the host goes on', async ({ page }) => {
-  // Plays through a night, and the pause before daybreak takes ten seconds by itself.
+  // Plays through a night, and the pause before daybreak takes eight seconds by itself.
   test.setTimeout(60_000);
   const go = await stepper(page);
   await page.goto('/test');

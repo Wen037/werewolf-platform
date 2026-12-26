@@ -1,6 +1,6 @@
 import { content, engine, isFlowAction, mvp, OPEN_EYES, RuleError, type Action, type GameState, type RoleId, type RuleValue, type Seat } from '../engine/src/index.ts';
 import { CHAT_MAX, type CardView, type DrawnPick, type GameView, type Move, type PublicEvent, type RecordEntry, type Stage, type TurnView } from '../shared/protocol.ts';
-import { COUNTDOWN, WAKE_SECONDS, daySteps, defaultSeconds, happens, stageSeconds, timerOf } from '../shared/steps.ts';
+import { DAWN_COUNTDOWN, WAKE_SECONDS, daySteps, defaultSeconds, happens, stageSeconds, timerOf } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
 import { afterTalk, dayStage, dayView, firstBeside, isDayStage, lastCall, lastWordsSince, leftSince, newsSince, silentNight, skipExit, statuses, toDayAction, votesOf, type DayAction, type DayStage } from './day.ts';
 import { drawnAtEnd, packKillAtEnd, type Drawn } from './chance.ts';
@@ -17,7 +17,7 @@ const CLOSE_MS = 4_000;
 /** The wolves may only now learn whom they kill. Every table waits this long, however early they agreed. */
 const CLOSE_WOLVES_MS = 6_000;
 /** The judge asks everyone to compose their faces, then counts down. */
-const DAWN_MS = 5_000 + COUNTDOWN * 1000;
+const DAWN_MS = 5_000 + DAWN_COUNTDOWN * 1000;
 /** Time for the judge to finish asking before the countdown reaches the set number of seconds. */
 const VOICE_MS = 4_000;
 /** The call to run, after the reminder to look at one's own phone. */

@@ -47,7 +47,7 @@ export const defaultSeconds = (id: string): number => timed(id).seconds;
 
 /** How long this part of the night counts down on the screens. 0 when it does not. */
 export function nightSeconds(stage: { part: string; night: number; step?: string }, set: Record<string, number>): number {
-  if (stage.part === 'dawn') return COUNTDOWN + 1;
+  if (stage.part === 'dawn') return DAWN_COUNTDOWN + 1;
   if (stage.part === 'wake') return WAKE_SECONDS;
   return stage.part === 'act' ? stageSeconds({ kind: timerOf(stage.step!, stage.night) }, set) : 0;
 }
@@ -69,6 +69,8 @@ export const SECONDS_MAX = 90;
 export const SECONDS_STEP = 5;
 /** The judge counts down the last seconds of every step of the night, and of these stages of the day. */
 export const COUNTDOWN = 5;
+/** Before daybreak: "three, two, one", and then the day begins. */
+export const DAWN_COUNTDOWN = 3;
 export const COUNTED_BY_DAY = ['signup', 'lastCall', 'sheriffVote', 'exit', 'exileVote', 'revote', 'dusk', 'rescue'];
 
 /** Night steps, named as in the engine. */

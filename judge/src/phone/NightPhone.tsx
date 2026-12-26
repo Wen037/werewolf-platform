@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { roles } from '../../shared/boards.ts';
 import { CHAT_MAX, type ChatText, type ClientMessage, type GameView, type Move, type PastNote, type SkillView, type Stage, type TurnView } from '../../shared/protocol.ts';
-import { COUNTDOWN, nightSeconds, steps } from '../../shared/steps.ts';
+import { DAWN_COUNTDOWN, nightSeconds, steps } from '../../shared/steps.ts';
 import { goneTag } from '../day-seats.ts';
 import { dayTexts } from '../day-text.ts';
 import { Label, Tick } from '../feedback.tsx';
@@ -72,7 +72,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   const dawn = stage.part === 'dawn';
   const most = nightSeconds(stage, room.seconds);
   const left = useSeconds(most ? game.endsAt : null, clockGap, most);
-  const counting = acting || waking || (dawn && left <= COUNTDOWN);
+  const counting = acting || waking || (dawn && left <= DAWN_COUNTDOWN);
   const [choice, setChoice] = useState<Choice>(() => {
     // What was picked before the page was opened again.
     const last = known?.picks.at(-1);
@@ -245,7 +245,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
         <StatusLine live={live} waiting={waiting} error={error} note={note() ?? (hints || step ? tip() : undefined)} />
         <SeatColumns seats={looks} robot={robotSeat(room.seats)} onPick={tap} foot={foot}>
           {/* The same on every phone, whoever is acting. */}
-          <div className={counting ? '' : 'invisible'}><Clock night left={left} most={dawn ? COUNTDOWN : most} /></div>
+          <div className={counting ? '' : 'invisible'}><Clock night left={left} most={dawn ? DAWN_COUNTDOWN : most} /></div>
           <h1 className="text-[22px]">{head}</h1>
           {dawn && hints && <ul className="flex flex-col gap-1.5 text-[15px] leading-snug break-keep">{t.nightTips.dawn.map((line) => <li key={line}>{line}</li>)}</ul>}
           {game.me?.armed && !turn && <strong className="text-[17px] leading-snug text-balance text-[#f0708f]">{t.armed}</strong>}
