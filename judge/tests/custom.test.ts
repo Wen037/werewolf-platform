@@ -50,15 +50,15 @@ describe('custom boards', () => {
     expect(boardProblem(findBoard(id)!)).toBeNull();
     expect(engineBoard(id)).toMatchObject({ rules: { guessRoles: true, sheriff: false, witchSelfSave: 'never' } });
     expect(skillText('witch', id).zh).toContain('不能自救');
-    expect(boardProblem(findBoard(customId({ wolf: 3, knight: 1, villager: 5 }, 'guess'))!)).toEqual({ code: 'noGuess', role: 'knight' });
-    expect(() => room(customId({ wolf: 3, knight: 1, villager: 5 }, 'guess'))).toThrow('badRequest');
+    expect(boardProblem(findBoard(customId({ wolf: 3, merchant: 1, villager: 5 }, 'guess'))!)).toEqual({ code: 'noGuess', role: 'merchant' });
+    expect(() => room(customId({ wolf: 3, merchant: 1, villager: 5 }, 'guess'))).toThrow('badRequest');
   });
 
   it('keep their size and wolves when the way to play changes', () => {
-    const mixed = findBoard(customId({ wolf: 1, nightmare: 1, wolfKing: 1, seer: 1, knight: 1, villager: 4 }))!;
+    const mixed = findBoard(customId({ wolf: 1, nightmare: 1, wolfKing: 1, seer: 1, merchant: 1, villager: 4 }))!;
     const guess = findBoard(withMode(mixed, 'guess'))!;
     expect(guess).toMatchObject({ guess: true, players: 9, roles: { wolf: 1, nightmare: 1, wolfKing: 1, seer: 1, villager: 5 } });
-    expect(guess.roles).not.toHaveProperty('knight');
+    expect(guess.roles).not.toHaveProperty('merchant');
     expect(withMode(guess, 'usual')).toBe(customId({ wolf: 1, nightmare: 1, wolfKing: 1, seer: 1, villager: 5 }));
   });
 

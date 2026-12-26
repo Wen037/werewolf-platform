@@ -17,12 +17,12 @@ export const roles = {
   witch: new GodRole({ night: { witch: [k.save, k.poison] }, mimicGives: [k.poison] }),
   /** 猎人：每晚睁眼看开枪状态 */
   hunter: new GodRole({ night: { hunter: [k.fearStatus] }, skills: [k.shoot], mimicGives: [k.shoot] }),
-  idiot: new GodRole({ skills: [k.flip], mimicGives: [k.flip] }),
+  idiot: new GodRole({ joins: { idiot: [] }, skills: [k.flip], mimicGives: [k.flip] }),
   guard: new GodRole({ night: { guard: [k.guard] }, mimicGives: [k.guardAll] }),
-  knight: new GodRole({ skills: [k.duel], mimicGives: [k.duel] }),
+  knight: new GodRole({ joins: { knight: [] }, skills: [k.duel], mimicGives: [k.duel] }),
   mirror: new GodRole({ night: { mirror: [k.checkRole] }, mimicGives: [k.checkRole] }),
   gravekeeper: new GodRole({ night: { gravekeeper: [k.seeExiled] }, mimicGives: [k.seeExiled] }),
-  detective: new GodRole({ skills: [k.investigate, k.accuse], mimicGives: [k.investigate, k.accuse] }),
+  detective: new GodRole({ joins: { detective: [] }, skills: [k.investigate, k.accuse], mimicGives: [k.investigate, k.accuse] }),
   /** 警犬：侦探指定的人出局后才有技能，只有当晚能用 */
   dog: new GodRole({ night: { dog: [] }, skills: [k.hound], mimicGives: [k.hound] }),
   dancer: new GodRole({ night: { dancer: [k.dance] }, immune: ['poison'], mimicGives: [k.dance] }),
@@ -41,18 +41,18 @@ export const roles = {
   /** 子狐 */
   foxKit: new GodRole({ night: { foxKit: [k.bewitch] }, mimicGives: [k.bewitch] }),
   /** 河豚 */
-  pufferfish: new GodRole({ skills: [k.sting, k.venom], mimicGives: [k.sting] }),
-  whiteCat: new GodRole({ skills: [k.extraLife], mimicGives: [k.extraLife] }),
+  pufferfish: new GodRole({ joins: { pufferfish: [] }, skills: [k.sting, k.venom], mimicGives: [k.sting] }),
+  whiteCat: new GodRole({ joins: { whiteCat: [] }, skills: [k.extraLife], mimicGives: [k.extraLife] }),
 
-  bear: new GodRole({ skills: [k.roar], mimicGives: [k.roar] }),
+  bear: new GodRole({ joins: { bear: [] }, skills: [k.roar], mimicGives: [k.roar] }),
 
   /** 定序王子 */
-  sequencePrince: new GodRole({ skills: [k.rewind], mimicGives: [k.rewind] }),
+  sequencePrince: new GodRole({ joins: { sequencePrince: [] }, skills: [k.rewind], mimicGives: [k.rewind] }),
   /** 炼金魔女 */
   alchemist: new GodRole({ night: { alchemist: [k.mist] }, skills: [k.revive], mimicGives: [k.mist, k.revive] }),
 
   /** 替罪羊：放逐投票再次平票时，由他出局 */
-  scapegoat: new GodRole({ skills: [k.standIn], mimicGives: [k.standIn] }),
+  scapegoat: new GodRole({ joins: { scapegoat: [] }, skills: [k.standIn], mimicGives: [k.standIn] }),
   /** 复刻牌：只用在每人几张牌的板子，发牌时就变成同一人的另一张牌 */
   copycat: new VillagerRole({ copiesCard: true }),
 
@@ -94,10 +94,10 @@ export const roles = {
   /** 狼鸦之爪：狼队知道他是谁。狼不多了才进狼队，并得到觉醒爪击。 */
   ravenClaw: new WolfRole({ night: { wolves: [], ravenClaw: [k.ravenJoin] }, joins: { wolves: [k.packKnife] }, mimicGives: [k.ravenClaw], feature: [k.ravenClaw] }),
   /** 假面 */
-  masker: new WolfRole({ night: { masker: [k.peek, k.mask], wolves: [k.loneKnife] }, immune: ['poison'], mimicGives: [k.peek, k.mask], feature: [k.mask] }),
+  masker: new WolfRole({ night: { masker: [k.peek, k.mask], wolves: [k.loneKnife] }, joins: { wolves: [k.packKnife] }, immune: ['poison'], mimicGives: [k.peek, k.mask], feature: [k.mask] }),
 
   /** 咒狐：第三方。刀不死，查出来是好人但会出局；别人达成获胜条件时他还在场，就是他赢。 */
-  curseFox: new ThirdPartyRole(FOX, { seenAs: GOOD, skills: [k.divined], mimicGives: [k.divined], wins: ['foxSurvives'], settlesLast: true }),
+  curseFox: new ThirdPartyRole(FOX, { joins: { curseFox: [] }, seenAs: GOOD, skills: [k.divined], mimicGives: [k.divined], wins: ['foxSurvives'], settlesLast: true }),
 } satisfies Record<string, Role>;
 
 export type RoleName = keyof typeof roles;

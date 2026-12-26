@@ -11,6 +11,8 @@ export const nightOrder = [
   'hunter', 'dog',
   // 先叫到的先结算。纯白之女查死狼人算在狼刀和毒药之后，所以也在它们之后睁眼
   'pureLady', 'seer',
+  // 夜里没有事做，只在谍影重重里叫一声，让他认出自己
+  'idiot', 'knight', 'detective', 'scapegoat', 'pufferfish', 'whiteCat', 'bear', 'sequencePrince', 'curseFox',
   // 觉醒爪击在下半夜最后
   'ravenClaw',
   // 幸运儿最后行动，行动完才天亮

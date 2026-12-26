@@ -44,15 +44,12 @@ export const partners: Record<string, string> = { dog: 'detective', lampSeer: 's
 /** These wolves do not wake with the pack. */
 const LONERS = ['gargoyle', 'hiddenWolf', 'masker', 'ravenClaw'];
 /**
- * Who can be played without knowing it. A player finds out by waking when the role is called, so the role needs one call
- * of its own every night. Whoever acts by day, changes others or is only called on some nights does not fit.
- * Wolves wake with the pack, whichever kind they are, so they all fit except the one who turns others and the one who needs a Dancer.
- * Those who usually keep to themselves kill with the pack here once they woke, and keep their own skill.
+ * Where nobody knows their own role, everyone finds out by waking when the role is called. Wolves wake with the pack, whichever
+ * kind they are, and roles without anything to do at night get a call of their own (`joins` in the engine). These do not fit yet:
+ * the gift may go to somebody who does not know their own skill, two Seers would see each other wake, and a turned player no longer is
+ * what they were told.
  */
-const GUESSABLE = [
-  'wolf', 'wolfKing', 'whiteWolfKing', 'awakenedWhiteWolfKing', 'wolfWitch', 'eclipseConsort', 'wolfBeauty', 'phantomKing', 'bloodMoon', 'nightmare', 'gargoyle', 'hiddenWolf', 'ravenClaw',
-  'seer', 'witch', 'hunter', 'guard', 'magician', 'mirror', 'villager',
-];
+const NOT_GUESSABLE = ['merchant', 'lampSeer', 'awakenedGargoyle'];
 
 /**
  * Turning the last Golden Baby into a wolf would leave the wolves no way to win.
@@ -62,7 +59,7 @@ const ONE_CARD = [
   'awakenedGargoyle', 'whiteWolfKing', 'awakenedWhiteWolfKing', 'wolfWitch', 'pureLady', 'awakenedGuard', 'crow', 'foxKit', 'pufferfish', 'whiteCat', 'bear', 'alpaca', 'curseFox',
   'eclipseConsort', 'ravenClaw', 'sequencePrince', 'alchemist',
 ];
-const fits = (role: string, mode: Mode) => (mode === 'two' ? !ONE_CARD.includes(role) : !TWO_CARDS.includes(role) && (mode === 'usual' || GUESSABLE.includes(role)));
+const fits = (role: string, mode: Mode) => (mode === 'two' ? !ONE_CARD.includes(role) : !TWO_CARDS.includes(role) && !(mode === 'guess' && NOT_GUESSABLE.includes(role)));
 
 /** What the host can choose from, besides plain wolves and villagers. */
 export const choicesOf = (camp: Camp, mode: Mode = 'usual') => Object.keys(roles).filter((r) => roles[r]!.camp === camp && !MANY.includes(r) && fits(r, mode));
@@ -143,11 +140,14 @@ export function campCounts(board: Board): Record<Camp, number> {
   return counts;
 }
 
-/** Wolves who keep to themselves on other boards wake with the pack when everyone guesses their own role. */
+/** What is different where everyone guesses their own role: wolves who keep to themselves on other boards wake with the pack. */
 const guessTexts: Record<string, Text> = {
   gargoyle: { zh: '猜对后每晚和狼队一起刀人。从下一夜起，每晚还能查一人的具体身份。', en: 'Kills with the pack once you guessed right. From the next night on, also sees one exact role a night.' },
   hiddenWolf: { zh: '猜对后每晚和狼队一起刀人。从下一夜起，一局一次，可以模仿一人，学会他的技能。', en: 'Kills with the pack once you guessed right. From the next night on, may mimic one player once a game and learn that skill.' },
   ravenClaw: { zh: '猜对后每晚和狼队一起刀人。入夜时场上狼人不超过两只，你就得到一次挡不住的觉醒爪击。', en: 'Kills with the pack once you guessed right. When two wolves or fewer are left at nightfall, you get one kill that nothing can stop.' },
+  masker: { zh: '猜对后每晚和狼队一起刀人。从第二夜起，还能给一人戴面具，让他在舞池里换阵营。', en: "Kills with the pack once you guessed right. From night 2, a mask also flips a dancer's side." },
+  detective: { zh: '白天可以翻牌，发言结束后必须指定一人出局。超时算违规离场，当天没人出局。', en: 'Reveals by day, then must remove one player. Out of time is a foul: the Detective leaves the table and nobody is removed.' },
+  lonelyGirl: { zh: '猜对的那一夜必须选一个榜样，跟着他的阵营一起赢。没选就由系统随机选。', en: 'The night you guess right, you must pick an idol, and you win with that side. No pick means a random one.' },
 };
 /** What a role can do on this board. The Scapegoat's usual text is about two cards. The witch differs too: 12-player boards never let her save herself, smaller ones do on the first night. Where the game starts by day she never may. */
 export function skillText(role: string, board: string): Text {
