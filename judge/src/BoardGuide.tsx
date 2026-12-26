@@ -1,9 +1,13 @@
 import { useCallback, useState } from 'react';
-import { campCounts, findBoard, roles, skillText, type Camp } from '../shared/boards.ts';
+import { campCounts, castText, findBoard, roles, skillText, type Board, type Camp } from '../shared/boards.ts';
 import { artOf } from './art.ts';
 import { boardRules, comboGuide, introOf, pointsOf } from './guide-text.ts';
 import { useLang } from './i18n.tsx';
+import { ShareButton } from './ShareButton.tsx';
 import { Sheet } from './ui.tsx';
+
+/** A page with the same text as the sheet, for anyone. The id of a custom board says everything, so its link works too. */
+const guideLink = (board: string) => `${location.origin}/guide/${board}`;
 
 /**
  * Opens what the board is about and what each of its roles does. Shows only the public list of roles, never who has which.
@@ -23,21 +27,43 @@ export function GuideButton({ board, className = '' }: { board: string; classNam
   );
 }
 
-function GuideSheet({ board: id, onClose }: { board: string; onClose: () => void }) {
+function GuideSheet({ board, onClose }: { board: string; onClose: () => void }) {
+  const { t } = useLang();
+  return (
+    <Sheet onClose={onClose}>
+      <Guide board={findBoard(board)!} />
+      <div className="sticky -bottom-5 -mx-5 -mb-5 glass-bar p-4">
+        <button type="button" className="btn btn-gold w-full" onClick={onClose}>{t.close}</button>
+      </div>
+    </Sheet>
+  );
+}
+
+export function Guide({ board }: { board: Board }) {
   const { lang, t } = useLang();
-  const board = findBoard(id)!;
+  const [manual, setManual] = useState(false);
+  const url = guideLink(board.id);
   const counts = campCounts(board);
   const intro = introOf(board);
   const titles: Record<Camp, string> = { wolf: t.customWolves, god: t.customGods, villager: t.customVillagers, third: t.customThird };
   return (
-    <Sheet onClose={onClose}>
-      <div>
-        <h2 className="text-2xl">{board.name[lang]}</h2>
-        <p className="mt-1 text-[13px] text-muted">
-          {t.players(board.players)}
-          {board.cardsEach === 1 && ` · ${t.camps(counts.wolf, counts.god, counts.villager, counts.third)}`}
-        </p>
+    <>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-2xl">{board.name[lang]}</h2>
+          <p className="mt-1 text-[13px] text-muted">
+            {t.players(board.players)}
+            {board.cardsEach === 1 && ` · ${t.camps(counts.wolf, counts.god, counts.villager, counts.third)}`}
+          </p>
+        </div>
+        <ShareButton label={t.guideShare} text={t.guideShareText(board.name[lang], board.players, castText(board, lang))} url={url} onManual={() => setManual(true)} className="btn-line flex-none rounded-lg" />
       </div>
+      {manual && (
+        <div>
+          <p role="alert" className="font-bold text-wolf"><span aria-hidden="true">✕ </span>{t.copyFailed}</p>
+          <p className="select-all wrap-anywhere text-sm">{url}</p>
+        </div>
+      )}
       {intro && <p className="text-[15px]">{intro[lang]}</p>}
       <dl className="flex flex-col gap-2 rounded-xl border border-rule bg-white/6 p-3 text-sm">
         {boardRules(board).map(({ title, text }) => (
@@ -59,7 +85,7 @@ function GuideSheet({ board: id, onClose }: { board: string; onClose: () => void
                 </span>
                 <div className="min-w-0 flex-1">
                   <h4 className="font-bold">{roles[role]!.name[lang]}{n > 1 && ` ×${n}`}</h4>
-                  <p className="text-[15px]">{skillText(role, id)[lang]}</p>
+                  <p className="text-[15px]">{skillText(role, board.id)[lang]}</p>
                   {points.length > 0 && (
                     <ul className="mt-1 list-disc pl-4 text-sm text-muted">
                       {points.map((x) => <li key={x}>{x}</li>)}
@@ -82,9 +108,6 @@ function GuideSheet({ board: id, onClose }: { board: string; onClose: () => void
           ))}
         </section>
       )}
-      <div className="sticky -bottom-5 -mx-5 -mb-5 glass-bar p-4">
-        <button type="button" className="btn btn-gold w-full" onClick={onClose}>{t.close}</button>
-      </div>
-    </Sheet>
+    </>
   );
 }

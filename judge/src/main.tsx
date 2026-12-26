@@ -5,6 +5,7 @@ import { LangProvider, useLang } from './i18n.tsx';
 import './index.css';
 import './hints.ts';
 import { BoardPage } from './pages/BoardPage.tsx';
+import { GuidePage } from './pages/GuidePage.tsx';
 import { HomePage } from './pages/HomePage.tsx';
 import { NewRoomPage } from './pages/NewRoomPage.tsx';
 import { PlayersPage } from './pages/PlayersPage.tsx';
@@ -53,6 +54,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/players" element={<PlayersPage />} />
           <Route path="/r/:code" element={<RoomPage />} />
           <Route path="/g/:id" element={<ReviewPage />} />
+          <Route path="/guide/:id" element={<GuidePage />} />
           <Route path="/board" element={<BoardPage />} />
           <Route path="/board/:id" element={<PostPage />} />
           <Route path="/screen/:code" element={<ScreenPage />} />
