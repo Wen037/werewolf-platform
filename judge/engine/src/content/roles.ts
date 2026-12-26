@@ -44,6 +44,8 @@ export const roles = {
   pufferfish: new GodRole({ skills: [k.sting, k.venom], mimicGives: [k.sting] }),
   whiteCat: new GodRole({ skills: [k.extraLife], mimicGives: [k.extraLife] }),
 
+  bear: new GodRole({ skills: [k.roar], mimicGives: [k.roar] }),
+
   /** 定序王子 */
   sequencePrince: new GodRole({ skills: [k.rewind], mimicGives: [k.rewind] }),
   /** 炼金魔女 */

@@ -395,6 +395,17 @@
       "en": "The first time you would leave, you reveal and stay: after a night, until the talk is over, and by day, until after the next exile vote."
     }
   },
+  "bear": {
+    "name": {
+      "zh": "熊",
+      "en": "Bear"
+    },
+    "camp": "god",
+    "text": {
+      "zh": "天亮时，你左右最近的存活玩家里有狼人，法官就公布熊咆哮了。没有就公布熊没有咆哮。",
+      "en": "At daybreak, if the nearest living player on either side of you is a wolf, the judge says that the Bear growls. If not, the judge says that it does not."
+    }
+  },
   "sequencePrince": {
     "name": {
       "zh": "定序王子",

@@ -44,7 +44,9 @@ describe.each([...boards.filter((b) => !b.guess), ...customBoards(26), ...custom
       expect(t.view('screen').game!.me).toBeNull();
       t.wait();
     }
-    expect(t.stage).toMatchObject({ kind: 'signup', day: 1, dawn: true });
+    // The Bear is heard before the election.
+    if (b.roles.bear) expect(t.stage).toMatchObject({ kind: 'news', day: 1, dawn: true, events: [{ type: 'roar' }] });
+    else expect(t.stage).toMatchObject({ kind: 'signup', day: 1, dawn: true });
     expect(new Set(played).size).toBe(played.length);
     expect(played).toContain('wolves');
   });

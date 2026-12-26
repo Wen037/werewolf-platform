@@ -1,4 +1,4 @@
-import { isNightEndListener, type NightRecord, type Seat } from '../contract/index.ts';
+import { isNightEndListener, isOmenTeller, type NightRecord, type Seat } from '../contract/index.ts';
 import type { Deaths, MatchBase } from './ports.ts';
 
 export const emptyNight = (): NightRecord => ({ attacks: [], shields: [], heals: [], swaps: [], mirrors: [], teamVotes: {}, groups: [] });
@@ -17,6 +17,15 @@ export class NightResolver {
   /** 全部人行动完。昨夜的结果要压到白天时，只做这一步。 */
   close() {
     for (const { seat, skill } of this.m.listeners(isNightEndListener)) skill.onNightEnd(this.m.context, seat);
+    this.omens();
+  }
+
+  /** 板子上有这样的角色，就每天都公布，所以听不出他还在不在 */
+  private omens() {
+    const { m } = this;
+    const dealt = m.s.players.flatMap((p) => [...p.lost, ...p.cards]).flatMap((c) => m.content.roles[c.role].skills.filter(isOmenTeller));
+    const answers = m.listeners(isOmenTeller);
+    for (const { id } of new Set(dealt)) m.log(true, id, { yes: answers.some((x) => x.skill.id === id && x.skill.omen(m.context, x.seat)) });
   }
 
   /** 压着的夜晚到白天才结算，但照样算夜里的事 */

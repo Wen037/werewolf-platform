@@ -54,7 +54,7 @@ const GUESSABLE = ['wolf', 'wolfKing', 'seer', 'witch', 'hunter', 'guard', 'magi
  * What the others do on losing one card of two has never been decided.
  */
 const ONE_CARD = [
-  'awakenedGargoyle', 'whiteWolfKing', 'awakenedWhiteWolfKing', 'wolfWitch', 'pureLady', 'awakenedGuard', 'crow', 'foxKit', 'pufferfish', 'whiteCat', 'alpaca', 'curseFox',
+  'awakenedGargoyle', 'whiteWolfKing', 'awakenedWhiteWolfKing', 'wolfWitch', 'pureLady', 'awakenedGuard', 'crow', 'foxKit', 'pufferfish', 'whiteCat', 'bear', 'alpaca', 'curseFox',
   'eclipseConsort', 'ravenClaw', 'sequencePrince', 'alchemist',
 ];
 const fits = (role: string, mode: Mode) => (mode === 'two' ? !ONE_CARD.includes(role) : !TWO_CARDS.includes(role) && (mode === 'usual' || GUESSABLE.includes(role)));

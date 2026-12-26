@@ -28,7 +28,7 @@ export const shortNames: Record<string, Record<Lang, string>> = {
   eclipseConsort: { zh: '蚀妃', en: 'Ecl' }, ravenClaw: { zh: '鸦爪', en: 'Rav' }, sequencePrince: { zh: '王子', en: 'Prin' }, alchemist: { zh: '炼', en: 'Alch' },
   seer: { zh: '预', en: 'Seer' }, witch: { zh: '女', en: 'Wit' }, hunter: { zh: '猎', en: 'Hunt' }, idiot: { zh: '白', en: 'Idi' }, guard: { zh: '守', en: 'Gua' },
   knight: { zh: '骑', en: 'Kni' }, magician: { zh: '魔', en: 'Mag' }, dreamer: { zh: '摄', en: 'Drea' }, mirror: { zh: '镜', en: 'Mir' }, gravekeeper: { zh: '墓', en: 'Grav' }, witcher: { zh: '猎魔', en: 'DHun' },
-  pureLady: { zh: '纯', en: 'Pure' }, awakenedGuard: { zh: '觉守', en: 'AGua' }, crow: { zh: '鸦', en: 'Crow' }, foxKit: { zh: '子狐', en: 'Kit' }, pufferfish: { zh: '豚', en: 'Puff' }, whiteCat: { zh: '猫', en: 'Cat' }, curseFox: { zh: '咒狐', en: 'Fox' },
+  pureLady: { zh: '纯', en: 'Pure' }, awakenedGuard: { zh: '觉守', en: 'AGua' }, crow: { zh: '鸦', en: 'Crow' }, foxKit: { zh: '子狐', en: 'Kit' }, pufferfish: { zh: '豚', en: 'Puff' }, whiteCat: { zh: '猫', en: 'Cat' }, bear: { zh: '熊', en: 'Bear' }, curseFox: { zh: '咒狐', en: 'Fox' },
   detective: { zh: '侦', en: 'Det' }, dog: { zh: '犬', en: 'Dog' }, dancer: { zh: '舞', en: 'Danc' }, merchant: { zh: '商', en: 'Mer' }, villager: { zh: '民', en: 'Vil' },
   lampSeer: { zh: '影', en: 'Shad' }, lonelyGirl: { zh: '混', en: 'Half' }, alpaca: { zh: '驼', en: 'Alp' }, scapegoat: { zh: '羊', en: 'Goat' }, copycat: { zh: '刻', en: 'Copy' },
   [GOOD]: { zh: '好人', en: 'Good' },

@@ -221,6 +221,8 @@ export type PublicEvent =
   /** `noLastWords`: somebody left, and nobody may speak. */
   | { type: 'badgeLost' | 'noExile' | 'electionPaused' | 'noLastWords' }
   | ({ type: 'sheriffVote' | 'exileVote' } & Votes)
+  /** The Bear, every day at daybreak. `yes`: a wolf is next to it. */
+  | { type: 'roar'; yes: boolean }
   | { type: 'cardLost'; seat: number; left: number; /** May not talk or vote today. */ muted: boolean }
   /** `shielded`: the Phantom Wolf's shield held, so nobody left today. */
   /** `dead`: the detective named this player, who is out. */

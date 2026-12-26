@@ -177,7 +177,7 @@ const zh = {
   /** Said out loud, so only what the table needs to go on. Phones and the big screen show the rest. */
   say(s: DayStage): string {
     switch (s.kind) {
-      case 'signup': return `${s.turns ? '天亮了，请看手机。' : s.dawn ? '天亮了，' : ''}要上警的请点。`;
+      case 'signup': return `${s.dawn ? '天亮了，' : ''}${s.turns ? '请看手机。' : ''}要上警的请点。`;
       case 'campaign':
         if (s.withdrawn.length) return `${s.withdrawn.at(-1)} 号退水。`;
         if (s.round === 2) return tiedZh(s.candidates);
@@ -259,6 +259,7 @@ const zh = {
       case 'rewind': return `${e.seat} 号翻牌，是${roles['sequencePrince']!.name.zh}。这次投票作废。`;
       case 'accuse': return `${e.by} 号指定 ${e.target} 号出局。`;
       case 'badgePassed': return e.by === e.target ? `${e.by} 号留着警徽。` : `警徽交给 ${e.target} 号。`;
+      case 'roar': return e.yes ? '熊咆哮了。' : '熊没有咆哮。';
       case 'badgeTorn': return '警徽撕掉了。';
       case 'gameOver': return `游戏结束，${zh.won[e.winner] ?? zh.wonOther}。`;
     }
@@ -521,6 +522,7 @@ const en: typeof zh = {
       case 'venom': return `Seat ${e.seat} reveals: ${roles['pufferfish']!.name.en}.`;
       case 'catRevealed': return `Seat ${e.seat} reveals: ${roles['whiteCat']!.name.en}. Seat ${e.seat} stays in.`;
       case 'catLeaves': return `Seat ${e.seat}, the White Cat, is out.`;
+      case 'roar': return e.yes ? 'The Bear growls.' : 'The Bear does not growl.';
       case 'rewind': return `Seat ${e.seat} reveals: ${roles['sequencePrince']!.name.en}. That vote does not count.`;
       case 'accuse': return `Seat ${e.by} names seat ${e.target}, who leaves.`;
       case 'badgePassed': return e.by === e.target ? `Seat ${e.by} keeps the badge.` : `The badge goes to seat ${e.target}.`;

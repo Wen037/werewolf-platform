@@ -27,7 +27,7 @@ export const boardIntros: Record<string, Text> = {
   gargoyle: { zh: '石像鬼不认识狼队，但能查到每个人的具体身份。守墓人能知道放逐对了没有。', en: 'The Gargoyle does not know the pack but sees exact roles. The Gravekeeper learns whether each exile was right.' },
   awakenedGargoyle: { zh: '开局只有三狼，第一夜会有一个坐在狼人旁边的好人被变成狼人，所以好人有五个神职。', en: 'Only three wolves at first, but on night 1 a good player sitting beside a wolf is turned. The good side gets five specials.' },
   mirror: { zh: '没有预言家。魔镜少女能查具体身份，觉醒隐狼能模仿别人的身份来骗她。', en: 'No Seer. The Mirror Girl sees exact roles, and the Hidden Wolf can copy someone\'s role to fool her.' },
-  lampSeer: { zh: '有两个人都以为自己是预言家，其中一个是灯影预言家，查到的结果全是反的。', en: 'Two players believe to be the Seer. One is the Shadow Seer, whose results are all reversed.' },
+  lampSeer: { zh: '两位预言家看身份时，随机显示为「预言家 1」和「预言家 2」。其中一位是灯影预言家，查到的结果全是反的。', en: 'Two players see themselves as Seer 1 and Seer 2, at random. One of them is the Shadow Seer, whose results are all reversed.' },
   bloodMoon: { zh: '血月使徒自爆，当晚好人的技能全部失效，狼人刀完人就天亮。猎魔人不怕毒药，可以在夜里狩猎狼人。', en: 'When the Blood Moon self-destructs, no good skill works that night, and day breaks after the wolves\' kill. The Demon Hunter is immune to poison and hunts wolves at night.' },
   nightmare: { zh: '梦魇每晚最先行动，让一个人当晚用不了技能。', en: 'The Nightmare acts first every night and stops one player from using a skill.' },
   detective: { zh: '没有预言家。侦探可以翻牌，代替大家决定当天谁出局，之后警犬能帮忙。怪盗狼王有一次顶盾。', en: 'No Seer. The Detective can reveal and decide alone who leaves that day, then the Police Dog helps. The Phantom Wolf has one shield.' },
@@ -195,6 +195,13 @@ export const rolePoints: Record<string, Point[]> = {
     p('留下的时候谁都选不中你：不能被投，狼刀、毒药、开枪和别的技能也都不能选你。', 'While you stay, nobody can pick you: not in a vote, not with a kill, poison, shot or any other skill.'),
     p('白天有狼人自爆，你当天就跟着出局。最后出局时有遗言。', 'If a wolf breaks off the day, you leave right after. You have last words in the end.'),
   ],
+  bear: [
+    p('按天亮前的座位算：你当晚出局了，旁边有狼人也照样咆哮。', 'It goes by who was there before the night is settled: if you die that night next to a wolf, the Bear still growls.'),
+    p('旁边的人出局了，就看再过去的那一个。', 'When a neighbour is out, the next living player counts.'),
+    p('你出局以后，每天都公布没有咆哮。', 'After you are out, the judge says every day that the Bear does not growl.'),
+    p('你被转化了，也只看旁边有没有别的狼人。', 'If you are turned, only wolves next to you count.', 'awakenedGargoyle'),
+    p('觉醒隐狼模仿了好人，就不算狼人。他模仿了你，就有两只熊，有一只旁边有狼人就咆哮。', 'A Hidden Wolf who copied a good role does not count as a wolf. If they copied you there are two Bears, and one next to a wolf is enough.', 'hiddenWolf'),
+  ],
   eclipseConsort: [
     p('好人对他用的技能，都改成用在自己身上。例如女巫毒他，出局的是女巫；预言家查他，查到的是自己。', 'Good skills used on that player land on whoever used them. The Witch who poisons them dies. The Seer who checks them sees their own result.'),
     p('弹回以后，你下一晚才知道，技能也就没有了。', 'Once a skill has bounced, you learn it the next night, and you have no skill any more.'),
@@ -234,7 +241,7 @@ export const rolePoints: Record<string, Point[]> = {
     p('可以不查，也可以在不同的夜里重复查同一个人。', 'You may skip it, or check the same player again on another night.'),
     p('查混血儿永远是好人。', 'The Half-Blood always shows as good.', 'lonelyGirl'),
     p('查被转化的人，第一夜是好人，第二夜起是狼人。', 'The turned player shows as good on night 1 and as a wolf from night 2.', 'awakenedGargoyle'),
-    p('你也可能是灯影预言家，自己分不出来。', 'You may be the Shadow Seer instead, and you cannot tell.', 'lampSeer'),
+    p('你的身份随机显示为「预言家 1」或「预言家 2」。你也可能是灯影预言家，自己分不出来。', 'Your role shows as Seer 1 or Seer 2, at random. You may be the Shadow Seer instead, and you cannot tell.', 'lampSeer'),
     p('身份已经公开的人不能查。', 'You cannot check someone whose role is already public.', 'lampSeer'),
   ],
   witch: [
@@ -327,7 +334,7 @@ export const rolePoints: Record<string, Point[]> = {
     p('送出的守护和女巫的解药用在同一个人身上，他还是会出局。', 'If the gift guard and the Witch\'s antidote land on the same player, that player still dies.', 'witch'),
   ],
   lampSeer: [
-    p('手机上显示的身份是预言家，自己不知道。', 'The phone says Seer, so you do not know.'),
+    p('你的身份也随机显示为「预言家 1」或「预言家 2」，自己不知道是灯影预言家。', 'Your role also shows as Seer 1 or Seer 2, at random, so you do not know that you are the Shadow Seer.'),
     p('查好人显示狼人，查狼人显示好人。', 'Good players show as wolves, and wolves show as good.'),
     p('算平民。真预言家查你是好人。', 'Counts as a villager. The real Seer sees you as good.'),
   ],
