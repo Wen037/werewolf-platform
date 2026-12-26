@@ -69,17 +69,22 @@ export class NightResolver {
     });
   }
 
-  /** 结算一次伤害，返回因此出局的人 */
-  private settle({ cause, target, by }: NightRecord['attacks'][number]): Seat[] {
+  /** 结算一次伤害，返回因此出局的人。bounced：已经弹回过一次，不会再弹 */
+  private settle({ cause, target, by }: NightRecord['attacks'][number], bounced = false): Seat[] {
     const { deaths, s } = this.m;
-    const guards = actors(s.night.shields.filter((x) => x.target === target && x.blocks.includes(cause)));
+    const shields = s.night.shields.filter((x) => x.target === target && x.blocks.includes(cause));
+    const guards = actors(shields);
     const healers = actors(s.night.heals.filter((x) => x.target === target && x.cures.includes(cause)));
     // 又守又救是奶死，板子可以关掉；只守或只救就不死
     const overlap = s.rules.guardSaveClash && guards.length > 0 && healers.length > 0;
     if (!overlap && guards.length + healers.length > 0) {
       deaths.deed('saved', target, cause, guards);
       deaths.deed('healed', target, cause, healers);
-      return [];
+      if (bounced || !shields.some((x) => x.bounces?.includes(cause))) return [];
+      return by.flatMap((x) => {
+        this.m.log(false, 'bounced', { by: x, target, cause });
+        return this.settle({ cause, target: x, aimed: x, by: [x] }, true);
+      });
     }
     const wasAlive = this.m.at(target).alive;
     const dead = deaths.strike(target, cause, overlap ? ([...by, ...guards, ...healers].filter((x) => x !== null)) : by);

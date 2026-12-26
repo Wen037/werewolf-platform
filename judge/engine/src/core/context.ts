@@ -125,8 +125,8 @@ export class SkillContext implements GameContext {
     if (!hit) list.push((hit = { cause, target: seat, aimed: named, by: [] }));
     if (by) hit.by.push(by);
   }
-  shield(target: Target | Seat, blocks: CauseId[], by?: Seat) {
-    this.s.night.shields.push({ target: asTarget(target).seat, blocks, by: by ?? null });
+  shield(target: Target | Seat, blocks: CauseId[], by?: Seat, bounces: CauseId[] = []) {
+    this.s.night.shields.push({ target: asTarget(target).seat, blocks, by: by ?? null, ...(bounces.length && { bounces }) });
   }
   heal(target: Target | Seat, cures: CauseId[], by?: Seat) {
     this.s.night.heals.push({ target: asTarget(target).seat, cures, by: by ?? null });

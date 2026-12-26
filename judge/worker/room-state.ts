@@ -1,7 +1,7 @@
 import { engine } from '../engine/src/index.ts';
-import { boardProblem, findBoard, robotFits, type Board, type Lang } from '../shared/boards.ts';
+import { boardProblem, findBoard, guardMeetsPoison, robotFits, type Board, type Lang } from '../shared/boards.ts';
 import { isAvatar, ROBOT, unlikeOthers } from '../shared/avatar.ts';
-import { BENCH_SECONDS, HOST_SEAT, NAME_MAX, type ClaimView, type Envelope, type RoomAction, type RoomView, type TestMove } from '../shared/protocol.ts';
+import { BENCH_SECONDS, HOST_SEAT, NAME_MAX, type ClaimView, type Envelope, type GuardPoison, type RoomAction, type RoomView, type TestMove } from '../shared/protocol.ts';
 import { daySteps, timersOf, SECONDS_MAX, SECONDS_MIN, type DayStep } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
 import { RoomError } from './errors.ts';
@@ -50,6 +50,8 @@ export interface RoomState {
   board: string;
   /** Seconds the host changed; the rest use the defaults. */
   seconds: play.Seconds;
+  /** Missing until the host changes it. */
+  guardPoison?: GuardPoison;
   /** Keyed by the member's secret token. */
   members: Record<string, Member>;
   game: play.Game | null;
@@ -230,13 +232,17 @@ function act(s: RoomState, token: string, a: RoomAction, { now, seed, id, online
       if (!valid || !stepsOf(s.board).includes(a.step)) throw new RoomError('badRequest');
       return { ...s, seconds: { ...s.seconds, [a.step]: a.seconds } };
     }
+    case 'setGuardPoison':
+      requireHost(me);
+      lobbyOnly(s);
+      return { ...s, guardPoison: a.rule };
     case 'start': {
       requireHost(me);
       lobbyOnly(s);
       if (!isFull(s)) throw new RoomError('notReady');
       const robot = robotOf(s)?.seat;
-      if (robot == null) return { ...s, game: play.newGame(s.board, seed(), now, id()) };
-      return { ...s, game: robots.seated(play.newGame(s.board, seed(), now, id(), robots.dealWith(s.board, robot, seed())), robot, seed()) };
+      if (robot == null) return { ...s, game: play.newGame(s.board, seed(), now, id(), undefined, rulesOf(s)) };
+      return { ...s, game: robots.seated(play.newGame(s.board, seed(), now, id(), robots.dealWith(s.board, robot, seed()), rulesOf(s)), robot, seed()) };
     }
     case 'endGame':
       requireHost(me);
@@ -351,6 +357,9 @@ export function memberOf(s: RoomState, token: string): Member {
 /** A player without a seat. The big screen is on the table, so it counts as part of the game. */
 export const watchesOnly = (m: Member) => m.kind === 'player' && m.seat === null;
 
+/** What the host changed about the rules, for the engine. */
+export const rulesOf = (s: RoomState): play.Rules => (s.guardPoison && guardMeetsPoison(boardOf(s.board)) ? { guardPoison: s.guardPoison } : {});
+
 const isFull = (s: RoomState) => Object.values(s.members).filter((m) => m.seat !== null).length === boardOf(s.board).players;
 
 export function requireHost(m: Member) {
@@ -366,6 +375,7 @@ export function viewFor(s: RoomState, token: string, { online, voice }: Presence
     password: s.password,
     board: s.board,
     seconds: Object.fromEntries(steps.map((id) => [id, play.secondsFor(id, s.seconds)])),
+    guardPoison: s.guardPoison ?? 'kills',
     steps,
     seats: Array.from({ length: boardOf(s.board).players }, (_, i) => {
       const who = bySeat.get(i + 1);

@@ -79,6 +79,10 @@ export interface Move {
   choice?: string;
 }
 
+/** What happens to a guarded player who is poisoned: is out as usual, is safe, or is safe and the poisoner is out instead. */
+export const GUARD_POISON = ['kills', 'blocks', 'bounces'] as const;
+export type GuardPoison = (typeof GUARD_POISON)[number];
+
 export type RoomAction =
   | { type: 'sit'; seat: number }
   | { type: 'stand' }
@@ -89,6 +93,7 @@ export type RoomAction =
   | { type: 'addRobot'; seat: number; lang: 'zh' | 'en' }
   | { type: 'setBoard'; board: string }
   | { type: 'setSeconds'; step: string; seconds: number }
+  | { type: 'setGuardPoison'; rule: GuardPoison }
   | { type: 'start' }
   | { type: 'swapCards' }
   | { type: 'ready' }
@@ -439,6 +444,8 @@ export interface RoomView {
   password: string;
   board: string;
   seconds: Record<string, number>;
+  /** Only matters on a board where `guardMeetsPoison`. */
+  guardPoison: GuardPoison;
   /** Timed steps of this board, in order: the night first, then the day. */
   steps: string[];
   seats: SeatView[];

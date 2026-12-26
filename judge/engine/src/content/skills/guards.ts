@@ -1,6 +1,6 @@
 import { DaySkill, NightSkill, type CauseId, type DayResult, type GameContext, type GameView, type Repeat, type Seat, type SkillId, type Target, type Window, type Withholder } from '../../contract/index.ts';
 
-/** 守护一人。blocks 是能挡的死因。可以守自己，不能连续两晚守同一人。 */
+/** 守护一人。blocks 是能挡的死因，板子的规则可以加上毒药。可以守自己，不能连续两晚守同一人。 */
 export class GuardSkill extends NightSkill {
   readonly id: SkillId;
   readonly blocks: CauseId[];
@@ -16,7 +16,10 @@ export class GuardSkill extends NightSkill {
     return { rule: 'consecutive', code: 'sameTargetTwice' };
   }
   protected use(g: GameContext, me: Seat, [target]: Target[]) {
-    g.shield(target, this.blocks, me);
+    const { guardPoison } = g.s.rules;
+    // 本来就挡得住毒的（觉醒隐狼模仿来的守护），不受这条规则影响
+    if (this.blocks.includes('poison') || (guardPoison !== 'blocks' && guardPoison !== 'bounces')) return g.shield(target, this.blocks, me);
+    g.shield(target, [...this.blocks, 'poison'], me, guardPoison === 'bounces' ? ['poison'] : []);
   }
 }
 

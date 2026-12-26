@@ -10,6 +10,8 @@ export const options = {
   badgeLostAtSelfDestruct: { values: [1, 2], byDefault: (players) => (players >= 12 ? 2 : 1) },
   /** 奶死：同一人又被守护又被解药救，还是会死。关掉就是不死。 */
   guardSaveClash: { values: [true, false], byDefault: () => true },
+  /** 守卫（和奇迹商人送的守护）守住的人被毒：照样出局、盾毒（毒没有用）、弹毒（出局的是下毒的人）。觉醒隐狼模仿来的守护一直是盾毒。 */
+  guardPoison: { values: ['kills', 'blocks', 'bounces'], byDefault: () => 'kills' },
   /** 代替放逐投票的人（侦探）超时没有指定：判违规离场，或者不处罚；当天都没有人被放逐 */
   verdictTimeout: { values: ['disqualify', 'noExile'], byDefault: () => 'disqualify' },
   /** 谍影重重：身份要自己猜 */

@@ -1,4 +1,4 @@
-import type { ClientMessage, Envelope } from '../shared/protocol.ts';
+import { GUARD_POISON, type ClientMessage, type Envelope } from '../shared/protocol.ts';
 import { RoomError } from './errors.ts';
 
 const MESSAGE_LIMIT = 2000;
@@ -24,6 +24,7 @@ const fields: Record<ClientMessage['type'], Record<string, Check>> = {
   addRobot: { seat: number, lang: (v) => v === 'zh' || v === 'en' },
   setBoard: { board: text },
   setSeconds: { step: text, seconds: number },
+  setGuardPoison: { rule: (v) => (GUARD_POISON as readonly unknown[]).includes(v) },
   start: {},
   swapCards: {},
   ready: {},
