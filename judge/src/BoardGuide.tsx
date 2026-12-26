@@ -6,8 +6,11 @@ import { useLang } from './i18n.tsx';
 import { ShareButton } from './ShareButton.tsx';
 import { Sheet } from './ui.tsx';
 
-/** A page with the same text as the sheet, for anyone. The id of a custom board says everything, so its link works too. */
-const guideLink = (board: string) => `${location.origin}/guide/${board}`;
+/** A page with the same text as the sheet, for anyone. The id of a custom board says everything, so its link works too.
+ * Without the colons of the id: Cloudflare sends an address with a colon back to itself until the browser gives up. */
+const guideLink = (board: string) => `${location.origin}/guide/${board.replaceAll(':', '_')}`;
+/** The board that a link from guideLink() is about. */
+export const boardOfLink = (id = '') => findBoard(id.replaceAll('_', ':'));
 
 /**
  * Opens what the board is about and what each of its roles does. Shows only the public list of roles, never who has which.

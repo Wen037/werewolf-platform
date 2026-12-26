@@ -1,13 +1,12 @@
 import { Link, useParams } from 'react-router-dom';
-import { findBoard } from '../../shared/boards.ts';
-import { Guide } from '../BoardGuide.tsx';
+import { boardOfLink, Guide } from '../BoardGuide.tsx';
 import { useLang } from '../i18n.tsx';
 import { reviewTexts } from '../review-text.ts';
 import { Notice, PhoneFrame } from '../ui.tsx';
 
 /** What a board is about, for anyone who has the link. */
 export function GuidePage() {
-  const board = findBoard(useParams().id);
+  const board = boardOfLink(useParams().id);
   const { lang, t } = useLang();
   if (!board) return <Notice text={t.guideGone}><Link to="/" className="btn btn-gold">{t.home}</Link></Notice>;
   return (
