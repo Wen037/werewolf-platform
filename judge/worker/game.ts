@@ -1,4 +1,4 @@
-import { content, engine, isFlowAction, mvp, OPEN_EYES, RuleError, type Action, type GameState, type RoleId, type Seat } from '../engine/src/index.ts';
+import { content, engine, isFlowAction, mvp, OPEN_EYES, RuleError, type Action, type GameState, type RoleId, type RuleValue, type Seat } from '../engine/src/index.ts';
 import { CHAT_MAX, type CardView, type DrawnPick, type GameView, type Move, type PublicEvent, type RecordEntry, type Stage, type TurnView } from '../shared/protocol.ts';
 import { COUNTDOWN, WAKE_SECONDS, daySteps, defaultSeconds, happens, stageSeconds, timerOf } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
@@ -95,9 +95,12 @@ export const secondsFor = (id: string, set: Seconds) => set[id] ?? defaultSecond
 /** Marks what the judge says differently when nobody knows their own role. */
 const guessing = (s: GameState) => (s.rules.guessRoles ? { guess: true as const } : {});
 
+/** What the host changed about the board's rules. */
+export type Rules = Record<string, RuleValue>;
+
 /** `roles`: by seat, when they have been dealt already. */
-export function newGame(board: string, seed: number, now: number, id: string, roles?: RoleId[]): Game {
-  const state = engine.newGame({ board: engineBoard(board), seed, roles });
+export function newGame(board: string, seed: number, now: number, id: string, roles?: RoleId[], rules: Rules = {}): Game {
+  const state = engine.newGame({ board: engineBoard(board), seed, roles, rules });
   // Some boards begin with the day before the first night, which is day 0 here.
   return withState({ id, state, stage: { kind: 'cards', ...guessing(state) }, endsAt: null, ready: [], chat: [], deal: now, opened: 0, told: 0, heard: 0, talked: -1, hands: {} }, state);
 }

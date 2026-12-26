@@ -23,6 +23,8 @@ export interface FinishedGame {
   cards: Card[];
   items: Item[];
   events: unknown[];
+  /** The rules it was played by, with what the host changed. */
+  rules: RoomGame['state']['rules'];
 }
 
 /**
@@ -52,6 +54,7 @@ export function finishedGame(s: RoomState): FinishedGame | null {
     }),
     cards: state.players.flatMap(({ seat, lost, cards }) => [...lost, ...cards].map((c, i) => ({ seat, no: i + 1, role: c.role, copied: Number('copied' in c && c.copied) }))),
     items: stage.players.flatMap(({ seat, items }) => items.map((x, i) => ({ ...x, seat, no: i + 1 }))),
+    rules: state.rules,
     events: withRobot(state.log, game.robot).map((e) => dated(e as object, firstDay(state))),
   };
 }
@@ -84,7 +87,7 @@ export class ReviewStore {
     await this.db.batch([
       this.db
         .prepare('INSERT INTO games (id, room_code, host_account_id, board_id, board_config, engine_version, winner, last_day, started_at, ended_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING')
-        .bind(g.id, g.code, g.host, g.board, JSON.stringify(boardConfig(g.board)), ENGINE_VERSION, g.winner, g.lastDay, g.startedAt, now),
+        .bind(g.id, g.code, g.host, g.board, JSON.stringify({ ...boardConfig(g.board), rules: g.rules }), ENGINE_VERSION, g.winner, g.lastDay, g.startedAt, now),
       each('game_players (game_id, seat, account_id, name, avatar, won, score, is_mvp)', 'seat account name avatar won score mvp', g.players),
       each('game_cards (game_id, seat, card_no, role_id, copied)', 'seat no role copied', g.cards),
       each('score_items (game_id, seat, item_no, item, points, target_seat, night, day)', 'seat no key points target night day', g.items),

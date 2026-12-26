@@ -1,4 +1,5 @@
-import { roles, type Board, type Lang, type Text } from '../shared/boards.ts';
+import { wolfCanGuard, roles, type Board, type Lang, type Text } from '../shared/boards.ts';
+import type { WolfGuard } from '../shared/protocol.ts';
 
 /** One line about a role. `with` leaves it out unless one of these roles is on the same board. */
 interface Point extends Text {
@@ -74,9 +75,25 @@ const guessRules: { title: Text; text: Text }[] = [
   { title: { zh: '没有猜对的人', en: 'Until you wake as the right role' }, text: { zh: '什么技能都没有：猎人不能开枪，白痴不能翻牌，熊不会咆哮，咒狐会被刀死，舞者和猎魔人也怕毒药。狼人不能自爆，也没有刀。狼队只看得到已经猜对的狼人。', en: 'You have no skill at all: a Hunter cannot shoot, an Idiot cannot reveal, the Bear stays silent, wolves can kill the Cursed Fox, and poison works on the Dancer and Demon Hunter. A wolf has no knife and cannot self-destruct. The pack only sees wolves who woke up too.' } },
 ];
 
-/** Win conditions and the badge, each with its heading. */
-export const boardRules = (board: Board): { title: Text; text: Text }[] => [
+/** The host picks one of these in the room settings. */
+export const wolfGuardRules: Record<WolfGuard, { name: Text; text: Text }> = {
+  blocks: { name: { zh: '盾毒', en: 'Blocks' }, text: { zh: '守住的人不会被毒死。', en: 'Poison does nothing to the guarded player.' } },
+  bounces: { name: { zh: '弹毒', en: 'Bounces' }, text: { zh: '守住的人不会被毒死，毒弹回去，下毒的人出局。', en: 'The guarded player is safe, and whoever used the poison is out instead.' } },
+};
+const wolfGuardRule = (rule?: WolfGuard): { title: Text; text: Text } => {
+  const { name, text } = wolfGuardRules[rule ?? 'blocks'];
+  // Outside a room nothing has been picked yet.
+  const open = rule ? { zh: '', en: '' } : { zh: '房主开局前可以改成弹毒。', en: ' The host can make it bounce back instead.' };
+  return {
+    title: { zh: '机械守卫和毒药', en: 'Mimicked Guard and poison' },
+    text: { zh: `觉醒隐狼模仿了守卫，就是机械守卫。${name.zh}：${text.zh}${open.zh}`, en: `When the Hidden Wolf has mimicked the Guard. ${name.en}: ${text.en}${open.en}` },
+  };
+};
+
+/** Win conditions, the mimicked Guard and the badge, each with its heading. `wolfGuard` is what the host of this room picked. */
+export const boardRules = (board: Board, wolfGuard?: WolfGuard): { title: Text; text: Text }[] => [
   { title: { zh: '怎么赢', en: 'How to win' }, text: board.cardsEach > 1 ? winTwoCards : winNormal },
+  ...(wolfCanGuard(board) ? [wolfGuardRule(wolfGuard)] : []),
   ...(board.guess ? guessRules : [{ title: { zh: '警长', en: 'Sheriff' }, text: sheriff(board.players < 12) }]),
 ];
 

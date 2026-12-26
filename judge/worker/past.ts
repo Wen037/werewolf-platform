@@ -38,8 +38,8 @@ function notesOf(turn: TurnView, kill?: Seat | null): NewNote[] {
 /** Everything a player did and was told on earlier turns, in order. For that player only. */
 export function pastOf(s: GameState, seen: Seen, seat: Seat): PastNote[] {
   const skills = s.log.flatMap((e, at): (PastNote & { at: number })[] => {
-    // Whether a turned player really joined the wolves is only for the review.
-    if (e.public || e.by !== seat || e.night === undefined || e.type === 'converted') return [];
+    // Whether a turned player really joined the wolves, and that a guard sent the poison back, are only for the review.
+    if (e.public || e.by !== seat || e.night === undefined || ['converted', 'bounced'].includes(e.type)) return [];
     // The Eclipse Consort learns the next night that a skill bounced back.
     if (e.type === 'mirrored' && e.night === s.round) return [];
     const targets = (e.targets as Seat[] | undefined) ?? (typeof e.target === 'number' ? [e.target] : []);

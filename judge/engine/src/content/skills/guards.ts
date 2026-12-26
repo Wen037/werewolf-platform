@@ -20,6 +20,16 @@ export class GuardSkill extends NightSkill {
   }
 }
 
+/** 觉醒隐狼模仿守卫，也叫机械守卫：刀和毒都挡。板子可以让挡下的毒弹回下毒的人。 */
+export class WolfGuard extends GuardSkill {
+  constructor() {
+    super('guardAll', ['knife', 'poison']);
+  }
+  protected override use(g: GameContext, me: Seat, [target]: Target[]) {
+    g.shield(target, this.blocks, me, g.s.rules.wolfGuard === 'bounces' ? ['poison'] : []);
+  }
+}
+
 /** 觉醒守卫：每天夜里或白天守护一次，对方到当天白天结束前不会出局，优先级最高，什么死因都挡得住。不能连续两天守同一人。不算守护和解药的重叠。 */
 export class Ward extends NightSkill {
   readonly id = 'ward';

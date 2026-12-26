@@ -57,8 +57,8 @@ export interface GameView {
 export interface GameContext extends GameView {
   // 夜里先记下，天亮前统一结算
   attack(cause: CauseId, target: Target | Seat, by?: Seat): void;
-  /** 替目标挡住这些死因 */
-  shield(target: Target | Seat, blocks: CauseId[], by?: Seat): void;
+  /** 替目标挡住这些死因。bounces 里的，挡下后还弹回动手的人 */
+  shield(target: Target | Seat, blocks: CauseId[], by?: Seat, bounces?: CauseId[]): void;
   /** 救活因这些死因出局的人。和 shield 重叠就是奶死。 */
   heal(target: Target | Seat, cures: CauseId[], by?: Seat): void;
   /** 互换两个人的号码，只在今晚 */

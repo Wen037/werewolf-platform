@@ -7,7 +7,7 @@ import type { DayAction } from './day.ts';
 import { RoomError } from './errors.ts';
 import * as play from './game.ts';
 import { turnOf } from './night.ts';
-import { applyAction, inSeat, memberOf, newRoom, requireHost, viewFor, type Outside, type Presence, type RoomState } from './room-state.ts';
+import { applyAction, inSeat, memberOf, newRoom, requireHost, rulesOf, viewFor, type Outside, type Presence, type RoomState } from './room-state.ts';
 import { checksKill } from './short-night.ts';
 
 /** A device, and in a test room the seat its host has switched to. */
@@ -52,7 +52,7 @@ export function testAction(s: RoomState, viewer: Viewer, a: RoomAction | TestAct
   if (isTestAction(a)) {
     requireTester(s, viewer);
     if (!s.game) throw new RoomError('notNow');
-    if (a.type === 'redeal') return { ...s, test: { taken: [] }, game: play.newGame(s.board, outside.seed(), outside.now, outside.id()) };
+    if (a.type === 'redeal') return { ...s, test: { taken: [] }, game: play.newGame(s.board, outside.seed(), outside.now, outside.id(), undefined, rulesOf(s)) };
     if (a.type === 'skipStage') return nextStage(s, viewers, outside);
     throw new RoomError('badRequest');
   }
