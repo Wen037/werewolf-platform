@@ -17,8 +17,8 @@
     },
     "camp": "wolf",
     "text": {
-      "zh": "和狼队一起刀人。出局时可以带走一人，被毒或自爆时不能。",
-      "en": "Kills with the pack. Takes one player along when out, unless poisoned or self-destructed."
+      "zh": "和狼队一起刀人。出局时可以带走一人，被毒、自爆或被骑士决斗时不能。",
+      "en": "Kills with the pack. Takes one player along when out, unless poisoned, self-destructed or beaten in a Knight's duel."
     }
   },
   "wolfBeauty": {

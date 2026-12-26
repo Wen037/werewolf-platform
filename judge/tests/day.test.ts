@@ -511,6 +511,23 @@ describe('a shooter who cannot shoot', () => {
   });
 });
 
+describe('a Wolf King who loses a duel', () => {
+  // On the preset, and on a custom board with two of them.
+  it.each(['lampSeer', 'custom:wolf2-wolfKing2-seer1-witch1-knight1-villager5'])('cannot take anyone along, and only their own phone says why: %s', (board) => {
+    const t = Table.start(board, 12, 7);
+    const [king, knight] = [t.who('wolfKing'), t.who('knight')];
+    t.do('t1', { type: 'nightfall' });
+    until(t, 'speech');
+    t.do(knight, { type: 'move', skill: 'duel', targets: [t.seat(king)] });
+    until(t, 'exit');
+    expect(day(t, king)).toMatchObject({ skills: [], blocked: ['duel'] });
+    for (const x of [...t.tokens, 'screen']) if (x !== king) expect(JSON.stringify(t.view(x))).not.toContain('"blocked"');
+    for (const target of t.tokens) if (target !== king) expect(() => t.do(king, { type: 'move', skill: 'shoot', targets: [t.seat(target)] })).toThrow();
+    until(t, 'night');
+    expect(t.view('screen').game!.seats.filter((s) => s.out).map((s) => s.seat)).toEqual([t.seat(king)]);
+  });
+});
+
 describe('a wolf left without its pack', () => {
   it('learns on its own turn at night that it kills alone, and nobody else does', () => {
     const t = Table.start('gargoyle', 12, 7);
