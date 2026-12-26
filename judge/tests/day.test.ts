@@ -464,6 +464,16 @@ describe('rooms saved by an older version', () => {
 });
 
 describe('two Seers', () => {
+  it('are numbered at random, so the number does not tell who the Shadow Seer is', () => {
+    const seen = new Set<number>();
+    for (let seed = 1; seed <= 30; seed++) {
+      const t = Table.start('lampSeer', 12, seed);
+      const { players } = t.s.game!.state;
+      seen.add(t.view(t.tokens.find((x) => players[t.seat(x) - 1]!.role === 'lampSeer')!).game!.me!.order!);
+    }
+    expect([...seen].sort()).toEqual([1, 2]);
+  });
+
   it('wake one after the other, and only each of them knows their turn', () => {
     const t = Table.start('lampSeer', 12, 5);
     const seers = t.tokens.filter((x) => t.roleOf(x) === 'seer');
