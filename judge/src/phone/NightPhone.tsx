@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { roles } from '../../shared/boards.ts';
 import { CHAT_MAX, type ChatText, type ClientMessage, type GameView, type Move, type PastNote, type SkillView, type Stage, type TurnView } from '../../shared/protocol.ts';
-import { COUNTDOWN, nightSeconds, stepName, steps } from '../../shared/steps.ts';
+import { COUNTDOWN, nightSeconds, steps } from '../../shared/steps.ts';
 import { goneTag } from '../day-seats.ts';
 import { dayTexts } from '../day-text.ts';
 import { Label, Tick } from '../feedback.tsx';
@@ -256,7 +256,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
           {game.me?.armed && !turn && <strong className="text-[17px] leading-snug text-balance text-[#f0708f]">{t.armed}</strong>}
           {killed && !turn && <strong className="text-[17px] leading-snug text-balance text-[#f0708f]">{t.killTonight(killed, byChance)}</strong>}
           {found.map((n, i) => <strong key={i} className="text-[17px] leading-snug text-balance text-[#f0708f]">{skillLine(n, lang)}</strong>)}
-          {woke && <strong className={`text-[17px] leading-snug text-balance ${woke.right ? 'text-[#6fe0a5]' : 'text-[#f0708f]'}`}>{woke.right ? t.openRight(stepName(woke.step)[lang]) : t.ownWrong}</strong>}
+          {woke && <strong className={`text-[17px] leading-snug text-balance ${woke.right ? 'text-[#6fe0a5]' : 'text-[#f0708f]'}`}>{woke.right ? t.openRight((roles[game.me!.cards[0]?.role ?? ''] ?? steps[woke.step]!).name[lang]) : t.ownWrong}</strong>}
           {/* Small on purpose, so that nobody reads it in passing. */}
           {!turn && game.me?.drawn.map((d, i) => <span key={i} className="text-[13px] text-[#a89eca]">{dayTexts[lang].drawn(skillLine(d, lang))}</span>)}
           {turn && <Middle turn={turn} team={team} solo={solo} single={single} active={active} me={me} vote={vote} sheriff={game.sheriff} choice={choice} used={turn.used} act={act} />}

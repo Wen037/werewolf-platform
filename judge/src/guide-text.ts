@@ -3,8 +3,11 @@ import { roles, type Board, type Lang, type Text } from '../shared/boards.ts';
 /** One line about a role. `with` leaves it out unless one of these roles is on the same board. */
 interface Point extends Text {
   with?: string[];
+  /** Not where everyone guesses their own role: there every wolf kills with the pack. */
+  usual?: true;
 }
 const p = (zh: string, en: string, ...withRoles: string[]): Point => ({ zh, en, ...(withRoles.length ? { with: withRoles } : {}) });
+const usual = (zh: string, en: string): Point => ({ zh, en, usual: true });
 
 /*
  * Everything here describes what the engine really does (engine/src/content), not the usual rules of other
@@ -66,6 +69,7 @@ const guessRules: { title: Text; text: Text }[] = [
       en: 'When you think your role is called, open your eyes and tap the button. You learn at once whether you were right. Each role has 10 seconds to wake, and those who were right act after the countdown. You get one try a game. If you are right, you have the skill on every later night too. If you are wrong, you are out: nobody can choose you any more, it is announced at daybreak, and neither guard nor antidote helps. If you stay asleep you have no skill, and can still be killed or poisoned. Whoever leaves at night has no last words.',
     },
   },
+  { title: { zh: '狼人怎么猜', en: 'How wolves guess' }, text: { zh: '不用猜自己是哪一种狼，叫「狼人」时睁眼就算猜对，手机会告诉你具体身份。石像鬼、觉醒隐狼和狼鸦之爪也一样，猜对后和狼队一起刀人，自己的技能照旧。狼人自己单独的步骤只叫已经猜对的人，别人不要睁眼。', en: 'You need not know which kind of wolf you are. Waking when the wolves are called is right, and your phone then tells you which one. This goes for the Gargoyle, Hidden Wolf and Raven Claw too: they kill with the pack and keep their own skill. When a special wolf is called alone, only a wolf who already guessed right wakes.' } },
   { title: { zh: '没有猜对的人', en: 'Until you wake as the right role' }, text: { zh: '猎人不能开枪，狼人不能自爆，也没有刀。狼队只看得到已经猜对的狼人。', en: 'A Hunter cannot shoot, and a wolf has no knife and cannot self-destruct. The pack only sees wolves who woke up too.' } },
 ];
 
@@ -130,13 +134,14 @@ export const rolePoints: Record<string, Point[]> = {
     p('不能查自己，也不能重复查同一个人。', 'Cannot check yourself or anyone twice.'),
     p('不能自爆。', 'Cannot self-destruct.'),
     p('预言家查你是狼人。', 'The Seer sees you as a wolf.', 'seer'),
-    p('最后一个狼队友白天出局，你当晚就能刀人；夜里出局，下一夜才能刀。刀人以后照样可以查验。', 'If the last of the pack leaves by day, you can kill that night. If at night, from the next one. You can still check roles.'),
+    usual('最后一个狼队友白天出局，你当晚就能刀人；夜里出局，下一夜才能刀。刀人以后照样可以查验。', 'If the last of the pack leaves by day, you can kill that night. If at night, from the next one. You can still check roles.'),
   ],
   hiddenWolf: [
     p('哪一夜都可以模仿，也可以不模仿，当场看到对方的身份。', 'Mimic on any night, or never. You see that player\'s role at once.'),
     p('不管模仿谁，你都算狼人。', 'Whoever you mimic, you still count as a wolf.'),
     p('模仿以后，魔镜少女查你，看到的是你模仿的身份。', 'After that, the Mirror Girl sees the role you copied.', 'mirror'),
-    p('不能自爆。最后一个狼队友夜里出局，你下一夜才能刀人。', 'Cannot self-destruct. If the last of the pack leaves at night, you kill from the next night.'),
+    p('不能自爆。', 'Cannot self-destruct.'),
+    usual('最后一个狼队友夜里出局，你下一夜才能刀人。', 'If the last of the pack leaves at night, you kill from the next night.'),
   ],
   masker: [
     p('每晚先查一个人在不在舞池，再决定给谁戴面具。', 'Each night, first check whether one player is dancing, then choose who wears the mask.'),
@@ -210,8 +215,9 @@ export const rolePoints: Record<string, Point[]> = {
     p('未明之雾照样有效。', 'The mist still works.', 'alchemist'),
   ],
   ravenClaw: [
-    p('狼队知道你是谁，你不知道他们。', 'The pack knows you. You do not know them.'),
-    p('两只狼里包括你自己。入队后，每晚和狼队一起刀人。', 'You count as one of the two. Once you join, you kill with the pack.'),
+    usual('狼队知道你是谁，你不知道他们。', 'The pack knows you. You do not know them.'),
+    p('两只狼里包括你自己。', 'You count as one of the two.'),
+    usual('入队后，每晚和狼队一起刀人。', 'Once you join, you kill with the pack.'),
     p('爪击可以留到以后的夜晚。什么都限制不了：守卫、解药、摄梦、未明之雾、子狐都不行。', 'You may keep the claw for a later night. Nothing limits it: not the guard, antidote, dream, mist or Fox Kit.'),
     p('觉醒守卫挡得住爪击。', 'The Awakened Guard does stop the claw.', 'awakenedGuard'),
     p('不能自爆。', 'Cannot self-destruct.'),
@@ -363,7 +369,7 @@ export const comboGuide: { name: Text; text: Text }[] = [
 
 /** The lines about a role that matter on this board. `mimicGives` says what the Hidden Wolf learns from each role. */
 export function pointsOf(role: string, board: Board, lang: Lang, mimicGives: Record<string, string>): string[] {
-  const lines = (rolePoints[role] ?? []).filter((x) => !x.with || x.with.some((r) => board.roles[r])).map((x) => x[lang]);
+  const lines = (rolePoints[role] ?? []).filter((x) => !(board.guess && x.usual) && (!x.with || x.with.some((r) => board.roles[r]))).map((x) => x[lang]);
   if (role !== 'hiddenWolf') return lines;
   const learns = Object.keys(board.roles).filter((r) => mimicGives[r]);
   const nothing = lang === 'zh' ? '模仿其他身份，学不到技能。' : 'Any other role teaches you nothing.';

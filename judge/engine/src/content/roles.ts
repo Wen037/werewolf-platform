@@ -88,11 +88,11 @@ export const roles = {
   /** 觉醒石像鬼。只能首夜转化，模仿他的人下一夜才有技能，所以学不到；奇迹商人也一样。 */
   awakenedGargoyle: new WolfRole({ night: { wolves: [k.packKnife], awakened: [k.convert] }, skills: [k.selfDestruct], feature: [k.convert] }),
 
-  // 单独行动的狼：狼队全部出局后带刀，改在狼人那一步睁眼
-  hiddenWolf: new WolfRole({ night: { hiddenWolf: [k.mimic], wolves: [k.loneKnife] }, feature: [k.mimic] }),
-  gargoyle: new WolfRole({ night: { gargoyle: [k.checkRole], wolves: [k.loneKnife] }, mimicGives: [k.checkRole], feature: [k.checkRole] }),
+  // 单独行动的狼：狼队全部出局后带刀，改在狼人那一步睁眼。谍影重重里不分哪种狼，猜对了就和狼队一起刀人（joins）
+  hiddenWolf: new WolfRole({ night: { hiddenWolf: [k.mimic], wolves: [k.loneKnife] }, joins: { wolves: [k.packKnife] }, feature: [k.mimic] }),
+  gargoyle: new WolfRole({ night: { gargoyle: [k.checkRole], wolves: [k.loneKnife] }, joins: { wolves: [k.packKnife] }, mimicGives: [k.checkRole], feature: [k.checkRole] }),
   /** 狼鸦之爪：狼队知道他是谁。狼不多了才进狼队，并得到觉醒爪击。 */
-  ravenClaw: new WolfRole({ night: { wolves: [], ravenClaw: [k.ravenJoin] }, mimicGives: [k.ravenClaw], feature: [k.ravenClaw] }),
+  ravenClaw: new WolfRole({ night: { wolves: [], ravenClaw: [k.ravenJoin] }, joins: { wolves: [k.packKnife] }, mimicGives: [k.ravenClaw], feature: [k.ravenClaw] }),
   /** 假面 */
   masker: new WolfRole({ night: { masker: [k.peek, k.mask], wolves: [k.loneKnife] }, immune: ['poison'], mimicGives: [k.peek, k.mask], feature: [k.mask] }),
 

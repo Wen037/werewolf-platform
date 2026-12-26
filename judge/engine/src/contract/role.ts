@@ -27,6 +27,8 @@ export interface RoleSpec {
   settlesLast?: boolean;
   /** 这张牌还没轮到用时，夜里就能用的技能（每人几张牌的板子） */
   waitingNight?: Record<StepId, Skill[]>;
+  /** 谍影重重：在这些步骤睁眼就算猜对，那一步的技能换成这里写的 */
+  joins?: Record<StepId, Skill[]>;
   /** 这张牌还没轮到用时，查好坏看不出它的阵营 */
   concealed?: boolean;
   /** 排手牌时固定放在最后 */
@@ -51,6 +53,7 @@ export abstract class Role {
   readonly wins: string[];
   readonly settlesLast: boolean;
   readonly waitingNight: Record<StepId, Skill[]>;
+  readonly joins?: Record<StepId, Skill[]>;
   readonly concealed: boolean;
   readonly alwaysLast: boolean;
   readonly copiesCard: boolean;
@@ -68,6 +71,7 @@ export abstract class Role {
     this.wins = spec.wins ?? [];
     this.settlesLast = spec.settlesLast ?? false;
     this.waitingNight = spec.waitingNight ?? {};
+    this.joins = spec.joins;
     this.concealed = spec.concealed ?? false;
     this.alwaysLast = spec.alwaysLast ?? false;
     this.copiesCard = spec.copiesCard ?? false;
@@ -79,7 +83,7 @@ export abstract class Role {
   }
   /** 这个角色提到的全部技能 */
   allSkills(): Skill[] {
-    return [...Object.values(this.night).flat(), ...Object.values(this.waitingNight).flat(), ...this.skills, ...this.mimicGives, ...this.feature];
+    return [...Object.values(this.night).flat(), ...Object.values(this.waitingNight).flat(), ...Object.values(this.joins ?? {}).flat(), ...this.skills, ...this.mimicGives, ...this.feature];
   }
 }
 

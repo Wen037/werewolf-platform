@@ -535,7 +535,7 @@ const onlyWolves = (s: GameState, night: number): boolean =>
 function act(g: Game, step: string, seconds: Seconds, now: number): Game {
   const { night } = g.stage as NightStage;
   const endsAt = now + Math.max(VOICE_MS + secondsFor(timerOf(step, night), seconds) * 1000, SHORTEST_STEP_MS);
-  return { ...g, sure: undefined, stage: { kind: 'night', night, part: 'act', step, ...guessing(g.state) }, endsAt };
+  return { ...g, sure: undefined, stage: { kind: 'night', night, part: 'act', step, ...(engine.asksToOpen(g.state) && guessing(g.state)) }, endsAt };
 }
 
 /** Opens the next step of the night. The step that just ended is only left here, because after the last one the engine knows who died. */
@@ -549,7 +549,7 @@ function openStep(g: Game, seconds: Seconds, now: number): Game {
   while (state.phase.kind === 'night' && state.round === night) {
     const step = state.steps[state.phase.step]!;
     if (happens(step, night) && (!short || WOLF_STEPS.has(step)) && !idle(state, step, night) && (!over || matters(state))) {
-      if (!state.rules.guessRoles) return act({ ...g, state }, step, seconds, now);
+      if (!engine.asksToOpen(state)) return act({ ...g, state }, step, seconds, now);
       // Always the same time, whether or not anyone is left who may wake.
       return { ...g, state, stage: { kind: 'night', night, part: 'wake', step }, endsAt: now + VOICE_MS + WAKE_SECONDS * 1000 };
     }

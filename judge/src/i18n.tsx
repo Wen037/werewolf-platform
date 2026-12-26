@@ -92,7 +92,7 @@ const zh = {
   twoVillagersNote: '剩下的牌都是平民。平民越多，金宝宝越多。',
   twoNoRoom: '没有平民牌可以换了，先加人数。',
   twoRules: '没有狼人牌了，好人赢。金宝宝全部出局，狼人赢。',
-  guessModeNote: '只看得到下家的身份，自己的要猜。从白天开始，夜里觉得自己是谁，叫到时再睁眼。只能用下面这些角色。',
+  guessModeNote: '只看得到下家的身份，自己的要猜。从白天开始，夜里觉得自己是谁，叫到时再睁眼。狼人不用猜是哪一种，叫狼人时睁眼就算猜对。只能用下面这些角色。',
   guessRules: '没有警长，第一天先发言两轮，每天都投票。女巫不能自救，夜里出局没有遗言。',
   boardProblems: {
     badPlayers: () => '人数要在 6 到 18 之间。',
@@ -365,6 +365,8 @@ const zh = {
   pastTitle: '夜里的记录，只有你看得到。按住上下滑，可以看更多',
   outOfRange: (min: number, max: number) => `请输入 ${min} 到 ${max}`,
   mimicNothing: '没有技能可以学。',
+  /** Where the Hidden Wolf already kills with the pack, there is no knife to learn. */
+  mimicInPack: { wolf: '你已经和狼队一起刀人，没有别的可以学。', wolfKing: '天亮起生效：出局时可以开枪，被毒不能。' } as Record<string, string>,
   mimicGives: {
     witch: '下一晚起有一瓶毒药，没有解药。',
     guard: '下一晚起每晚守一人，狼刀和毒药都能挡。',
@@ -639,7 +641,7 @@ const en: typeof zh = {
   twoVillagersNote: 'All other cards are Villagers. More of them means more Golden Babies.',
   twoNoRoom: 'No Villager card left to replace. Add players first.',
   twoRules: 'Good wins when no wolf card is left. Wolves win when every Golden Baby is out.',
-  guessModeNote: 'You only see the next player’s role and have to guess your own. The day comes first. At night, open your eyes when you think your role is called. Only the roles below work.',
+  guessModeNote: 'You only see the next player’s role and have to guess your own. The day comes first. At night, open your eyes when you think your role is called. A wolf of any kind is right to wake with the wolves. Only the roles below work.',
   guessRules: 'No sheriff. Day 1 comes first, with two rounds of talk. Every day ends with a vote. The Witch cannot save herself, and nobody who leaves at night has last words.',
   boardProblems: {
     badPlayers: () => 'Pick 6 to 18 players.',
@@ -912,6 +914,7 @@ const en: typeof zh = {
   pastTitle: 'Your nights. Only you see this. Slide up for more',
   outOfRange: (min, max) => `Enter ${min} to ${max}`,
   mimicNothing: 'There is no skill to learn.',
+  mimicInPack: { wolf: 'You already kill with the pack. There is nothing else to learn.', wolfKing: 'From daybreak you may shoot when you leave, unless poisoned.' },
   mimicGives: {
     witch: 'From the next night you have one poison and no antidote.',
     guard: 'From the next night, guard one player from wolves and poison.',

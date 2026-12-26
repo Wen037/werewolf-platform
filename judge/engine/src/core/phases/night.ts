@@ -40,8 +40,9 @@ export class NightPhase extends Phase<'night'> {
   /** 谍影重重：觉得自己是这一步的身份。对了马上有技能；错了马上算出局，谁都不能再选他，天亮才公布。 */
   private openEyes(m: Match, me: Seat, step: StepId) {
     const p = m.at(me);
+    need(m.asksToOpen(step), 'notYourTurn');
     need(p.alive && !p.opened, 'alreadyDone');
-    const right = step in m.context.roleOf(me).night;
+    const right = m.guessSteps(me).includes(step);
     p.opened = { step, right };
     m.log(false, OPEN_EYES, { by: me, choice: step, result: right });
     if (!right) m.context.attack('misjudged', me);

@@ -1,5 +1,6 @@
 import { unlikeOthers } from '../shared/avatar.ts';
-import { content, engine, OPEN_EYES, type GameState, type RoleName } from '../engine/src/index.ts';
+import { Match } from '../engine/src/core/match.ts';
+import { content, engine, OPEN_EYES, type GameState } from '../engine/src/index.ts';
 import { findBoard } from '../shared/boards.ts';
 import type { ClientMessage, RoomAction, RoomView, SkillView, TestAction, TesterView, TestMove } from '../shared/protocol.ts';
 import type { DayAction } from './day.ts';
@@ -160,14 +161,14 @@ function playDay(g: play.Game, lead: { at: string; target: number } | undefined,
 function wake(s: RoomState, free: number[], { seed }: Outside): RoomState {
   const { state, stage, endsAt } = s.game!;
   const step = 'step' in stage ? stage.step : '';
+  const m = new Match(content, state);
   for (const seat of free) {
-    if (!engine.mayOpen(state, seat) || !(step in roleSteps(state.players[seat - 1]!.role)) || seed() % 2) continue;
+    if (!engine.mayOpen(state, seat) || !m.guessSteps(seat).includes(step) || seed() % 2) continue;
     const move = { skill: OPEN_EYES, targets: [], choice: step };
     s = note({ ...s, game: play.move(s.game!, seat, move, {}, endsAt! - 1) }, s.game, { seat, ...move, you: false });
   }
   return s;
 }
-const roleSteps = (role: string) => content.roles[role as RoleName].night;
 
 /** If nobody in the pack has voted when its step ends, all of it votes for one player outside the pack. */
 function packVotes(s: RoomState, { seed }: Outside): RoomState {

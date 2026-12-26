@@ -77,7 +77,7 @@ export function Guide({ board }: { board: Board }) {
         <section key={camp}>
           <h3 className={`border-b border-rule pb-1 text-lg font-bold ${camp === 'wolf' ? 'text-wolf' : ''}`}>{titles[camp]}</h3>
           {Object.entries(board.roles).filter(([role]) => roles[role]!.camp === camp).map(([role, n]) => {
-            const points = pointsOf(role, board, lang, t.mimicGives);
+            const points = pointsOf(role, board, lang, board.guess ? { ...t.mimicGives, ...t.mimicInPack } : t.mimicGives);
             return (
               <article key={role} className="flex gap-3 border-b border-rule py-3 last:border-0">
                 <span aria-hidden="true" className="framed h-32 w-20 flex-none">

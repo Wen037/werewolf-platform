@@ -45,9 +45,14 @@ export const partners: Record<string, string> = { dog: 'detective', lampSeer: 's
 const LONERS = ['gargoyle', 'hiddenWolf', 'masker', 'ravenClaw'];
 /**
  * Who can be played without knowing it. A player finds out by waking when the role is called, so the role needs one call
- * of its own every night. Whoever acts by day, meets nobody, changes others or is only called on some nights does not fit.
+ * of its own every night. Whoever acts by day, changes others or is only called on some nights does not fit.
+ * Wolves wake with the pack, whichever kind they are, so they all fit except the one who turns others and the one who needs a Dancer.
+ * Those who usually keep to themselves kill with the pack here once they woke, and keep their own skill.
  */
-const GUESSABLE = ['wolf', 'wolfKing', 'seer', 'witch', 'hunter', 'guard', 'magician', 'mirror', 'villager'];
+const GUESSABLE = [
+  'wolf', 'wolfKing', 'whiteWolfKing', 'awakenedWhiteWolfKing', 'wolfWitch', 'eclipseConsort', 'wolfBeauty', 'phantomKing', 'bloodMoon', 'nightmare', 'gargoyle', 'hiddenWolf', 'ravenClaw',
+  'seer', 'witch', 'hunter', 'guard', 'magician', 'mirror', 'villager',
+];
 
 /**
  * Turning the last Golden Baby into a wolf would leave the wolves no way to win.
@@ -120,7 +125,7 @@ export function boardProblem(board: Board): { code: BoardProblem; role?: string 
   if (known) return { code: 'noGuess', role: known };
   const alone = Object.keys(partners).find((r) => board.roles[r] && !board.roles[partners[r]!]);
   if (alone) return { code: 'noPartner', role: alone };
-  if (!Object.keys(board.roles).some((r) => roles[r]!.camp === 'wolf' && !LONERS.includes(r))) return { code: 'noPack' };
+  if (!Object.keys(board.roles).some((r) => roles[r]!.camp === 'wolf' && (mode === 'guess' || !LONERS.includes(r)))) return { code: 'noPack' };
   const wolves = campCounts(board).wolf * 2;
   if (mode !== 'two') return wolves >= board.players ? { code: 'tooManyWolves' } : null;
   if (wolves > board.players) return { code: 'tooManyWolfCards' };
@@ -138,11 +143,18 @@ export function campCounts(board: Board): Record<Camp, number> {
   return counts;
 }
 
+/** Wolves who keep to themselves on other boards wake with the pack when everyone guesses their own role. */
+const guessTexts: Record<string, Text> = {
+  gargoyle: { zh: '猜对后每晚和狼队一起刀人。从下一夜起，每晚还能查一人的具体身份。', en: 'Kills with the pack once you guessed right. From the next night on, also sees one exact role a night.' },
+  hiddenWolf: { zh: '猜对后每晚和狼队一起刀人。从下一夜起，一局一次，可以模仿一人，学会他的技能。', en: 'Kills with the pack once you guessed right. From the next night on, may mimic one player once a game and learn that skill.' },
+  ravenClaw: { zh: '猜对后每晚和狼队一起刀人。入夜时场上狼人不超过两只，你就得到一次挡不住的觉醒爪击。', en: 'Kills with the pack once you guessed right. When two wolves or fewer are left at nightfall, you get one kill that nothing can stop.' },
+};
 /** What a role can do on this board. The Scapegoat's usual text is about two cards. The witch differs too: 12-player boards never let her save herself, smaller ones do on the first night. Where the game starts by day she never may. */
 export function skillText(role: string, board: string): Text {
   const text = roles[role]!.text;
   const { players, cardsEach, guess } = findBoard(board)!;
   if (role === 'scapegoat' && cardsEach === 1) return { zh: '放逐投票再次平票时，由你出局。', en: 'When the exile vote ties a second time, you are out.' };
+  if (guess && guessTexts[role]) return guessTexts[role];
   if (role !== 'witch') return text;
   return players >= 12 || guess
     ? { zh: '解药、毒药各一瓶，每晚最多用一瓶。不能自救。', en: 'One antidote, one poison, one potion a night. You cannot save yourself.' }

@@ -55,10 +55,19 @@ interface Release { version: string; date: string; lines: Text[] }
 /** Newest first. Two or three short lines each. */
 export const releases: Release[] = [
   {
+    version: '0.5',
+    date: '2026-12-26',
+    lines: [
+      { zh: '自定义板子加了熊，谍影重重也能放各种狼人', en: 'The Bear for your own sets, and more kinds of wolves in Shadow Spies' },
+      { zh: '能点的才亮；房主白天在上面就能「退回上一步」', en: 'Only what you can tap is bright, and the host finds Go back at the top of the page by day' },
+      { zh: '板子介绍可以分享给别人', en: 'Share what a role set is about' },
+    ],
+  },
+  {
     version: '0.4',
     date: '2026-12-26',
     lines: [
-      { zh: '自定义板子多了十六个新角色', en: 'Sixteen new roles for your own sets' },
+      { zh: '自定义板子多了十五个新角色', en: 'Fifteen new roles for your own sets' },
       { zh: '主页有「怎么玩」，每一步都有新手提示，夜里选人的步骤都有「确定」', en: 'A guide on the home page, a tip at every step, and a Confirm button for every choice at night' },
       { zh: '法官说得更短，掉线后更快连回来，手机更省电', en: 'The judge says less, phones reconnect faster and use less power' },
     ],

@@ -147,7 +147,10 @@ export abstract class TeamSkill extends Skill implements TeamUsable {
     return members.some((x) => g.isSealed(x)) ? 'sealed' : null;
   }
   refusesTarget(g: GameView, target: Seat): string | null {
-    return !g.canChoose(target) ? 'badTarget' : g.roleOf(target).untargetable[this.id] ?? null;
+    if (!g.canChoose(target)) return 'badTarget';
+    // 谍影重重：没猜对的狼美人照样能刀，不然狼队一选就知道他是谁
+    if (g.s.rules.guessRoles && !g.at(target).opened?.right) return null;
+    return g.roleOf(target).untargetable[this.id] ?? null;
   }
   abstract settle(g: GameContext, votes: Record<Seat, Seat | null>): void;
 }

@@ -125,6 +125,17 @@ describe('the Awakened White Wolf King', () => {
     expect(t.skills(shooter)).toEqual([]);
   });
 
+  it('leaves the next morning alone when nobody was taken along', () => {
+    const t = Game.of({ awakenedWhiteWolfKing: 1, wolf: 1, hunter: 1, seer: 1, idiot: 1, villager: 4 });
+    t.until('speech');
+    t.use(t.who('awakenedWhiteWolfKing'), 'induce', t.who('seer'));
+    t.until('night');
+    t.kill(t.who('hunter'));
+    t.until('exit');
+    expect(t.stage).toMatchObject({ day: 2 });
+    expect(t.stage).not.toHaveProperty('blown');
+  });
+
   it('fails on whoever is guarded by day, and the talk goes on', () => {
     const t = Game.of(cast);
     t.until('speech');
