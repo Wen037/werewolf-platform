@@ -50,7 +50,10 @@ test('any player can read about the board during a game, but not at night', asyn
     await guide.getByRole('button', { name: '关闭' }).click();
     await expect(guide).toHaveCount(0);
   };
-  await page.getByRole('group', { name: '切换到谁的手机' }).getByRole('button', { name: /^2 / }).click();
+  const second = page.getByRole('group', { name: '切换到谁的手机' }).getByRole('button', { name: /^2 / });
+  await second.click();
+  // Another player's phone starts fresh, which would close a guide opened before the server has switched.
+  await expect(second).toHaveAttribute('aria-pressed', 'true');
   await read();
   await next();
   await expect(page.getByText('第 1 夜')).toBeVisible();
