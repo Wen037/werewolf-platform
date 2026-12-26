@@ -93,8 +93,9 @@ export class Match implements MatchBase {
   /** 夜里的技能：现在这张牌的、还没轮到的牌提前能用的、组合多出来的 */
   private nights(seat: Seat): Record<StepId, Skill[]>[] {
     const { cards, combos } = this.at(seat);
+    const { night, joins } = this.context.roleOf(seat);
     return [
-      this.context.roleOf(seat).night,
+      this.s.rules.guessRoles ? { ...night, ...joins } : night,
       ...cards.slice(1).map((c) => this.context.role(c.role).waitingNight),
       ...combos.map((id) => this.content.combos[id].night ?? {}),
     ];
@@ -105,7 +106,9 @@ export class Match implements MatchBase {
   }
   /** 谍影重重：这个人在哪几步睁眼算猜对。狼队的人不用猜是哪一种狼，只在狼人那一步猜，猜对以后才轮到自己单独的那一步。 */
   guessSteps(seat: Seat): StepId[] {
-    const steps = Object.entries(this.context.roleOf(seat).night);
+    const { night, joins } = this.context.roleOf(seat);
+    if (joins) return Object.keys(joins);
+    const steps = Object.entries(night);
     const team = steps.filter(([, skills]) => skills.some(isTeamUsable));
     return (team.length ? team : steps).map(([step]) => step);
   }

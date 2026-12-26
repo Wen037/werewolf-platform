@@ -87,9 +87,11 @@ export class Divined extends PassiveSkill implements TargetedListener {
 export class RavenJoin extends PassiveSkill implements NightfallListener {
   readonly id = 'ravenJoin';
   onNightfall(g: GameContext, me: Seat) {
-    if (g.inTeam(me) || g.s.players.filter((p) => p.alive && isWolf(g, p.seat)).length > 2) return;
-    g.grant(me, 'wolfVote', { step: 'wolves', now: true });
+    if (g.has(me, 'ravenClaw') || g.s.players.filter((p) => p.alive && isWolf(g, p.seat)).length > 2) return;
     g.grant(me, 'ravenClaw', { step: 'ravenClaw', now: true });
+    // 谍影重重里猜对就已经入队，这时只得到爪击
+    if (g.inTeam(me)) return;
+    g.grant(me, 'wolfVote', { step: 'wolves', now: true });
     g.log(false, 'ravenJoined', { by: me });
   }
 }

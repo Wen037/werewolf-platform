@@ -160,6 +160,7 @@ describe('a game in which nobody knows their own role', () => {
       customId({ wolf: 3, wolfKing: 1, seer: 1, witch: 1, hunter: 1, guard: 1, magician: 1, mirror: 1, villager: 4 }, 'guess'),
       customId({ wolf: 2, villager: 4 }, 'guess'),
       customId({ nightmare: 1, eclipseConsort: 1, wolfBeauty: 1, wolfWitch: 1, seer: 1, witch: 1, hunter: 1, guard: 1, villager: 4 }, 'guess'),
+      customId({ gargoyle: 1, hiddenWolf: 1, ravenClaw: 1, seer: 1, witch: 1, hunter: 1, villager: 3 }, 'guess'),
       customId({ phantomKing: 1, bloodMoon: 1, whiteWolfKing: 1, awakenedWhiteWolfKing: 1, seer: 1, witch: 1, hunter: 1, magician: 1, villager: 4 }, 'guess'),
     ];
     for (const { id, players } of [boards.find((b) => b.guess)!, ...custom.map((x) => findBoard(x)!)]) {

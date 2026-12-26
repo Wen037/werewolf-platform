@@ -155,3 +155,29 @@ test('没猜对的狼美人可以被刀，猜对了就不能', () => {
   open(u, 8, 'wolves');
   open(u, 7, 'wolves').rejects({ type: 'wolfVote', seat: 7, target: 8 }, 'cannotKnifeBeauty');
 });
+
+/** 换了身份，夜里的步骤也要跟着换 */
+const withSteps = (t: Table) => {
+  t.s.steps = ['hiddenWolf', 'gargoyle', 'wolves', 'witch', 'hunter', 'seer', 'ravenClaw'];
+  return day(t, 4);
+};
+test('石像鬼、觉醒隐狼、狼鸦之爪猜对了和狼队一起刀，下一夜起用自己的技能', () => {
+  const t = withSteps(new Table('guessRoles').assign(7, 'gargoyle').assign(8, 'hiddenWolf').assign(9, 'ravenClaw'));
+  t.to('gargoyle').rejects({ type: OPEN_EYES, seat: 7 }, 'notYourTurn');
+  for (const seat of [7, 8, 9]) open(t, seat, 'wolves');
+  assert.deepEqual(t.info(7)!.teammates, [7, 8, 9]);
+  for (const seat of [7, 8, 9]) t.do({ type: 'wolfVote', seat, target: 5 }).rejects({ type: 'knife', seat, target: 6 }, 'noSkill');
+  t.dawn();
+  assert.deepEqual([t.alive(5), t.last('nightSettled')!.dead], [false, [{ seat: 5, causes: ['knife'] }]]);
+  day(t.toSpeech(), 8).to('gargoyle').do({ type: 'check', seat: 7, target: 1 });
+  // 只剩两只狼，狼鸦之爪得到一次爪击，照样只刀一次
+  t.to('wolves').do({ type: 'wolfVote', seat: 9, target: 1 }).to('ravenClaw').do({ type: 'ravenClaw', seat: 9, target: 2 }).dawn();
+  assert.deepEqual(t.last('nightSettled')!.dead, [{ seat: 1, causes: ['knife'] }, { seat: 2, causes: ['clawed'] }]);
+});
+test('觉醒隐狼猜对后，下一夜可以模仿', () => {
+  const t = withSteps(new Table('guessRoles').assign(8, 'hiddenWolf'));
+  open(t, 8, 'wolves');
+  day(t.toSpeech(), 7).to('hiddenWolf').do({ type: 'mimic', seat: 8, target: 2 });
+  t.to('wolves').do({ type: 'wolfVote', seat: 8, target: 5 }).dawn();
+  assert.equal(t.alive(5), false);
+});

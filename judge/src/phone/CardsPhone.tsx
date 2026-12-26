@@ -177,7 +177,7 @@ function Shown({ me, seat, board, turns = false, record }: { me: Mine; seat: num
         ))}
         {me.armed && <span className="mt-1 block">{t.armed}{lang === 'zh' ? '。' : '. '}{t.armedPack(me.armed)}</span>}
         {me.order && <span className="mt-1 block">{t.seerOrder(me.order)}</span>}
-        {learned && <span className="mt-1 block">{t.mimicked(learned.seat, roles[learned.role]!.name[lang])}{t.colon}{t.mimicGives[learned.role] ?? t.mimicNothing}</span>}
+        {learned && <span className="mt-1 block">{t.mimicked(learned.seat, roles[learned.role]!.name[lang])}{t.colon}{(neighbour && t.mimicInPack[learned.role]) || t.mimicGives[learned.role] || t.mimicNothing}</span>}
         {past.length > 0 && (
           <span className="mt-2 block border-t border-[#4a3f70] pt-1">
             <strong className="block">{t.pastTitle}</strong>

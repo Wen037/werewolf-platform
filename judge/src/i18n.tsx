@@ -362,6 +362,8 @@ const zh = {
   pastTitle: '夜里的记录，只有你看得到。按住上下滑，可以看更多',
   outOfRange: (min: number, max: number) => `请输入 ${min} 到 ${max}`,
   mimicNothing: '没有技能可以学。',
+  /** Where the Hidden Wolf already kills with the pack, there is no knife to learn. */
+  mimicInPack: { wolf: '你已经和狼队一起刀人，没有别的可以学。', wolfKing: '天亮起生效：出局时可以开枪，被毒不能。' } as Record<string, string>,
   mimicGives: {
     witch: '下一晚起有一瓶毒药，没有解药。',
     guard: '下一晚起每晚守一人，狼刀和毒药都能挡。',
@@ -905,6 +907,7 @@ const en: typeof zh = {
   pastTitle: 'Your nights. Only you see this. Slide up for more',
   outOfRange: (min, max) => `Enter ${min} to ${max}`,
   mimicNothing: 'There is no skill to learn.',
+  mimicInPack: { wolf: 'You already kill with the pack. There is nothing else to learn.', wolfKing: 'From daybreak you may shoot when you leave, unless poisoned.' },
   mimicGives: {
     witch: 'From the next night you have one poison and no antidote.',
     guard: 'From the next night, guard one player from wolves and poison.',
