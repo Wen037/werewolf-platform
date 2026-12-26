@@ -4,7 +4,7 @@ import { finishedGame } from '../worker/review-store.ts';
 import { dealWith } from '../worker/robot-seat.ts';
 import { readOrder } from '../worker/robot.ts';
 import { addMember, applyAction, newRoom, viewFor, type RoomState } from '../worker/room-state.ts';
-import { linesOf } from '../src/review-text.ts';
+import { linesOf } from '../src/review-lines.ts';
 import { customBoards } from './custom-boards.ts';
 import { act, seen, Table } from './table.ts';
 

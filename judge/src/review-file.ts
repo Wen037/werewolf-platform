@@ -1,7 +1,8 @@
 import type { Lang } from '../shared/boards.ts';
 import type { Review } from '../shared/review.ts';
 import { dayTexts } from './day-text.ts';
-import { daysOf, headOfReview, isWolf, partsOf, pointsText, ranking, reviewTexts, roleNames, signed, type Line } from './review-text.ts';
+import { partsOf, type Line } from './review-lines.ts';
+import { daysOf, headOfReview, isWolf, pointsText, ranking, reviewTexts, roleNames, signed } from './review-text.ts';
 
 /** The files a review can be saved as. Both show the whole game at once and need no network. */
 export interface FileInfo {
@@ -16,7 +17,7 @@ export interface FileInfo {
 /** The nights and days, in order. */
 const allParts = (review: Review, lang: Lang) => daysOf(review).flatMap((n) => partsOf(review, n, lang));
 
-const seatNo = (seat: number, lang: Lang) => (lang === 'zh' ? `${seat} 号` : `Seat ${seat}`);
+const seatNo = (seat: number, lang: Lang) => (lang === 'zh' ? `${seat}号` : `Seat ${seat}`);
 const colon = (lang: Lang) => (lang === 'zh' ? '：' : ': ');
 
 export function reviewTxt(review: Review, { lang, brand, room, link }: FileInfo): string {
@@ -29,10 +30,10 @@ export function reviewTxt(review: Review, { lang, brand, room, link }: FileInfo)
     `${date} · ${t.day(review.lastDay)} · ${room}`,
     '',
     ...section(t.allRoles, review.players.map((p) => `${seatNo(p.seat, lang)} ${p.name}${colon(lang)}${roleNames(p.roles, lang)}`)),
-    ...allParts(review, lang).flatMap((part) => section(part.title, part.lines.map(({ who, text }) => (who ? `${who}${colon(lang)}${text}` : text)))),
+    ...allParts(review, lang).flatMap((part) => section(part.title, part.lines.map(({ who, text, heading }) => (who ? `${who}${heading || lang === 'en' ? colon(lang) : ''}${text}` : text)))),
     ...section(t.scores, ranking(review).map((p) => {
       const items = pointsText(p.items, lang);
-      return `${signed(p.score)}  ${seatNo(p.seat, lang)} ${p.name}${p.mvp ? ` [${dayTexts[lang].mvp}]` : ''}${items && `${colon(lang)}${items}`}`;
+      return `${signed(p.score)} ${seatNo(p.seat, lang)} ${p.name}${p.mvp ? ` [${dayTexts[lang].mvp}]` : ''}${items && `${colon(lang)}${items}`}`;
     })),
     ...(link ? [`${t.online}${colon(lang)}${link}`, ''] : []),
   ].join('\n');

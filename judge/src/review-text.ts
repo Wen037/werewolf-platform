@@ -1,7 +1,6 @@
 import { findBoard, roles, type Lang } from '../shared/boards.ts';
-import type { PublicEvent } from '../shared/protocol.ts';
 import { stepName } from '../shared/steps.ts';
-import type { Review, ReviewEvent } from '../shared/review.ts';
+import type { Review } from '../shared/review.ts';
 import { dayTexts } from './day-text.ts';
 
 type Seats = (seats: number[]) => string;
@@ -34,11 +33,6 @@ interface Words {
   list: string;
   wolves: string;
   pack: (by: string, target: string | null) => string;
-  packEnd: (target: string | null) => string;
-  votes: (by: string, target: string | null) => string;
-  election: string;
-  exile: string;
-  round2: string;
   good: string;
   wolf: string;
   checked: (seat: string, result: string) => string;
@@ -49,7 +43,6 @@ interface Words {
   gifts: Record<string, string>;
   /** What a skill did, by its name in the engine. */
   did: Record<string, (seats: string, gift: string) => string>;
-  followed: (by: string, seat: string) => string;
 }
 
 const zh: Words = {
@@ -80,11 +73,6 @@ const zh: Words = {
   list: '，',
   wolves: '狼人',
   pack: (by, target) => (target ? `${by}刀 ${target}` : `${by}空刀`),
-  packEnd: (target) => (target ? `最后刀 ${target}` : '最后空刀'),
-  votes: (by, target) => (target ? `${by}投 ${target}` : `${by}弃票`),
-  election: '选警长',
-  exile: '放逐投票',
-  round2: '平票再投',
   good: '好人',
   wolf: '狼人',
   checked: (seat, result) => `查验 ${seat}，${result}`,
@@ -123,7 +111,6 @@ const zh: Words = {
     ravenClaw: (s) => `觉醒爪击 ${s}`,
     revive: (s) => `法老之蛇救 ${s}`,
   },
-  followed: (by, seat) => `机器人 ${by}跟了 ${seat}的票。`,
 };
 
 const en: Words = {
@@ -154,11 +141,6 @@ const en: Words = {
   list: '; ',
   wolves: 'Wolves',
   pack: (by, target) => (target ? `${by}: kill ${target}` : `${by}: kill nobody`),
-  packEnd: (target) => (target ? `in the end, ${target}` : 'in the end, nobody'),
-  votes: (by, target) => (target ? `${by} voted for ${target}` : `${by} abstained`),
-  election: 'Sheriff vote',
-  exile: 'Exile vote',
-  round2: 'Second vote',
   good: 'good',
   wolf: 'a wolf',
   checked: (seat, result) => `checked ${seat}: ${result}`,
@@ -197,53 +179,9 @@ const en: Words = {
     ravenClaw: (s) => `clawed ${s}`,
     revive: (s) => `saved ${s} with the snake`,
   },
-  followed: (by, seat) => `The robot, ${by}, followed the vote of ${seat}.`,
 };
 
 export const reviewTexts: Record<Lang, Words> = { zh, en };
-
-/** One line of the review: who or what, and what happened. */
-export interface Line {
-  who: string;
-  text: string;
-}
-
-/** Of use to the server only, or shown elsewhere on the page. */
-const HIDDEN = new Set(['nightSettled', 'hands', 'speakingOrder', 'gameOver', 'extraLife']);
-
-export function linesOf(review: Review, when: { night: number } | { day: number }, lang: Lang): Line[] {
-  const night = 'night' in when;
-  return review.events
-    .filter((e) => (night ? e.night === when.night : e.day === when.day) && !HIDDEN.has(e.type))
-    .map((e) => (e.public ? dayLine(e, lang) : nightLine(e, review, lang)));
-}
-
-/** The parts of one day, in the order they were played. Some boards begin by day, and end before that night. */
-export function partsOf(review: Review, n: number, lang: Lang): { title: string; dark: boolean; lines: Line[] }[] {
-  const t = reviewTexts[lang];
-  const lines = linesOf(review, { night: n }, lang);
-  const night = { title: t.night(n), dark: true, lines: lines.length ? lines : [{ who: '', text: t.quiet }] };
-  const light = linesOf(review, { day: n }, lang);
-  const day = light.length ? [{ title: t.day(n), dark: false, lines: light }] : [];
-  if (!findBoard(review.board)?.guess) return [night, ...day];
-  return review.events.some((e) => e.night === n) ? [...day, night] : day;
-}
-
-function nightLine(e: ReviewEvent, review: Review, lang: Lang): Line {
-  const t = reviewTexts[lang];
-  const one = (seat: unknown) => t.seats([seat as number]);
-  if (e.type === 'packKnife') {
-    const groups = grouped(e.votes as Votes).map(([target, by]) => t.pack(t.seats(by), target === null ? null : one(target)));
-    // When the pack disagreed, the votes alone do not say who was attacked.
-    const end = groups.length === 1 ? [] : [t.packEnd(e.target ? one(e.target) : null)];
-    return { who: t.wolves, text: capital([...groups, ...end].join(t.list)) };
-  }
-  const by = e.by as number;
-  const name = roleNames(review.players[by - 1]!.roles, lang);
-  const targets = (e.targets as number[] | undefined) ?? (e.target ? [e.target as number] : []);
-  return { who: `${by} ${name}`, text: capital(skillLine({ skill: e.type, targets, result: e.result, choice: e.choice }, lang)) };
-
-}
 
 /** One use of a skill, without saying whose. */
 export function skillLine({ skill, targets, result, choice }: { skill: string; targets: number[]; result?: unknown; choice?: unknown }, lang: Lang): string {
@@ -255,18 +193,6 @@ export function skillLine({ skill, targets, result, choice }: { skill: string; t
   if (skill === 'peek') return t.peeked(seats, !!result);
   if (skill === 'mimic') return t.mimicked(seats, name());
   return t.did[skill]?.(seats, t.gifts[choice as string] ?? '') ?? skill;
-}
-
-function dayLine(e: ReviewEvent, lang: Lang): Line {
-  const t = reviewTexts[lang];
-  if (e.type === 'robotFollow') return { who: '', text: t.followed(t.seats([e.by as number]), t.seats([e.target as number])) };
-  if (e.type !== 'sheriffVote' && e.type !== 'exileVote') {
-    // The Blood Moon's self-destruct reads like any other.
-    const event = e.type === 'bloodMoon' ? { ...e, type: 'selfDestruct' } : e;
-    return { who: '', text: dayTexts[lang].news(event as unknown as PublicEvent) };
-  }
-  const text = grouped(e.votes as Votes).map(([target, by]) => t.votes(t.seats(by), target === null ? null : t.seats([target]))).join(t.list);
-  return { who: e.round === 2 ? t.round2 : e.type === 'sheriffVote' ? t.election : t.exile, text: capital(text) };
 }
 
 /** What the top of a review says. */
@@ -285,9 +211,15 @@ export const roleNames = (list: string[], lang: Lang) => list.map((r) => roles[r
 export const isWolf = (list: string[]) => list.some((r) => roles[r]!.camp === 'wolf');
 
 export const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
-/** What a score is made of. */
-export const pointsText = (items: { key: string; points: number }[], lang: Lang) =>
-  items.map((x) => `${dayTexts[lang].points[x.key] ?? x.key} ${signed(x.points)}`).join(lang === 'zh' ? '，' : ', ');
+/** What a score is made of. What counted more than once in a game is added up. */
+export function pointsText(items: { key: string; points: number }[], lang: Lang) {
+  const sums = new Map<string, number>();
+  for (const { key, points } of items) {
+    const text = dayTexts[lang].points[key] ?? key;
+    sums.set(text, (sums.get(text) ?? 0) + points);
+  }
+  return [...sums].map(([text, points]) => `${text}${lang === 'zh' ? '' : ' '}${signed(points)}`).join(lang === 'zh' ? '，' : ', ');
+}
 
 /** The highest score first. */
 export function ranking(review: Review) {
@@ -303,4 +235,3 @@ export function grouped(votes: Votes): [number | null, number[]][] {
   for (const [seat, target] of Object.entries(votes)) groups.set(target, [...(groups.get(target) ?? []), Number(seat)]);
   return [...groups].sort(([a, x], [b, y]) => Number(a === null) - Number(b === null) || y.length - x.length);
 }
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
