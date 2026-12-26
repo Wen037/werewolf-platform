@@ -1,5 +1,5 @@
-import { wolfCanGuard, roles, type Board, type Lang, type Text } from '../shared/boards.ts';
-import type { WolfGuard } from '../shared/protocol.ts';
+import { sheriffRuns, wolfCanGuard, roles, type Board, type Lang, type Text } from '../shared/boards.ts';
+import type { RoomView, SpeakingFrom, WolfGuard } from '../shared/protocol.ts';
 
 /** One line about a role. `with` leaves it out unless one of these roles is on the same board. */
 interface Point extends Text {
@@ -90,10 +90,34 @@ const wolfGuardRule = (rule?: WolfGuard): { title: Text; text: Text } => {
   };
 };
 
-/** Win conditions, the mimicked Guard and the badge, each with its heading. `wolfGuard` is what the host of this room picked. */
-export const boardRules = (board: Board, wolfGuard?: WolfGuard): { title: Text; text: Text }[] => [
+/** The host picks one of these in the room settings. Left is clockwise: the seat with the next higher number. */
+export const speakingRules: Record<SpeakingFrom, { name: Text; text: Text }> = {
+  sheriff: {
+    name: { zh: '警左警右', en: 'Next to the sheriff' },
+    text: { zh: '每天由警长选，从自己的左边或右边开始发言，警长最后。', en: 'Every day the sheriff picks: the talk starts on their left or right, and they speak last.' },
+  },
+  dead: {
+    name: { zh: '死左死右', en: 'Next to who died' },
+    text: {
+      zh: '昨晚只有一人出局时，警长选从死者的左边或右边开始发言，没有警长就随机一边。平安夜或多人出局，还是警左警右。警长最后发言。',
+      en: 'When exactly one player left last night, the sheriff picks: the talk starts on the left or right of that player. Without a sheriff the side is random. If nobody or several left, it starts next to the sheriff. The sheriff speaks last.',
+    },
+  },
+};
+const speakingRule = (rule?: SpeakingFrom): { title: Text; text: Text } => {
+  const { name, text } = speakingRules[rule ?? 'sheriff'];
+  const open = rule ? { zh: '', en: '' } : { zh: '房主开局前可以改成死左死右。', en: ' The host can make it start next to whoever died instead.' };
+  return { title: { zh: '发言顺序', en: 'Speaking order' }, text: { zh: `${name.zh}：${text.zh}${open.zh}`, en: `${name.en}. ${text.en}${open.en}` } };
+};
+
+/** What the host of a room picked. */
+export type Picked = Pick<RoomView, 'wolfGuard' | 'speakingFrom'>;
+
+/** Win conditions, the mimicked Guard, the speaking order and the badge, each with its heading. Without `picked` it is not about one room. */
+export const boardRules = (board: Board, picked?: Picked): { title: Text; text: Text }[] => [
   { title: { zh: '怎么赢', en: 'How to win' }, text: board.cardsEach > 1 ? winTwoCards : winNormal },
-  ...(wolfCanGuard(board) ? [wolfGuardRule(wolfGuard)] : []),
+  ...(wolfCanGuard(board) ? [wolfGuardRule(picked?.wolfGuard)] : []),
+  ...(sheriffRuns(board) ? [speakingRule(picked?.speakingFrom)] : []),
   ...(board.guess ? guessRules : [{ title: { zh: '警长', en: 'Sheriff' }, text: sheriff(board.players < 12) }]),
 ];
 

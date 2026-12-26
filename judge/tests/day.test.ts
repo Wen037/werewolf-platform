@@ -247,7 +247,7 @@ describe('the election in detail', () => {
       expect(order[0]).toBe(clockwise ? first.clockwise : first.counter);
       expect((t.stage as { order: number[] }).order.at(-1)).toBe(sheriff);
       expect(words(t)).toBe(`${order[0]} 号先发言，${clockwise ? '顺' : '逆'}时针。`);
-      const shown = `${choose ? '警长选择' : '警长未选择，随机由'}${clockwise ? '顺' : '逆'}时针 ${order[0]} 号开始发言。`;
+      const shown = `${choose ? '警长选择' : '警长未选择，随机'}${clockwise ? '警左，顺' : '警右，逆'}时针 ${order[0]} 号开始发言。`;
       // It stays on the screen during the talk.
       const last = t.view('t1').game!.record.at(-1)!;
       expect('order' in last && dayTexts.zh.startsWith(last.order)).toBe(shown);

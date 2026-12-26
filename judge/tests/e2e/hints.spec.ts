@@ -29,7 +29,7 @@ test('the room settings glow until the host has opened them, and hold the rule f
   await page.getByRole('button', { name: '开测试房间' }).click();
   const settings = page.getByRole('button', { name: '房间设置' });
   await expect(settings).toHaveAttribute('data-glow');
-  await expect(page.getByText('每步秒数、机械守卫')).toBeVisible();
+  await expect(page.getByText('每步秒数、发言顺序、机械守卫')).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/1.png` });
   await settings.click();
   const rule = (name: string) => page.getByRole('dialog').getByRole('button', { name, exact: true });

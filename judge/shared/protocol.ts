@@ -83,6 +83,10 @@ export interface Move {
 export const WOLF_GUARD = ['blocks', 'bounces'] as const;
 export type WolfGuard = (typeof WOLF_GUARD)[number];
 
+/** Where the talk of a day starts: next to the sheriff, or next to whoever left last night. The sheriff picks the side. Unless exactly one player left, it is always the sheriff. */
+export const SPEAKING_FROM = ['sheriff', 'dead'] as const;
+export type SpeakingFrom = (typeof SPEAKING_FROM)[number];
+
 export type RoomAction =
   | { type: 'sit'; seat: number }
   | { type: 'stand' }
@@ -94,6 +98,7 @@ export type RoomAction =
   | { type: 'setBoard'; board: string }
   | { type: 'setSeconds'; step: string; seconds: number }
   | { type: 'setWolfGuard'; rule: WolfGuard }
+  | { type: 'setSpeakingFrom'; rule: SpeakingFrom }
   | { type: 'start' }
   | { type: 'swapCards' }
   | { type: 'ready' }
@@ -188,8 +193,8 @@ export type Stage =
   | { kind: 'exit'; day: number; badge: number | null; /** The sheriff only lost a card, so may keep the badge. */ keeps: boolean; /** False when everyone knows that nobody can use a skill, and only the badge is left. */ asks: boolean; /** The one who was just shot or made to self-destruct, if nobody else is asked. */ named?: number; /** Somebody was just made to self-destruct, and may take one along. */ blown?: true }
   /** Last night has not been announced yet, but is about to be: whoever can still save somebody may do so. `broke` wants to break off the talk, which happens right after. */
   | { kind: 'rescue'; day: number; broke?: { seat: number; /** Challenged by a Knight; without it this is a self-destruct. */ duel?: number } }
-  | { kind: 'direction'; day: number; /** The night has just ended, with nothing to announce. */ dawn?: true; sheriff: number; /** Who speaks first either way. */ first: { clockwise: number; counter: number } }
-  | { kind: 'speech'; day: number; dawn?: true; /** Last night is announced after this talk. */ late?: true; order: number[]; clockwise: boolean; start: SpeechStart }
+  | { kind: 'direction'; day: number; /** The night has just ended, with nothing to announce. */ dawn?: true; sheriff: number; /** Who speaks first either way. */ first: { clockwise: number; counter: number }; /** The talk starts next to this player, who left last night, and not next to the sheriff. */ dead?: number }
+  | { kind: 'speech'; day: number; dawn?: true; /** Last night is announced after this talk. */ late?: true; order: number[]; clockwise: boolean; start: SpeechStart; /** Started next to this player, who left last night. */ dead?: number }
   /** The detective names a player instead of a vote. */
   | { kind: 'verdict'; day: number; seat: number }
   | { kind: 'exileVote'; day: number; round: 1 | 2; candidates: number[]; voters: number[] }
@@ -377,7 +382,7 @@ export interface ChatText { seat: number; text: string; robot?: RobotReply }
 export type RecordEntry = { day: number } & (
   | { event: PublicEvent }
   /** Who speaks first. `still`: those still running, when yesterday's election goes on. */
-  | { order: { first: number; clockwise: boolean; start: SpeechStart; still?: number[] } }
+  | { order: { first: number; clockwise: boolean; start: SpeechStart; dead?: number; still?: number[] } }
   /** They speak again before the next vote. */
   | { tied: number[] }
   /** The host went back to this stage, and what came after it does not count. */
@@ -446,6 +451,8 @@ export interface RoomView {
   seconds: Record<string, number>;
   /** Only matters on a board where `wolfCanGuard`. */
   wolfGuard: WolfGuard;
+  /** Only matters on a board where `sheriffRuns`. */
+  speakingFrom: SpeakingFrom;
   /** Timed steps of this board, in order: the night first, then the day. */
   steps: string[];
   seats: SeatView[];

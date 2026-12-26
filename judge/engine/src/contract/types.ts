@@ -241,8 +241,8 @@ export interface GameState {
   /** 第几夜；白天沿用同一个数字。从白天开始的板子，第一夜之前的白天是 0。 */
   round: number;
   phase: PhaseData;
-  /** 现在的发言顺序。chosenBy 是还能选方向的警长，他不选就按现在这个顺序；其他情况为 null。 */
-  speaking: { for: 'campaign' | 'speech'; day: number; order: Seat[]; clockwise: boolean; chosenBy: Seat | null } | null;
+  /** 现在的发言顺序。chosenBy 是还能选方向的警长，他不选就按现在这个顺序；其他情况为 null。dead 是从他旁边开始的死者，没有就是从警长旁边开始，或者随机。 */
+  speaking: { for: 'campaign' | 'speech'; day: number; order: Seat[]; clockwise: boolean; chosenBy: Seat | null; dead?: Seat } | null;
   night: NightRecord;
   /** 夜里死亡或掉牌、还没公布的座位 */
   unannounced: Seat[];

@@ -1,4 +1,4 @@
-import { WOLF_GUARD, type ClientMessage, type Envelope } from '../shared/protocol.ts';
+import { SPEAKING_FROM, WOLF_GUARD, type ClientMessage, type Envelope } from '../shared/protocol.ts';
 import { RoomError } from './errors.ts';
 
 const MESSAGE_LIMIT = 2000;
@@ -24,6 +24,7 @@ const fields: Record<ClientMessage['type'], Record<string, Check>> = {
   addRobot: { seat: number, lang: (v) => v === 'zh' || v === 'en' },
   setBoard: { board: text },
   setSeconds: { step: text, seconds: number },
+  setSpeakingFrom: { rule: (v) => (SPEAKING_FROM as readonly unknown[]).includes(v) },
   setWolfGuard: { rule: (v) => (WOLF_GUARD as readonly unknown[]).includes(v) },
   start: {},
   swapCards: {},

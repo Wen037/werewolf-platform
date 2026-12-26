@@ -41,3 +41,42 @@ test('有警长：警长选左边或右边开始，自己最后发言；不选�
   t.rejects({ type: 'direction', seat: 5, clockwise: true }, 'notNow');
   assert.deepEqual(start(1).do({ type: 'direction', seat: 5, clockwise: true }).s.speaking!.order, left);
 });
+/** classic：警长 5 号，昨晚这些人出局 */
+const morning = (dead: number[], { sheriff = 5 as number | null, clockwise = true } = {}) => {
+  const t = new Table('classic', { rules: { speakingFrom: 'dead' } }).knife(dead[0] ?? null);
+  if (dead[1]) t.to('witch').do({ type: 'poison', seat: 6, target: dead[1] });
+  t.dawn().signup(...(sheriff ? [sheriff] : []));
+  while (t.kind === 'skills') t.next();
+  return sheriff ? t.do({ type: 'direction', seat: sheriff, clockwise }) : t;
+};
+test('死左死右：昨晚一人出局，从死者旁边开始，警长最后发言', () => {
+  assert.deepEqual(morning([8]).s.speaking!.order, [9, 10, 11, 12, 1, 2, 3, 4, 6, 7, 5]);
+  assert.deepEqual(morning([8], { clockwise: false }).s.speaking!.order, [7, 6, 4, 3, 2, 1, 12, 11, 10, 9, 5]);
+  // 死者的下一位就是警长：跳过他，他还是最后
+  assert.deepEqual(morning([4]).s.speaking!.order, [6, 7, 8, 9, 10, 11, 12, 1, 2, 3, 5]);
+  assert.equal(morning([8]).s.speaking!.dead, 8);
+});
+test('死左死右：平安夜或两人出局，照警左警右', () => {
+  for (const [dead, order] of [[[], [6, 7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5]], [[8, 2], [6, 7, 9, 10, 11, 12, 1, 3, 4, 5]]]) {
+    const { speaking } = morning(dead).s;
+    assert.deepEqual([speaking!.order, speaking!.dead], [order, undefined]);
+  }
+});
+test('死左死右：没有警长，一人出局时从死者随机一边开始，平安夜随机一人', () => {
+  const { order, dead, clockwise, chosenBy } = morning([8], { sheriff: null }).s.speaking!;
+  assert.deepEqual([order[0], dead, chosenBy], [clockwise ? 9 : 7, 8, null]);
+  assert.equal(order.length, 11);
+  assert.equal(morning([], { sheriff: null }).s.speaking!.dead, undefined);
+});
+test('死左死右：猎人夜里出局又开枪带走一人，仍然从猎人旁边开始', () => {
+  const t = new Table('classic', { rules: { speakingFrom: 'dead' } }).knife(3).dawn().signup(5).do({ type: 'shoot', seat: 3, target: 4 });
+  while (t.kind === 'skills') t.next();
+  t.do({ type: 'direction', seat: 5, clockwise: true });
+  assert.deepEqual([t.s.speaking!.dead, t.s.speaking!.order], [3, [6, 7, 8, 9, 10, 11, 12, 1, 2, 5]]);
+});
+test('死左死右：警长夜里出局移交警徽，从他旁边开始，新警长最后', () => {
+  const t = new Table('classic', { rules: { speakingFrom: 'dead' } }).knife(5).dawn().signup(5).do({ type: 'badge', seat: 5, target: 7 });
+  while (t.kind === 'skills') t.next();
+  t.do({ type: 'direction', seat: 7, clockwise: true });
+  assert.deepEqual(t.s.speaking!.order, [6, 8, 9, 10, 11, 12, 1, 2, 3, 4, 7]);
+});

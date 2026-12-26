@@ -1,7 +1,7 @@
 import { engine } from '../engine/src/index.ts';
-import { boardProblem, findBoard, wolfCanGuard, robotFits, type Board, type Lang } from '../shared/boards.ts';
+import { boardProblem, findBoard, sheriffRuns, wolfCanGuard, robotFits, type Board, type Lang } from '../shared/boards.ts';
 import { isAvatar, ROBOT, unlikeOthers } from '../shared/avatar.ts';
-import { BENCH_SECONDS, HOST_SEAT, NAME_MAX, type ClaimView, type Envelope, type WolfGuard, type RoomAction, type RoomView, type TestMove } from '../shared/protocol.ts';
+import { BENCH_SECONDS, HOST_SEAT, NAME_MAX, type ClaimView, type Envelope, type WolfGuard, type RoomAction, type RoomView, type SpeakingFrom, type TestMove } from '../shared/protocol.ts';
 import { daySteps, timersOf, SECONDS_MAX, SECONDS_MIN, type DayStep } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
 import { RoomError } from './errors.ts';
@@ -52,6 +52,7 @@ export interface RoomState {
   seconds: play.Seconds;
   /** Missing until the host changes it. */
   wolfGuard?: WolfGuard;
+  speakingFrom?: SpeakingFrom;
   /** Keyed by the member's secret token. */
   members: Record<string, Member>;
   game: play.Game | null;
@@ -232,6 +233,10 @@ function act(s: RoomState, token: string, a: RoomAction, { now, seed, id, online
       if (!valid || !stepsOf(s.board).includes(a.step)) throw new RoomError('badRequest');
       return { ...s, seconds: { ...s.seconds, [a.step]: a.seconds } };
     }
+    case 'setSpeakingFrom':
+      requireHost(me);
+      lobbyOnly(s);
+      return { ...s, speakingFrom: a.rule };
     case 'setWolfGuard':
       requireHost(me);
       lobbyOnly(s);
@@ -358,7 +363,10 @@ export function memberOf(s: RoomState, token: string): Member {
 export const watchesOnly = (m: Member) => m.kind === 'player' && m.seat === null;
 
 /** What the host changed about the rules, for the engine. */
-export const rulesOf = (s: RoomState): play.Rules => (s.wolfGuard && wolfCanGuard(boardOf(s.board)) ? { wolfGuard: s.wolfGuard } : {});
+export function rulesOf({ board: id, wolfGuard, speakingFrom }: RoomState): play.Rules {
+  const board = boardOf(id);
+  return { ...(wolfGuard && wolfCanGuard(board) && { wolfGuard }), ...(speakingFrom && sheriffRuns(board) && { speakingFrom }) };
+}
 
 const isFull = (s: RoomState) => Object.values(s.members).filter((m) => m.seat !== null).length === boardOf(s.board).players;
 
@@ -376,6 +384,7 @@ export function viewFor(s: RoomState, token: string, { online, voice }: Presence
     board: s.board,
     seconds: Object.fromEntries(steps.map((id) => [id, play.secondsFor(id, s.seconds)])),
     wolfGuard: s.wolfGuard ?? 'blocks',
+    speakingFrom: s.speakingFrom ?? 'sheriff',
     steps,
     seats: Array.from({ length: boardOf(s.board).players }, (_, i) => {
       const who = bySeat.get(i + 1);

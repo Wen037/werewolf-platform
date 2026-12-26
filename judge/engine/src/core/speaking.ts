@@ -4,7 +4,10 @@ import type { MatchBase, Speaking } from './ports.ts';
 
 type Needs = Pick<MatchBase, 's' | 'at' | 'present' | 'muted' | 'log'>;
 
-/** 发言顺序：上警发言，以及没有警长的白天，随机从一人开始，方向也随机；有警长时由警长选方向 */
+/**
+ * 发言顺序：上警发言，以及没有警长的白天，随机从一人开始，方向也随机；有警长时由警长选方向，自己最后发言。
+ * 规则 speakingFrom 是 dead，昨晚又刚好一人出局时，从死者旁边开始；没有警长就随机一边。
+ */
 export class SpeakingService implements Speaking {
   private readonly m: Needs;
   /** 指定的结果，测试和重放用；不写就随机 */
@@ -21,25 +24,37 @@ export class SpeakingService implements Speaking {
   day() {
     const { s } = this.m;
     if (s.speaking?.for === 'speech' && s.speaking.day === s.round) return;
-    if (s.sheriff === null) this.roll('speech', this.m.present().filter((x) => !this.m.muted(x)));
+    const dead = this.onlyDead();
+    if (s.sheriff === null && dead === undefined) return this.roll('speech', this.m.present().filter((x) => !this.m.muted(x)));
     // 先随机定一边，警长没选就按这个；警长违规离场就不能再选
-    else this.fromSheriff(s.sheriff, this.pick?.clockwise ?? this.dice(2) === 0, this.m.at(s.sheriff).absent ? null : s.sheriff);
+    this.beside(this.pick?.clockwise ?? this.dice(2) === 0, s.sheriff === null || this.m.at(s.sheriff).absent ? null : s.sheriff, dead);
   }
 
   /** 警长选从哪一边开始，一天一次 */
   choose(seat: Seat, clockwise: boolean) {
-    need(this.m.s.speaking?.chosenBy === seat, 'notNow');
-    this.fromSheriff(seat, clockwise, null);
+    const { speaking } = this.m.s;
+    need(speaking?.chosenBy === seat, 'notNow');
+    this.beside(clockwise, null, speaking!.dead);
   }
 
-  /** 从警长的邻座开始，警长最后发言 */
-  private fromSheriff(sheriff: Seat, clockwise: boolean, chosenBy: Seat | null) {
-    this.set({ for: 'speech', order: this.after(sheriff, clockwise), clockwise, chosenBy });
+  private beside(clockwise: boolean, chosenBy: Seat | null, dead?: Seat) {
+    this.set({ for: 'speech', order: this.orderBeside(clockwise, dead), clockwise, chosenBy, ...(dead !== undefined && { dead }) });
   }
 
-  after(sheriff: Seat, clockwise: boolean): Seat[] {
-    const [, ...rest] = circle(this.m.present(), sheriff, clockwise);
-    return [...rest, sheriff].filter((x) => !this.m.muted(x));
+  /** 从死者（没有就是警长）的邻座开始，警长最后发言 */
+  orderBeside(clockwise: boolean, dead?: Seat): Seat[] {
+    const { sheriff } = this.m.s;
+    const from = dead ?? sheriff!;
+    const rest = circle([...new Set([...this.m.present(), from])], from, clockwise).filter((x) => x !== from && x !== sheriff);
+    return [...rest, ...(sheriff === null ? [] : [sheriff])].filter((x) => !this.m.muted(x));
+  }
+
+  /** 按规则从死者旁边开始时，昨晚唯一出局的人。白天才被带走的人不算，还没公布的也不算。 */
+  private onlyDead(): Seat | undefined {
+    const { rules, players, round } = this.m.s;
+    if (rules.speakingFrom !== 'dead') return undefined;
+    const dead = players.filter((p) => p.out && p.left?.night && p.left.round === round);
+    return dead.length === 1 ? dead[0].seat : undefined;
   }
 
   private roll(kind: 'campaign' | 'speech', seats: Seat[]) {

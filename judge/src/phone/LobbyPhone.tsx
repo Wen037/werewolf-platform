@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { boardProblem, castText, findBoard, wolfCanGuard, isCustom, robotFits } from '../../shared/boards.ts';
+import { boardProblem, castText, findBoard, isCustom, robotFits, sheriffRuns, wolfCanGuard, type Text } from '../../shared/boards.ts';
 import { SECONDS_MAX, SECONDS_MIN, SECONDS_STEP, timerName } from '../../shared/steps.ts';
-import { BENCH_SECONDS, WOLF_GUARD, type ClientMessage, type ErrorCode } from '../../shared/protocol.ts';
+import { BENCH_SECONDS, SPEAKING_FROM, WOLF_GUARD, type ClientMessage, type ErrorCode } from '../../shared/protocol.ts';
 import { dropTicket } from '../api.ts';
 import { GuideButton } from '../BoardGuide.tsx';
 import { BoardList } from '../BoardList.tsx';
 import { ProblemText } from '../CustomBoard.tsx';
 import { isWaiting, Tick, useDone } from '../feedback.tsx';
-import { wolfGuardRules } from '../guide-text.ts';
+import { speakingRules, wolfGuardRules } from '../guide-text.ts';
 import { HintsButton } from '../HintsButton.tsx';
 import { useHints } from '../hints.ts';
 import { useLang } from '../i18n.tsx';
@@ -55,6 +55,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
   const next = me.seat === null && empty.length ? (benched || sitting ? null : 'sit') : !isHost ? (me.seat === null ? null : 'seated') : needsVoice ? 'voice' : empty.length ? 'invite' : 'start';
   /** Shows a tap at once, before the server has answered. */
   const poisonNow = waiting.findLast((m) => m.type === 'setWolfGuard')?.rule ?? room.wolfGuard;
+  const orderNow = waiting.findLast((m) => m.type === 'setSpeakingFrom')?.rule ?? room.speakingFrom;
   const looks = useNamedSeats(seats, me.seat).map((s) => (s.seat === sitting ? { ...s, tag: t.sitting, mine: true } : benched ? { ...s, dim: true } : { ...s, open: hints && next === 'sit' && s.tone === 'empty' }));
 
   const othersSit = seats.some((s) => s.name !== null && s.seat !== me.seat);
@@ -75,6 +76,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
   const board = findBoard(room.board)!;
   const boardName = board.name[lang];
   const poisonRule = wolfCanGuard(board);
+  const orderRule = sheriffRuns(board);
   if (me.claim !== null || (open === 'newPhone' && me.seat === null)) return <NewPhone room={room} live={live} waiting={waiting} done={done} error={error} send={send} onBack={shut} />;
   const quiet = 'btn min-w-[60%] btn-dark';
 
@@ -101,6 +103,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
           {!room.test && <p className="mt-1 text-sm text-soft">{isHost ? (me.seat !== null && othersSit ? t.kickHint : t.inviteSub) : benched ? t.benchedSub(benched) : me.watching ? (empty.length ? t.watchLobbySub : t.watchFullSub) : t.findSeatSub}</p>}
           {isCustom(room.board) && <p className="mt-1 text-sm"><strong>{t.players(seats.length)}{board.cardsEach > 1 && ` · ${t.cardsOf(seats.length * board.cardsEach)}`}{t.colon}</strong>{castText(board, lang)}</p>}
         </div>
+        {orderRule && room.speakingFrom !== 'sheriff' && <p className="text-sm"><strong>{t.speakingFrom}{t.colon}</strong>{speakingRules[room.speakingFrom].name[lang]}</p>}
         {poisonRule && room.wolfGuard !== 'blocks' && <p className="text-sm"><strong>{t.wolfGuardShort}{wolfGuardRules[room.wolfGuard].name[lang]}{t.colon}</strong>{wolfGuardRules[room.wolfGuard].text[lang]}</p>}
         <SeatColumns seats={looks} robot={robotSeat(room.seats)} onPick={pick}>
           <span className="text-sm">{t.seated}</span>
@@ -129,7 +132,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
             </div>
           )}
           <div className="grid auto-cols-fr grid-flow-col gap-2 text-sm">
-            <GuideButton board={room.board} wolfGuard={room.wolfGuard} className="underline" />
+            <GuideButton board={room.board} picked={room} className="underline" />
             <HowToButton />
             <HintsButton />
             {!isHost && me.seat === null && !room.test && (
@@ -142,7 +145,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
             )}
           </div>
         </div>
-        <BottomBar live={live} waiting={waiting} error={error} note={taken ? t.seatHasSomeone(taken) : needsVoice && !empty.length ? t.voiceFirst : next === 'start' && !settingsSeen ? t.settingsFirst(poisonRule) : hints && next ? t.tips[next] : undefined}>
+        <BottomBar live={live} waiting={waiting} error={error} note={taken ? t.seatHasSomeone(taken) : needsVoice && !empty.length ? t.voiceFirst : next === 'start' && !settingsSeen ? t.settingsFirst(orderRule, poisonRule) : hints && next ? t.tips[next] : undefined}>
           <button type="button" disabled={!isHost || empty.length > 0 || !live || busy} data-hint={next === 'start' || undefined} className="btn btn-gold" onClick={() => (needsVoice ? setOpen('voice') : send({ type: 'start' }))}>
             {isWaiting(waiting, 'start') ? t.sending : isHost ? t.startGame : empty.length ? t.waitSeats : t.waitHost}
           </button>
@@ -161,20 +164,11 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
       {open === 'seconds' && (
         <Sheet onClose={shut}>
           <h2 className="text-xl">{t.settings}</h2>
+          {orderRule && (
+            <RuleChoice title={t.speakingFrom} note={t.speakingNote} rules={speakingRules} order={SPEAKING_FROM} value={orderNow} live={live} onPick={(rule) => send({ type: 'setSpeakingFrom', rule })} />
+          )}
           {poisonRule && (
-            <section aria-label={t.wolfGuard}>
-              <h3 className="font-bold">{t.wolfGuard}</h3>
-              <p className="pb-2 text-sm text-muted">{t.wolfGuardNote}</p>
-              <div className="grid grid-cols-2 gap-2">
-                {WOLF_GUARD.map((rule) => (
-                  <button key={rule} type="button" aria-pressed={rule === poisonNow} disabled={!live} onClick={() => rule !== poisonNow && send({ type: 'setWolfGuard', rule })}
-                    className={`min-h-11 rounded-lg border-[1.5px] px-1 py-1 text-sm font-bold ${rule === poisonNow ? 'border-gold bg-gold text-ink' : 'border-rule bg-white/6'}`}>
-                    {wolfGuardRules[rule].name[lang]}
-                  </button>
-                ))}
-              </div>
-              <p className="pt-2 text-sm text-muted">{wolfGuardRules[poisonNow].text[lang]}</p>
-            </section>
+            <RuleChoice title={t.wolfGuard} note={t.wolfGuardNote} rules={wolfGuardRules} order={WOLF_GUARD} value={poisonNow} live={live} onPick={(rule) => send({ type: 'setWolfGuard', rule })} />
           )}
           <p className="text-sm text-muted">{t.secondsHint(SECONDS_MIN, SECONDS_MAX)}</p>
           <div>
@@ -182,7 +176,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
               <Stepper key={id} name={timerName(id)[lang]} value={room.seconds[id]!} busy={isWaiting(waiting, 'setSeconds')} onChange={(seconds) => send({ type: 'setSeconds', step: id, seconds })} />
             ))}
           </div>
-          <SavedLine saving={isWaiting(waiting, 'setSeconds') || isWaiting(waiting, 'setWolfGuard')} done={done} error={error} />
+          <SavedLine saving={isWaiting(waiting, 'setSeconds') || isWaiting(waiting, 'setWolfGuard') || isWaiting(waiting, 'setSpeakingFrom')} done={done} error={error} />
           <button type="button" className="btn btn-gold" onClick={shut}>{t.done}</button>
         </Sheet>
       )}
@@ -237,11 +231,32 @@ function BoardSheet({ room, waiting, onClose, onPick }: { room: PhoneProps['room
   );
 }
 
+/** One rule of the room that the host picks, with what the picked one means. */
+function RuleChoice<T extends string>({ title, note, rules, order, value, live, onPick }: { title: string; note: string; rules: Record<T, { name: Text; text: Text }>; order: readonly T[]; value: T; live: boolean; onPick: (rule: T) => void }) {
+  const { lang } = useLang();
+  return (
+    <section aria-label={title}>
+      <h3 className="font-bold">{title}</h3>
+      <p className="pb-2 text-sm text-muted">{note}</p>
+      <div className="grid grid-cols-2 gap-2">
+        {order.map((rule) => (
+          <button key={rule} type="button" aria-pressed={rule === value} disabled={!live} onClick={() => rule !== value && onPick(rule)}
+            className={`min-h-11 rounded-lg border-[1.5px] px-1 py-1 text-sm font-bold ${rule === value ? 'border-gold bg-gold text-ink' : 'border-rule bg-white/6'}`}>
+            {rules[rule].name[lang]}
+          </button>
+        ))}
+      </div>
+      <p className="pt-2 text-sm text-muted">{rules[value].text[lang]}</p>
+    </section>
+  );
+}
+
 function SavedLine({ saving, done, error }: { saving: boolean; done: ClientMessage | null; error: ErrorCode | null }) {
   const { t } = useLang();
   const seconds = useDone(done, 'setSeconds');
   const rule = useDone(done, 'setWolfGuard');
-  const saved = seconds || rule;
+  const order = useDone(done, 'setSpeakingFrom');
+  const saved = seconds || rule || order;
   if (error) return <ErrorText error={error} />;
   return <p role="status" className="min-h-6 text-center text-[15px]">{saving ? t.saving : saved && <>{t.saved}<Tick /></>}</p>;
 }

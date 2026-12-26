@@ -35,7 +35,7 @@ export function CardsPhone({ room, live, waiting, done, error, send, game, me }:
         {isHost && <AwayNow seats={room.seats} />}
         <div className={`flex text-sm font-bold ${isHost ? 'justify-between gap-2' : 'justify-center'}`}>
           {isHost && <button type="button" className="min-h-11 underline" onClick={() => setAsk('end')}>{t.endGame}</button>}
-          <GuideButton board={room.board} wolfGuard={room.wolfGuard} className="underline" />
+          <GuideButton board={room.board} picked={room} className="underline" />
           {isHost && <button type="button" className="min-h-11 underline" onClick={() => setAsk('night')}>{guess ? t.talkNow : t.nightNow}</button>}
         </div>
         <BottomBar live={live} waiting={waiting} error={error} note={swapped ? t.swappedNote : !hints ? undefined : me.ready ? (guess ? t.tips.talkFirst : t.tips.dark) : looked ? undefined : t.tips.hold}>
