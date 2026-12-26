@@ -59,3 +59,41 @@ test('any player can read about the board during a game, but not at night', asyn
   while (!/第 \d+ 天/.test((await title.textContent())!)) await next();
   await read();
 });
+
+test('share what a board is about, and read it without a room', async ({ page, context, browser }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  // As in WeChat: no share menu, so it copies.
+  await page.addInitScript(() => { delete (Navigator.prototype as Partial<Navigator>).share; });
+  await page.goto('/new');
+  await page.getByRole('button', { name: '狼王魔术师：板子说明' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '分享板子介绍' }).click();
+  await expect(page.getByText('链接已复制，去微信粘贴')).toBeInViewport();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain('狼王魔术师');
+  expect(copied).toContain('狼人×3');
+
+  const friend = await device(browser);
+  await friend.goto(copied.split('\n').at(-1)!);
+  await expect(friend.getByRole('heading', { name: '狼王魔术师' })).toBeVisible();
+  await expect(friend.getByRole('heading', { name: '魔术师', exact: true })).toBeVisible();
+  await expect(friend.getByRole('button', { name: '分享板子介绍' })).toBeVisible();
+});
+
+test('the phone\'s own share menu gets the link of a custom board', async ({ page }) => {
+  await page.addInitScript(() => {
+    Navigator.prototype.share = async (data) => { document.title = data!.url!; };
+  });
+  await page.goto('/new');
+  await page.getByRole('button', { name: /^自定义.*：板子说明/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '分享板子介绍' }).click();
+  await expect(page).toHaveTitle(/\/guide\/custom:/);
+  await page.goto(await page.title());
+  await expect(page.getByRole('heading', { name: /^自定义 3 狼/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '女巫' })).toBeVisible();
+});
+
+test('a link to a board that does not exist says so', async ({ page }) => {
+  await page.goto('/guide/custom:wolf3-nobody1');
+  await expect(page.getByText('找不到这副板子')).toBeVisible();
+  await expect(page.getByRole('link', { name: '回主页' })).toBeVisible();
+});
