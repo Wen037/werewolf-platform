@@ -16,8 +16,8 @@ const usual = (zh: string, en: string): Point => ({ zh, en, usual: true });
  */
 
 const twoCards: Text = {
-  zh: '每人两张牌、两条命。天黑前自己决定先用哪张，掉了第一张就用第二张，两张都掉才出局。夜里掉牌的人，第二天照常发言，但不能投票。',
-  en: 'Everyone has two cards, so two lives each. Before nightfall you decide which card goes first. Lose it and you play the second; lose both and you are out. Whoever loses a card at night can still speak the next day, but not vote.',
+  zh: '每人两张牌、两条命。天黑前自己决定先用哪张，掉了第一张就用第二张，两张都掉才出局。夜里掉牌的人，第二天照常发言和投票。',
+  en: 'Everyone has two cards, so two lives each. Before nightfall you decide which card goes first. Lose it and you play the second; lose both and you are out. Whoever loses a card at night still speaks and votes the next day.',
 };
 
 /** What makes each preset special. A board without a text here fails `tests/guide.test.ts`. */

@@ -51,13 +51,14 @@ test('查验：有一张狼就是狼人；第二张是隐狼的，显示第一�
   const t = start().knife(9).toSpeech().next().next().to('seer').do({ type: 'check', seat: 1, target: 9 });
   assert.equal(t.last('check')!.result, 'wolf', '第一张掉了，隐狼就查得出来');
 });
-test('夜里掉第一张牌：只公布掉了一张，当天照常发言但不能投票，第二天恢复；第二张牌接着用', () => {
+test('夜里掉第一张牌：只公布掉了一张，当天照常发言和投票；第二张牌接着用', () => {
   const t = start().knife(1).toSpeech();
   assert.deepEqual([left(t, 1), t.last('nightDeaths')!.seats, t.last('cardLost')], [1, [1], { day: 1, public: true, type: 'cardLost', seat: 1, left: 1 }]);
   assert.ok(t.s.speaking!.order.includes(1));
   t.next();
-  assert.ok(t.s.phase.kind === 'exileVote' && !t.s.phase.voters.includes(1) && t.s.phase.candidates.includes(1));
-  t.next().toSpeech().next().rejects({ type: 'vote', seat: 1, target: 99 }, 'badTarget');
+  assert.ok(t.s.phase.kind === 'exileVote' && t.s.phase.voters.includes(1) && t.s.phase.candidates.includes(1));
+  t.votes({ 5: [1] });
+  assert.equal(t.s.phase.votes[1], 5);
   const again = start().knife(1).toSpeech().next().next().to('seer');
   assert.equal(again.info(1), null, '预言家那张已经掉了');
   assert.equal(again.dawn().alive(1), true);

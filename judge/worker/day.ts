@@ -36,7 +36,6 @@ export function newsSince(s: GameState, told: number): PublicEvent[] {
   return events.flatMap((e): PublicEvent[] => {
     const hit = e.type === 'shoot' || e.type === 'take' || e.type === 'accuse' ? e.target : e.type === 'duel' ? (e.hit ? e.target : e.by) : null;
     if (hit !== null && stood(m, hit, events)) return [e.type === 'duel' ? { ...e, held: true } : e, { type: 'stayed', seat: hit }];
-    if (e.type === 'cardLost') return [{ ...e, muted: !m.canVote(e.seat) }];
     if (e.type === (events.some((x) => x.type === 'take') ? 'take' : 'selfDestruct') && s.election.status === 'suspended') return [e, { type: 'electionPaused' }];
     return [e];
   });
