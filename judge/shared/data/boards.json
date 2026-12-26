@@ -279,16 +279,14 @@
     "players": 9,
     "cardsEach": 2,
     "roles": {
-      "wolf": 3,
-      "lurkingWolf": 1,
+      "wolfKing": 1,
+      "wolf": 2,
       "seer": 1,
       "witch": 1,
       "hunter": 1,
       "guard": 1,
-      "idiot": 1,
-      "scapegoat": 1,
       "copycat": 1,
-      "villager": 7
+      "villager": 10
     }
   },
   {
@@ -300,11 +298,12 @@
     "players": 6,
     "cardsEach": 2,
     "roles": {
-      "wolf": 2,
+      "wolfKing": 1,
+      "wolf": 1,
       "seer": 1,
       "witch": 1,
       "hunter": 1,
-      "guard": 1,
+      "copycat": 1,
       "villager": 6
     }
   },

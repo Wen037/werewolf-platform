@@ -21,7 +21,7 @@ export const SEATS: Record<BoardId, RoleName[]> = {
   bloodMoon: ['seer', 'witch', 'idiot', 'witcher', 'villager', 'villager', 'villager', 'villager', 'wolf', 'wolf', 'wolf', 'bloodMoon'],
   nightmare: ['seer', 'witch', 'hunter', 'guard', 'villager', 'villager', 'villager', 'villager', 'wolf', 'wolf', 'wolf', 'nightmare'],
   merchant: ['seer', 'witch', 'guard', 'merchant', 'villager', 'villager', 'villager', 'villager', 'wolf', 'wolf', 'wolf', 'wolfKing'],
-  // 每人两张：1 预+民 2 女+民 3 猎+守 4 白痴+替罪羊 5 金宝宝 6 金宝宝（复刻）7 金刚狼 8 民+狼 9 民+隐狼
+  // 每人两张，比预设多了隐狼、白痴和替罪羊，好测到更多角色：1 预+民 2 女+民 3 猎+守 4 白痴+替罪羊 5 金宝宝 6 金宝宝（复刻）7 金刚狼 8 民+狼 9 民+隐狼
   dualIdentity: [
     'seer', 'villager', 'witch', 'villager', 'hunter', 'guard', 'idiot', 'scapegoat', 'villager', 'villager', 'copycat', 'villager',
     'wolf', 'wolf', 'villager', 'wolf', 'villager', 'lurkingWolf',

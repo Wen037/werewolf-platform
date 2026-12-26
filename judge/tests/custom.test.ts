@@ -45,7 +45,7 @@ describe('custom boards', () => {
         expect(boardProblem(board)?.code, `${mode} ${role}`).toBe(canRepeat(role) ? undefined : 'badRoles');
       }
     }
-    expect(findBoard(withMode(findBoard(id)!, 'two'))!.roles.wolf).toBe(3);
+    expect(findBoard(withMode(findBoard(id)!, 'two'))!.roles).toMatchObject({ wolf: 2, wolfKing: 1 });
     for (const role of ['nightmare', 'awakenedGargoyle', 'gargoyle', 'hiddenWolf', 'masker', 'ravenClaw', 'lurkingWolf', 'seer']) expect(canRepeat(role), role).toBe(false);
   });
 
@@ -78,9 +78,9 @@ describe('custom boards', () => {
   });
 
   it('can be played with two cards each, always with a Golden Baby', () => {
-    const cast = { wolf: 3, lurkingWolf: 1, copycat: 1, seer: 1, witch: 1, hunter: 1, guard: 1, idiot: 1, scapegoat: 1 };
-    const id = customId({ ...cast, villager: 7 }, 'two');
-    expect(findBoard(id)).toMatchObject({ id, players: 9, cardsEach: 2, name: { zh: '自定义金宝宝 4 狼 7 神 7 民' } });
+    const cast = { wolf: 2, wolfKing: 1, copycat: 1, seer: 1, witch: 1, hunter: 1, guard: 1 };
+    const id = customId({ ...cast, villager: 10 }, 'two');
+    expect(findBoard(id)).toMatchObject({ id, players: 9, cardsEach: 2, name: { zh: '自定义金宝宝 3 狼 5 神 10 民' } });
     expect(boardProblem(findBoard(id)!)).toBeNull();
     const { roles: mine, ...rules } = engineBoard(id) as BoardConfig;
     const { roles: preset, ...presetRules } = content.boards.dualIdentity;
@@ -117,11 +117,13 @@ describe('custom boards', () => {
     expect(two({ wolf: 2, dog: 1, villager: 9 })).toEqual({ code: 'noPartner', role: 'dog' });
   });
 
-  it('start with the preset cast for two cards each, and go back to where they were', () => {
+  it('start with the preset cast for two cards each, and keep their size', () => {
     const first = customId({ wolf: 3, seer: 1, witch: 1, hunter: 1, villager: 3 });
     const two = findBoard(withMode(findBoard(first)!, 'two'))!;
     expect(two.roles).toEqual(boards.find((b) => b.id === 'dualIdentity')!.roles);
-    expect(withMode(two, 'usual')).toBe(first);
+    expect(findBoard(withMode(two, 'usual'))).toMatchObject({ players: 9, roles: { wolf: 2, wolfKing: 1, villager: 3 } });
+    const six = findBoard(withMode(findBoard(customId({ wolf: 2, seer: 1, witch: 1, hunter: 1, villager: 1 }))!, 'two'))!;
+    expect(six.roles).toEqual(boards.find((b) => b.id === 'dualIdentitySix')!.roles);
     for (const b of customBoards(60)) {
       const there = findBoard(withMode(b, 'two'))!;
       expect(there.players, b.id).toBe(b.players);
