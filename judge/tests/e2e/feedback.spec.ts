@@ -78,7 +78,8 @@ test('on a slow network the choice stays and the button says it is sending', asy
 test('a check that was not confirmed still counts, and its result shows when time is up', async ({ page }) => {
   const { main, seat, target } = await toStep(page, '预言家', /今晚查谁/);
   await seat(target).click();
-  await expect(main.getByRole('status')).toHaveText('选好了。点「确定」就提前提交');
+  await expect(main.getByRole('button', { name: '确定', exact: true })).toBeEnabled();
+  await expect(main.getByRole('status')).toHaveText('倒数到 1 时请闭眼！');
   await page.getByRole('button', { name: '下一步' }).click();
   await expect(main.getByText(new RegExp(`${target} 号.*好人`))).toBeVisible();
 });
@@ -161,7 +162,8 @@ test('the shield counts as soon as it is chosen, and another tap lowers it', asy
     await expect(shield).toBeVisible({ timeout: 700 });
   }).toPass({ timeout: 20_000 });
   await shield.click();
-  await expect(main.getByRole('status')).toHaveText('选好了。点「确定」就提前提交');
+  await expect(main.getByRole('button', { name: '确定', exact: true })).toBeEnabled();
+  await expect(main.getByRole('status')).toHaveText('倒数到 1 时请闭眼！');
   // The server has it: it is still there after a look at another phone.
   await seats.getByRole('button', { name: /女巫/ }).click();
   await expect(shield).toHaveCount(0);
