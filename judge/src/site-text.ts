@@ -37,7 +37,7 @@ export const guide: Part[] = [
     lines: [
       { zh: '白天的手机界面平时不显示身份，可以放心使用。只有按住看身份、点开「技能」时，别让人看到。', en: 'By day your phone does not normally show your role, so you can use it freely. Just keep it to yourself while you hold for your role or open Skill.' },
       { zh: '轮流发言，说完由房主点「下一阶段」。投票在手机上点。', en: 'Take turns to talk. Then the host taps Next stage. You vote on your phone.' },
-      { zh: '点错了，房主可以「退回上一步」，只能退到当天。', en: 'Tapped wrong? The host can go back a step, within the same day.' },
+      { zh: '点错了，房主点上方的「退回上一步」，只能退到当天。', en: 'Tapped wrong? The host can go back a step at the top, within the same day.' },
     ],
   },
   {
@@ -54,6 +54,15 @@ interface Release { version: string; date: string; lines: Text[] }
 
 /** Newest first. Two or three short lines each. */
 export const releases: Release[] = [
+  {
+    version: '0.5',
+    date: '2026-12-26',
+    lines: [
+      { zh: '自定义板子加了熊，谍影重重也能放各种狼人', en: 'The Bear for your own sets, and more kinds of wolves in Shadow Spies' },
+      { zh: '能点的才亮；房主白天在上面就能「退回上一步」', en: 'Only what you can tap is bright, and the host finds Go back at the top of the page by day' },
+      { zh: '板子介绍可以分享给别人', en: 'Share what a role set is about' },
+    ],
+  },
   {
     version: '0.4',
     date: '2026-12-26',

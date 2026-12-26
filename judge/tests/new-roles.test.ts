@@ -104,7 +104,7 @@ describe('the Awakened White Wolf King', () => {
     expect(t.words).toBe(`${t.seat(witch)} 号被引爆，今天的发言和投票结束。`);
     expect(t.view('screen').game!.seats[t.seat(witch) - 1]).toMatchObject({ out: 'blown', role: null });
     t.until('exit');
-    expect(t.stage).toMatchObject({ asks: true });
+    expect(t.stage).toMatchObject({ asks: true, named: t.seat(witch), blown: true });
     expect(t.skills(witch)).toEqual(['take']);
     t.use(witch, 'take', villager);
     expect(t.news).toEqual([{ type: 'take', by: t.seat(witch), target: t.seat(villager) }]);
@@ -112,6 +112,28 @@ describe('the Awakened White Wolf King', () => {
     expect(t.stage).toMatchObject({ seats: expect.arrayContaining([t.seat(witch), t.seat(villager)]) });
     t.until('night');
     expect(t.stages).not.toContain('exileVote');
+  });
+
+  it.each(['hunter', 'wolfKing', 'villager'] as const)('gives the %s one player to take along, and no other shot', (role) => {
+    const t = Game.of({ awakenedWhiteWolfKing: 1, wolf: 1, [role]: 1, seer: 1, idiot: 1, villager: role === 'villager' ? 5 : 4 });
+    t.until('speech');
+    const [shooter, other] = [t.who(role), t.who('seer')];
+    t.use(t.who('awakenedWhiteWolfKing'), 'induce', shooter);
+    t.until('exit');
+    expect(t.skills(shooter)).toEqual(['take']);
+    t.use(shooter, 'take', other);
+    expect(t.skills(shooter)).toEqual([]);
+  });
+
+  it('leaves the next morning alone when nobody was taken along', () => {
+    const t = Game.of({ awakenedWhiteWolfKing: 1, wolf: 1, hunter: 1, seer: 1, idiot: 1, villager: 4 });
+    t.until('speech');
+    t.use(t.who('awakenedWhiteWolfKing'), 'induce', t.who('seer'));
+    t.until('night');
+    t.kill(t.who('hunter'));
+    t.until('exit');
+    expect(t.stage).toMatchObject({ day: 2 });
+    expect(t.stage).not.toHaveProperty('blown');
   });
 
   it('fails on whoever is guarded by day, and the talk goes on', () => {
@@ -130,7 +152,8 @@ describe('the Awakened White Wolf King', () => {
     // Whoever is guarded cannot be voted out either.
     t.vote(witch);
     t.goOn();
-    expect(t.news.map((e) => e.type)).toEqual(['exileVote', 'noExile']);
+    expect(t.news).toMatchObject([{ type: 'exileVote' }, { type: 'exileHeld', seat: t.seat(witch) }]);
+    expect(t.view('screen').game!.seats[t.seat(witch) - 1]).toMatchObject({ out: null, shielded: true });
     expect(t.isOut(witch)).toBeNull();
   });
 });
@@ -172,6 +195,30 @@ describe('the Awakened Guard', () => {
     expect(t.stage).toMatchObject({ kind: 'speech', start: 'again' });
     t.until('exileVote');
   });
+});
+
+it('says who is guarded and cannot be exiled, with a shield until night falls', () => {
+  const t = Game.of({ wolf: 2, awakenedGuard: 1, villager: 6 });
+  const [guard, villager] = [t.who('awakenedGuard'), t.who('villager')];
+  t.until('speech');
+  t.use(guard, 'wardByDay', villager);
+  t.vote(villager);
+  t.goOn();
+  expect(t.news).toMatchObject([{ type: 'exileVote' }, { type: 'exileHeld', seat: t.seat(villager) }]);
+  expect(dayTexts.zh.news(t.news[1]!)).toBe(`${t.seat(villager)} 号被守护，免疫放逐。平安日。`);
+  expect(t.view('screen').game!.votes.at(-1)).toMatchObject({ type: 'exileVote', held: true });
+  for (const x of ['screen', ...t.tokens]) expect(t.view(x).game!.seats[t.seat(villager) - 1]).toMatchObject({ out: null, shielded: true });
+  t.until('speech');
+  expect(t.view('screen').game!.seats[t.seat(villager) - 1]!.shielded).toBeUndefined();
+});
+
+it('asks everyone who has just left about a skill, and nobody else', () => {
+  const t = Game.of({ wolf: 2, hunter: 1, villager: 6 });
+  const villager = t.who('villager');
+  t.until('speech');
+  t.vote(villager);
+  t.until('exit');
+  expect(t.tokens.filter((x) => t.day(x).asked)).toEqual([villager]);
 });
 
 it('says that whoever is guarded by day survives a shot', () => {
@@ -471,8 +518,52 @@ describe('the Raven Claw', () => {
   });
 });
 
+describe('the Bear', () => {
+  it('is heard at daybreak before the election, and before who left that night', () => {
+    const t = Game.of({ wolf: 2, bear: 1, seer: 1, villager: 5 });
+    const bear = t.who('bear');
+    const near = [(t.seat(bear) + 7) % 9 + 1, (t.seat(bear) % 9) + 1];
+    const yes = t.many('wolf').some((x) => near.includes(t.seat(x)));
+    t.kill(bear);
+    t.until('signup');
+    expect(t.told).toEqual([{ type: 'roar', yes }]);
+    expect(t.stages).toEqual(expect.arrayContaining(['news', 'signup']));
+    expect(t.stage).toMatchObject({ dawn: false });
+    expect(dayTexts.zh.say({ kind: 'news', day: 1, dawn: true, events: t.told })).toBe(`天亮了，请睁眼。${yes ? '熊咆哮了' : '熊没有咆哮'}。`);
+    t.until('speech');
+    expect(t.told.filter((e) => e.type === 'nightDeaths')).toEqual([{ type: 'nightDeaths', seats: [t.seat(bear)] }]);
+    // Nobody learns that the Bear is gone, only that there is no growl.
+    t.vote(t.who('villager'));
+    t.until('night');
+    t.told.length = 0;
+    t.until('speech');
+    expect(t.told[0]).toEqual({ type: 'roar', yes: false });
+  });
+
+  it('comes first, and then everybody still looks whether they were turned', () => {
+    const t = Game.of({ wolf: 1, awakenedGargoyle: 1, bear: 1, seer: 1, villager: 5 });
+    t.until('signup');
+    expect(t.stage).toMatchObject({ dawn: false, turns: true });
+    expect(dayTexts.zh.say(t.stage as DayStage)).toBe('请看手机。要上警的请点。');
+  });
+});
+
+it('the Eclipse Consort learns only the next night that a skill bounced back', () => {
+  const t = Game.of({ wolf: 1, eclipseConsort: 1, guard: 1, seer: 1, villager: 5 });
+  const [consort, guard, prey] = [t.who('eclipseConsort'), t.who('guard'), t.who('seer')];
+  const past = () => t.view(consort).game!.me!.past.map((x) => (x.kind === 'skill' ? x.skill : x.kind));
+  t.waitFor('eclipseConsort');
+  t.use(consort, 'eclipse', prey);
+  t.waitFor('guard');
+  t.use(guard, 'guard', prey);
+  t.until('speech');
+  expect(past()).not.toContain('mirrored');
+  t.until('night');
+  expect(past()).toContain('mirrored');
+});
+
 it('any board with the new roles can be played to the end, whatever its players do', () => {
-  const fresh = ['whiteWolfKing', 'awakenedWhiteWolfKing', 'wolfWitch', 'pureLady', 'awakenedGuard', 'crow', 'foxKit', 'pufferfish', 'whiteCat', 'alpaca', 'curseFox', 'eclipseConsort', 'ravenClaw', 'sequencePrince', 'alchemist'];
+  const fresh = ['whiteWolfKing', 'awakenedWhiteWolfKing', 'wolfWitch', 'pureLady', 'awakenedGuard', 'crow', 'foxKit', 'pufferfish', 'whiteCat', 'bear', 'alpaca', 'curseFox', 'eclipseConsort', 'ravenClaw', 'sequencePrince', 'alchemist'];
   const boards = customBoards(200).filter((b) => fresh.some((r) => b.roles[r]));
   const used = new Set<string>();
   const events = new Set<string>();
@@ -508,6 +599,6 @@ it('any board with the new roles can be played to the end, whatever its players 
   }
   for (const skill of ['boomTake', 'induce', 'take', 'wardByDay', 'sting', 'curse', 'bewitch', 'guard', 'check', 'eclipse', 'mist', 'revive', 'rewind', 'ravenClaw']) expect(used).toContain(skill);
   // What a guard prevents comes up too rarely by chance, and has tests of its own above.
-  expect([...events]).toEqual(expect.arrayContaining(['induced', 'take', 'sting', 'catRevealed', 'catLeaves', 'rewind']));
+  expect([...events]).toEqual(expect.arrayContaining(['induced', 'take', 'sting', 'catRevealed', 'catLeaves', 'rewind', 'roar']));
   expect(Object.keys(roles)).toEqual(expect.arrayContaining(fresh));
 }, 120_000);

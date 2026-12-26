@@ -491,8 +491,10 @@ function enter(g: Game, seconds: Seconds, now: number): Game {
   if (state.phase.kind === 'night') return fall(g, now);
   const stage = stageOf(g, state);
   const dawn = g.stage.kind === 'night';
+  // The Bear is heard before the election.
+  const firstLook = dawn || (g.stage.kind === 'news' && g.stage.dawn);
   // Everybody has to look, so that nobody can tell who was turned.
-  if (stage.kind === 'signup') return open(g, { ...stage, dawn, ...(dawn && stage.day === 1 && state.steps.includes('awakened') && { turns: true }) }, seconds, now);
+  if (stage.kind === 'signup') return open(g, { ...stage, dawn, ...(firstLook && stage.day === 1 && state.steps.includes('awakened') && { turns: true }) }, seconds, now);
   // Nothing came of it, so the last call before the vote goes on as well.
   if (stage.kind === 'campaign' && goesOn(g) && g.back?.at(-1)?.stage.kind === 'lastCall') return open(g, lastCall(state), seconds, now);
   if (stage.kind === 'campaign') return open(g, { ...stage, dawn }, seconds, now);
@@ -533,7 +535,7 @@ const onlyWolves = (s: GameState, night: number): boolean =>
 function act(g: Game, step: string, seconds: Seconds, now: number): Game {
   const { night } = g.stage as NightStage;
   const endsAt = now + Math.max(VOICE_MS + secondsFor(timerOf(step, night), seconds) * 1000, SHORTEST_STEP_MS);
-  return { ...g, sure: undefined, stage: { kind: 'night', night, part: 'act', step, ...guessing(g.state) }, endsAt };
+  return { ...g, sure: undefined, stage: { kind: 'night', night, part: 'act', step, ...(engine.asksToOpen(g.state) && guessing(g.state)) }, endsAt };
 }
 
 /** Opens the next step of the night. The step that just ended is only left here, because after the last one the engine knows who died. */
@@ -547,7 +549,7 @@ function openStep(g: Game, seconds: Seconds, now: number): Game {
   while (state.phase.kind === 'night' && state.round === night) {
     const step = state.steps[state.phase.step]!;
     if (happens(step, night) && (!short || WOLF_STEPS.has(step)) && !idle(state, step, night) && (!over || matters(state))) {
-      if (!state.rules.guessRoles) return act({ ...g, state }, step, seconds, now);
+      if (!engine.asksToOpen(state)) return act({ ...g, state }, step, seconds, now);
       // Always the same time, whether or not anyone is left who may wake.
       return { ...g, state, stage: { kind: 'night', night, part: 'wake', step }, endsAt: now + VOICE_MS + WAKE_SECONDS * 1000 };
     }

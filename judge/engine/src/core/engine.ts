@@ -128,7 +128,12 @@ export class Engine<Board extends string = string> {
   /** 谍影重重：夜里这一步，本人能不能选择睁眼。睁过一次就不再问。只能发给本人。 */
   mayOpen(s: GameState, seat: Seat): boolean {
     const p = s.players[seat - 1];
-    return !!s.rules.guessRoles && s.phase.kind === 'night' && p.alive && !p.absent && !p.opened;
+    return this.asksToOpen(s) && p.alive && !p.absent && !p.opened;
+  }
+
+  /** 谍影重重：夜里这一步，要不要先问大家谁觉得是自己。狼人自己单独的步骤不问，只叫已经猜对的人。 */
+  asksToOpen(s: GameState): boolean {
+    return s.phase.kind === 'night' && new Match(this.content, s).asksToOpen(s.steps[s.phase.step]);
   }
 
   /** 本人还在手上的牌、掉了的牌和组合，只能发给本人。每人一张牌的板子用 selfRole 就够了。 */

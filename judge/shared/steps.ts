@@ -52,9 +52,11 @@ export function nightSeconds(stage: { part: string; night: number; step?: string
 
 /** Whoever has to pass the badge on gets this much longer. Everyone knows who the sheriff is. */
 const BADGE_SECONDS = 10;
+/** Whoever was made to self-destruct did not see it coming, and has to pick a player. Everyone knows that they can. */
+const BLOWN_SECONDS = 10;
 /** How long a stage of the day counts down. */
-export const stageSeconds = (stage: { kind: string; badge?: number | null; asks?: boolean }, set: Record<string, number>): number =>
-  (stage.asks === false ? 0 : set[stage.kind] ?? defaultSeconds(stage.kind)) + (stage.kind === 'exit' && stage.badge != null ? BADGE_SECONDS : 0);
+export const stageSeconds = (stage: { kind: string; badge?: number | null; asks?: boolean; blown?: true }, set: Record<string, number>): number =>
+  (stage.asks === false ? 0 : set[stage.kind] ?? defaultSeconds(stage.kind)) + (stage.kind === 'exit' && stage.badge != null ? BADGE_SECONDS : 0) + (stage.blown ? BLOWN_SECONDS : 0);
 
 function day(zh: string, en: string, seconds = DEFAULT_SECONDS) {
   return { name: { zh, en }, seconds };

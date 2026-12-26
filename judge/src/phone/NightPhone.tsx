@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { roles } from '../../shared/boards.ts';
 import { CHAT_MAX, type ChatText, type ClientMessage, type GameView, type Move, type PastNote, type SkillView, type Stage, type TurnView } from '../../shared/protocol.ts';
-import { COUNTDOWN, nightSeconds, stepName, steps } from '../../shared/steps.ts';
+import { COUNTDOWN, nightSeconds, steps } from '../../shared/steps.ts';
 import { goneTag } from '../day-seats.ts';
 import { dayTexts } from '../day-text.ts';
 import { Label, Tick } from '../feedback.tsx';
@@ -180,7 +180,8 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   /** What to do now, for a newcomer. Every phone has a line here all night, so this one tells nobody who acts. */
   const tip = () => {
     const tips = t.nightTips;
-    if (dawn) return tips.dawn;
+    // Three lines, in the middle.
+    if (dawn) return undefined;
     if (!turn) {
       if (game.seats[me - 1]!.out) return tips.out;
       if (waking && woke) return woke.right ? tips.awake : tips.seen;
@@ -251,10 +252,11 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
           {/* The same on every phone, whoever is acting. */}
           <div className={counting ? '' : 'invisible'}><Clock night left={left} most={dawn ? COUNTDOWN : most} /></div>
           <h1 className="text-[22px]">{head}</h1>
+          {dawn && hints && <ul className="flex flex-col gap-1.5 text-[15px] leading-snug break-keep">{t.nightTips.dawn.map((line) => <li key={line}>{line}</li>)}</ul>}
           {game.me?.armed && !turn && <strong className="text-[17px] leading-snug text-balance text-[#f0708f]">{t.armed}</strong>}
           {killed && !turn && <strong className="text-[17px] leading-snug text-balance text-[#f0708f]">{t.killTonight(killed, byChance)}</strong>}
           {found.map((n, i) => <strong key={i} className="text-[17px] leading-snug text-balance text-[#f0708f]">{skillLine(n, lang)}</strong>)}
-          {woke && <strong className={`text-[17px] leading-snug text-balance ${woke.right ? 'text-[#6fe0a5]' : 'text-[#f0708f]'}`}>{woke.right ? t.openRight(stepName(woke.step)[lang]) : t.ownWrong}</strong>}
+          {woke && <strong className={`text-[17px] leading-snug text-balance ${woke.right ? 'text-[#6fe0a5]' : 'text-[#f0708f]'}`}>{woke.right ? t.openRight((roles[game.me!.cards[0]?.role ?? ''] ?? steps[woke.step]!).name[lang]) : t.ownWrong}</strong>}
           {/* Small on purpose, so that nobody reads it in passing. */}
           {!turn && game.me?.drawn.map((d, i) => <span key={i} className="text-[13px] text-[#a89eca]">{dayTexts[lang].drawn(skillLine(d, lang))}</span>)}
           {turn && <Middle turn={turn} team={team} solo={solo} single={single} active={active} me={me} vote={vote} sheriff={game.sheriff} choice={choice} used={turn.used} act={act} />}
@@ -343,7 +345,7 @@ function Middle({ turn, team, solo, single, active, me, vote, sheriff, choice, u
     </>
   );
   if (turn.open) return (
-    <button type="button" onClick={act.open} className="btn-night flex min-h-24 min-w-32 flex-col items-center justify-center gap-1 rounded-2xl px-4 py-3 text-xl font-bold">
+    <button type="button" data-glow onClick={act.open} className="btn-night flex min-h-24 min-w-32 flex-col items-center justify-center gap-1 rounded-2xl px-4 py-3 text-xl font-bold">
       <ClosedEye />
       {t.openEyes}
     </button>
@@ -370,12 +372,14 @@ function Middle({ turn, team, solo, single, active, me, vote, sheriff, choice, u
           <NightButton on={turn.picks.some((m) => m.skill === 'slaughter')} onClick={() => act.skill(slaughter)}>{t.slaughter}</NightButton>
         )}
         {turn.mist && !turn.kill && <span className="text-sm text-balance">{t.mistOn(turn.mist)}</span>}
-        {!turn.kill && !turn.mist && <NightButton on={vote === null} onClick={act.voteNone}>{t.noKill}</NightButton>}
+        {!turn.kill && !turn.mist && <NightButton glow={vote === undefined} on={vote === null} onClick={act.voteNone}>{t.noKill}</NightButton>}
       </>
     );
   }
 
   const words = active && t.skills[active.skill];
+  /** Nothing is chosen yet, so every button that can be tapped glows, like the seats. */
+  const undecided = !active && !choice.skip;
   const chosen = choice.seats.length ? choice.seats.map(t.seatNo).join(t.list) : null;
   const potion = (skill: string, seat: number) => (skill === 'poison' ? t.poisonSeat(seat) : seat === me ? t.saveSelf : t.save(seat));
   /** What is chosen so far. The title says what became of it, so nothing is said twice. */
@@ -395,7 +399,7 @@ function Middle({ turn, team, solo, single, active, me, vote, sheriff, choice, u
   const bottle = (skill: 'save' | 'poison') => {
     const k = solo.find((x) => x.skill === skill);
     const name = t.skills[skill]!.button;
-    if (k) return <NightButton key={skill} on={active === k} onClick={() => act.skill(k)}>{name}</NightButton>;
+    if (k) return <NightButton key={skill} glow={undecided} on={active === k} onClick={() => act.skill(k)}>{name}</NightButton>;
     let why = t.cannotUse;
     if (used.length) why = t.onePerNight;
     else if (skill === 'save' && !turn.knives?.length) why = t.nobodyHit;
@@ -411,22 +415,22 @@ function Middle({ turn, team, solo, single, active, me, vote, sheriff, choice, u
       {turn.dreamt !== undefined && solo.length > 0 && <span className="text-sm text-balance">{t.dreamt(turn.dreamt)}</span>}
       {turn.dancing ? masked() : picked() && <strong className="text-2xl leading-tight">{picked()}</strong>}
       {turn.potions ? (['save', 'poison'] as const).map(bottle) : !single && solo.map((k) => (
-        <NightButton key={k.skill} on={active === k} onClick={() => act.skill(k)}>{t.skills[k.skill]?.button ?? k.skill}</NightButton>
+        <NightButton key={k.skill} glow={undecided} on={active === k} onClick={() => act.skill(k)}>{t.skills[k.skill]?.button ?? k.skill}</NightButton>
       ))}
       {active?.choices.map((c) => (
-        <NightButton key={c} on={choice.option === c} onClick={() => act.option(c)}>{t.gifts[c] ?? c}</NightButton>
+        <NightButton key={c} glow={choice.option === null} on={choice.option === c} onClick={() => act.option(c)}>{t.gifts[c] ?? c}</NightButton>
       ))}
-      {turn.potions && solo.length > 0 && <NightButton on={choice.skip} onClick={act.noPotion}>{t.noPotion}</NightButton>}
+      {turn.potions && solo.length > 0 && <NightButton glow={undecided} on={choice.skip} onClick={act.noPotion}>{t.noPotion}</NightButton>}
       {turn.mist && !turn.kill && <span className="text-sm text-balance">{t.mistOn(turn.mist)}</span>}
-      {turn.unsure && !turn.mist && <NightButton on={choice.skip} onClick={act.noKnife}>{t.noKill}</NightButton>}
+      {turn.unsure && !turn.mist && <NightButton glow={!choice.skip && !choice.seats.length} on={choice.skip} onClick={act.noKnife}>{t.noKill}</NightButton>}
       {active && canCancel(active) && <NightButton on={false} disabled={!choice.seats.length} onClick={act.cancel}>{t.cancel}</NightButton>}
     </>
   );
 }
 
-function NightButton({ on, disabled, onClick, children }: { on: boolean; disabled?: boolean; onClick?: () => void; children: string }) {
+function NightButton({ on, glow, disabled, onClick, children }: { on: boolean; glow?: boolean; disabled?: boolean; onClick?: () => void; children: string }) {
   return (
-    <button type="button" aria-pressed={on} disabled={disabled} onClick={onClick} data-on={on || undefined} className="btn-night min-h-11 min-w-[60%] rounded-lg px-3 py-1 text-[15px] font-bold">
+    <button type="button" aria-pressed={on} disabled={disabled} onClick={onClick} data-on={on || undefined} data-glow={glow || undefined} className="btn-night min-h-11 min-w-[60%] rounded-lg px-3 py-1 text-[15px] font-bold">
       {children}{on && <Tick />}
     </button>
   );

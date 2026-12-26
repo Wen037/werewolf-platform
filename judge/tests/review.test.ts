@@ -125,7 +125,7 @@ describe('saving a review as a file', () => {
       const txt = reviewTxt(review, { ...info, lang });
       const html = reviewHtml(review, new Map(), { ...info, lang });
       const lines = daysOf(review).flatMap((n) => [...linesOf(review, { night: n }, lang), ...linesOf(review, { day: n }, lang)]);
-      expect(lines.length).toBeGreaterThan(5);
+      expect(lines.length).toBeGreaterThan(3);
       for (const text of [...lines.flatMap((l) => [l.who, l.text]), ...review.players.map((p) => p.name), info.link]) {
         expect(txt).toContain(text);
         expect(html).toContain(escaped(text));

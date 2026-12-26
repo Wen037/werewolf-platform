@@ -64,9 +64,11 @@ run('自定义板子', (rnd) => {
 run('自定义谍影重重', (rnd) => {
   const wolves = 2 + rnd(3);
   const gods = (['seer', 'witch', 'hunter', 'guard', 'magician', 'mirror'] as RoleName[]).slice(0, 2 + rnd(5));
+  const kinds: RoleName[] = ['wolf', 'wolfKing', 'whiteWolfKing', 'awakenedWhiteWolfKing', 'wolfWitch', 'eclipseConsort', 'wolfBeauty', 'phantomKing', 'bloodMoon', 'nightmare', 'gargoyle', 'hiddenWolf', 'ravenClaw'];
+  const special = Array.from({ length: wolves - 1 }, () => kinds.splice(rnd(kinds.length), 1)[0]);
   return {
     rules: { guessRoles: true, sheriff: false },
-    roles: [...Array<RoleName>(wolves - 1).fill('wolf'), rnd(2) ? 'wolf' : 'wolfKing', ...gods, ...Array<RoleName>(3 + rnd(3)).fill('villager')],
+    roles: ['wolf', ...special, ...gods, ...Array<RoleName>(3 + rnd(3)).fill('villager')],
   };
 });
 // 每人两张牌，角色随机

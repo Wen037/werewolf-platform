@@ -6,11 +6,10 @@ import { fetchMe, isFrontPage, signInUrl } from '../api.ts';
 import { Castle } from '../Castle.tsx';
 import { useLang } from '../i18n.tsx';
 import { AccountButton } from '../ProfileSheet.tsx';
-import { BetaBrand, HowToButton, SiteLinks } from '../SiteInfo.tsx';
+import { BetaBrand, SiteLinks } from '../SiteInfo.tsx';
 import { LangButton } from '../ui.tsx';
 import { roles } from '../../shared/boards.ts';
 import { RevealTitle } from '../RevealTitle.tsx';
-import { howItWorks } from './welcome-text.ts';
 
 const cast = [
   { role: 'wolf', art: 'wolf-pack' },
@@ -47,9 +46,8 @@ export function WelcomePage() {
         </header>
         <main className={`${wide} my-auto w-full py-8 [text-shadow:0_2px_14px_#04102499]`}>
           <RevealTitle text={t.slogan} className="text-6xl break-keep max-[379px]:text-5xl md:text-8xl" />
-          <div className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-3">
+          <div className="mt-10">
             <a data-hint href={isFrontPage() ? JUDGE_ORIGIN : '/'} className="btn-hero">{t.play}</a>
-            <HowToButton className="text-lg" />
           </div>
         </main>
         <div className={`${wide} grid w-full grid-cols-3 items-end gap-x-2 sm:grid-cols-6`}>
@@ -66,21 +64,8 @@ export function WelcomePage() {
         </p>
       </Castle>
 
-      <section className={`${wide} py-14`}>
-        <h2 className="text-3xl md:text-4xl">{t.how}</h2>
-        <ol className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {howItWorks.map((s) => (
-            <li key={s.title.en} className="border-t-[3px] border-current pt-3">
-              <strong className="text-lg">{s.title[lang]}</strong>
-              <p className="mt-1 text-[#42596b]">{s.text[lang]}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <footer className={`${wide} flex flex-col items-center gap-2 pb-10 text-[#42596b]`}>
-        <span className="flex items-center gap-3"><img src="/wolf.webp" alt="" className="size-9 animate-[spin_20s_linear_infinite]" />{t.brand}</span>
-        <SiteLinks />
+      <footer className={`${wide} py-4 text-[#42596b]`}>
+        <SiteLinks guide />
       </footer>
     </div>
   );

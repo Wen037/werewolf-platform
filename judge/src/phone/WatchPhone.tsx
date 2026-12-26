@@ -66,8 +66,13 @@ export function WatchPhone({ game, clockGap, ...phone }: PhoneProps & { game: Ga
       action={isHost ? <HomeLink /> : <button type="button" disabled={!live} onClick={leave} className="min-h-11 px-2 font-bold text-gold">{t.leave}</button>}>
       <main className="over-rose flex flex-1 flex-col gap-2 px-5" style={seatSize(room.seats.length, DAY_AROUND)}>
         <div className="flex min-h-11 flex-none items-center justify-between gap-3">
-          <h1 className="min-w-0 text-[26px]">{title}</h1>
-          {isHost && game.next && <button type="button" disabled={!live || busy} data-hint onClick={() => setAsk('next')} className="btn-gold min-h-11 flex-none rounded-xl px-4 text-[15px] font-bold whitespace-nowrap">{day.nextStage}</button>}
+          <h1 className="min-w-0 text-[26px] max-[379px]:text-[22px]">{title}</h1>
+          {isHost && (game.back || game.next) && (
+            <div className="flex flex-none gap-2">
+              {game.back && <button type="button" disabled={!live || busy} onClick={() => setAsk('back')} className="btn-line min-h-11 rounded-xl px-2.5 text-sm font-bold whitespace-nowrap">{day.back}</button>}
+              {game.next && <button type="button" disabled={!live || busy} data-glow onClick={() => setAsk('next')} className="btn-gold min-h-11 flex-none rounded-xl px-4 text-[15px] font-bold whitespace-nowrap">{day.nextStage}</button>}
+            </div>
+          )}
         </div>
         <StatusLine live={live} waiting={waiting} error={error} note={hints && isHost && game.next ? day.tips.talk : undefined} />
         <SeatColumns seats={seats} robot={robotSeat(room.seats)}>
@@ -81,7 +86,6 @@ export function WatchPhone({ game, clockGap, ...phone }: PhoneProps & { game: Ga
         {/* At night there is nothing for the host to press. */}
         <div className={`mb-3 flex text-sm font-bold ${isHost && stage.kind === 'cards' ? 'justify-between gap-2' : 'justify-center gap-6'}`}>
           {isHost && !night && <button type="button" className="min-h-11 underline" onClick={() => setAsk('end')}>{t.endGame}</button>}
-          {isHost && game.back && <button type="button" disabled={!live || busy} className="min-h-11 underline" onClick={() => setAsk('back')}>{day.back}</button>}
           <GuideButton board={room.board} className="underline" />
           {isHost && stage.kind === 'cards' && <button type="button" className="min-h-11 underline" onClick={() => setAsk('night')}>{stage.guess ? t.talkNow : t.nightNow}</button>}
           {!isHost && <button type="button" className="min-h-11 underline" onClick={() => setClaiming(true)}>{t.newPhone}</button>}

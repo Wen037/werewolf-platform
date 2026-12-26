@@ -45,7 +45,7 @@ export function CardsPhone({ room, live, waiting, done, error, send, game, me }:
                 <Label sending={isWaiting(waiting, 'swapCards')} done={swapped} doneText={t.swapped}>{t.swapCards}</Label>
               </button>
             )}
-            <button type="button" disabled={!live || me.ready || waiting.length > 0} data-on={me.ready || undefined} data-hint={(looked && !me.ready) || undefined} className="btn btn-gold flex-1" onClick={() => send({ type: 'ready' })}>
+            <button type="button" disabled={!live || me.ready || waiting.length > 0} data-on={me.ready || undefined} data-glow={(looked && !me.ready) || undefined} className="btn btn-gold flex-1" onClick={() => send({ type: 'ready' })}>
               <Label sending={isWaiting(waiting, 'ready')} done={me.ready} doneText={t.waitOthers}>{t.getReady}</Label>
             </button>
           </div>
@@ -84,7 +84,7 @@ export function HoldCard({ me, seat, board, hint, onHeld }: { me: Mine; seat: nu
     <button
       type="button"
       {...hold}
-      data-hint={hint || undefined}
+      data-glow={hint || undefined}
       className="hold flex min-h-80 flex-1 touch-none flex-col rounded-2xl border-[3px] border-[#cfc6e6] p-4 select-none"
     >
       {held && <Shown me={me} seat={seat} board={board} record={record} />}
@@ -99,7 +99,7 @@ export function HoldCard({ me, seat, board, hint, onHeld }: { me: Mine; seat: nu
  * The same card by day, from a button in the corner. While the button is held it floats between the two columns of seats,
  * where the labels of who is who come up too.
  */
-export function PeekButton({ me, seat, seats, board, turns, onHeld }: { me: Mine; seat: number; seats: number; board: string; /** Tells a player who was not turned so. */ turns: boolean; onHeld: (held: boolean) => void }) {
+export function PeekButton({ me, seat, seats, board, turns, nights, onHeld }: { me: Mine; seat: number; seats: number; board: string; /** Tells a player who was not turned so. */ turns: boolean; /** There was a night already. */ nights: boolean; onHeld: (held: boolean) => void }) {
   const { lang } = useLang();
   const { held, hold, record } = useHold(me);
   useEffect(() => onHeld(held), [held, onHeld]);
@@ -108,8 +108,8 @@ export function PeekButton({ me, seat, seats, board, turns, onHeld }: { me: Mine
       <button type="button" {...hold} className="btn-line min-h-11 touch-none rounded-lg px-2.5 text-sm font-bold select-none">{dayTexts[lang].peek}</button>
       {held && (
         <div className="fixed inset-x-0 top-[calc(var(--bar-top,0px)+3.75rem)] bottom-0 z-20 mx-auto flex max-w-md px-[calc(var(--seat)+1.875rem)] py-3" style={seatSize(seats, DAY_AROUND)}>
-          <span className="flex min-w-0 flex-1 rounded-2xl bg-night px-1.5 pt-3">
-            <Shown me={me} seat={seat} board={board} turns={turns} record={record} />
+          <span className="over-rose flex min-w-0 flex-1 px-1.5 pt-3">
+            <Shown me={me} seat={seat} board={board} turns={turns} nights={nights} record={record} />
           </span>
         </div>
       )}
@@ -147,7 +147,7 @@ export function useHold(me: Mine) {
 }
 
 /** Small, with the same layout and colours for every role, so a neighbour cannot tell them apart. */
-function Shown({ me, seat, board, turns = false, record }: { me: Mine; seat: number; board: string; turns?: boolean; record: RefObject<HTMLSpanElement | null> }) {
+function Shown({ me, seat, board, turns = false, nights = false, record }: { me: Mine; seat: number; board: string; turns?: boolean; nights?: boolean; record: RefObject<HTMLSpanElement | null> }) {
   const { lang, t } = useLang();
   const wolf = me.cards.some((c) => roles[c.role]!.camp === 'wolf');
   const third = me.cards.some((c) => roles[c.role]!.camp === 'third');
@@ -177,7 +177,8 @@ function Shown({ me, seat, board, turns = false, record }: { me: Mine; seat: num
         ))}
         {me.armed && <span className="mt-1 block">{t.armed}{lang === 'zh' ? '。' : '. '}{t.armedPack(me.armed)}</span>}
         {me.order && <span className="mt-1 block">{t.seerOrder(me.order)}</span>}
-        {learned && <span className="mt-1 block">{t.mimicked(learned.seat, roles[learned.role]!.name[lang])}{t.colon}{t.mimicGives[learned.role] ?? t.mimicNothing}</span>}
+        {learned && <span className="mt-1 block">{t.mimicked(learned.seat, roles[learned.role]!.name[lang])}{t.colon}{(neighbour && t.mimicInPack[learned.role]) || t.mimicGives[learned.role] || t.mimicNothing}</span>}
+        {!past.length && nights && <span className="mt-2 block border-t border-[#4a3f70] pt-1">{t.noPast}</span>}
         {past.length > 0 && (
           <span className="mt-2 block border-t border-[#4a3f70] pt-1">
             <strong className="block">{t.pastTitle}</strong>
@@ -198,8 +199,8 @@ function SmallCard({ card, order, number = null, big = !order }: { card: CardVie
       {/* Below the sun, and the name above the corners. */}
       <span className="flex h-full flex-col px-1 pt-[min(15cqw,12cqh)] pb-[min(15cqw,12cqh)]">
         <span className="mx-[4cqw] min-h-0 flex-1 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: art ? `url(${art})` : undefined }} />
-        {order && <span className="block text-xs text-muted">{order}{card.copied && ` · ${t.copied}`}</span>}
-        <strong className={`block font-serif leading-tight font-black ${big ? 'text-xl' : 'text-base'}`}>
+        {order && <span className="over-rose block text-xs text-muted">{order}{card.copied && ` · ${t.copied}`}</span>}
+        <strong className={`over-rose block font-serif leading-tight font-black ${big ? 'text-xl' : 'text-base'}`}>
           {roles[card.role]!.name[lang]}
           {number && <> <span className="align-[-0.12em] text-[1.9em] leading-none text-gold tabular-nums">{number}</span></>}
         </strong>

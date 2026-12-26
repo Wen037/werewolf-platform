@@ -40,6 +40,8 @@ export function pastOf(s: GameState, seen: Seen, seat: Seat): PastNote[] {
   const skills = s.log.flatMap((e, at): (PastNote & { at: number })[] => {
     // Whether a turned player really joined the wolves is only for the review.
     if (e.public || e.by !== seat || e.night === undefined || e.type === 'converted') return [];
+    // The Eclipse Consort learns the next night that a skill bounced back.
+    if (e.type === 'mirrored' && e.night === s.round) return [];
     const targets = (e.targets as Seat[] | undefined) ?? (typeof e.target === 'number' ? [e.target] : []);
     const result = typeof e.result === 'string' || typeof e.result === 'boolean' ? { result: e.result } : {};
     return [{ kind: 'skill', night: e.night, skill: e.type, targets, ...result, ...(typeof e.choice === 'string' ? { choice: e.choice } : {}), at }];

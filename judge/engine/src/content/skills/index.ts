@@ -7,7 +7,7 @@ import { GuardSkill, Revive, Save, Ward, WardByDay } from './guards.ts';
 import { Dream } from './dreams.ts';
 import { Bewitch, Charm, Convert, Curse, Dance, Eclipse, Mask, Mist } from './marks.ts';
 import { PackKnife, Slaughter } from './pack.ts';
-import { Divined, ExtraLife, FearStatus, Flip, Hound, LastStand, MeetBabies, RavenJoin, StandIn, Turned, Venom } from './passives.ts';
+import { Divined, ExtraLife, FearStatus, Flip, Hound, LastStand, MeetBabies, RavenJoin, Roar, StandIn, Turned, Venom } from './passives.ts';
 import { Cloak, Fear, Gift, Mimic, Swap, Worship } from './specials.ts';
 
 // 每个技能只有一个对象，角色引用这些对象
@@ -86,6 +86,8 @@ export const rewind = new Rewind();
 export const flip = new Flip();
 /** 白猫 */
 export const extraLife = new ExtraLife();
+/** 熊 */
+export const roar = new Roar();
 /** 咒狐 */
 export const divined = new Divined();
 export const hound = new Hound();
@@ -102,5 +104,5 @@ export const skills = skillsById([
   charm, dance, mask, convert, mimic, worship, dream, cloak, swap, fear, gift, ...gifts,
   selfDestruct, laterSelfDestruct, bloodMoon, duel, investigate, accuse, shoot, flip, hound, lastStand, turned, standIn, meetBabies, fearStatus,
   purge, hex, ward, wardByDay, curse, bewitch, boomTake, induce, inducedTake, selfDestructAfterInduce, sting, venom, extraLife, divined,
-  eclipse, ravenJoin, ravenClaw, mist, revive, rewind,
+  eclipse, ravenJoin, ravenClaw, mist, revive, rewind, roar,
 ]);

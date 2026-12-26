@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openRoom, tapNext } from './helpers.ts';
+import { openRoom, stepper, tapNext } from './helpers.ts';
 
 test('a newcomer sees what to tap next, and can turn that off', async ({ page }) => {
   await page.goto('/');
@@ -33,13 +33,15 @@ test('the host goes back a step by day, and the record says so', async ({ page }
     if (await next.isEnabled()) await tapNext(page, { timeout: 1000 });
     await expect(title).toHaveText('放逐投票', { timeout: 300 });
   }).toPass({ timeout: 90_000, intervals: [50] });
+  // At the top, where the host sees it without scrolling.
+  expect((await page.getByRole('button', { name: '退回上一步' }).boundingBox())!.y).toBeLessThan(300);
   await page.getByRole('button', { name: '退回上一步' }).click();
   const ask = page.getByRole('dialog');
   await expect(ask.getByRole('heading')).toHaveText('退回到「白天发言」？');
   await ask.getByRole('button', { name: '退回上一步' }).click();
   await expect(ask).toHaveCount(0);
   await expect(page.getByRole('log').getByText('房主退回到「白天发言」，从这里重新来。')).toBeVisible();
-  await expect(page.getByRole('button', { name: '下一阶段' })).toHaveAttribute('data-hint');
+  await expect(page.getByRole('button', { name: '下一阶段' })).toHaveAttribute('data-glow');
 });
 
 test('at night every phone has one line of help, whoever acts', async ({ page }) => {
@@ -62,6 +64,29 @@ test('at night every phone has one line of help, whoever acts', async ({ page })
   expect((await line.boundingBox())!.height).toBe(height);
 });
 
+test('by day whatever can be tapped now glows, also with the hints off', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => localStorage.setItem('tips', 'off'));
+  const step = await stepper(page);
+  await page.goto('/test');
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  await page.getByRole('button', { name: '开始游戏' }).click();
+  const main = page.getByRole('main');
+  const to = async (name: RegExp) => {
+    for (let i = 0; i < 60 && !(await main.getByRole('heading', { name }).count()); i++) await step();
+  };
+  const light = (name: string) => page.getByRole('button', { name, exact: true }).evaluate((el) => getComputedStyle(el, '::before').boxShadow);
+  await to(/竞选警长/);
+  expect(await light('上警')).toContain('rgb(255, 210, 122)');
+  expect(await light('不上警')).toContain('rgb(255, 210, 122)');
+  expect(await light('技能')).toBe('none');
+  await main.getByRole('button', { name: '上警', exact: true }).click();
+  await expect(main.locator('[data-glow]')).toHaveCount(0);
+  await to(/退水自爆环节/);
+  expect(await light('技能')).toContain('rgb(255, 210, 122)');
+});
+
 test('no line of help at night wraps, even on the smallest phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('/');
@@ -70,7 +95,7 @@ test('no line of help at night wraps, even on the smallest phone', async ({ page
     const p = document.createElement('p');
     p.style.cssText = 'position:fixed;font-size:15px;white-space:nowrap';
     document.body.append(p);
-    return Object.values(texts as Record<string, { nightTips: Record<string, string> }>).flatMap((t) => Object.values(t.nightTips)).filter((line) => {
+    return Object.values(texts as Record<string, { nightTips: Record<string, string | string[]> }>).flatMap((t) => Object.values(t.nightTips).flat()).filter((line) => {
       p.textContent = line;
       return p.getBoundingClientRect().width > 280;
     });

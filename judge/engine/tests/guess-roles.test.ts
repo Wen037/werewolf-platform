@@ -139,3 +139,45 @@ test('先中刀再猜错：刀先算，只出局一次', () => {
   open(t, 5, 'witch').dawn();
   assert.deepEqual(t.last('nightSettled')!.dead, [{ seat: 5, causes: ['knife', 'misjudged'] }]);
 });
+
+// 狼 1、狼美人 1、梦魇 1
+const kinds = () => day(new Table('guessRoles').assign(8, 'wolfBeauty').assign(9, 'nightmare'), 4);
+test('狼人不用猜是哪一种：狼人那一步睁眼都算对，好人还是错；自己单独的步骤不问', () => {
+  const t = kinds();
+  for (const seat of [7, 8, 9, 5]) open(t, seat, 'wolves');
+  assert.deepEqual([7, 8, 9, 5].map((x) => t.s.players[x - 1].opened!.right), [true, true, true, false]);
+  assert.deepEqual(engine.hand(t.s, 8).cards.map((c) => c.role), ['wolfBeauty']);
+});
+test('没猜对的狼美人可以被刀，猜对了就不能', () => {
+  const t = kinds();
+  open(t, 7, 'wolves').do({ type: 'wolfVote', seat: 7, target: 8 });
+  const u = kinds();
+  open(u, 8, 'wolves');
+  open(u, 7, 'wolves').rejects({ type: 'wolfVote', seat: 7, target: 8 }, 'cannotKnifeBeauty');
+});
+
+/** 换了身份，夜里的步骤也要跟着换 */
+const withSteps = (t: Table) => {
+  t.s.steps = ['hiddenWolf', 'gargoyle', 'wolves', 'witch', 'hunter', 'seer', 'ravenClaw'];
+  return day(t, 4);
+};
+test('石像鬼、觉醒隐狼、狼鸦之爪猜对了和狼队一起刀，下一夜起用自己的技能', () => {
+  const t = withSteps(new Table('guessRoles').assign(7, 'gargoyle').assign(8, 'hiddenWolf').assign(9, 'ravenClaw'));
+  t.to('gargoyle').rejects({ type: OPEN_EYES, seat: 7 }, 'notYourTurn');
+  for (const seat of [7, 8, 9]) open(t, seat, 'wolves');
+  assert.deepEqual(t.info(7)!.teammates, [7, 8, 9]);
+  for (const seat of [7, 8, 9]) t.do({ type: 'wolfVote', seat, target: 5 }).rejects({ type: 'knife', seat, target: 6 }, 'noSkill');
+  t.dawn();
+  assert.deepEqual([t.alive(5), t.last('nightSettled')!.dead], [false, [{ seat: 5, causes: ['knife'] }]]);
+  day(t.toSpeech(), 8).to('gargoyle').do({ type: 'check', seat: 7, target: 1 });
+  // 只剩两只狼，狼鸦之爪得到一次爪击，照样只刀一次
+  t.to('wolves').do({ type: 'wolfVote', seat: 9, target: 1 }).to('ravenClaw').do({ type: 'ravenClaw', seat: 9, target: 2 }).dawn();
+  assert.deepEqual(t.last('nightSettled')!.dead, [{ seat: 1, causes: ['knife'] }, { seat: 2, causes: ['clawed'] }]);
+});
+test('觉醒隐狼猜对后，下一夜可以模仿', () => {
+  const t = withSteps(new Table('guessRoles').assign(8, 'hiddenWolf'));
+  open(t, 8, 'wolves');
+  day(t.toSpeech(), 7).to('hiddenWolf').do({ type: 'mimic', seat: 8, target: 2 });
+  t.to('wolves').do({ type: 'wolfVote', seat: 8, target: 5 }).dawn();
+  assert.equal(t.alive(5), false);
+});
