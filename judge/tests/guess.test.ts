@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boards, customId, findBoard } from '../shared/boards.ts';
+import { boards, customId, findBoard, roles } from '../shared/boards.ts';
 import { stepName } from '../shared/steps.ts';
 import { knownTo } from '../src/known.ts';
 import { lineFor } from '../src/voice.tsx';
@@ -124,11 +124,43 @@ describe('a game in which nobody knows their own role', () => {
     expect(t.view('screen').game!.seats[prey - 1]!.out).toBe('night');
   });
 
+  it('takes every kind of wolf for right when the wolves are called, and calls a special wolf alone only to act', () => {
+    const board = customId({ wolf: 1, nightmare: 1, wolfBeauty: 1, seer: 1, witch: 1, hunter: 1, villager: 3 }, 'guess');
+    const t = begin(3, board);
+    day(t, seatOf(t, 'villager'));
+    const [beauty, nightmare, villager] = [seatOf(t, 'wolfBeauty'), seatOf(t, 'nightmare'), t.s.game!.state.players.find((p) => p.role === 'villager' && p.alive)!.seat];
+    const asked: string[] = [];
+    const calls: string[] = [];
+    while (t.stage.kind === 'night') {
+      const { stage } = t;
+      if (stage.part === 'wake') asked.push(stage.step);
+      if (stage.part === 'act') calls.push(lineFor(t.view('screen').game!.stage, texts.zh, 'zh'));
+      if (stage.part === 'act' && stage.step === 'nightmare') {
+        for (const x of [nightmare, villager]) { expect(me(t, x).turn).toBeNull(); expect(() => open(t, x, 'nightmare')).toThrow(); }
+      }
+      if (stage.part === 'wake' && stage.step === 'wolves') for (const x of [beauty, nightmare, villager]) open(t, x, 'wolves');
+      if (stage.part === 'act' && stage.step === 'wolves') {
+        expect(me(t, beauty)).toMatchObject({ cards: [{ role: 'wolfBeauty' }], opened: { right: true }, turn: { teammates: [beauty, nightmare].toSorted((a, b) => a - b) } });
+        expect(me(t, villager)).toMatchObject({ cards: [], opened: { right: false }, turn: null });
+      }
+      if (stage.part === 'act' && stage.step === 'wolfBeauty') expect(me(t, beauty).turn!.skills.map((k) => k.skill)).toEqual(['charm']);
+      t.wait();
+    }
+    expect(asked).toEqual(['wolves', 'witch', 'hunter', 'seer']);
+    expect(calls[0]).toBe(texts.zh.say.open('梦魇'));
+    // From the next night on the Nightmare acts first.
+    day(t, seatOf(t, 'hunter'));
+    t.waitFor('nightmare');
+    expect(me(t, nightmare).turn!.skills.map((k) => k.skill)).toEqual(['fear']);
+  });
+
   it('can be played to the end on this board and on custom ones', () => {
     const custom = [
       customId({ wolf: 2, wolfKing: 1, seer: 1, witch: 1, hunter: 1, villager: 3 }, 'guess'),
       customId({ wolf: 3, wolfKing: 1, seer: 1, witch: 1, hunter: 1, guard: 1, magician: 1, mirror: 1, villager: 4 }, 'guess'),
       customId({ wolf: 2, villager: 4 }, 'guess'),
+      customId({ nightmare: 1, eclipseConsort: 1, wolfBeauty: 1, wolfWitch: 1, seer: 1, witch: 1, hunter: 1, guard: 1, villager: 4 }, 'guess'),
+      customId({ phantomKing: 1, bloodMoon: 1, whiteWolfKing: 1, awakenedWhiteWolfKing: 1, seer: 1, witch: 1, hunter: 1, magician: 1, villager: 4 }, 'guess'),
     ];
     for (const { id, players } of [boards.find((b) => b.guess)!, ...custom.map((x) => findBoard(x)!)]) {
       for (let seed = 1; seed <= 4; seed++) {
@@ -140,7 +172,7 @@ describe('a game in which nobody knows their own role', () => {
             expect(stepName(stage.step).zh).toBeTruthy();
             for (const x of t.tokens) {
               const seat = t.seat(x);
-              if (t.turn(x)?.open && stage.step in content.roles[real(t, seat) as RoleName].night && (seat + i) % 2) open(t, seat, stage.step);
+              if (t.turn(x)?.open && (roles[real(t, seat)]!.camp === 'wolf' ? stage.step === 'wolves' : stage.step in content.roles[real(t, seat) as RoleName].night) && (seat + i) % 2) open(t, seat, stage.step);
               for (const k of t.turn(x)?.skills.slice(0, 1) ?? []) t.do(x, { type: 'move', skill: k.skill, targets: k.seats.slice(-k.pick), choice: k.choices[0] });
             }
           }

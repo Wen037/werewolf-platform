@@ -57,9 +57,9 @@ describe('custom boards', () => {
   it('keep their size and wolves when the way to play changes', () => {
     const mixed = findBoard(customId({ wolf: 1, nightmare: 1, wolfKing: 1, seer: 1, knight: 1, villager: 4 }))!;
     const guess = findBoard(withMode(mixed, 'guess'))!;
-    expect(guess).toMatchObject({ guess: true, players: 9, roles: { wolf: 2, wolfKing: 1, seer: 1, villager: 5 } });
+    expect(guess).toMatchObject({ guess: true, players: 9, roles: { wolf: 1, nightmare: 1, wolfKing: 1, seer: 1, villager: 5 } });
     expect(guess.roles).not.toHaveProperty('knight');
-    expect(withMode(guess, 'usual')).toBe(customId({ wolf: 2, wolfKing: 1, seer: 1, villager: 5 }));
+    expect(withMode(guess, 'usual')).toBe(customId({ wolf: 1, nightmare: 1, wolfKing: 1, seer: 1, villager: 5 }));
   });
 
   it('can be played with two cards each, always with a Golden Baby', () => {

@@ -45,9 +45,13 @@ export const partners: Record<string, string> = { dog: 'detective', lampSeer: 's
 const LONERS = ['gargoyle', 'hiddenWolf', 'masker', 'ravenClaw'];
 /**
  * Who can be played without knowing it. A player finds out by waking when the role is called, so the role needs one call
- * of its own every night. Whoever acts by day, meets nobody, changes others or is only called on some nights does not fit.
+ * of its own every night. Whoever acts by day, changes others or is only called on some nights does not fit.
+ * Wolves wake with the pack, whichever kind they are, so every wolf of the pack fits except the one who turns others.
  */
-const GUESSABLE = ['wolf', 'wolfKing', 'seer', 'witch', 'hunter', 'guard', 'magician', 'mirror', 'villager'];
+const GUESSABLE = [
+  'wolf', 'wolfKing', 'whiteWolfKing', 'awakenedWhiteWolfKing', 'wolfWitch', 'eclipseConsort', 'wolfBeauty', 'phantomKing', 'bloodMoon', 'nightmare',
+  'seer', 'witch', 'hunter', 'guard', 'magician', 'mirror', 'villager',
+];
 
 /**
  * Turning the last Golden Baby into a wolf would leave the wolves no way to win.

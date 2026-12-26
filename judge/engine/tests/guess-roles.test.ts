@@ -139,3 +139,19 @@ test('先中刀再猜错：刀先算，只出局一次', () => {
   open(t, 5, 'witch').dawn();
   assert.deepEqual(t.last('nightSettled')!.dead, [{ seat: 5, causes: ['knife', 'misjudged'] }]);
 });
+
+// 狼 1、狼美人 1、梦魇 1
+const kinds = () => day(new Table('guessRoles').assign(8, 'wolfBeauty').assign(9, 'nightmare'), 4);
+test('狼人不用猜是哪一种：狼人那一步睁眼都算对，好人还是错；自己单独的步骤不问', () => {
+  const t = kinds();
+  for (const seat of [7, 8, 9, 5]) open(t, seat, 'wolves');
+  assert.deepEqual([7, 8, 9, 5].map((x) => t.s.players[x - 1].opened!.right), [true, true, true, false]);
+  assert.deepEqual(engine.hand(t.s, 8).cards.map((c) => c.role), ['wolfBeauty']);
+});
+test('没猜对的狼美人可以被刀，猜对了就不能', () => {
+  const t = kinds();
+  open(t, 7, 'wolves').do({ type: 'wolfVote', seat: 7, target: 8 });
+  const u = kinds();
+  open(u, 8, 'wolves');
+  open(u, 7, 'wolves').rejects({ type: 'wolfVote', seat: 7, target: 8 }, 'cannotKnifeBeauty');
+});

@@ -1,5 +1,5 @@
 import {
-  isExitUsable, isSkillReplacer, type Cause, type CauseId, type Content, type ExitState, type GameState, type PhaseData, type Player, type Right, type Seat, type Skill, type SkillId, type StepId,
+  isExitUsable, isTeamUsable, isSkillReplacer, type Cause, type CauseId, type Content, type ExitState, type GameState, type PhaseData, type Player, type Right, type Seat, type Skill, type SkillId, type StepId,
 } from '../contract/index.ts';
 import { SkillContext } from './context.ts';
 import { DeathService } from './deaths.ts';
@@ -102,6 +102,16 @@ export class Match implements MatchBase {
   /** 谍影重重：还没有睁对眼，不知道自己是谁，什么技能都没有 */
   unaware(seat: Seat): boolean {
     return !!this.s.rules.guessRoles && !this.at(seat).opened?.right;
+  }
+  /** 谍影重重：这个人在哪几步睁眼算猜对。狼队的人不用猜是哪一种狼，只在狼人那一步猜，猜对以后才轮到自己单独的那一步。 */
+  guessSteps(seat: Seat): StepId[] {
+    const steps = Object.entries(this.context.roleOf(seat).night);
+    const team = steps.filter(([, skills]) => skills.some(isTeamUsable));
+    return (team.length ? team : steps).map(([step]) => step);
+  }
+  /** 谍影重重：这一步问不问大家要不要睁眼 */
+  asksToOpen(step: StepId): boolean {
+    return !!this.s.rules.guessRoles && this.s.players.some((p) => this.guessSteps(p.seat).includes(step));
   }
   /** 本人拥有的全部技能，不管有没有被停用 */
   owned(seat: Seat): Skill[] {

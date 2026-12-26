@@ -66,6 +66,7 @@ const guessRules: { title: Text; text: Text }[] = [
       en: 'When you think your role is called, open your eyes and tap the button. You learn at once whether you were right. Each role has 10 seconds to wake, and those who were right act after the countdown. You get one try a game. If you are right, you have the skill on every later night too. If you are wrong, you are out: nobody can choose you any more, it is announced at daybreak, and neither guard nor antidote helps. If you stay asleep you have no skill, and can still be killed or poisoned. Whoever leaves at night has no last words.',
     },
   },
+  { title: { zh: '狼人怎么猜', en: 'How wolves guess' }, text: { zh: '不用猜自己是哪一种狼，叫「狼人」时睁眼就算猜对，手机会告诉你具体身份。狼人自己单独的步骤只叫已经猜对的人，别人不要睁眼。', en: 'You need not know which kind of wolf you are. Waking when the wolves are called is right, and your phone then tells you which one. When a special wolf is called alone, only a wolf who already guessed right wakes.' } },
   { title: { zh: '没有猜对的人', en: 'Until you wake as the right role' }, text: { zh: '猎人不能开枪，狼人不能自爆，也没有刀。狼队只看得到已经猜对的狼人。', en: 'A Hunter cannot shoot, and a wolf has no knife and cannot self-destruct. The pack only sees wolves who woke up too.' } },
 ];
 
