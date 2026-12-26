@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { boards } from '../shared/boards.ts';
 import { fileName, reviewHtml, reviewTxt } from '../src/review-file.ts';
-import { daysOf, linesOf } from '../src/review-text.ts';
+import { LINE_MAX, linesOf, lineTexts } from '../src/review-lines.ts';
+import { daysOf, pointsText, reviewTexts, scoreText } from '../src/review-text.ts';
 import type { Review } from '../shared/review.ts';
 import { finishedGame, ReviewStore } from '../worker/review-store.ts';
 import { newTestRoom, testAction } from '../worker/test-room.ts';
@@ -107,6 +108,50 @@ describe('storing a finished game', () => {
 
   it('finds nothing for a wrong link', async () => {
     expect(await store().reviews.find(ID)).toBeNull();
+  });
+});
+
+describe('the lines of a review are short', () => {
+  it.each([...boards, ...customBoards(26)])('$id: at most 10 characters, apart from lists of seats', async (b) => {
+    for (let seed = 1; seed <= 5; seed++) {
+      const { reviews } = store();
+      await reviews.add(finishedGame(played(b.id, seed))!);
+      const g = (await reviews.find(ID))!;
+      for (const x of Array.from({ length: g.lastDay + 1 }, (_, i) => i + 1).flatMap((n) => [...linesOf(g, { night: n }, 'zh'), ...linesOf(g, { day: n }, 'zh')])) {
+        const items = x.heading ? x.text.split('，') : [x.who + x.text];
+        for (const item of items) expect([...item.replace(/\d+(\.\d+)+/, '1.2')].length, item).toBeLessThanOrEqual(LINE_MAX);
+      }
+    }
+  });
+
+  it('every skill has short words too', () => {
+    for (const lang of ['zh', 'en'] as const) expect(Object.keys(lineTexts[lang].did)).toEqual(Object.keys(reviewTexts[lang].did));
+  });
+
+  const review = {
+    board: 'classic', lastDay: 1, players: [{ roles: ['knight'] }, { roles: ['wolfKing'] }, { roles: ['villager'] }, { roles: ['pureLady'] }],
+    events: [
+      { type: 'openEyes', public: false, night: 1, by: 2, choice: 'wolves', result: true },
+      { type: 'packKnife', public: false, night: 1, votes: { 2: 1 }, target: 1 },
+      { type: 'openEyes', public: false, night: 1, by: 3, choice: 'wolves', result: false },
+      { type: 'openEyes', public: false, night: 1, by: 1, choice: 'knight', result: true },
+      { type: 'openEyes', public: false, night: 1, by: 4, choice: 'pureLady', result: true },
+      { type: 'check', public: false, night: 1, by: 4, target: 2, result: 'wolfKing' },
+    ],
+  } as unknown as Review;
+  it('waking up is left out for whoever then used a skill', () => {
+    expect(linesOf(review, { night: 1 }, 'zh').map((l) => l.who + l.text)).toEqual(['狼人2刀1', '3号平民睁狼人失败', '1号骑士睁眼成功', '4号纯白之女验2狼王']);
+  });
+
+  it('a review only tells the base and the rest of a score', () => {
+    const items = [{ key: 'lose', points: -3 }, { key: 'voteEnemy', points: 0.5 }, { key: 'skillGood', points: 0.5 }];
+    expect(scoreText(items, 'zh')).toBe('基础-3，修正+1');
+    expect(scoreText([{ key: 'win', points: 3 }], 'zh')).toBe('基础+3，修正0');
+  });
+
+  it('on the own phone, points for the same thing are added up', () => {
+    const items = [{ key: 'win', points: 3 }, { key: 'voteEnemy', points: 0.5 }, { key: 'skillBad', points: -0.5 }, { key: 'voteEnemy', points: 0.5 }];
+    expect(pointsText(items, 'zh')).toBe('胜利+3，投狼+1，技能误伤-0.5');
   });
 });
 

@@ -146,9 +146,9 @@ const zh = {
   again: '再来一局',
   waitAgain: '等房主再开一局',
   points: {
-    win: '胜利', lose: '失败', voteEnemy: '投出狼人', voteGood: '投出好人', skillGood: '技能帮到好人', skillBad: '技能害了好人',
-    wolfSheriff: '第一天当警长', charmGood: '带走好人', seerSheriff: '第一天当警长', seerExiled: '第一天被放逐', seerSurvived: '多活一天',
-    followerExiled: '被放逐', followerKnifed: '被刀', wolfCountered: '技能没用上就出局',
+    win: '胜利', lose: '失败', voteEnemy: '投狼', voteGood: '投好人', skillGood: '技能立功', skillBad: '技能误伤',
+    wolfSheriff: '首日警长', charmGood: '带走好人', seerSheriff: '首日警长', seerExiled: '首日被放逐', seerSurvived: '存活',
+    followerExiled: '被放逐', followerKnifed: '被刀', wolfCountered: '技能落空',
   } as Record<string, string>,
 
   heading(s: DayStage): Heading {
@@ -418,9 +418,9 @@ const en: typeof zh = {
   again: 'Play again',
   waitAgain: 'Waiting for the host',
   points: {
-    win: 'Won', lose: 'Lost', voteEnemy: 'Voted out a wolf', voteGood: 'Voted out a good player', skillGood: 'Skill helped', skillBad: 'Skill hurt a good player',
-    wolfSheriff: 'Sheriff on day 1', charmGood: 'Took a good player', seerSheriff: 'Sheriff on day 1', seerExiled: 'Exiled on day 1', seerSurvived: 'Lived another day',
-    followerExiled: 'Exiled', followerKnifed: 'Killed by wolves', wolfCountered: 'Out before using the skill',
+    win: 'Won', lose: 'Lost', voteEnemy: 'Wolf voted out', voteGood: 'Good voted out', skillGood: 'Skill helped', skillBad: 'Skill hurt',
+    wolfSheriff: 'Day 1 sheriff', charmGood: 'Took a good player', seerSheriff: 'Day 1 sheriff', seerExiled: 'Exiled day 1', seerSurvived: 'Survived',
+    followerExiled: 'Exiled', followerKnifed: 'Killed', wolfCountered: 'Skill unused',
   },
 
   heading(s) {

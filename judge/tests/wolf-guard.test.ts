@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { wolfCanGuard, customId, findBoard } from '../shared/boards.ts';
 import { WOLF_GUARD, type WolfGuard } from '../shared/protocol.ts';
 import { boardRules, wolfGuardRules } from '../src/guide-text.ts';
-import { linesOf } from '../src/review-text.ts';
+import { linesOf } from '../src/review-lines.ts';
 import { parseMessage } from '../worker/parse.ts';
 import { rulesOf } from '../worker/room-state.ts';
 import { act, Table } from './table.ts';

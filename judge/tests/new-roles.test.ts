@@ -3,7 +3,7 @@ import { nextRandom } from '../engine/src/core/random.ts';
 import { customId, findBoard, roles } from '../shared/boards.ts';
 import type { PublicEvent, Stage } from '../shared/protocol.ts';
 import { dayTexts, type DayStage } from '../src/day-text.ts';
-import { linesOf } from '../src/review-text.ts';
+import { linesOf } from '../src/review-lines.ts';
 import { Table } from './table.ts';
 import { customBoards } from './custom-boards.ts';
 

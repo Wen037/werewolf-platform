@@ -30,8 +30,8 @@ test('a review can be saved as text', async ({ page }) => {
   const { name, path } = await save(page, 'txt 版');
   expect(name).toMatch(/^复盘 .+\.txt$/);
   const text = await readFile(path, 'utf8');
-  expect(text).toContain('5 号 玩家5：预言家');
-  expect(text).toContain('昨晚 6 号玩家出局。');
+  expect(text).toContain('5号 玩家5：预言家');
+  expect(text).toContain('夜死6');
   await expect(page.getByText('已导出，在「下载」里')).toBeVisible();
 });
 
@@ -44,8 +44,8 @@ test('a review can be saved as a web page that opens without a network', async (
   const copy = await context.newPage();
   await copy.setContent(html);
   await expect(copy.getByRole('heading', { level: 1 })).toHaveText('好人胜利');
-  await expect(copy.getByText('1 号 <b>房主</b>')).toBeVisible();
-  await expect(copy.getByText('昨晚 6 号玩家出局。')).toBeVisible();
+  await expect(copy.getByText('1号 <b>房主</b>')).toBeVisible();
+  await expect(copy.getByText('夜死6')).toBeVisible();
   const pictures = copy.locator('img');
   await expect(pictures).toHaveCount(24);
   expect(await pictures.evaluateAll((all) => all.every((x) => (x as HTMLImageElement).naturalWidth > 0))).toBe(true);
