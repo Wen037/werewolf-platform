@@ -1,7 +1,7 @@
 import { isDeathDelayer, isDeathListener, type CauseId, type Deed, type Seat } from '../contract/index.ts';
 import type { Deaths, Judge, MatchBase } from './ports.ts';
 
-type Needs = Pick<MatchBase, 's' | 'context' | 'at' | 'owned' | 'skillsOf' | 'cause' | 'now' | 'loseCard'> & { judge: Pick<Judge, 'check'> };
+type Needs = Pick<MatchBase, 's' | 'context' | 'at' | 'owned' | 'unaware' | 'skillsOf' | 'cause' | 'now' | 'loseCard'> & { judge: Pick<Judge, 'check'> };
 
 /** 出局：检查免疫，带上跟随的人，再请 WinJudge 判定胜负 */
 export class DeathService implements Deaths {
@@ -25,8 +25,8 @@ export class DeathService implements Deaths {
   private fall(seat: Seat, cause: CauseId): Seat[] {
     const { m } = this;
     const p = m.at(seat);
-    // 模仿来的身份不怕的，他也不怕
-    const immune = [m.context.roleOf(seat), ...(p.disguise ? [m.context.role(p.disguise)] : [])].some((r) => r.immune.includes(cause));
+    // 模仿来的身份不怕的，他也不怕。谍影重重里没猜对的，什么都怕
+    const immune = !m.unaware(seat) && [m.context.roleOf(seat), ...(p.disguise ? [m.context.role(p.disguise)] : [])].some((r) => r.immune.includes(cause));
     if (immune || m.owned(seat).some((k) => k.immune.includes(cause))) return [];
     const shields = this.protections(seat, cause);
     if (shields.length) {

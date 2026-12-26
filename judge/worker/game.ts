@@ -6,7 +6,7 @@ import { afterTalk, dayStage, dayView, firstAfter, isDayStage, lastCall, lastWor
 import { drawnAtEnd, packKillAtEnd, type Drawn } from './chance.ts';
 import { RoomError } from './errors.ts';
 import { toAction, turnOf, type ChatLine } from './night.ts';
-import { decided, endNight, idle, matters } from './short-night.ts';
+import { decided, endNight, gone, idle, matters } from './short-night.ts';
 import { pastOf, remember, type Seen } from './past.ts';
 import type { Robot } from './robot.ts';
 
@@ -278,8 +278,9 @@ export function timeUp(before: Game, seconds: Seconds, now: number, voice: boole
     case 'night': {
       if (waiting(g)) return g;
       if (stage.part === 'dawn') return settle(g, endNight(state, stage.night), seconds, now);
-      if (stage.part === 'wake') return act(g, stage.step, seconds, now);
-      const endsAt = voice || g.quiet ? now + (stage.part !== 'act' ? PAUSE_MS : stage.step === 'wolves' ? CLOSE_WOLVES_MS : CLOSE_MS) : null;
+      if (stage.part === 'wake' && acts(state, stage.step, stage.night)) return act(g, stage.step, seconds, now);
+      const endsAt = voice || g.quiet ? now + (stage.part === 'wake' ? CLOSE_MS : stage.part !== 'act' ? PAUSE_MS : stage.step === 'wolves' ? CLOSE_WOLVES_MS : CLOSE_MS) : null;
+      if (stage.part === 'wake') return { ...g, stage: { kind: 'night', night: stage.night, part: 'close', step: stage.step }, endsAt };
       if (stage.part !== 'act') return endsAt === null ? { ...g, endsAt } : openStep(g, seconds, now);
       const used = usePicks(g);
       return { ...used, drawn: [...(used.drawn ?? []), ...drawnAtEnd(used.state)], seen: remember(g.seen ?? {}, used.state, g.chat, packKillAtEnd(used.state)), stage: { ...stage, part: 'close' }, endsAt };
@@ -531,6 +532,9 @@ const WOLF_STEPS = new Set(Object.values(content.roles).filter((r) => r.camp ===
 const onlyWolves = (s: GameState, night: number): boolean =>
   s.log.some((e) => e.type === 'selfDestruct' && e.day === night - 1 && s.log.some((x) => x.type === 'revealed' && x.role === 'bloodMoon' && x.seat === e.seat && x.day === e.day));
 
+/** Somebody may have something to do in this step tonight. On other nights it is only for whoever thinks that this is their role. */
+const acts = (s: GameState, step: string, night: number): boolean => happens(step, night, !!s.rules.guessRoles) && !idle(s, step, night);
+
 /** The players whose step it is use their skills. */
 function act(g: Game, step: string, seconds: Seconds, now: number): Game {
   const { night } = g.stage as NightStage;
@@ -548,8 +552,9 @@ function openStep(g: Game, seconds: Seconds, now: number): Game {
   const over = decided(state);
   while (state.phase.kind === 'night' && state.round === night) {
     const step = state.steps[state.phase.step]!;
-    if (happens(step, night) && (!short || WOLF_STEPS.has(step)) && !idle(state, step, night) && (!over || matters(state))) {
-      if (!engine.asksToOpen(state)) return act({ ...g, state }, step, seconds, now);
+    const asks = engine.asksToOpen(state);
+    if ((asks ? !gone(state, step) : acts(state, step, night)) && (!short || WOLF_STEPS.has(step)) && (!over || matters(state))) {
+      if (!asks) return act({ ...g, state }, step, seconds, now);
       // Always the same time, whether or not anyone is left who may wake.
       return { ...g, state, stage: { kind: 'night', night, part: 'wake', step }, endsAt: now + VOICE_MS + WAKE_SECONDS * 1000 };
     }

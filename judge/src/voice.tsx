@@ -26,7 +26,7 @@ export function lineFor(stage: Stage, t: Texts, lang: Lang): string {
 
 /** Every line of the night, whichever roles are in the game. */
 export const nightLines = (t: Texts, lang: Lang): string[] => [
-  ...Object.keys(steps).flatMap((step) => (['act', 'close'] as const).map((part) => lineFor({ kind: 'night', night: 1, part, step }, t, lang))),
+  ...Object.keys(steps).flatMap((step) => (steps[step]!.wakeOnly ? ['close' as const] : ['act', 'close'] as const).map((part) => lineFor({ kind: 'night', night: 1, part, step }, t, lang))),
   lineFor({ kind: 'night', night: 1, part: 'fall' }, t, lang),
   lineFor({ kind: 'night', night: 1, part: 'dawn' }, t, lang),
   ...t.say.count,

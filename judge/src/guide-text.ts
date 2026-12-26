@@ -69,8 +69,9 @@ const guessRules: { title: Text; text: Text }[] = [
       en: 'When you think your role is called, open your eyes and tap the button. You learn at once whether you were right. Each role has 10 seconds to wake, and those who were right act after the countdown. You get one try a game. If you are right, you have the skill on every later night too. If you are wrong, you are out: nobody can choose you any more, it is announced at daybreak, and neither guard nor antidote helps. If you stay asleep you have no skill, and can still be killed or poisoned. Whoever leaves at night has no last words.',
     },
   },
-  { title: { zh: '狼人怎么猜', en: 'How wolves guess' }, text: { zh: '不用猜自己是哪一种狼，叫「狼人」时睁眼就算猜对，手机会告诉你具体身份。石像鬼、觉醒隐狼和狼鸦之爪也一样，猜对后和狼队一起刀人，自己的技能照旧。狼人自己单独的步骤只叫已经猜对的人，别人不要睁眼。', en: 'You need not know which kind of wolf you are. Waking when the wolves are called is right, and your phone then tells you which one. This goes for the Gargoyle, Hidden Wolf and Raven Claw too: they kill with the pack and keep their own skill. When a special wolf is called alone, only a wolf who already guessed right wakes.' } },
-  { title: { zh: '没有猜对的人', en: 'Until you wake as the right role' }, text: { zh: '猎人不能开枪，狼人不能自爆，也没有刀。狼队只看得到已经猜对的狼人。', en: 'A Hunter cannot shoot, and a wolf has no knife and cannot self-destruct. The pack only sees wolves who woke up too.' } },
+  { title: { zh: '狼人怎么猜', en: 'How wolves guess' }, text: { zh: '不用猜自己是哪一种狼，叫「狼人」时睁眼就算猜对，手机会告诉你具体身份。石像鬼、觉醒隐狼、假面和狼鸦之爪也一样，猜对后和狼队一起刀人，自己的技能照旧。狼人自己单独的步骤只叫已经猜对的人，别人不要睁眼。', en: 'You need not know which kind of wolf you are. Waking when the wolves are called is right, and your phone then tells you which one. This goes for the Gargoyle, Hidden Wolf, Masked Wolf and Raven Claw too: they kill with the pack and keep their own skill. When a special wolf is called alone, only a wolf who already guessed right wakes.' } },
+  { title: { zh: '白天才有技能的角色', en: 'Roles that act by day' }, text: { zh: '骑士、白痴、熊、咒狐这些角色夜里没有事做，法官也会叫一次。睁眼猜对了，就知道自己是谁，以后技能才有用。平民和羊驼不会叫到。', en: 'The judge also calls roles with nothing to do at night, such as the Knight, Idiot, Bear and Cursed Fox. Wake and be right, and from then on your skill works. Villagers and the Alpaca are never called.' } },
+  { title: { zh: '没有猜对的人', en: 'Until you wake as the right role' }, text: { zh: '什么技能都没有：猎人不能开枪，白痴不能翻牌，熊不会咆哮，咒狐会被刀死，舞者和猎魔人也怕毒药。狼人不能自爆，也没有刀。狼队只看得到已经猜对的狼人。', en: 'You have no skill at all: a Hunter cannot shoot, an Idiot cannot reveal, the Bear stays silent, wolves can kill the Cursed Fox, and poison works on the Dancer and Demon Hunter. A wolf has no knife and cannot self-destruct. The pack only sees wolves who woke up too.' } },
 ];
 
 /** Win conditions and the badge, each with its heading. */
@@ -147,7 +148,8 @@ export const rolePoints: Record<string, Point[]> = {
     p('每晚先查一个人在不在舞池，再决定给谁戴面具。', 'Each night, first check whether one player is dancing, then choose who wears the mask.'),
     p('可以给自己戴，不能连续两晚给同一个人。', 'You may wear it yourself, but never the same player twice in a row.'),
     p('面具只在舞池里有用，不影响查验。', 'The mask only matters in the dance. Checks are not affected.'),
-    p('不怕毒药，不能自爆。最后一个狼队友夜里出局，你下一夜才能刀人。', 'Immune to poison. Cannot self-destruct. If the last of the pack leaves at night, you kill from the next night.'),
+    p('不怕毒药，不能自爆。', 'Immune to poison. Cannot self-destruct.'),
+    usual('最后一个狼队友夜里出局，你下一夜才能刀人。', 'If the last of the pack leaves at night, you kill from the next night.'),
   ],
   whiteWolfKing: [
     p('竞选警长时、发言时都可以。不想带人，就用普通的自爆。两个人都有遗言。', 'Works during the election and the talk. To take nobody, use the plain self-destruct. You both have last words.'),

@@ -1,5 +1,6 @@
-import { content, type RoleName } from '../../engine/src/index.ts';
+import { content, type Role, type RoleName } from '../../engine/src/index.ts';
 import { choicesOf, PLAYERS_MAX, roles, type Lang } from '../../shared/boards.ts';
+import { steps } from '../../shared/steps.ts';
 import type { PublicEvent, SpeechStart, VoteRow } from '../../shared/protocol.ts';
 import type { DayStage } from '../../src/day-text.ts';
 import { texts } from '../../src/i18n.tsx';
@@ -79,7 +80,10 @@ const stages: Stages = {
 const allStages = Object.entries(stages).flatMap(([kind, list]) => list.map((s) => ({ kind, day, ...s }) as DayStage));
 
 /** Whom the judge calls when everyone has to guess their own role. All kinds of wolves guess together. */
-const guessed = ['wolves', ...new Set(choicesOf('god', 'guess').flatMap((role) => Object.keys(content.roles[role as RoleName].night)))];
+const guessed = ['wolves', ...new Set((['god', 'villager', 'third'] as const).flatMap((camp) => choicesOf(camp, 'guess')).flatMap((role) => {
+  const { night, joins }: Role = content.roles[role as RoleName];
+  return Object.keys(joins ?? night);
+}))];
 
 export interface Clip { words: string; lang: Lang; path: string }
 
@@ -87,6 +91,6 @@ export interface Clip { words: string; lang: Lang; path: string }
 export const allClips: Clip[] = (['zh', 'en'] as const).flatMap((lang) => {
   const t = texts[lang];
   const lines = [t.voiceSample, lineFor({ kind: 'cards' }, t, lang), lineFor({ kind: 'cards', guess: true }, t, lang),
-    ...guessed.flatMap((step) => [lineFor({ kind: 'night', night: 1, part: 'wake', step }, t, lang), lineFor({ kind: 'night', night: 1, part: 'act', step, guess: true }, t, lang)]), ...nightLines(t, lang), ...allStages.map((s) => lineFor(s, t, lang))];
+    ...guessed.flatMap((step) => [lineFor({ kind: 'night', night: 1, part: 'wake', step }, t, lang), ...(steps[step]!.wakeOnly ? [] : [lineFor({ kind: 'night', night: 1, part: 'act', step, guess: true }, t, lang)])]), ...nightLines(t, lang), ...allStages.map((s) => lineFor(s, t, lang))];
   return [...new Set(lines.flatMap(clipsOf))].map((words) => ({ words, lang, path: clipPath(words, lang) }));
 });

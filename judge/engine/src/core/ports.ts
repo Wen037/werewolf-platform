@@ -17,6 +17,8 @@ export interface MatchBase {
   present(): Seat[];
   can(seat: Seat, right: Right): boolean;
   owned(seat: Seat): Skill[];
+  /** 谍影重重：还没有猜对自己是谁 */
+  unaware(seat: Seat): boolean;
   skillsOf(seat: Seat): Skill[];
   listeners<T extends Skill>(is: (k: Skill) => k is T): { seat: Seat; skill: T }[];
   skill(id: SkillId): Skill;

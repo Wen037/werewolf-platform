@@ -103,9 +103,9 @@ test('in Shadow Spies you see the next player’s role, talk, vote, and guess at
 test('the host can build a Shadow Spies board, only with roles that fit', async ({ page }) => {
   await page.goto('/new');
   await page.getByRole('radio', { name: /自定义板子/ }).check();
-  await page.getByRole('button', { name: '骑士', exact: true }).click();
+  await page.getByRole('button', { name: '奇迹商人', exact: true }).click();
   await page.getByRole('button', { name: '谍影重重', exact: true }).click();
-  await expect(page.getByRole('button', { name: '骑士', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '奇迹商人', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '守卫', exact: true }).click();
   await expect(page.getByText(/没有警长，第一天先发言两轮/)).toBeVisible();
   await shot(page, 'guess-custom');
