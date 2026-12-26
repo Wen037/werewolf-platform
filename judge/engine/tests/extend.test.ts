@@ -47,6 +47,13 @@ test('狼王：被放逐能带人，被带走的猎人还能开枪；被毒、�
   poisoned.rejects({ type: 'shoot', seat: 12, target: 3 }, 'noSkill');
 });
 
+test('狼王：被骑士决斗出局不能带人，本人知道原因，直接入夜', () => {
+  const t = new Table('lampSeer').toSpeech().do({ type: 'duel', seat: 4, target: 12 });
+  assert.deepEqual([t.alive(4), t.alive(12), t.causes(12)], [true, false, ['duel']]);
+  assert.deepEqual(engine.exitStatus(t.s, 12), { skills: [], blocked: ['duel'] });
+  t.rejects({ type: 'shoot', seat: 12, target: 4 }, 'noSkill').sleep();
+});
+
 // ── 狼美人 ──
 test('狼美人被枪杀也带人殉情；猎人跟着殉情则不能开枪', () => {
   // 1 猎人 2 女巫 3、4 平民 5 猎人 6 狼 7 狼美人

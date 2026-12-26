@@ -57,6 +57,7 @@ describe('the words for a shooter who cannot shoot', () => {
     [['poisonOrDream'], '你被毒或被梦亡，无法发动技能。', 'You were poisoned or lost to a dream, so you cannot use your skill.'],
     [['poison'], '你被毒，无法发动技能。', 'You were poisoned, so you cannot use your skill.'],
     [['sealed', 'poison'], '你被恐惧、被毒，无法发动技能。', 'You were blocked by the Nightmare and were poisoned, so you cannot use your skill.'],
+    [['duel'], '你被骑士决斗，无法发动技能。', 'You lost to the Knight in a duel, so you cannot use your skill.'],
     [['accused'], '这样出局，无法发动技能。', 'You cannot use your skill when you leave this way.'],
   ])('%j', (causes, zh, en) => {
     expect([dayTexts.zh.blocked(causes), dayTexts.en.blocked(causes)]).toEqual([zh, en]);
