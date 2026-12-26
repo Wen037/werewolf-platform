@@ -154,34 +154,33 @@ describe('a game in which nobody knows their own role', () => {
     expect(me(t, nightmare).turn!.skills.map((k) => k.skill)).toEqual(['fear']);
   });
 
-  it('can be played to the end on this board and on custom ones', () => {
-    const custom = [
-      customId({ wolf: 2, wolfKing: 1, seer: 1, witch: 1, hunter: 1, villager: 3 }, 'guess'),
-      customId({ wolf: 3, wolfKing: 1, seer: 1, witch: 1, hunter: 1, guard: 1, magician: 1, mirror: 1, villager: 4 }, 'guess'),
-      customId({ wolf: 2, villager: 4 }, 'guess'),
-      customId({ nightmare: 1, eclipseConsort: 1, wolfBeauty: 1, wolfWitch: 1, seer: 1, witch: 1, hunter: 1, guard: 1, villager: 4 }, 'guess'),
-      customId({ gargoyle: 1, hiddenWolf: 1, ravenClaw: 1, seer: 1, witch: 1, hunter: 1, villager: 3 }, 'guess'),
-      customId({ phantomKing: 1, bloodMoon: 1, whiteWolfKing: 1, awakenedWhiteWolfKing: 1, seer: 1, witch: 1, hunter: 1, magician: 1, villager: 4 }, 'guess'),
-    ];
-    for (const { id, players } of [boards.find((b) => b.guess)!, ...custom.map((x) => findBoard(x)!)]) {
-      for (let seed = 1; seed <= 4; seed++) {
-        const t = begin(seed, id, players);
-        for (let i = 0; i < 600 && t.stage.kind !== 'over'; i++) {
-          const { stage } = t;
-          expect(lineFor(t.view('screen').game!.stage, texts.zh, 'zh')).not.toMatch(/undefined|NaN/);
-          if (stage.kind === 'night' && (stage.part === 'wake' || stage.part === 'act')) {
-            expect(stepName(stage.step).zh).toBeTruthy();
-            for (const x of t.tokens) {
-              const seat = t.seat(x);
-              if (t.turn(x)?.open && (roles[real(t, seat)]!.camp === 'wolf' ? stage.step === 'wolves' : stage.step in content.roles[real(t, seat) as RoleName].night) && (seat + i) % 2) open(t, seat, stage.step);
-              for (const k of t.turn(x)?.skills.slice(0, 1) ?? []) t.do(x, { type: 'move', skill: k.skill, targets: k.seats.slice(-k.pick), choice: k.choices[0] });
-            }
+  const custom = [
+    customId({ wolf: 2, wolfKing: 1, seer: 1, witch: 1, hunter: 1, villager: 3 }, 'guess'),
+    customId({ wolf: 3, wolfKing: 1, seer: 1, witch: 1, hunter: 1, guard: 1, magician: 1, mirror: 1, villager: 4 }, 'guess'),
+    customId({ wolf: 2, villager: 4 }, 'guess'),
+    customId({ nightmare: 1, eclipseConsort: 1, wolfBeauty: 1, wolfWitch: 1, seer: 1, witch: 1, hunter: 1, guard: 1, villager: 4 }, 'guess'),
+    customId({ gargoyle: 1, hiddenWolf: 1, ravenClaw: 1, seer: 1, witch: 1, hunter: 1, villager: 3 }, 'guess'),
+    customId({ phantomKing: 1, bloodMoon: 1, whiteWolfKing: 1, awakenedWhiteWolfKing: 1, seer: 1, witch: 1, hunter: 1, magician: 1, villager: 4 }, 'guess'),
+  ];
+  // One board per test: a whole game with every phone's view takes a while on a busy machine.
+  it.each([boards.find((b) => b.guess)!, ...custom.map((x) => findBoard(x)!)])('can be played to the end on $id', ({ id, players }) => {
+    for (let seed = 1; seed <= 4; seed++) {
+      const t = begin(seed, id, players);
+      for (let i = 0; i < 600 && t.stage.kind !== 'over'; i++) {
+        const { stage } = t;
+        expect(lineFor(t.view('screen').game!.stage, texts.zh, 'zh')).not.toMatch(/undefined|NaN/);
+        if (stage.kind === 'night' && (stage.part === 'wake' || stage.part === 'act')) {
+          expect(stepName(stage.step).zh).toBeTruthy();
+          for (const x of t.tokens) {
+            const seat = t.seat(x);
+            if (t.turn(x)?.open && (roles[real(t, seat)]!.camp === 'wolf' ? stage.step === 'wolves' : stage.step in content.roles[real(t, seat) as RoleName].night) && (seat + i) % 2) open(t, seat, stage.step);
+            for (const k of t.turn(x)?.skills.slice(0, 1) ?? []) t.do(x, { type: 'move', skill: k.skill, targets: k.seats.slice(-k.pick), choice: k.choices[0] });
           }
-          if (stage.kind === 'exileVote') for (const x of stage.voters) t.do(`t${x}`, { type: 'vote', target: stage.candidates[(seed * 7 + i) % stage.candidates.length]! });
-          if (t.stage === stage) step(t);
         }
-        expect(t.stage.kind, `${id} ${seed}`).toBe('over');
+        if (stage.kind === 'exileVote') for (const x of stage.voters) t.do(`t${x}`, { type: 'vote', target: stage.candidates[(seed * 7 + i) % stage.candidates.length]! });
+        if (t.stage === stage) step(t);
       }
+      expect(t.stage.kind, `${id} ${seed}`).toBe('over');
     }
   });
 });
