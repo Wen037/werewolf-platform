@@ -41,14 +41,14 @@ function Guide() {
   ));
 }
 
-export function HowToButton({ className = '' }: { className?: string }) {
+export function HowToButton({ className = 'font-bold' }: { className?: string }) {
   const { lang } = useLang();
   const t = siteText[lang];
   const [open, setOpen] = useState(false);
   const shut = useCallback(() => setOpen(false), []);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={`min-h-11 font-bold underline ${className}`}>{t.guide}</button>
+      <button type="button" onClick={() => setOpen(true)} className={`min-h-11 underline ${className}`}>{t.guide}</button>
       {open && <InfoSheet title={t.guide} onClose={shut}><Guide /></InfoSheet>}
     </>
   );
@@ -70,8 +70,8 @@ function NewsSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** The version, and where to report a problem: the bottom of both home pages. */
-export function SiteLinks() {
+/** The version, and where to report a problem: the bottom of both home pages. `guide` adds the guide, for a page that has it nowhere else. */
+export function SiteLinks({ guide = false }: { guide?: boolean }) {
   const { lang } = useLang();
   const t = siteText[lang];
   const [open, setOpen] = useState(false);
@@ -80,6 +80,7 @@ export function SiteLinks() {
   return (
     <div className="flex flex-wrap items-center justify-center gap-x-5 text-sm">
       <button type="button" onClick={() => setOpen(true)} className={link}>Beta {releases[0]!.version} · {t.news}</button>
+      {guide && <HowToButton className="underline-offset-4" />}
       <Link to="/board?in=bug" className={link}>{t.report}</Link>
       {open && <NewsSheet onClose={shut} />}
     </div>
