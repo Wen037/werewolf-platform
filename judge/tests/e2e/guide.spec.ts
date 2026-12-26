@@ -86,14 +86,14 @@ test('the phone\'s own share menu gets the link of a custom board', async ({ pag
   await page.goto('/new');
   await page.getByRole('button', { name: /^自定义.*：板子说明/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: '分享板子介绍' }).click();
-  await expect(page).toHaveTitle(/\/guide\/custom:/);
+  await expect(page).toHaveTitle(/\/guide\/custom_[\w-]+$/); // A colon would never load on the live site.
   await page.goto(await page.title());
   await expect(page.getByRole('heading', { name: /^自定义 3 狼/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: '女巫' })).toBeVisible();
 });
 
 test('a link to a board that does not exist says so', async ({ page }) => {
-  await page.goto('/guide/custom:wolf3-nobody1');
+  await page.goto('/guide/custom_wolf3-nobody1');
   await expect(page.getByText('找不到这副板子')).toBeVisible();
   await expect(page.getByRole('link', { name: '回主页' })).toBeVisible();
 });
