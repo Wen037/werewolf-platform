@@ -68,7 +68,8 @@ test('the host goes back a step by day, and the record says so', async ({ page }
   await expect(page.getByRole('button', { name: '下一阶段' })).toHaveAttribute('data-glow');
 });
 
-test('at night every phone has one line of help, whoever acts', async ({ page }) => {
+for (const tips of ['on', 'off']) test(`at night whoever acts is told when to close their eyes, and every phone has a line, tips ${tips}`, async ({ page }) => {
+  await page.addInitScript((set) => localStorage.setItem('tips', set), tips);
   await page.goto('/test');
   await page.getByLabel('你的名字').fill('房主');
   await page.getByRole('button', { name: '开测试房间' }).click();
@@ -81,7 +82,8 @@ test('at night every phone has one line of help, whoever acts', async ({ page })
     await expect(acting.first()).toBeVisible({ timeout: 700 });
   }).toPass({ timeout: 20_000 });
   await acting.first().click();
-  await expect(line).toHaveText(/先点|点头像/);
+  await expect(line).toHaveText('倒数到 1 时请闭眼！');
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/shut-${tips}.png` });
   const height = (await line.boundingBox())!.height;
   await seats.getByRole('button').filter({ hasNotText: '正在行动' }).first().click();
   await expect(line).toHaveText('闭眼听，叫到你的角色再睁眼');

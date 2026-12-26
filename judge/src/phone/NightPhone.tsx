@@ -176,26 +176,21 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
 
   const here = `${me}:${stage.night}:${step}`;
   const note = () => (canPick && refused !== null ? t.cannotPick(refused) : undefined);
+  /** Without them the line still shows during a step, on every phone: nobody may miss when to close their eyes. */
   const hints = useHints().on;
-  /** What to do now, for a newcomer. Every phone has a line here all night, so this one tells nobody who acts. */
+  /** Whoever has their eyes open is told when to close them, before the next role wakes. Every phone has a line here, so this one tells nobody who acts. */
   const tip = () => {
     const tips = t.nightTips;
-    // Three lines, in the middle.
+    // Its lines are in the middle.
     if (dawn) return undefined;
     if (!turn) {
       if (game.seats[me - 1]!.out) return tips.out;
-      if (waking && woke) return woke.right ? tips.awake : tips.seen;
+      if (waking && woke) return woke.right ? tips.awake : tips.shut;
       return tips.asleep;
     }
     if (turn.open) return tips.openEyes;
     if (finished && !turn.used.some((u) => FINDS.has(u.skill))) return tips.done;
-    if (onlyLook(turn) || turn.kill || finished) return tips.seen;
-    if (killing) return killSure ? tips.pack : killChosen ? tips.confirm : tips.tapConfirm;
-    if (team) return vote === undefined ? tips.tap : tips.change;
-    if (!solo.length) return tips.seen;
-    if (filled || choice.skip) return tips.confirm;
-    if (!active) return turn.potions ? tips.potion : tips.skill;
-    return tips.tapConfirm;
+    return tips.shut;
   };
   const failed = !!error && !sending && !team && filled;
 
@@ -247,7 +242,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   return (
     <PhoneFrame night rose title={t.night(stage.night)} sub={step ? t.phase(who) : t.closeEyes}>
       <main className="flex flex-1 flex-col gap-2 px-5 pb-3" style={seatSize(room.seats.length, '11.5rem')}>
-        <StatusLine live={live} waiting={waiting} error={error} note={note() ?? (hints ? tip() : undefined)} />
+        <StatusLine live={live} waiting={waiting} error={error} note={note() ?? (hints || step ? tip() : undefined)} />
         <SeatColumns seats={looks} robot={robotSeat(room.seats)} onPick={tap} foot={foot}>
           {/* The same on every phone, whoever is acting. */}
           <div className={counting ? '' : 'invisible'}><Clock night left={left} most={dawn ? COUNTDOWN : most} /></div>
