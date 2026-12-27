@@ -65,7 +65,7 @@ export const releases: Release[] = [
       { zh: '自定义板子加了熊，谍影重重也能放各种狼人', en: 'The Bear for your own sets, and more kinds of wolves in Shadow Spies' },
       { zh: '能点的才亮；房主白天在上面就能「退回上一步」', en: 'Only what you can tap is bright, and the host finds Go back at the top of the page by day' },
       { zh: '板子介绍可以分享给别人', en: 'Share what a role set is about' },
-      { zh: '新手引导带房主一步步开局：先打开声音，再看房间设置，最后开始', en: 'Tips take the host through the start: the voice, then the room settings, then the game' },
+      { zh: '新手引导写明开局的每一步：打开声音、房间设置、分享、开始', en: 'Tips number the steps to start a game: voice, settings, share, start' },
     ],
   },
   {

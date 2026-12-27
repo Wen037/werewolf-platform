@@ -21,14 +21,19 @@ const zh = {
   hintsOff: '新手引导：关',
   tips: {
     sit: '点闪光的空位坐下',
-    voice: '点「打开声音」，让手机当法官',
-    invite: '点「二维码」，让朋友扫码进来',
-    start: '人齐了，点「开始游戏」',
     hold: '手指按住卡片看身份，松手就盖住',
     password: '填 3 位密码就能进',
     seated: '坐好了，等房主开始',
     dark: '等天黑。闭眼听，叫到你的角色再睁眼',
     talkFirst: '第一天先发言，听上家说你是谁',
+  },
+  stepNo: (n: number): string => `第${['一', '二', '三', '四'][n - 1]}步`,
+  /** What each step before a game is for, next to its button. */
+  startSteps: {
+    voice: '让手机当法官',
+    settings: (order: boolean, guard: boolean): string => `看看每步秒数${order ? '、发言顺序' : ''}${guard ? '、机械守卫' : ''}`,
+    share: '点上面的分享，请朋友进来',
+    start: '人齐了，点「开始游戏」',
   },
   /** One line for every phone at night, whoever acts, so that none looks different. Short enough not to wrap. */
   nightTips: {
@@ -575,14 +580,18 @@ const en: typeof zh = {
   hintsOff: 'Tips: off',
   tips: {
     sit: 'Tap a glowing seat to sit down',
-    voice: 'Turn on the voice: it is the judge',
-    invite: 'Tap the QR code so friends can join',
-    start: 'Everyone is here: tap Start',
     hold: 'Hold the card to see your role',
     password: 'Just type the 3-digit password',
     seated: 'You are seated. The host starts the game',
     dark: 'Next is night. Open your eyes when your role is called',
     talkFirst: 'Talk comes first: listen for your own role',
+  },
+  stepNo: (n) => `Step ${n}`,
+  startSteps: {
+    voice: 'Your phone is the judge',
+    settings: (order, guard) => `Check the seconds${order ? ', speaking order' : ''}${guard ? ', mimicked Guard' : ''}`,
+    share: 'Tap Share above, so friends can join',
+    start: 'When everyone is here, tap Start',
   },
   nightTips: {
     asleep: 'Eyes closed until your role is called',

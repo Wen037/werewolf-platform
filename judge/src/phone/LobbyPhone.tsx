@@ -20,10 +20,13 @@ import { useSeconds } from '../useSeconds.ts';
 import { VoiceIsOn, VoiceSheet, type Voice } from '../voice.tsx';
 import { NewPhone } from './NewPhone.tsx';
 import { BottomBar } from './BottomBar.tsx';
+import { StartStep } from './StartStep.tsx';
 import type { PhoneProps } from './types.ts';
 
 type Open = 'share' | 'board' | 'seconds' | 'voice' | 'close' | 'leave' | 'newPhone' | 'robot' | { clear: number; name: string; robot: boolean } | null;
 
+/** The room this host has shared, so that sharing stops glowing. */
+const SHARED = 'sharedRoom';
 /** The room whose settings this host has opened, so that they stop glowing. */
 const SETTINGS_SEEN = 'settingsSeen';
 
@@ -45,22 +48,27 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
   const benched = useSeconds(me.benched, clockGap, BENCH_SECONDS);
   const empty = seats.filter((s) => s.name === null).map((s) => s.seat);
   const [settingsSeen, setSettingsSeen] = useState(() => localStorage.getItem(SETTINGS_SEEN) === room.code);
+  const [shared, setShared] = useState(() => localStorage.getItem(SHARED) === room.code);
+  const share = () => {
+    localStorage.setItem(SHARED, room.code);
+    setShared(true);
+  };
   const openSettings = () => {
     localStorage.setItem(SETTINGS_SEEN, room.code);
     setSettingsSeen(true);
     setOpen('seconds');
   };
   const hints = useHints().on;
-  /** A test room starts without the voice, so there only the tips ask for it. */
-  const voiceNext = needsVoice || (hints && !room.voice && !voice.on);
-  /** What a newcomer should do next. The host turns on the voice, then looks at the settings, then starts. */
-  const next = me.seat === null && empty.length ? (benched || sitting ? null : 'sit') : !isHost ? (me.seat === null ? null : 'seated') : voiceNext ? 'voice' : !settingsSeen ? 'settings' : empty.length ? 'invite' : 'start';
-  /** With the tips on, one thing glows at a time. Without them, the settings glow until they were opened. */
-  const settingsGlow = !settingsSeen && (!hints || next === 'settings');
+  const seatFirst = me.seat === null && empty.length > 0;
+  /** The steps before a game, for a host with the tips on. All glow together until they are done. A test room has nobody to share with. */
+  const guided = hints && isHost;
+  const voiceDone = room.voice || voice.on;
+  const shareDone = shared || !empty.length;
+  const startNo = room.test ? 3 : 4;
   /** Shows a tap at once, before the server has answered. */
   const poisonNow = waiting.findLast((m) => m.type === 'setWolfGuard')?.rule ?? room.wolfGuard;
   const orderNow = waiting.findLast((m) => m.type === 'setSpeakingFrom')?.rule ?? room.speakingFrom;
-  const looks = useNamedSeats(seats, me.seat).map((s) => (s.seat === sitting ? { ...s, tag: t.sitting, mine: true } : benched ? { ...s, dim: true } : { ...s, open: hints && next === 'sit' && s.tone === 'empty' }));
+  const looks = useNamedSeats(seats, me.seat).map((s) => (s.seat === sitting ? { ...s, tag: t.sitting, mine: true } : benched ? { ...s, dim: true } : { ...s, open: hints && seatFirst && !benched && !sitting && s.tone === 'empty' }));
 
   const othersSit = seats.some((s) => s.name !== null && s.seat !== me.seat);
 
@@ -82,6 +90,15 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
   const poisonRule = wolfCanGuard(board);
   const orderRule = sheriffRuns(board);
   if (me.claim !== null || (open === 'newPhone' && me.seat === null)) return <NewPhone room={room} live={live} waiting={waiting} done={done} error={error} send={send} onBack={shut} />;
+  const note = () => {
+    if (taken) return t.seatHasSomeone(taken);
+    if (hints && seatFirst) return benched || sitting ? undefined : t.tips.sit;
+    const voiceFirst = needsVoice && !empty.length && t.voiceFirst;
+    if (guided) return <StartStep no={startNo}>{voiceFirst || t.startSteps.start}</StartStep>;
+    if (voiceFirst) return voiceFirst;
+    if (isHost) return empty.length || settingsSeen ? undefined : t.settingsFirst(orderRule, poisonRule);
+    return hints && me.seat !== null ? t.tips.seated : undefined;
+  };
   const quiet = 'btn min-w-[60%] btn-dark';
 
   return (
@@ -92,7 +109,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
       sub={`${t.password} ${room.password} · ${boardName}`}
       action={
         <>
-          {!room.test && <ShareButton label={t.shareLink} text={t.shareText(room.code, room.password, boardName)} url={roomLink(room.code, room.password)} onManual={() => setOpen('share')} />}
+          {!room.test && <ShareButton label={t.shareLink} text={t.shareText(room.code, room.password, boardName)} url={roomLink(room.code, room.password)} onManual={() => setOpen('share')} onTap={share} hint={guided && !shareDone} />}
           {isHost ? <HomeLink /> : (
             <button type="button" onClick={() => (me.seat === null ? leave() : setOpen('leave'))} disabled={!live} className="min-h-11 px-2 font-bold text-gold">
               {t.leave}
@@ -102,6 +119,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
       }
     >
       <main className="flex flex-1 flex-col gap-4 px-5">
+        {guided && !room.test && <StartStep no={3} done={shareDone} className="-mb-2 text-right">{t.startSteps.share}</StartStep>}
         <div>
           <h1 className="text-[26px]">{room.test ? t.testLobby : isHost ? t.invite : benched ? t.benched : me.watching ? t.watchLobby : t.findSeat}</h1>
           {!room.test && <p className="mt-1 text-sm text-soft">{isHost ? (me.seat !== null && othersSit ? t.kickHint : t.inviteSub) : benched ? t.benchedSub(benched) : me.watching ? (empty.length ? t.watchLobbySub : t.watchFullSub) : t.findSeatSub}</p>}
@@ -115,9 +133,10 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
             {t.seatedCount(seats.length - empty.length, seats.length)}
           </strong>
           <span className="text-sm">{empty.length ? t.missing(empty) : t.full}</span>
-          {!room.test && <button type="button" data-hint={next === 'invite' || undefined} className={quiet} onClick={() => setOpen('share')}>{t.qr}</button>}
+          {!room.test && <button type="button" className={quiet} onClick={() => { share(); setOpen('share'); }}>{t.qr}</button>}
+          {guided && <StartStep no={1} done={voiceDone} className="-mb-1.5">{t.startSteps.voice}</StartStep>}
           {isHost && (
-            <button type="button" data-hint={next === 'voice' || undefined} className={quiet} onClick={() => setOpen('voice')}>{voice.on ? <VoiceIsOn /> : t.voiceOff}</button>
+            <button type="button" data-hint={!voiceDone || undefined} className={quiet} onClick={() => setOpen('voice')}>{voice.on ? <VoiceIsOn /> : t.voiceOff}</button>
           )}
           {isHost && !room.test && empty.length > 0 && !seats.some((s) => s.robot) && (
             <button type="button" className={quiet} onClick={() => setOpen('robot')}>{t.addRobot}</button>
@@ -129,10 +148,11 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
           )}
         </SeatColumns>
         <div className="mt-auto flex flex-col gap-2">
+          {guided && <StartStep no={2} done={settingsSeen} className="text-right">{t.startSteps.settings(orderRule, poisonRule)}</StartStep>}
           {isHost && (
             <div className="grid grid-cols-2 gap-2">
               <button type="button" className="btn btn-dark text-[15px]" onClick={() => setOpen('board')}>{t.changeBoard}</button>
-              <button type="button" data-glow={settingsGlow || undefined} className="btn btn-dark text-[15px]" onClick={openSettings}>{t.settings}</button>
+              <button type="button" data-glow={!settingsSeen || undefined} className="btn btn-dark text-[15px]" onClick={openSettings}>{t.settings}</button>
             </div>
           )}
           <div className="grid auto-cols-fr grid-flow-col gap-2 text-sm">
@@ -149,8 +169,8 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
             )}
           </div>
         </div>
-        <BottomBar live={live} waiting={waiting} error={error} note={taken ? t.seatHasSomeone(taken) : needsVoice && !empty.length ? t.voiceFirst : next === 'settings' ? t.settingsFirst(orderRule, poisonRule) : hints && next ? t.tips[next] : undefined}>
-          <button type="button" disabled={!isHost || empty.length > 0 || !live || busy} data-hint={next === 'start' || undefined} className="btn btn-gold" onClick={() => (needsVoice ? setOpen('voice') : send({ type: 'start' }))}>
+        <BottomBar live={live} waiting={waiting} error={error} note={note()}>
+          <button type="button" disabled={!isHost || empty.length > 0 || !live || busy} data-hint={isHost || undefined} className="btn btn-gold" onClick={() => (needsVoice ? setOpen('voice') : send({ type: 'start' }))}>
             {isWaiting(waiting, 'start') ? t.sending : isHost ? t.startGame : empty.length ? t.waitSeats : t.waitHost}
           </button>
         </BottomBar>
