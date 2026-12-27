@@ -74,6 +74,12 @@ export default {
       return reply(made);
     }
 
+    if (url.pathname === '/api/history' && request.method === 'GET') {
+      const account = open ? await accountOf(request, accounts) : null;
+      const headers = { 'Cache-Control': 'no-store' };
+      return account ? Response.json(await new ReviewStore(env.DB).history(account.id), { headers }) : new Response(null, { status: 401, headers });
+    }
+
     if (url.pathname.startsWith('/api/games/') && request.method === 'GET') {
       const id = url.pathname.slice('/api/games/'.length);
       const review = REVIEW_ID.test(id) ? await new ReviewStore(env.DB).find(id) : null;

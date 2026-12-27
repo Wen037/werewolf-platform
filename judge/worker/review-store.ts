@@ -1,4 +1,4 @@
-import { GUEST_DAYS, type Review } from '../shared/review.ts';
+import { GUEST_DAYS, HISTORY_DAYS, type PastGame, type Review } from '../shared/review.ts';
 import { boardConfig } from './board.ts';
 import { firstDay } from './game.ts';
 import type { RoomState } from './room-state.ts';
@@ -48,7 +48,7 @@ export function finishedGame(s: RoomState): FinishedGame | null {
     startedAt: game.deal,
     players: stage.players.map(({ seat, score }) => {
       const { name, avatar, account } = bySeat.get(seat)!;
-      const counts = account !== undefined && !seen.has(account);
+      const counts = !s.test && account !== undefined && !seen.has(account);
       if (counts) seen.add(account);
       return { seat, account: counts ? account : null, name, avatar, won: Number(stage.winners.includes(seat)), score, mvp: Number(stage.mvp.includes(seat)) };
     }),
@@ -71,6 +71,8 @@ const withRobot = (log: RoomGame['state']['log'], robot: RoomGame['robot']): unk
 
 /** Without an account behind them, anyone could fill the database, so only the newest of these games stay. */
 const GUEST_KEEP = 5_000;
+/** The most past games in one list. */
+const HISTORY_MAX = 200;
 
 /** Finished games in the D1 database. The tables are in migrations/. */
 export class ReviewStore {
@@ -107,9 +109,30 @@ export class ReviewStore {
     };
     await this.db.batch([
       this.db.prepare('INSERT INTO guest_reviews (id, review, ended_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING').bind(g.id, JSON.stringify(review), now),
+      this.db
+        .prepare("INSERT INTO guest_review_players (account_id, review_id, seat) SELECT value ->> 'account', ?, value ->> 'seat' FROM json_each(?) WHERE true ON CONFLICT DO NOTHING")
+        .bind(g.id, JSON.stringify(g.players.filter((p) => p.account !== null).map(({ account, seat }) => ({ account, seat })))),
       this.db.prepare('DELETE FROM guest_reviews WHERE ended_at < ?').bind(now - GUEST_DAYS * 86_400_000),
       this.db.prepare('DELETE FROM guest_reviews WHERE id IN (SELECT id FROM guest_reviews ORDER BY ended_at DESC LIMIT -1 OFFSET ?)').bind(GUEST_KEEP),
     ]);
+  }
+
+  /** The games that someone played or hosted lately, newest first. */
+  async history(account: number, now = Date.now()): Promise<PastGame[]> {
+    const { results } = await this.db
+      .prepare(`SELECT g.id, g.board_id AS board, g.winner, g.ended_at AS endedAt, p.seat, p.won,
+          (SELECT json_group_array(role_id) FROM (SELECT role_id FROM game_cards WHERE game_id = g.id AND seat = p.seat ORDER BY card_no)) AS roles
+        FROM (SELECT game_id AS id FROM game_players WHERE account_id = ?1 UNION SELECT id FROM games WHERE host_account_id = ?1 AND ended_at > ?2) AS took
+        JOIN games g ON g.id = took.id LEFT JOIN game_players p ON p.game_id = g.id AND p.account_id = ?1
+        WHERE g.ended_at > ?2
+        UNION ALL
+        SELECT r.id, r.review ->> '$.board', r.review ->> '$.winner', r.ended_at, m.seat, p.value ->> 'won', p.value ->> 'roles'
+        FROM guest_review_players m JOIN guest_reviews r ON r.id = m.review_id JOIN json_each(r.review, '$.players') p ON p.value ->> 'seat' = m.seat
+        WHERE m.account_id = ?1 AND r.ended_at > ?2
+        ORDER BY endedAt DESC LIMIT ${HISTORY_MAX}`)
+      .bind(account, now - HISTORY_DAYS * 86_400_000)
+      .all<Omit<PastGame, 'mine'> & { seat: number | null; won: number; roles: string }>();
+    return results.map(({ seat, won, roles, ...game }) => ({ ...game, mine: seat === null ? null : { seat, won: !!won, roles: JSON.parse(roles) } }));
   }
 
   async find(id: string): Promise<Review | null> {

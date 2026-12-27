@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { NAME_MAX, type MyAccount } from '../shared/protocol.ts';
 import type { Profile } from './api.ts';
 import { Avatar } from './Avatar.tsx';
 import { AvatarPicker } from './AvatarPicker.tsx';
 import { useLang } from './i18n.tsx';
 
-/** `me` is the account in use, if any. Once it has a name, the name is only shown. `optional` says so in the empty field. `onPicking` says when the pictures open or close, and `onUpload` that the person has pressed Save for a picture of their own. */
-export function ProfileField({ value, me = null, optional = false, onChange, onPicking, onUpload = onChange }: { value: Profile; me?: MyAccount | null; optional?: boolean; onChange: (p: Profile) => void; onPicking?: (open: boolean) => void; onUpload?: (p: Profile) => void }) {
+/** `me` is the account in use, if any. Once it has a name, the name is only shown. `optional` says so in the empty field. `onPicking` says when the pictures open or close, and `onUpload` that the person has pressed Save for a picture of their own. `children` go at the end of the first row. */
+export function ProfileField({ value, me = null, optional = false, onChange, onPicking, onUpload = onChange, children }: { value: Profile; me?: MyAccount | null; optional?: boolean; onChange: (p: Profile) => void; onPicking?: (open: boolean) => void; onUpload?: (p: Profile) => void; children?: ReactNode }) {
   const { t } = useLang();
   const [picking, setPicking] = useState(false);
   return (
@@ -31,6 +31,7 @@ export function ProfileField({ value, me = null, optional = false, onChange, onP
             />
           </label>
         )}
+        {children}
       </div>
       {me && !me.named && !me.admin && <p className="text-sm">{t.nameOnce}</p>}
       {picking && <AvatarPicker value={value.avatar} onPick={(avatar) => onChange({ ...value, avatar })} onUpload={(avatar) => onUpload({ ...value, avatar })} />}

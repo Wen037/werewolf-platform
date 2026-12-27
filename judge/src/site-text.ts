@@ -55,6 +55,13 @@ interface Release { version: string; date: string; lines: Text[] }
 /** Newest first. Two or three short lines each. */
 export const releases: Release[] = [
   {
+    version: '0.6',
+    date: '2026-12-27',
+    lines: [
+      { zh: '登录后点自己的头像，可以看最近 30 天的对局，点一局就打开复盘', en: 'Signed in? Tap your picture to see your games of the last 30 days, and tap a game for its review' },
+    ],
+  },
+  {
     version: '0.5',
     date: '2026-12-26',
     lines: [
