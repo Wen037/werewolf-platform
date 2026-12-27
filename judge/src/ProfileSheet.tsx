@@ -7,6 +7,7 @@ import { Avatar } from './Avatar.tsx';
 import { saveMe, type BoardFailure } from './board/api.ts';
 import { boardTexts } from './board/text.ts';
 import { useLang } from './i18n.tsx';
+import { PastGames } from './PastGames.tsx';
 import { ProfileField } from './ProfileField.tsx';
 import { Sheet } from './ui.tsx';
 
@@ -20,13 +21,13 @@ export function AccountButton({ account, onSaved }: { account: MyAccount; onSave
         <Avatar seed={account.avatar} className="size-9 flex-none" />
         <span className="max-w-32 truncate max-sm:sr-only">{account.name}</span>
       </button>
-      {open && <ProfileSheet account={account} onClose={() => setOpen(false)} onSaved={onSaved} />}
+      {open && <ProfileSheet history account={account} onClose={() => setOpen(false)} onSaved={onSaved} />}
     </>
   );
 }
 
-/** What others see of this account, and the way to sign out. */
-export function ProfileSheet({ account, onClose, onSaved }: { account: MyAccount; onClose: () => void; onSaved: () => void }) {
+/** What others see of this account, and the way to sign out. `history` adds the past games. */
+export function ProfileSheet({ account, history = false, onClose, onSaved }: { account: MyAccount; history?: boolean; onClose: () => void; onSaved: () => void }) {
   const { lang, t: common } = useLang();
   const t = boardTexts[lang];
   const [draft, setDraft] = useState<Profile>({ name: account.name, avatar: account.avatar });
@@ -98,6 +99,7 @@ export function ProfileSheet({ account, onClose, onSaved }: { account: MyAccount
           {account.admin && <Link to="/players" onClick={onClose} className="flex min-h-11 items-center underline">{common.playersPage}</Link>}
         </div>
       </form>
+      {history && <PastGames onOpen={onClose} />}
     </Sheet>,
     document.body,
   );

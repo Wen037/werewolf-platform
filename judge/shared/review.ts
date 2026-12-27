@@ -14,6 +14,19 @@ export interface Review {
 
 export const GUEST_DAYS = 30;
 
+/** How far back the past games of an account go. */
+export const HISTORY_DAYS = 30;
+
+/** One past game, as the person who took part sees it in their list. */
+export interface PastGame {
+  id: string;
+  board: string;
+  winner: string;
+  endedAt: number;
+  /** Null for a host who only watched. */
+  mine: { seat: number; roles: string[]; won: boolean } | null;
+}
+
 export interface ReviewPlayer {
   seat: number;
   name: string;

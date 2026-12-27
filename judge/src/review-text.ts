@@ -21,6 +21,12 @@ interface Words {
   play: string;
   discuss: string;
   retry: string;
+  history: (days: number) => string;
+  noHistory: string;
+  won: string;
+  lost: string;
+  /** Hosted the game without a seat. */
+  watched: string;
   save: string;
   saveTxt: string;
   savePage: string;
@@ -62,6 +68,11 @@ const zh: Words = {
   play: '我也开一局',
   discuss: '去留言板聊这局',
   retry: '再试一次',
+  history: (days) => `最近 ${days} 天的对局`,
+  noHistory: '还没有。登录后打完的局会出现在这里。',
+  won: '胜',
+  lost: '负',
+  watched: '观战主持',
   save: '导出复盘',
   saveTxt: 'txt 版',
   savePage: '网页版',
@@ -131,6 +142,11 @@ const en: Words = {
   play: 'Start my own game',
   discuss: 'Talk about it on the board',
   retry: 'Try again',
+  history: (days) => `Games of the last ${days} days`,
+  noHistory: 'None yet. Games you finish while signed in show up here.',
+  won: 'Won',
+  lost: 'Lost',
+  watched: 'Hosted without a seat',
   save: 'Save the review',
   saveTxt: 'Text file',
   savePage: 'Web page',

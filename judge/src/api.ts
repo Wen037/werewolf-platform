@@ -1,6 +1,6 @@
 import type { Lang } from '../shared/boards.ts';
 import type { EmailError, ErrorCode, Me, Player, Ticket } from '../shared/protocol.ts';
-import type { Review } from '../shared/review.ts';
+import type { PastGame, Review } from '../shared/review.ts';
 import { HOME_ORIGIN, JUDGE_ORIGIN } from '../shared/site.ts';
 
 export type Failure = ErrorCode | 'offline';
@@ -73,6 +73,15 @@ export async function fetchReview(id: string): Promise<Review | null | 'offline'
   try {
     const res = await fetch(`/api/games/${encodeURIComponent(id)}`);
     return res.ok ? await res.json() : res.status === 404 ? null : 'offline';
+  } catch {
+    return 'offline';
+  }
+}
+/** The finished games of the last `HISTORY_DAYS` days that this account took part in. */
+export async function fetchHistory(): Promise<PastGame[] | 'offline'> {
+  try {
+    const res = await fetch('/api/history');
+    return res.ok ? await res.json() : 'offline';
   } catch {
     return 'offline';
   }
