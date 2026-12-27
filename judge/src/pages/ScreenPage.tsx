@@ -18,7 +18,7 @@ import { useSeconds } from '../useSeconds.ts';
 import { useWakeLock } from '../useWakeLock.ts';
 import { noteOf, VoteList } from '../VoteList.tsx';
 import { useSoundNote } from '../SoundNote.tsx';
-import { lineFor, RestoreVoice, useVoice, VoiceSheet } from '../voice.tsx';
+import { lineFor, RestoreVoice, useVoice, VoiceIsOn, VoiceSheet } from '../voice.tsx';
 
 export function ScreenPage() {
   const code = useParams().code!;
@@ -72,7 +72,7 @@ function Screen({ ticket }: { ticket: Ticket }) {
       <footer className="flex items-center justify-between gap-4 py-3">
         <span role="status">{live ? t.screenPublic : t.reconnecting}</span>
         <button type="button" onClick={() => setOpen(true)} className="btn-line min-h-11 rounded-lg px-4 font-bold">
-          {voice.on ? t.voiceOn : t.voiceOff}
+          {voice.on ? <VoiceIsOn /> : t.voiceOff}
         </button>
       </footer>
       {sound.question}

@@ -163,13 +163,19 @@ export function RestoreVoice({ voice }: { voice: Voice }) {
   );
 }
 
+/** "Voice: on", with what is on in green. */
+export function VoiceIsOn() {
+  const [label, on] = useLang().t.voiceOn;
+  return <span>{label}<span className="text-[#4fd08f]">{on}<Tick /></span></span>;
+}
+
 export function VoiceSheet({ voice, onClose }: { voice: Voice; onClose: () => void }) {
   const { t } = useLang();
   return (
     <Sheet onClose={onClose}>
       <h2 className="text-xl">{t.voice}</h2>
       <p className="text-sm text-muted">{t.voiceSub}</p>
-      <p role="status" className="font-bold">{voice.on ? <>{t.voiceOn}<Tick /></> : t.voiceIsOff}</p>
+      <p role="status" className="font-bold">{voice.on ? <VoiceIsOn /> : t.voiceIsOff}</p>
       <button type="button" onClick={voice.toggle} className={`btn ${voice.on ? 'btn-line' : 'btn-gold'}`}>{voice.on ? t.voiceTurnOff : t.voiceOff}</button>
       <VolumeSlider label={t.volume} volume={voice.volume} setVolume={voice.setVolume} />
       {voice.on && <button type="button" onClick={voice.turnOn} className="btn btn-line">{t.voiceTest}</button>}
@@ -189,7 +195,7 @@ function MusicSettings({ music }: { music: Music }) {
     <fieldset className="flex flex-col gap-3">
       <legend className="mb-1 text-lg font-bold">{t.music}</legend>
       <p className="text-sm text-muted">{t.musicSub}</p>
-      <button type="button" onClick={() => { music.setOn(!music.on); setTrying(!music.on); }} className={`btn ${music.on ? 'btn-gold' : 'btn-line'}`}>{music.on ? <>{t.musicOn}<Tick /></> : t.musicOff}</button>
+      <button type="button" onClick={() => { music.setOn(!music.on); setTrying(!music.on); }} className={`btn ${music.on ? 'btn-green' : 'btn-line'}`}>{music.on ? <>{t.musicOn}<Tick /></> : t.musicOff}</button>
       {music.on && (
         <>
           <VolumeSlider label={t.musicVolume} volume={music.volume} setVolume={(v) => { music.setVolume(v); setTrying(true); }} />
