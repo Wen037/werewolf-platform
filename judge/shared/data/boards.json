@@ -178,6 +178,10 @@
       "knight": 1,
       "villager": 3,
       "lampSeer": 1
+    },
+    "seconds": {
+      "wolves": 70,
+      "wolvesLater": 50
     }
   },
   {

@@ -15,6 +15,8 @@ export interface Board {
   roles: Record<string, number>;
   /** Nobody knows their own role, only the next player's. The day comes first, and at night everyone guesses when to wake. */
   guess?: true;
+  /** Steps that take another time here than in `steps.ts`, unless the host changes it. */
+  seconds?: Record<string, number>;
 }
 
 export const boards = boardData as unknown as Board[];

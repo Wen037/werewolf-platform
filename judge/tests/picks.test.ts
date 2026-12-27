@@ -125,8 +125,8 @@ describe('picks at night', () => {
 
 describe('times', () => {
   it('gives the wolves 40 seconds in the first night and 20 later, and the host can change both', () => {
-    const lengths = (set?: [string, number][]) => {
-      const t = Table.start('classic', 12, 7);
+    const lengths = (board: string, set?: [string, number][]) => {
+      const t = Table.start(board, 12, 7);
       if (set) {
         t.do('t1', { type: 'endGame' });
         for (const [step, seconds] of set) t.do('t1', { type: 'setSeconds', step, seconds });
@@ -141,9 +141,20 @@ describe('times', () => {
         return (t.s.game!.endsAt! - t.now) / 1000 - 4;
       });
     };
-    expect(lengths()).toEqual([40, 20]);
-    expect(lengths([['wolves', 60], ['wolvesLater', 30]])).toEqual([60, 30]);
+    expect(lengths('classic')).toEqual([40, 20]);
+    expect(lengths('classic', [['wolves', 60], ['wolvesLater', 30]])).toEqual([60, 30]);
+    // The Shadow Seer's board gives the wolves longer.
+    expect(lengths('lampSeer')).toEqual([70, 50]);
+    expect(lengths('lampSeer', [['wolves', 60]])).toEqual([60, 50]);
     expect([stageSeconds({ kind: 'direction' }, {}), stageSeconds({ kind: 'exileVote' }, {})]).toEqual([10, 10]);
+  });
+
+  it("shows the host the board's own times, and leaves them behind with the board", () => {
+    const t = Table.start('lampSeer', 12, 7);
+    t.do('t1', { type: 'endGame' });
+    expect(t.view('t1').seconds).toMatchObject({ wolves: 70, wolvesLater: 50, witch: 15 });
+    t.do('t1', { type: 'setBoard', board: 'classic' });
+    expect(t.view('t1').seconds).toMatchObject({ wolves: 40, wolvesLater: 20 });
   });
 });
 
