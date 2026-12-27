@@ -78,13 +78,11 @@ export function ProfileSheet({ account, history = false, onClose, onSaved }: { a
   return createPortal(
     <Sheet onClose={onClose}>
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <div className="flex items-start justify-between gap-2">
-          <h2 className="text-xl">{t.renameTitle}</h2>
-          <button type="button" aria-label={common.close} onClick={onClose} className="-mt-2 -mr-2 grid size-11 flex-none place-content-center">
+        <ProfileField key={undone} value={draft} me={me} onChange={setDraft} onPicking={setPicking} onUpload={uploaded}>
+          <button type="button" aria-label={common.close} onClick={onClose} className="-mt-2 -mr-2 grid size-11 flex-none place-content-center self-start">
             <svg viewBox="0 0 24 24" aria-hidden className="size-6 fill-none stroke-current stroke-2 [stroke-linecap:round]"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
-        </div>
-        <ProfileField key={undone} value={draft} me={me} onChange={setDraft} onPicking={setPicking} onUpload={uploaded} />
+        </ProfileField>
         {error && <p role="alert" className="text-[15px] font-bold text-wolf">✕ {common.errors[error as keyof typeof common.errors] ?? t.errors[error]}</p>}
         {/* Someone without a name yet can also save the one they have. */}
         {(changing || !account.named) && (
