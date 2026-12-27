@@ -70,8 +70,6 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
   const orderNow = waiting.findLast((m) => m.type === 'setSpeakingFrom')?.rule ?? room.speakingFrom;
   const looks = useNamedSeats(seats, me.seat).map((s) => (s.seat === sitting ? { ...s, tag: t.sitting, mine: true } : benched ? { ...s, dim: true } : { ...s, open: hints && seatFirst && !benched && !sitting && s.tone === 'empty' }));
 
-  const othersSit = seats.some((s) => s.name !== null && s.seat !== me.seat);
-
   const pick = (n: number) => {
     const { name, robot = false } = seats[n - 1]!;
     setTaken(null);
@@ -121,7 +119,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
         {guided && !room.test && <StartStep no={3} done={shareDone} className="-mb-2 text-right">{t.startSteps.share}</StartStep>}
         <div>
           <h1 className="text-[26px]">{room.test ? t.testLobby : isHost ? t.invite : benched ? t.benched : me.watching ? t.watchLobby : t.findSeat}</h1>
-          {!room.test && (!isHost || (me.seat !== null && othersSit)) && <p className="mt-1 text-sm text-soft">{isHost ? t.kickHint : benched ? t.benchedSub(benched) : me.watching ? (empty.length ? t.watchLobbySub : t.watchFullSub) : t.findSeatSub}</p>}
+          {!room.test && !isHost && <p className="mt-1 text-sm text-soft">{benched ? t.benchedSub(benched) : me.watching ? (empty.length ? t.watchLobbySub : t.watchFullSub) : t.findSeatSub}</p>}
           {isCustom(room.board) && <p className="mt-1 text-sm"><strong>{t.players(seats.length)}{board.cardsEach > 1 && ` · ${t.cardsOf(seats.length * board.cardsEach)}`}{t.colon}</strong>{castText(board, lang)}</p>}
         </div>
         {orderRule && room.speakingFrom !== 'sheriff' && <p className="text-sm"><strong>{t.speakingFrom}{t.colon}</strong>{speakingRules[room.speakingFrom].name[lang]}</p>}
