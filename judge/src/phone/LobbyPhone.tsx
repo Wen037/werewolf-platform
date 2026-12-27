@@ -93,9 +93,8 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
   const note = () => {
     if (taken) return t.seatHasSomeone(taken);
     if (hints && seatFirst) return benched || sitting ? undefined : t.tips.sit;
-    const voiceFirst = needsVoice && !empty.length && t.voiceFirst;
-    if (guided) return <StartStep no={startNo}>{voiceFirst || t.startSteps.start}</StartStep>;
-    if (voiceFirst) return voiceFirst;
+    if (guided) return <StartStep no={startNo}>{t.startSteps.start}</StartStep>;
+    if (needsVoice && !empty.length) return t.voiceFirst;
     if (isHost) return empty.length || settingsSeen ? undefined : t.settingsFirst(orderRule, poisonRule);
     return hints && me.seat !== null ? t.tips.seated : undefined;
   };
@@ -122,18 +121,15 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
         {guided && !room.test && <StartStep no={3} done={shareDone} className="-mb-2 text-right">{t.startSteps.share}</StartStep>}
         <div>
           <h1 className="text-[26px]">{room.test ? t.testLobby : isHost ? t.invite : benched ? t.benched : me.watching ? t.watchLobby : t.findSeat}</h1>
-          {!room.test && <p className="mt-1 text-sm text-soft">{isHost ? (me.seat !== null && othersSit ? t.kickHint : t.inviteSub) : benched ? t.benchedSub(benched) : me.watching ? (empty.length ? t.watchLobbySub : t.watchFullSub) : t.findSeatSub}</p>}
+          {!room.test && (!isHost || (me.seat !== null && othersSit)) && <p className="mt-1 text-sm text-soft">{isHost ? t.kickHint : benched ? t.benchedSub(benched) : me.watching ? (empty.length ? t.watchLobbySub : t.watchFullSub) : t.findSeatSub}</p>}
           {isCustom(room.board) && <p className="mt-1 text-sm"><strong>{t.players(seats.length)}{board.cardsEach > 1 && ` · ${t.cardsOf(seats.length * board.cardsEach)}`}{t.colon}</strong>{castText(board, lang)}</p>}
         </div>
         {orderRule && room.speakingFrom !== 'sheriff' && <p className="text-sm"><strong>{t.speakingFrom}{t.colon}</strong>{speakingRules[room.speakingFrom].name[lang]}</p>}
         {poisonRule && room.wolfGuard !== 'blocks' && <p className="text-sm"><strong>{t.wolfGuardShort}{wolfGuardRules[room.wolfGuard].name[lang]}{t.colon}</strong>{wolfGuardRules[room.wolfGuard].text[lang]}</p>}
         <SeatColumns seats={looks} robot={robotSeat(room.seats)} onPick={pick}>
-          <span className="text-sm">{t.seated}</span>
-          <strong className="text-3xl tabular-nums">
+          <strong className={`text-3xl tabular-nums ${empty.length ? '' : 'text-[#4fd08f]'}`}>
             {t.seatedCount(seats.length - empty.length, seats.length)}
           </strong>
-          <span className="text-sm">{empty.length ? t.missing(empty) : t.full}</span>
-          {!room.test && <button type="button" className={quiet} onClick={() => { share(); setOpen('share'); }}>{t.qr}</button>}
           {guided && <StartStep no={1} done={voiceDone} className="-mb-1.5">{t.startSteps.voice}</StartStep>}
           {isHost && (
             <button type="button" data-hint={!voiceDone || undefined} className={quiet} onClick={() => setOpen('voice')}>{voice.on ? <VoiceIsOn /> : t.voiceOff}</button>
@@ -148,7 +144,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
           )}
         </SeatColumns>
         <div className="mt-auto flex flex-col gap-2">
-          {guided && <StartStep no={2} done={settingsSeen} className="text-right">{t.startSteps.settings(orderRule, poisonRule)}</StartStep>}
+          {guided && <StartStep no={2} done={settingsSeen} className="text-right">{t.startSteps.settings}</StartStep>}
           {isHost && (
             <div className="grid grid-cols-2 gap-2">
               <button type="button" className="btn btn-dark text-[15px]" onClick={() => setOpen('board')}>{t.changeBoard}</button>

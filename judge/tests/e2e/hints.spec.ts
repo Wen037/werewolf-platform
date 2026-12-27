@@ -24,11 +24,12 @@ test('the tips number the steps before a game, and tick off what is done', async
   await page.goto('/test');
   await page.getByLabel('你的名字').fill('房主');
   await page.getByRole('button', { name: '开测试房间' }).click();
+  await expect(page.getByText('12 / 12 人')).toHaveCSS('color', 'rgb(79, 208, 143)');
   const lit = page.locator('main :is([data-hint], [data-glow])');
   const shot = async (name: string) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); };
   await expect(lit).toHaveText(['打开声音', '房间设置', '开始游戏']);
   // Nobody to share a test room with.
-  await expect(page.getByText(/^第.步/)).toHaveText(['第一步', '第二步', '第三步']);
+  await expect(page.getByText(/^第.步/)).toHaveText(['第1步', '第2步', '第3步']);
   // The glow comes and goes, so the picture waits until it is bright.
   await page.waitForTimeout(process.env.SHOTS ? 1300 : 0);
   await shot('start-1');
@@ -50,21 +51,21 @@ test('the tips number the steps before a game, and tick off what is done', async
   await lit.first().click();
   await sheet.getByRole('button', { name: '好了' }).click();
   await expect(lit).toHaveText(['开始游戏']);
-  await expect(page.getByText(/^第.步/)).toHaveText(['第一步 ✓', '第二步 ✓', '第三步']);
+  await expect(page.getByText(/^第.步/)).toHaveText(['第1步 ✓', '第2步 ✓', '第3步']);
   await shot('start-3');
 });
 
-test('in a real room sharing is the third step, and the QR code does not glow', async ({ page }) => {
+test('in a real room sharing is the third step', async ({ page }) => {
   const shot = async (name: string) => { if (process.env.SHOTS) { await page.waitForTimeout(1300); await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); } };
   // The phone's own share menu, which a test cannot close.
   await page.addInitScript(() => { navigator.share = async () => {}; });
   await openRoom(page);
   await page.getByRole('button', { name: '3 号，空位', exact: true }).click();
-  await expect(page.getByText(/^第.步/)).toHaveText(['第三步', '第一步', '第二步', '第四步']);
+  await expect(page.getByText(/^第.步/)).toHaveText(['第3步', '第1步', '第2步', '第4步']);
   const share = page.getByRole('button', { name: '分享房间链接' });
   for (const button of [share, page.getByRole('button', { name: '打开声音' })]) await expect(button).toHaveAttribute('data-hint');
   await expect(page.getByRole('button', { name: '房间设置' })).toHaveAttribute('data-glow');
-  await expect(page.getByRole('button', { name: '二维码' })).not.toHaveAttribute('data-hint');
+  await expect(page.getByText('1 / 12 人')).toHaveCSS('color', 'rgb(245, 243, 249)');
   for (const [width, height] of [[412, 732], [320, 568]] as const) {
     await page.setViewportSize({ width, height });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -72,7 +73,7 @@ test('in a real room sharing is the third step, and the QR code does not glow', 
   }
   await share.click();
   await expect(share).not.toHaveAttribute('data-hint');
-  await expect(page.getByText('第三步 ✓')).toBeVisible();
+  await expect(page.getByText('第3步 ✓')).toBeVisible();
   await page.getByRole('button', { name: '新手引导：开' }).click();
   await expect(page.getByText(/^第.步/)).toHaveCount(0);
 });
