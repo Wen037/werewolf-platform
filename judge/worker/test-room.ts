@@ -7,7 +7,7 @@ import type { DayAction } from './day.ts';
 import { RoomError } from './errors.ts';
 import * as play from './game.ts';
 import { turnOf } from './night.ts';
-import { applyAction, inSeat, memberOf, newRoom, requireHost, rulesOf, viewFor, type Outside, type Presence, type RoomState } from './room-state.ts';
+import { applyAction, inSeat, memberOf, newRoom, requireHost, rulesOf, secondsOf, viewFor, type Outside, type Presence, type RoomState } from './room-state.ts';
 import { checksKill } from './short-night.ts';
 
 /** A device, and in a test room the seat its host has switched to. */
@@ -87,16 +87,16 @@ function nextStage(s: RoomState, viewers: Viewer[], outside: Outside): RoomState
   if (game.stage.kind !== 'night') {
     // What the tester chose but did not confirm counts now.
     for (const [seat, m] of Object.entries(game.drafts ?? {})) if (m.skill !== 'badge') s = note(s, game, { ...m, seat: Number(seat), you: true });
-    const played = playDay(game, s.test!.lead, s.seconds, outside);
+    const played = playDay(game, s.test!.lead, secondsOf(s), outside);
     // The last vote and a shot already open the next stage by themselves.
     const moved = played.stage.kind !== game.stage.kind;
-    return { ...s, test: { ...s.test, taken: [] }, game: moved ? played : play.timeUp(played, s.seconds, outside.now, true) };
+    return { ...s, test: { ...s.test, taken: [] }, game: moved ? played : play.timeUp(played, secondsOf(s), outside.now, true) };
   }
 
   const free = freeSeats(s, viewers);
   const { part } = game.stage;
   const played = part === 'wake' ? wake(s, free, outside) : part === 'act' ? playSkills(packVotes(ownPicks(s), outside), free, outside) : s;
-  return { ...played, test: { ...played.test, taken: [] }, game: play.timeUp(played.game!, s.seconds, outside.now, true) };
+  return { ...played, test: { ...played.test, taken: [] }, game: play.timeUp(played.game!, secondsOf(s), outside.now, true) };
 }
 
 /** What the tester picked in this step. It can still change, so it is only written down when the step ends. */

@@ -39,7 +39,7 @@ npm run dev
 | `worker/short-night.ts` | 夜里可以不叫谁：大家都知道没事可做的（只看公开信息），以及胜负已定后不影响得分的 |
 | `worker/test-room.ts` | 测试房间：模拟玩家、切换座位、跳到下一步 |
 | `engine/` | 结算引擎 v0.19.0，胜负和技能规则都在这里 |
-| `shared/` | 前后端共用的消息格式、板子资料、夜里每个阶段的名字和秒数（`steps.ts`） |
+| `shared/` | 前后端共用的消息格式、板子资料、夜里每个阶段的名字和秒数（`steps.ts`；某副板子要用别的默认秒数，写在 `data/boards.json` 那副板子的 `seconds`） |
 | `scripts/voice/`、`public/voice/` | 法官的录音和录音脚本 |
 | `cloudflare.config.ts` | Cloudflare 设置和网址 |
 

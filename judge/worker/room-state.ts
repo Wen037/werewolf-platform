@@ -48,7 +48,7 @@ export interface RoomState {
   code: string;
   password: string;
   board: string;
-  /** Seconds the host changed; the rest use the defaults. */
+  /** Seconds the host changed; the rest use the board's, or the defaults. */
   seconds: play.Seconds;
   /** Missing until the host changes it. */
   wolfGuard?: WolfGuard;
@@ -180,7 +180,7 @@ export function once(s: RoomState, { id, at }: Envelope, run: () => RoomState): 
 
 /** The robot player answers whatever has changed. */
 function withRobot(s: RoomState, now: number): RoomState {
-  return s.game?.robot ? { ...s, game: robots.react(s.game, s.board, s.seconds, now) } : s;
+  return s.game?.robot ? { ...s, game: robots.react(s.game, s.board, secondsOf(s), now) } : s;
 }
 
 export function applyAction(s: RoomState, token: string, a: RoomAction, outside: Outside): RoomState {
@@ -262,7 +262,7 @@ function act(s: RoomState, token: string, a: RoomAction, { now, seed, id, online
     case 'swapCards':
       return { ...s, game: play.swapCards(gameOf(s), seatOf(me)) };
     case 'move':
-      return { ...s, game: play.move(gameOf(s), seatOf(me), a, s.seconds, now) };
+      return { ...s, game: play.move(gameOf(s), seatOf(me), a, secondsOf(s), now) };
     case 'choose':
       return { ...s, game: play.choose(gameOf(s), seatOf(me), a, now) };
     case 'signup':
@@ -270,13 +270,13 @@ function act(s: RoomState, token: string, a: RoomAction, { now, seed, id, online
     case 'vote':
     case 'direction':
     case 'badge':
-      return { ...s, game: play.dayAction(gameOf(s), seatOf(me), a, s.seconds, now) };
+      return { ...s, game: play.dayAction(gameOf(s), seatOf(me), a, secondsOf(s), now) };
     case 'next':
       requireHost(me);
-      return { ...s, game: play.next(gameOf(s), s.seconds, now) };
+      return { ...s, game: play.next(gameOf(s), secondsOf(s), now) };
     case 'goBack':
       requireHost(me);
-      return { ...s, game: play.goBack(gameOf(s), s.seconds, now) };
+      return { ...s, game: play.goBack(gameOf(s), secondsOf(s), now) };
     case 'takeBack':
       return { ...s, game: play.takeBack(gameOf(s), seatOf(me), a.skill, now) };
     case 'confirmKill':
@@ -338,10 +338,10 @@ function claimsFor(s: RoomState, token: string): ClaimView[] {
 
 export function timeUp(s: RoomState, now: number, voice: boolean): RoomState {
   if (!s.game) return s;
-  const game = robots.finish(s.game, s.board, s.seconds);
+  const game = robots.finish(s.game, s.board, secondsOf(s));
   // What the robot did may have opened the next stage already.
   const moved = play.momentOf(game) !== play.momentOf(s.game);
-  return withRobot({ ...s, game: moved ? game : play.timeUp(game, s.seconds, now, voice) }, now);
+  return withRobot({ ...s, game: moved ? game : play.timeUp(game, secondsOf(s), now, voice) }, now);
 }
 
 /** Goes on with a night that was waiting for the voice. */
@@ -350,7 +350,7 @@ export const voiceBack = (s: RoomState, now: number): RoomState =>
 
 /** The judge has said the words of this moment. */
 export function lineRead(s: RoomState, at: string, now: number): RoomState {
-  const game = s.game && play.lineRead(s.game, at, s.seconds, now);
+  const game = s.game && play.lineRead(s.game, at, secondsOf(s), now);
   return game === s.game ? s : { ...s, game };
 }
 
@@ -361,6 +361,9 @@ export function memberOf(s: RoomState, token: string): Member {
 
 /** A player without a seat. The big screen is on the table, so it counts as part of the game. */
 export const watchesOnly = (m: Member) => m.kind === 'player' && m.seat === null;
+
+/** The board's own times, and over them what the host changed. */
+export const secondsOf = (s: RoomState): play.Seconds => ({ ...boardOf(s.board).seconds, ...s.seconds });
 
 /** What the host changed about the rules, for the engine. */
 export function rulesOf({ board: id, wolfGuard, speakingFrom }: RoomState): play.Rules {
@@ -377,12 +380,13 @@ export function requireHost(m: Member) {
 export function viewFor(s: RoomState, token: string, { online, voice }: Presence): RoomView {
   const me = memberOf(s, token);
   const steps = stepsOf(s.board);
+  const set = secondsOf(s);
   const bySeat = new Map(Object.entries(s.members).map(([t, m]) => [m.seat, { name: m.name, avatar: m.avatar, online: isNight(s) || !!m.bot || online.has(t), robot: !!m.bot && !s.test }]));
   return {
     code: s.code,
     password: s.password,
     board: s.board,
-    seconds: Object.fromEntries(steps.map((id) => [id, play.secondsFor(id, s.seconds)])),
+    seconds: Object.fromEntries(steps.map((id) => [id, play.secondsFor(id, set)])),
     wolfGuard: s.wolfGuard ?? 'blocks',
     speakingFrom: s.speakingFrom ?? 'sheriff',
     steps,
