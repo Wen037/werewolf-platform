@@ -7,6 +7,7 @@ import { Avatar } from './Avatar.tsx';
 import { saveMe, type BoardFailure } from './board/api.ts';
 import { boardTexts } from './board/text.ts';
 import { useLang } from './i18n.tsx';
+import { PastGames } from './PastGames.tsx';
 import { ProfileField } from './ProfileField.tsx';
 import { Sheet } from './ui.tsx';
 
@@ -20,13 +21,13 @@ export function AccountButton({ account, onSaved }: { account: MyAccount; onSave
         <Avatar seed={account.avatar} className="size-9 flex-none" />
         <span className="max-w-32 truncate max-sm:sr-only">{account.name}</span>
       </button>
-      {open && <ProfileSheet account={account} onClose={() => setOpen(false)} onSaved={onSaved} />}
+      {open && <ProfileSheet history account={account} onClose={() => setOpen(false)} onSaved={onSaved} />}
     </>
   );
 }
 
-/** What others see of this account, and the way to sign out. */
-export function ProfileSheet({ account, onClose, onSaved }: { account: MyAccount; onClose: () => void; onSaved: () => void }) {
+/** What others see of this account, and the way to sign out. `history` adds the past games. */
+export function ProfileSheet({ account, history = false, onClose, onSaved }: { account: MyAccount; history?: boolean; onClose: () => void; onSaved: () => void }) {
   const { lang, t: common } = useLang();
   const t = boardTexts[lang];
   const [draft, setDraft] = useState<Profile>({ name: account.name, avatar: account.avatar });
@@ -77,13 +78,11 @@ export function ProfileSheet({ account, onClose, onSaved }: { account: MyAccount
   return createPortal(
     <Sheet onClose={onClose}>
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <div className="flex items-start justify-between gap-2">
-          <h2 className="text-xl">{t.renameTitle}</h2>
-          <button type="button" aria-label={common.close} onClick={onClose} className="-mt-2 -mr-2 grid size-11 flex-none place-content-center">
+        <ProfileField key={undone} value={draft} me={me} onChange={setDraft} onPicking={setPicking} onUpload={uploaded}>
+          <button type="button" aria-label={common.close} onClick={onClose} className="-mt-2 -mr-2 grid size-11 flex-none place-content-center self-start">
             <svg viewBox="0 0 24 24" aria-hidden className="size-6 fill-none stroke-current stroke-2 [stroke-linecap:round]"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
-        </div>
-        <ProfileField key={undone} value={draft} me={me} onChange={setDraft} onPicking={setPicking} onUpload={uploaded} />
+        </ProfileField>
         {error && <p role="alert" className="text-[15px] font-bold text-wolf">✕ {common.errors[error as keyof typeof common.errors] ?? t.errors[error]}</p>}
         {/* Someone without a name yet can also save the one they have. */}
         {(changing || !account.named) && (
@@ -98,6 +97,7 @@ export function ProfileSheet({ account, onClose, onSaved }: { account: MyAccount
           {account.admin && <Link to="/players" onClick={onClose} className="flex min-h-11 items-center underline">{common.playersPage}</Link>}
         </div>
       </form>
+      {history && <PastGames onOpen={onClose} />}
     </Sheet>,
     document.body,
   );

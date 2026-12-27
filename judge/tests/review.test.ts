@@ -99,6 +99,37 @@ describe('storing a finished game', () => {
     expect(count('guest_reviews')).toBe(1);
   });
 
+  it('lists the games of an account for 30 days, also when the host was not signed in', async () => {
+    const { reviews, count } = store();
+    const day = 86_400_000;
+    const s = played('dualIdentity', 3);
+    const as = (accounts: Record<number, number>): RoomState => ({
+      ...s, members: Object.fromEntries(Object.entries(s.members).map(([t, m]) => [t, { ...m, account: accounts[m.seat!] }])),
+    });
+    const id = (n: number) => ID.replace(/^./, String(n));
+    const add = (n: number, room: RoomState, at: number) => reviews.add({ ...finishedGame(room)!, id: id(n) }, at);
+    await add(1, as({ 1: 1, 2: 2 }), day);
+    await add(2, as({ 2: 2 }), 2 * day);
+    await add(3, { ...as({ 1: 1, 2: 2 }), test: { taken: [] } }, 3 * day);
+    // A host without a seat.
+    const watching = finishedGame(as({ 2: 2 }))!;
+    await reviews.add({ ...watching, id: id(4), host: 1 }, 4 * day);
+
+    const { players } = (await reviews.find(id(1)))!;
+    const mine = (seat: number) => ({ seat, roles: players[seat - 1]!.roles, won: players[seat - 1]!.won });
+    expect(mine(2).roles).toHaveLength(2);
+    const game = (n: number, seat: number | null) => ({ id: id(n), board: 'dualIdentity', winner: watching.winner, endedAt: n * day, mine: seat && mine(seat) });
+    expect(await reviews.history(2, 5 * day)).toEqual([game(4, 2), game(2, 2), game(1, 2)]);
+    expect(await reviews.history(1, 5 * day)).toEqual([game(4, null), game(1, 1)]);
+    expect(await reviews.history(2, 31.5 * day)).toEqual([game(4, 2), game(2, 2)]);
+    expect(await reviews.history(2, 40 * day)).toEqual([]);
+
+    // The note about who played goes with the review.
+    expect(count('guest_review_players')).toBe(1);
+    await add(5, as({}), 40 * day);
+    expect([count('guest_reviews'), count('guest_review_players')]).toEqual([1, 0]);
+  });
+
   it('gives the link to the table only once the game is stored', () => {
     const s = played('classic', 3);
     const link = (x: RoomState) => viewFor(x, 'bot-2', seen()).game!.review;
