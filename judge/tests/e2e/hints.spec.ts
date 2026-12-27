@@ -20,6 +20,41 @@ test('a newcomer sees what to tap next, and can turn that off', async ({ page })
   await expect(page.getByRole('button', { name: '新手引导：关' })).toBeVisible();
 });
 
+test('the tips take the host from the voice to the settings to the start, one at a time', async ({ page }) => {
+  await page.goto('/test');
+  await page.getByLabel('你的名字').fill('房主');
+  await page.getByRole('button', { name: '开测试房间' }).click();
+  const lit = page.locator('main :is([data-hint], [data-glow])');
+  const shot = async (name: string) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); };
+  await expect(lit).toHaveText(['打开声音']);
+  await expect(page.getByText('点「打开声音」，让手机当法官')).toBeVisible();
+  // The glow comes and goes, so the picture waits until it is bright.
+  await page.waitForTimeout(process.env.SHOTS ? 1300 : 0);
+  await shot('start-1');
+  await lit.click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByText('用自己的音乐', { exact: true })).toBeVisible();
+  await shot('start-voice');
+  const green = 'rgb(79, 208, 143)';
+  await expect(sheet.getByText('声音：关着')).toHaveCSS('color', 'rgb(245, 243, 249)');
+  await sheet.getByRole('button', { name: '打开声音' }).click();
+  await expect(sheet.getByRole('status').getByText('开着')).toHaveCSS('color', green);
+  const music = sheet.getByRole('button', { name: 'BGM 已启用' });
+  await expect(music).toHaveCSS('background-image', new RegExp(green.replace(/[()]/g, '\\$&')));
+  await shot('start-voice-on');
+  await music.click();
+  await expect(sheet.getByRole('button', { name: 'BGM 已关闭' })).not.toHaveCSS('background-image', /79, 208, 143/);
+  await sheet.getByRole('button', { name: '关闭' }).last().click();
+  await expect(lit).toHaveText(['房间设置']);
+  await expect(page.getByText(/^开始前看看「房间设置」/)).toBeVisible();
+  await shot('start-2');
+  await lit.click();
+  await sheet.getByRole('button', { name: '好了' }).click();
+  await expect(lit).toHaveText(['开始游戏']);
+  await expect(page.getByText('人齐了，点「开始游戏」')).toBeVisible();
+  await shot('start-3');
+});
+
 test('the room settings glow until the host has opened them, and hold the rule for the mimicked Guard', async ({ page }) => {
   // Also for a host who has turned the tips off.
   await page.addInitScript(() => localStorage.setItem('tips', 'off'));

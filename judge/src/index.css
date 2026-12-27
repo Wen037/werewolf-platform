@@ -75,6 +75,12 @@
     @apply btn-on;
   }
 }
+/* Something that is on. */
+@utility btn-green {
+  background: linear-gradient(180deg, #8be8b8, #4fd08f 45%, #35ad71);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 4px 18px rgb(79 208 143 / 0.28);
+  color: var(--color-ink);
+}
 /* The one button on the front page: golden glass over the castle. */
 @utility btn-hero {
   display: inline-flex;

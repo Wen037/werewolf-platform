@@ -17,7 +17,7 @@ import { ShareRoom, roomLink } from '../ShareRoom.tsx';
 import { HowToButton } from '../SiteInfo.tsx';
 import { Confirm, ErrorText, PhoneFrame, robotSeat, SeatColumns, Sheet, useNamedSeats } from '../ui.tsx';
 import { useSeconds } from '../useSeconds.ts';
-import { VoiceSheet, type Voice } from '../voice.tsx';
+import { VoiceIsOn, VoiceSheet, type Voice } from '../voice.tsx';
 import { NewPhone } from './NewPhone.tsx';
 import { BottomBar } from './BottomBar.tsx';
 import type { PhoneProps } from './types.ts';
@@ -51,8 +51,12 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
     setOpen('seconds');
   };
   const hints = useHints().on;
-  /** What a newcomer should do next. */
-  const next = me.seat === null && empty.length ? (benched || sitting ? null : 'sit') : !isHost ? (me.seat === null ? null : 'seated') : needsVoice ? 'voice' : empty.length ? 'invite' : 'start';
+  /** A test room starts without the voice, so there only the tips ask for it. */
+  const voiceNext = needsVoice || (hints && !room.voice && !voice.on);
+  /** What a newcomer should do next. The host turns on the voice, then looks at the settings, then starts. */
+  const next = me.seat === null && empty.length ? (benched || sitting ? null : 'sit') : !isHost ? (me.seat === null ? null : 'seated') : voiceNext ? 'voice' : !settingsSeen ? 'settings' : empty.length ? 'invite' : 'start';
+  /** With the tips on, one thing glows at a time. Without them, the settings glow until they were opened. */
+  const settingsGlow = !settingsSeen && (!hints || next === 'settings');
   /** Shows a tap at once, before the server has answered. */
   const poisonNow = waiting.findLast((m) => m.type === 'setWolfGuard')?.rule ?? room.wolfGuard;
   const orderNow = waiting.findLast((m) => m.type === 'setSpeakingFrom')?.rule ?? room.speakingFrom;
@@ -113,7 +117,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
           <span className="text-sm">{empty.length ? t.missing(empty) : t.full}</span>
           {!room.test && <button type="button" data-hint={next === 'invite' || undefined} className={quiet} onClick={() => setOpen('share')}>{t.qr}</button>}
           {isHost && (
-            <button type="button" data-hint={next === 'voice' || undefined} className={quiet} onClick={() => setOpen('voice')}>{voice.on ? <>{t.voiceOn}<Tick /></> : t.voiceOff}</button>
+            <button type="button" data-hint={next === 'voice' || undefined} className={quiet} onClick={() => setOpen('voice')}>{voice.on ? <VoiceIsOn /> : t.voiceOff}</button>
           )}
           {isHost && !room.test && empty.length > 0 && !seats.some((s) => s.robot) && (
             <button type="button" className={quiet} onClick={() => setOpen('robot')}>{t.addRobot}</button>
@@ -128,7 +132,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
           {isHost && (
             <div className="grid grid-cols-2 gap-2">
               <button type="button" className="btn btn-dark text-[15px]" onClick={() => setOpen('board')}>{t.changeBoard}</button>
-              <button type="button" data-glow={!settingsSeen || undefined} className="btn btn-dark text-[15px]" onClick={openSettings}>{t.settings}</button>
+              <button type="button" data-glow={settingsGlow || undefined} className="btn btn-dark text-[15px]" onClick={openSettings}>{t.settings}</button>
             </div>
           )}
           <div className="grid auto-cols-fr grid-flow-col gap-2 text-sm">
@@ -145,7 +149,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
             )}
           </div>
         </div>
-        <BottomBar live={live} waiting={waiting} error={error} note={taken ? t.seatHasSomeone(taken) : needsVoice && !empty.length ? t.voiceFirst : next === 'start' && !settingsSeen ? t.settingsFirst(orderRule, poisonRule) : hints && next ? t.tips[next] : undefined}>
+        <BottomBar live={live} waiting={waiting} error={error} note={taken ? t.seatHasSomeone(taken) : needsVoice && !empty.length ? t.voiceFirst : next === 'settings' ? t.settingsFirst(orderRule, poisonRule) : hints && next ? t.tips[next] : undefined}>
           <button type="button" disabled={!isHost || empty.length > 0 || !live || busy} data-hint={next === 'start' || undefined} className="btn btn-gold" onClick={() => (needsVoice ? setOpen('voice') : send({ type: 'start' }))}>
             {isWaiting(waiting, 'start') ? t.sending : isHost ? t.startGame : empty.length ? t.waitSeats : t.waitHost}
           </button>
