@@ -80,7 +80,7 @@ test('in a real room sharing is the third step', async ({ page }) => {
 
 test('the room settings glow until the host has opened them, and hold the rule for the mimicked Guard', async ({ page }) => {
   // Also for a host who has turned the tips off.
-  await page.addInitScript(() => localStorage.setItem('tips', 'off'));
+  await page.addInitScript(() => localStorage.setItem('guide', 'off'));
   await page.goto('/test');
   await page.getByLabel('你的名字').fill('房主');
   await page.getByRole('radio', { name: /^魔镜少女/ }).check({ force: true });
@@ -127,7 +127,7 @@ test('the host goes back a step by day, and the record says so', async ({ page }
 });
 
 for (const tips of ['on', 'off']) test(`at night whoever acts is told when to close their eyes, and every phone has a line, tips ${tips}`, async ({ page }) => {
-  await page.addInitScript((set) => localStorage.setItem('tips', set), tips);
+  await page.addInitScript((set) => localStorage.setItem('guide', set), tips);
   await page.goto('/test');
   await page.getByLabel('你的名字').fill('房主');
   await page.getByRole('button', { name: '开测试房间' }).click();
@@ -150,7 +150,7 @@ for (const tips of ['on', 'off']) test(`at night whoever acts is told when to cl
 
 test('by day whatever can be tapped now glows, also with the hints off', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.addInitScript(() => localStorage.setItem('tips', 'off'));
+  await page.addInitScript(() => localStorage.setItem('guide', 'off'));
   const step = await stepper(page);
   await page.goto('/test');
   await page.getByLabel('你的名字').fill('房主');
@@ -187,13 +187,23 @@ test('no line of help at night wraps, even on the smallest phone', async ({ page
   expect(wide).toEqual([]);
 });
 
-test('the hints stay for three whole games, then go away', async ({ page }) => {
-  await page.goto('/');
-  const after = (...games: string[]) => page.evaluate(async (list) => {
-    const { countGame } = await import(/* @vite-ignore */ '/src/hints.ts' as string);
-    list.forEach(countGame);
-    return document.documentElement.hasAttribute('data-hints');
-  }, games);
-  expect(await after('a:9', 'a:9', 'b:7')).toBe(true);
-  expect(await after('c:8')).toBe(false);
+test('the steps before a game show in a real room, also on a phone where they once turned themselves off', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.addInitScript(() => { localStorage.setItem('tips', 'off'); localStorage.setItem('tipGames', 'a b c'); });
+  await openRoom(page);
+  const steps = page.getByText(/^第.步/);
+  await expect(steps).toHaveText(['第3步', '第1步', '第2步']);
+  await page.getByRole('button', { name: '3 号，空位', exact: true }).click();
+  await expect(steps).toHaveCount(4);
+  if (process.env.SHOTS) { await page.waitForTimeout(1300); await page.screenshot({ path: `${process.env.SHOTS}/real-on.png` }); }
+
+  // The switch fits on one line, and a host who turns the steps off is not shown them again.
+  const line = async (name: string) => (await page.getByRole('button', { name }).boundingBox())!.height;
+  expect(await line('新手引导：开')).toBeLessThan(50);
+  await page.getByRole('button', { name: '新手引导：开' }).click();
+  expect(await line('新手引导：关')).toBeLessThan(50);
+  await page.reload();
+  await expect(page.getByRole('button', { name: '新手引导：关' })).toBeVisible();
+  await expect(steps).toHaveCount(0);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/real-off.png` });
 });
