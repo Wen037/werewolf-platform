@@ -149,7 +149,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
               <button type="button" data-glow={!settingsSeen || undefined} className="btn btn-dark text-[15px]" onClick={openSettings}>{t.settings}</button>
             </div>
           )}
-          <div className="grid auto-cols-fr grid-flow-col gap-2 text-sm">
+          <div className="flex flex-wrap justify-between gap-x-3 px-1 text-sm">
             <GuideButton board={room.board} picked={room} className="underline" />
             <HowToButton />
             <HintsButton />
