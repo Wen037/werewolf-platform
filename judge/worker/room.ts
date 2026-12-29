@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import type { ClientMessage, Envelope, ErrorCode, ServerMessage, Ticket } from '../shared/protocol.ts';
 import { RoomError } from './errors.ts';
+import { joinWaitSeconds } from './join-limit.ts';
 import { closesAt, stamp } from './lifetime.ts';
 import { parseMessage } from './parse.ts';
 import { randomBelow, randomSeed, randomToken } from './random.ts';
@@ -13,8 +14,8 @@ import { deviceView, isTestAction, newTestRoom, testAction, testTimeUp, watch, t
 /** An open page asks for a sign of life every 5 seconds. One that stopped asking is locked, closed or out of reach. */
 const SILENT_MS = 16_000;
 const SWEEP_MS = 30_000;
-/** People at one table share an IP address, so this has to allow for several typos at once. */
-const WRONG_PASSWORDS_PER_MINUTE = 10;
+/** Once an address has waited out its penalty and then stayed quiet this long, its wrong count is forgotten. */
+const TRIES_GRACE_MS = 5 * 60_000;
 /** Pages one person can have open. Without this, one of them could open so many that nobody else gets back in. */
 const PAGES_EACH = 4;
 /** Connections that have not said who they are. A page does so at once, so few are ever waiting. */
@@ -26,7 +27,8 @@ const MESSAGES_MS = 10_000;
 export type Outcome<T> = { ok: true; value: T } | { ok: false; error: ErrorCode };
 
 interface Tries {
-  since: number;
+  /** When the latest wrong password came in. */
+  last: number;
   wrong: number;
 }
 /** Kept with the socket, so it survives when Cloudflare puts the room to sleep. */
@@ -346,11 +348,19 @@ export class Room extends DurableObject<Env> {
 
   private async checkPassword(state: RoomState, password: unknown, ip: string) {
     const key = `tries:${ip}`;
+    const now = Date.now();
     const saved = await this.ctx.storage.get<Tries>(key);
-    const tries = saved && Date.now() - saved.since < 60_000 ? saved : { since: Date.now(), wrong: 0 };
-    if (tries.wrong >= WRONG_PASSWORDS_PER_MINUTE) throw new RoomError('tooManyTries');
-    if (password === state.password) return;
-    await this.ctx.storage.put(key, { ...tries, wrong: tries.wrong + 1 });
+    // The count is forgotten once this address has waited out its penalty and then stayed quiet a while,
+    // so an honest player who gives up and comes back later starts fresh, while a steady guesser never resets.
+    const quiet = saved ? now - saved.last >= joinWaitSeconds(saved.wrong) * 1000 + TRIES_GRACE_MS : true;
+    const tries = saved && !quiet ? saved : { last: 0, wrong: 0 };
+    // The more it has got wrong, the longer this address must wait before another try.
+    if (now - tries.last < joinWaitSeconds(tries.wrong) * 1000) throw new RoomError('tooManyTries');
+    if (password === state.password) {
+      if (saved) await this.ctx.storage.delete(key);
+      return;
+    }
+    await this.ctx.storage.put(key, { last: now, wrong: tries.wrong + 1 });
     throw new RoomError('wrongPassword');
   }
 }
