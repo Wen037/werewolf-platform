@@ -16,6 +16,8 @@ npm run dev
 
 打开终端里显示的网址。要用手机试，运行 `npm run dev -- --host`，手机和电脑连同一个 Wi-Fi，打开显示的 Network 网址。
 
+`--host` 会让同一个网络里的人都连得到你的电脑，所以只在自己家的 Wi-Fi 用，用完就关，用之前先跑一次 `npm ci`。旧版 Vite 有漏洞 CVE-2026-140097（8.3 要 8.3.7 以上，7.x 要 7.3.8 以上）：别人不用密码就能读电脑里的文件、运行程序。没加 `--host` 的不受影响，上线的网站也不受影响。
+
 | 命令 | 用途 |
 | --- | --- |
 | `npm test` | 房间、发身份和夜里保密的测试 |
@@ -366,7 +368,13 @@ python scripts/voice/record.py missing.json <模型文件夹>
 
 推到 `main` 后，GitHub Actions 会先测试，再部署到 judge.werewolf.sg 和 werewolf.sg。仓库要先有两个 Secrets：`CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID`。没有的话只测试，不部署。
 
-外部代码的几条规矩：GitHub Actions 写死完整的 commit 编号，不写 `@v4`，因为标签能被改指向别的代码；打包那一步只知道每个密钥有没有，拿不到内容；`.npmrc` 让 npm（11 以上）只装发布满 7 天的版本，急着装安全修复就加 `--min-release-age=0`。
+外部代码的几条规矩：GitHub Actions 写死完整的 commit 编号，不写 `@v4`，因为标签能被改指向别的代码；打包那一步只知道每个密钥有没有，拿不到内容；`.npmrc` 让 npm（11 以上）只装发布满 7 天的版本，急着装安全修复就加 `--min-release-age=0`。`.npmrc` 也不让任何包在安装时运行自己的脚本，因为投毒的包多半在那时下手。真有包非运行不可，先看清楚它做什么，再单独跑 `npm rebuild <包名> --ignore-scripts=false`。
+
+GitHub Actions 里，会运行外部代码的任务只能读仓库，checkout 也不留下凭证（`persist-credentials: false`）；能写仓库的任务不安装任何包。部署用的环境叫 `production`。Secrets 放在仓库里时，任何分支上的 workflow 都读得到；放进这个环境，并设成只有 `main` 能用，别的分支就读不到了：
+
+1. 仓库的 Settings > Environments > production，在 Deployment branches and tags 选 Selected branches and tags，加上 `main`。
+2. 在同一页的 Environment secrets 里，把每个 Secret 重新填一次。
+3. 等下一次部署成功，再到 Settings > Secrets and variables > Actions 删掉仓库里原来的那几个。
 
 ## 图片
 
