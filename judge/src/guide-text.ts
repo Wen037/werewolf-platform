@@ -32,6 +32,7 @@ export const boardIntros: Record<string, Text> = {
   awakenedGargoyle: { zh: '开局只有三狼，第一夜会有一个坐在狼人旁边的好人被变成狼人，所以好人有五个神职。', en: 'Only three wolves at first, but on night 1 a good player sitting beside a wolf is turned. The good side gets five specials.' },
   mirror: { zh: '没有预言家。魔镜少女能查具体身份，觉醒隐狼能模仿别人的身份来骗她。', en: 'No Seer. The Mirror Girl sees exact roles, and the Hidden Wolf can copy someone\'s role to fool her.' },
   mechArmor: { zh: '15 人，没有预言家。觉醒隐狼和装甲狼都不认识狼队，各能模仿一个人、学会他的技能，觉醒隐狼先学，装甲狼后学。小狼都出局后，觉醒隐狼先带刀，他也出局了才轮到装甲狼。学了摄梦的狼和摄梦人同一晚选到同一个人，那个人当晚就出局。', en: '15 players and no Seer. The Hidden Wolf and the Armor Wolf do not know the pack. Each may copy one player and learn that skill, the Hidden Wolf first. Once the pack is gone the Hidden Wolf kills, and the Armor Wolf only after that. When a wolf who learned to dream and the Dreamer pick the same player in one night, that player leaves that night.' },
+  treasure: { zh: '共 15 张牌，12 人上场，扣下的三张底牌都归盗宝大师：一张神、一张平民、一张小狼。他每晚选一张当身份，每晚都要换。所以五个神里有一个不在场，但谁都不知道是哪一个。没有预言家和女巫，通灵师查具体身份，毒师只有毒药。', en: '15 cards for 12 players. The three spare ones belong to the Treasure Master: a special, a villager and a Werewolf. He picks one each night, and must change every night. So one of the five specials is missing, and nobody else knows which. No Seer and no Witch: the Psychic sees exact roles, and the Poisoner only has poison.' },
   lampSeer: { zh: '两位预言家看身份时，随机显示为「预言家 1」和「预言家 2」。其中一位是灯影预言家，查到的结果全是反的。', en: 'Two players see themselves as Seer 1 and Seer 2, at random. One of them is the Shadow Seer, whose results are all reversed.' },
   bloodMoon: { zh: '血月使徒自爆，当晚好人的技能全部失效，狼人刀完人就天亮。猎魔人不怕毒药，可以在夜里狩猎狼人。', en: 'When the Blood Moon self-destructs, no good skill works that night, and day breaks after the wolves\' kill. The Demon Hunter is immune to poison and hunts wolves at night.' },
   nightmare: { zh: '梦魇每晚最先行动，让一个人当晚用不了技能。', en: 'The Nightmare acts first every night and stops one player from using a skill.' },
@@ -77,6 +78,14 @@ const guessRules: { title: Text; text: Text }[] = [
   { title: { zh: '没有猜对的人', en: 'Until you wake as the right role' }, text: { zh: '什么技能都没有：猎人不能开枪，白痴不能翻牌，熊不会咆哮，咒狐会被刀死，舞者和猎魔人也怕毒药。狼人不能自爆，也没有刀。狼队只看得到已经猜对的狼人。', en: 'You have no skill at all: a Hunter cannot shoot, an Idiot cannot reveal, the Bear stays silent, wolves can kill the Cursed Fox, and poison works on the Dancer and Demon Hunter. A wolf has no knife and cannot self-destruct. The pack only sees wolves who woke up too.' } },
 ];
 
+const treasureRule: { title: Text; text: Text } = {
+  title: { zh: '第一夜和底牌', en: 'Night 1 and the spare cards' },
+  text: {
+    zh: '第一夜狼人只互相认识，不能刀人，第二夜起才刀。毒师第一夜就能用毒。底牌在发牌时随机扣下，一定是一神、一民、一小狼，狼王一定在场。扣下的神每晚照样会叫到，免得大家知道谁不在。',
+    en: 'On night 1 the wolves only meet. They kill from night 2. The Poisoner may use the poison on night 1. The spare cards are drawn when the cards are dealt: always one special, one villager and one plain Werewolf, so the Wolf King is always in. The missing special is still called every night, so that nobody can tell.',
+  },
+};
+
 /** The host picks one of these in the room settings. */
 export const wolfGuardRules: Record<WolfGuard, { name: Text; text: Text }> = {
   blocks: { name: { zh: '盾毒', en: 'Blocks' }, text: { zh: '守住的人不会被毒死。', en: 'Poison does nothing to the guarded player.' } },
@@ -118,6 +127,7 @@ export type Picked = Pick<RoomView, 'wolfGuard' | 'speakingFrom'>;
 /** Win conditions, the mimicked Guard, the speaking order and the badge, each with its heading. Without `picked` it is not about one room. */
 export const boardRules = (board: Board, picked?: Picked): { title: Text; text: Text }[] => [
   { title: { zh: '怎么赢', en: 'How to win' }, text: board.cardsEach > 1 ? winTwoCards : winNormal },
+  ...(board.buries ? [treasureRule] : []),
   ...(wolfCanGuard(board) ? [wolfGuardRule(picked?.wolfGuard)] : []),
   ...(sheriffRuns(board) ? [speakingRule(picked?.speakingFrom)] : []),
   ...(board.guess ? guessRules : [{ title: { zh: '警长', en: 'Sheriff' }, text: sheriff(board.players < 12) }]),
@@ -197,6 +207,15 @@ export const rolePoints: Record<string, Point[]> = {
     p('不能自爆。', 'Cannot self-destruct.'),
     p('觉醒隐狼也模仿过别人，你模仿他，就得到他模仿来的身份和技能，同一晚刚模仿的也算。他还没模仿过，就当作你模仿了狼人。', 'If the Hidden Wolf has copied someone, even that same night, copying them gives you that role and skill. If not, it counts as copying a Werewolf.', 'hiddenWolf'),
     usual('小狼和觉醒隐狼都出局后你才能刀人。最后一个是夜里出局的，你下一夜才能刀。', 'You kill only once the pack and the Hidden Wolf are out. If the last of them leaves at night, you kill from the next night.'),
+  ],
+  treasureMaster: [
+    p('你算狼人，但不认识狼队，狼队也不认识你。小狼和狼王都出局后，你才能刀人，不管当晚选哪张牌。', 'You count as a wolf, but you and the pack do not know each other. Once the whole pack is out you kill, whichever card you picked.'),
+    p('每晚必须选，不能和昨晚一样。时间到了没选，系统随机选。', 'You have to pick every night, never last night\'s card. If time runs out, the pick is random.'),
+    p('选好点「确定」，马上能用这张牌的技能。只在当晚和第二天有效。', 'Confirm, and you can use the card\'s skill at once. It lasts for that night and the next day.'),
+    p('通灵师查你，看到的是你当晚选的身份。', 'The Psychic sees the card you picked that night.', 'psychic'),
+    p('选毒师：整局只有一瓶毒药，用过以后再选毒师也没有。', 'As the Poisoner you have one poison for the whole game, however often you pick the card.', 'poisoner'),
+    p('选蒙面人：夜里要出局时，等大家发完言才走。你是最后一狼时，白天被放逐也留在场上，下一夜多一刀。', 'As the Masked Man you stay until the talk is over if you would leave at night. As the last wolf you also survive an exile, and get an extra kill the next night.', 'maskedMan'),
+    p('选小狼或平民没有技能，只用来骗通灵师。不能自爆。', 'The Werewolf and the villager have no skill. They only fool the Psychic. You cannot self-destruct.'),
   ],
   masker: [
     p('每晚先查一个人在不在舞池，再决定给谁戴面具。', 'Each night, first check whether one player is dancing, then choose who wears the mask.'),
@@ -360,6 +379,25 @@ export const rolePoints: Record<string, Point[]> = {
   mirror: [
     p('不能查自己。', 'You cannot check yourself.'),
     p('觉醒隐狼或装甲狼模仿过别人以后，查到的是他模仿的身份，当晚刚模仿也一样。', 'Once the Hidden Wolf or the Armor Wolf has copied someone, you see the copied role, even on that same night.', 'hiddenWolf', 'armorWolf'),
+  ],
+  psychic: [
+    p('不能查自己。同一个人哪一夜都可以再查。', 'You cannot check yourself. You may check the same player again on any night.'),
+    p('盗宝大师每晚换身份，你查到的是他当晚选的那张牌。', 'The Treasure Master changes every night, and you see the card picked that night.', 'treasureMaster'),
+    p('觉醒隐狼或装甲狼模仿过别人以后，查到的是他模仿的身份。', 'Once the Hidden Wolf or the Armor Wolf has copied someone, you see the copied role.', 'hiddenWolf', 'armorWolf'),
+  ],
+  poisoner: [
+    p('第一夜就可以用，也可以一直留着。', 'You may use it on night 1, or keep it.'),
+    p('你不知道谁中刀。', 'You are not told whom the wolves attacked.'),
+    p('毒药对正在梦游的人无效。', 'Poison does nothing to a sleepwalker.', 'dreamer'),
+    p('毒药对猎魔人无效。', 'Poison does nothing to the Demon Hunter.', 'witcher'),
+    p('毒药对舞者无效。', 'Poison does nothing to the Dancer.', 'dancer'),
+    p('毒药对假面无效。', 'Poison does nothing to the Masked Wolf.', 'masker'),
+  ],
+  maskedMan: [
+    p('中刀、被毒、因为梦游出局都一样。你自己不会知道受伤，天亮也不公布你，没有别人出局就是平安夜。', 'It works for a kill, a poison and a dream alike. You are not told that you were hurt, and neither is the table: with nobody else out, it is a quiet night.'),
+    p('大家发完言，投票之前你才出局，有遗言，不能投票。', 'You leave after the talk and before the vote. You have last words, but no vote.'),
+    p('有狼人自爆，当天没有发完言，你也在天黑前出局。', 'If a wolf breaks off the day, you leave before nightfall too.'),
+    p('白天被放逐、被枪带走，马上出局。', 'An exile or a shot by day removes you at once.'),
   ],
   gravekeeper: [
     p('昨天没有人被放逐，就没有结果，当晚不叫守墓人。', 'If nobody was exiled, there is nothing to learn and you are not called.'),

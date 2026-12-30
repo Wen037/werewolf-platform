@@ -98,7 +98,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   const solo = turn?.skills.filter((k) => !k.team) ?? [];
   const vote = turn?.votes?.[me];
   // With one skill there is nothing to choose between, so it starts selected.
-  const single = !team && solo.length === 1 && !turn?.potions && solo[0]!.pick > 0 ? solo[0]! : null;
+  const single = !team && solo.length === 1 && !turn?.potions && (solo[0]!.pick > 0 || solo[0]!.choices.length > 0) ? solo[0]! : null;
   const active = single ?? solo.find((k) => k.skill === choice.skill) ?? null;
   // Only the attacked player can be saved, so the witch does not have to point at them.
   const only = active?.skill === 'save' && active.seats.length === 1;
@@ -294,6 +294,7 @@ function useHead(turn: TurnView | null, active: SkillView | null, me: number, le
   if (turn.babies) return t.babyYes;
   if (turn.sealed) return turn.teammates ? t.packBlocked : t.blocked;
   if (turn.kill) return t.killTonight(turn.kill, isTie(turn.votes));
+  if (turn.early) return t.noKnifeYet;
   if (turn.teammates) return t.skills.knife!.title;
 
   const checked = turn.used.find((u) => u.skill === 'check')?.targets[0];
@@ -304,6 +305,13 @@ function useHead(turn: TurnView | null, active: SkillView | null, me: number, le
   if (turn.exiled !== undefined) return turn.exiled ? t.isRole(turn.exiled.seat, resultName(turn.exiled.camp, t, lang)) : t.nobodyExiled;
   if (turn.worked) return t.eclipsed;
   if (skipped) return t.noPotion;
+  const card = turn.used.length === 1 ? turn.used[0]!.choice : undefined;
+  if (card && turn.used[0]!.skill === 'pickCard') {
+    const role = roles[card]!.name[lang];
+    const ask = t.skills[(active ?? turn.skills[0])?.skill ?? ''];
+    return ask ? t.cardAsk(role, ask.title) : t.cardTonight(role);
+  }
+  if (step === 'poisoner' && !turn.skills.length && !turn.used.length) return t.usedUp(t.skills.poison!.button);
   const last = turn.used.at(-1);
   if (last && !turn.skills.length && t.did[last.skill]) return t.did[last.skill]!(last.targets);
   if (turn.knives !== undefined && (!active || (active.skill === 'save' && active.seats.length === 1))) {
@@ -332,7 +340,7 @@ function Middle({ turn, team, solo, single, active, me, vote, sheriff, choice, u
   used: TurnView['used'];
   act: Actions;
 }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const hints = useHints().on;
   const big = (label: string, value: string) => (
     <>
@@ -354,6 +362,8 @@ function Middle({ turn, team, solo, single, active, me, vote, sheriff, choice, u
   );
   if (turn.babies) return big(t.babyOthers, turn.babies.filter((x) => x !== me).map(t.seatNo).join(t.list) || t.none);
   if (turn.sealed) return big('', t.skillOff);
+
+  if (turn.early) return <span className="text-sm text-balance">{t.meetPack}</span>;
 
   if (turn.kill && !team) return null;
   const waits = turn.unsure?.length && !turn.unsure.includes(me) ? <span className="text-sm">{t.killWaits(turn.unsure)}</span> : null;
@@ -382,6 +392,7 @@ function Middle({ turn, team, solo, single, active, me, vote, sheriff, choice, u
   const picked = () => {
     if (choice.skip || !solo.length) return null;
     if (turn.potions) return !active ? t.pickPotion : chosen ? potion(active.skill, choice.seats[0]!) : t.tapSeat;
+    if (active?.skill === 'pickCard') return choice.option ? null : t.notPicked;
     return chosen ?? (words && !active.pick ? words.button : t.notPicked);
   };
   /** What follows once the Masked Wolf has looked for a dancer. */
@@ -402,8 +413,12 @@ function Middle({ turn, team, solo, single, active, me, vote, sheriff, choice, u
     else if (skill === 'save' && turn.knives?.includes(me)) why = t.notYourself;
     return <NightButton key={skill} on={false} disabled>{turn.potions![skill] ? t.notTonight(name, why) : t.usedUp(name)}</NightButton>;
   };
+  /** The Treasure Master's card, when there is nothing to choose with it. */
+  const card = used.length === 1 && used[0]!.skill === 'pickCard' && !solo.length ? t.cardGives[used[0]!.choice!] : undefined;
   return (
     <>
+      {card && <span className="text-sm text-balance">{card}</span>}
+      {active?.skill === 'pickCard' && <span className="text-sm text-balance">{turn.lastCard ? t.cardLast(roles[turn.lastCard]!.name[lang]) : t.cardFirst}</span>}
       {turn.potions && <span className="text-sm">{t.potions(turn.potions.save, turn.potions.poison)}</span>}
       {!turn.potions && active && active.pick > 1 && <span className="text-sm">{t.pickN(active.pick)}</span>}
       {turn.dancing && active?.skill === 'mask' && <strong className="text-2xl leading-tight">{t.dancing(turn.dancing.seat, turn.dancing.yes)}</strong>}
@@ -414,7 +429,7 @@ function Middle({ turn, team, solo, single, active, me, vote, sheriff, choice, u
         <NightButton key={k.skill} glow={undecided} on={active === k} onClick={() => act.skill(k)}>{t.skills[k.skill]?.button ?? k.skill}</NightButton>
       ))}
       {active?.choices.map((c) => (
-        <NightButton key={c} glow={choice.option === null} on={choice.option === c} onClick={() => act.option(c)}>{t.gifts[c] ?? c}</NightButton>
+        <NightButton key={c} glow={choice.option === null} on={choice.option === c} onClick={() => act.option(c)}>{active.skill === 'pickCard' ? roles[c]!.name[lang] : t.gifts[c] ?? c}</NightButton>
       ))}
       {turn.potions && solo.length > 0 && <NightButton glow={undecided} on={choice.skip} onClick={act.noPotion}>{t.noPotion}</NightButton>}
       {turn.mist && !turn.kill && <span className="text-sm text-balance">{t.mistOn(turn.mist)}</span>}
@@ -492,7 +507,7 @@ function ChatBox({ id, label, open, send }: { id: string; label: string; open: b
 }
 
 /** There is something to read and nothing to choose. */
-const onlyLook = (turn: TurnView) => (turn.sealed && !turn.skills.length) || [turn.lucky, turn.feared, turn.exiled, turn.babies].some((x) => x !== undefined);
+const onlyLook = (turn: TurnView) => turn.early || (turn.sealed && !turn.skills.length) || [turn.lucky, turn.feared, turn.exiled, turn.babies].some((x) => x !== undefined);
 
 type Texts = ReturnType<typeof useLang>['t'];
 type Lang = ReturnType<typeof useLang>['lang'];

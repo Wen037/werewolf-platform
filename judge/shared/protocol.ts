@@ -224,7 +224,8 @@ export type PublicEvent =
   | { type: 'withdraw' | 'sheriffElected' | 'idiotRevealed' | 'lastStand' | 'standIn' | 'disqualified' | 'badgeTaken' | 'exiled' | 'selfDestruct'; seat: number }
   /** `boomFailed`, `induceFailed`: this player is protected, so the talk goes on. `induced`: was made to self-destruct. `venom`: the Pufferfish was killed by the wolves. */
   /** `catRevealed`, `catLeaves`: the White Cat stays for a while, and is out in the end. `stayed`: was shot or named, but is protected. */
-  | { type: 'boomFailed' | 'induceFailed' | 'induced' | 'venom' | 'catRevealed' | 'catLeaves' | 'stayed' | 'rewind' | 'exileHeld'; seat: number }
+  | { type: 'boomFailed' | 'induceFailed' | 'induced' | 'venom' | 'catRevealed' | 'catLeaves' | 'woundedLeaves' | 'stayed' | 'rewind' | 'exileHeld'; seat: number }
+  /** `woundedLeaves`: was hurt last night and stayed until the talk was over. */
   /** `exileHeld`: got the most votes, but the Awakened Guard's shield held, so nobody left today. */
   /** `rewind`: the Sequence Prince undoes the vote. */
   /** The Pufferfish takes everyone who voted for it. */
@@ -331,6 +332,10 @@ export interface TurnView {
   mist?: number[];
   /** The Eclipse Consort turned a skill back, so she has none any more. */
   worked?: true;
+  /** The pack only meets tonight, and may not kill yet. */
+  early?: true;
+  /** The card the Treasure Master used last night, which is not on offer tonight. */
+  lastCard?: string;
   /** The wolves who have yet to confirm the kill. Only for a wolf who has one to decide on. */
   unsure?: number[];
   /** Whom they kill tonight, once all have confirmed; empty for nobody. It is final, also when chance decided a tie. */

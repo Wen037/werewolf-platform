@@ -39,6 +39,8 @@ export interface RoleSpec {
   copiedAs?: RoleId;
   /** 顶替狼队带刀时，要等这些角色也都出局 */
   knifeAfter?: RoleId[];
+  /** 要用扣在桌上的底牌（BoardConfig.buries） */
+  usesBuried?: boolean;
 }
 
 /** 角色：阵营、类别，加上一组技能。子类只决定默认的阵营和类别，具体角色是对象。 */
@@ -63,6 +65,7 @@ export abstract class Role {
   readonly copiesCard: boolean;
   readonly copiedAs?: RoleId;
   readonly knifeAfter: RoleId[];
+  readonly usesBuried: boolean;
 
   constructor(spec: RoleSpec = {}) {
     this.night = spec.night ?? {};
@@ -83,6 +86,7 @@ export abstract class Role {
     this.copiesCard = spec.copiesCard ?? false;
     this.copiedAs = spec.copiedAs;
     this.knifeAfter = spec.knifeAfter ?? [];
+    this.usesBuried = spec.usesBuried ?? false;
   }
 
   /** 夜里会睁眼的步骤 */

@@ -5,8 +5,8 @@ import type { RoleName } from './roles.ts';
 export const nightOrder = [
   // 梦魇每晚最先睁眼：先封技能，别人才行动。然后是金宝宝互认、换号码、送技能
   'nightmare', 'goldenBaby', 'magician', 'eclipseConsort', 'alchemist', 'merchant', 'luckyNotice',
-  'lonelyGirl', 'gravekeeper', 'dancer', 'masker', 'hiddenWolf', 'armorWolf', 'gargoyle', 'mirror', 'dreamer', 'guard', 'awakenedGuard', 'crow', 'foxKit',
-  'wolves', 'awakened', 'wolfWitch', 'wolfBeauty', 'phantomKing', 'witch', 'witcher',
+  'lonelyGirl', 'gravekeeper', 'dancer', 'masker', 'hiddenWolf', 'armorWolf', 'treasureMaster', 'gargoyle', 'mirror', 'psychic', 'dreamer', 'guard', 'awakenedGuard', 'crow', 'foxKit',
+  'wolves', 'awakened', 'wolfWitch', 'wolfBeauty', 'phantomKing', 'witch', 'poisoner', 'witcher',
   // 看开枪状态，要排在用毒之后
   'hunter', 'dog',
   // 先叫到的先结算。纯白之女查死狼人算在狼刀和毒药之后，所以也在它们之后睁眼
@@ -25,6 +25,8 @@ const twelve = (gods: RoleName[], wolves: RoleName[], villagers: RoleName[] = ['
   return { roles: [...gods, ...fill(villagers, 4, 'villager'), ...fill(wolves, 8 - gods.length, 'wolf')] };
 };
 
+const TREASURE_GODS: RoleName[] = ['psychic', 'poisoner', 'maskedMan', 'hunter', 'dreamer'];
+
 /** 双身份的胜利条件 */
 const dualWins = ['wolfKillBabies', 'goodKillWolfCards', 'goodKeepQuiet'];
 
@@ -41,6 +43,12 @@ export const boards = {
   /** 机械装甲狼：15 人，五狼五神五民 */
   mechArmor: {
     roles: ['mirror', 'crow', 'dreamer', 'hunter', 'witch', ...Array<RoleName>(5).fill('villager'), 'hiddenWolf', 'armorWolf', ...Array<RoleName>(3).fill('wolf')],
+  },
+  /** 盗宝大师：15 张牌，扣下一神、一民、一小狼，12 人上场：四神、四民、两小狼、狼王、盗宝大师 */
+  treasure: {
+    roles: [...TREASURE_GODS, ...Array<RoleName>(5).fill('villager'), ...Array<RoleName>(3).fill('wolf'), 'wolfKing', 'treasureMaster'],
+    buries: [TREASURE_GODS, ['villager'], ['wolf']],
+    rules: { firstKnife: false },
   },
   /** 狼美人骑士 */
   beauty: twelve(['seer', 'witch', 'guard', 'knight'], ['wolfBeauty']),

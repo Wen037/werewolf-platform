@@ -118,7 +118,8 @@ function revoteIdle(s: GameState): boolean {
   const acts = board.filter((r) => (content.roles[r as RoleName] as Role).skills.some((k) => isDayUsable(k) && k.windows.includes('revote')));
   return acts.every((r) => s.players.some((p) => shown[p.seat] === r && (p.out || s.log.some((e) => e.type === 'rewind' && e['seat'] === p.seat))));
 }
-export const mimics = (role: Role) => Object.values(role.night).flat().some((k) => k.id === 'mimic');
+/** Can have the skills of another role: from a player, or from a card. */
+export const mimics = (role: Role) => Object.values(role.night).flat().some((k) => k.id === 'mimic' || k.id === 'pickCard');
 
 /** Somebody was made to self-destruct today, and has not taken anyone along yet. The night may be announced in between. */
 function justBlown(s: GameState): boolean {
@@ -304,7 +305,7 @@ function seenByAll(s: GameState, board: string[]): { ways: Record<Seat, WayOut>;
     else if (e.type === 'venom') shown[e.seat] = 'pufferfish';
     else if (e.type === 'rewind') shown[e.seat] = 'sequencePrince';
     else if (e.type === 'catRevealed') shown[e.seat] = 'whiteCat';
-    else if (e.type === 'catLeaves') ways[e.seat] = 'late';
+    else if (e.type === 'catLeaves' || e.type === 'woundedLeaves') ways[e.seat] = 'late';
     else if (e.type === 'duel') {
       ways[e.hit ? e.target : e.by] = 'duel';
       shown[e.by] = 'knight';
@@ -344,7 +345,8 @@ export function dayView(s: GameState, stage: DayStage, seat: Seat, ballots: Reco
   const blocked = engine.exitStatus(s, seat)?.blocked;
   if (blocked?.length) {
     // With a Dreamer on the board, nobody is told whether it was poison or a dream.
-    const dreamer = s.players.some((p) => [...p.lost, ...p.cards].some((c) => c.role === 'dreamer'));
+    // A Dreamer that nobody was dealt counts too, or this would tell that nobody has it.
+    const dreamer = s.buried?.includes('dreamer') || s.players.some((p) => [...p.lost, ...p.cards].some((c) => c.role === 'dreamer'));
     view.blocked = [...new Set(blocked.map((why) => (dreamer && ['poison', 'dreamed'].includes(why) ? 'poisonOrDream' : why)))];
   }
   return view;

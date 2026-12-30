@@ -52,6 +52,7 @@ function gone(e: PublicEvent): number[] {
     case 'exiled':
     case 'induced':
     case 'catLeaves':
+    case 'woundedLeaves':
     case 'selfDestruct': return [e.seat];
     case 'sting': return e.targets;
     case 'revealed': return e.dead ? [e.seat] : [];

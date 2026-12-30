@@ -1,3 +1,4 @@
+import { dealtCount } from './deal.ts';
 import {
   actionOf, FLOW_ACTIONS, isNightUsable, PassiveSkill, type BoardConfig, type Content, type Rules, type StepId,
 } from '../contract/index.ts';
@@ -5,7 +6,7 @@ import {
 /** 把板子补全：没写的规则取默认值，夜间顺序和胜利条件自动排好 */
 export function completeBoard(content: Content, b: BoardConfig): { rules: Rules; steps: StepId[]; wins: string[]; points: Record<string, number> } {
   const each = b.cardsEach ?? 1;
-  const defaults = Object.fromEntries(Object.entries(content.options).map(([id, o]) => [id, o.byDefault(b.roles.length / each)]));
+  const defaults = Object.fromEntries(Object.entries(content.options).map(([id, o]) => [id, o.byDefault(dealtCount(b) / each)]));
   const kinds = [...new Set(b.roles)].map((r) => content.roles[r]);
   const used = stepsOf(content, b);
   return {
@@ -34,10 +35,14 @@ export function boardProblems(content: Content, b: BoardConfig): { code: string;
   const { steps, wins, rules, points } = completeBoard(content, b);
   const needed = stepsOf(content, b);
   const each = b.cardsEach ?? 1;
-  const cards = Number.isInteger(each) && each >= 1 && b.roles.length % each === 0;
+  const cards = Number.isInteger(each) && each >= 1 && dealtCount(b) % each === 0;
   const camps = new Set(b.roles.map((r) => content.roles[r].camp));
   return [
     ...(cards ? [] : [{ code: 'badCards' }]),
+    // 每组都要有牌可以扣，扣的牌要在 roles 里
+    ...((b.buries ?? []).every((group) => group.length > 0 && group.every((r) => b.roles.includes(r))) ? [] : [{ code: 'badBuries' }]),
+    // 有人要用底牌，就一定要扣牌
+    ...(!b.buries && b.roles.some((r) => content.roles[r].usesBuried) ? [{ code: 'badBuries' }] : []),
     // 不能有人拿到的全是复刻牌，那样没有牌可以复刻
     ...(b.roles.filter((r) => content.roles[r].copiesCard).length >= each ? [{ code: 'badCopies' }] : []),
     ...bad('unknownCombo', [...(b.mustDeal ?? []), ...(b.mustNotDeal ?? [])].filter((x) => !Object.hasOwn(content.combos, x))),

@@ -256,6 +256,7 @@ const zh = {
       case 'venom': return `${e.seat} 号翻牌，是${roles['pufferfish']!.name.zh}。`;
       case 'catRevealed': return `${e.seat} 号翻牌，是${roles['whiteCat']!.name.zh}。${e.seat} 号留在场上。`;
       case 'catLeaves': return `${e.seat} 号白猫出局。`;
+      case 'woundedLeaves': return `${e.seat} 号昨晚受伤，现在出局。`;
       case 'rewind': return `${e.seat} 号翻牌，是${roles['sequencePrince']!.name.zh}。这次投票作废。`;
       case 'accuse': return `${e.by} 号指定 ${e.target} 号出局。`;
       case 'badgePassed': return e.by === e.target ? `${e.by} 号留着警徽。` : `警徽交给 ${e.target} 号。`;
@@ -525,6 +526,7 @@ const en: typeof zh = {
       case 'venom': return `Seat ${e.seat} reveals: ${roles['pufferfish']!.name.en}.`;
       case 'catRevealed': return `Seat ${e.seat} reveals: ${roles['whiteCat']!.name.en}. Seat ${e.seat} stays in.`;
       case 'catLeaves': return `Seat ${e.seat}, the White Cat, is out.`;
+      case 'woundedLeaves': return `Seat ${e.seat} was hurt last night, and is out now.`;
       case 'roar': return e.yes ? 'The Bear growls.' : 'The Bear does not growl.';
       case 'rewind': return `Seat ${e.seat} reveals: ${roles['sequencePrince']!.name.en}. That vote does not count.`;
       case 'accuse': return `Seat ${e.by} names seat ${e.target}, who leaves.`;

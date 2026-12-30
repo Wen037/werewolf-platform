@@ -15,6 +15,8 @@ export interface Board {
   roles: Record<string, number>;
   /** Nobody knows their own role, only the next player's. The day comes first, and at night everyone guesses when to wake. */
   guess?: true;
+  /** Cards nobody is dealt: one of each group, by chance. `roles` counts them too. */
+  buries?: string[][];
   /** Steps that take another time here than in `steps.ts`, unless the host changes it. */
   seconds?: Record<string, number>;
 }
@@ -48,6 +50,8 @@ const SEVERAL = ['wolfKing', 'whiteWolfKing', 'awakenedWhiteWolfKing', 'wolfWitc
 export const canRepeat = (role: string) => SEVERAL.includes(role);
 /** Only make sense when everyone has two cards. */
 const TWO_CARDS = ['copycat', 'lurkingWolf'];
+/** Needs the cards that nobody was dealt, which only a preset has. */
+const PRESET_ONLY = ['treasureMaster'];
 /** Who can do nothing without someone else. */
 export const partners: Record<string, string> = { dog: 'detective', lampSeer: 'seer', masker: 'dancer' };
 /** These wolves do not wake with the pack. */
@@ -60,7 +64,7 @@ export const MIMICS = ['hiddenWolf', 'armorWolf'];
  * the gift may go to somebody who does not know their own skill, two Seers would see each other wake, and a turned player no longer is
  * what they were told.
  */
-const NOT_GUESSABLE = ['merchant', 'lampSeer', 'awakenedGargoyle'];
+const NOT_GUESSABLE = ['merchant', 'lampSeer', 'awakenedGargoyle', 'psychic', 'poisoner', 'maskedMan'];
 
 /**
  * Turning the last Golden Baby into a wolf would leave the wolves no way to win.
@@ -68,9 +72,9 @@ const NOT_GUESSABLE = ['merchant', 'lampSeer', 'awakenedGargoyle'];
  */
 const ONE_CARD = [
   'awakenedGargoyle', 'whiteWolfKing', 'awakenedWhiteWolfKing', 'wolfWitch', 'pureLady', 'awakenedGuard', 'crow', 'foxKit', 'pufferfish', 'whiteCat', 'bear', 'alpaca', 'curseFox',
-  'eclipseConsort', 'ravenClaw', 'sequencePrince', 'alchemist', 'armorWolf',
+  'eclipseConsort', 'ravenClaw', 'sequencePrince', 'alchemist', 'armorWolf', 'psychic', 'poisoner', 'maskedMan',
 ];
-const fits = (role: string, mode: Mode) => (mode === 'two' ? !ONE_CARD.includes(role) : !TWO_CARDS.includes(role) && !(mode === 'guess' && NOT_GUESSABLE.includes(role)));
+const fits = (role: string, mode: Mode) => !PRESET_ONLY.includes(role) && (mode === 'two' ? !ONE_CARD.includes(role) : !TWO_CARDS.includes(role) && !(mode === 'guess' && NOT_GUESSABLE.includes(role)));
 
 /** What the host can choose from, besides plain wolves and villagers. */
 export const choicesOf = (camp: Camp, mode: Mode = 'usual') => Object.keys(roles).filter((r) => roles[r]!.camp === camp && !MANY.includes(r) && fits(r, mode));
@@ -109,7 +113,7 @@ export function withMode(board: Board, mode: Mode): string {
 export const sheriffRuns = ({ guess }: Board): boolean => !guess;
 
 /** A wolf who mimics can learn the Guard's skill, and somebody can use poison, so the host decides what happens when they meet. The Merchant may give a poison away. */
-export const wolfCanGuard = ({ roles: r }: Board): boolean => MIMICS.some((x) => r[x]) && !!r.guard && !!(r.witch || r.merchant);
+export const wolfCanGuard = ({ roles: r }: Board): boolean => MIMICS.some((x) => r[x]) && !!r.guard && !!(r.witch || r.poisoner || r.merchant);
 
 /** A robot plays a villager or a plain wolf, so the board needs both. It cannot talk, so it cannot tell the next player a role. */
 export const robotFits = ({ cardsEach, guess, roles: r }: Board): boolean => cardsEach === 1 && !guess && !!r.wolf && !!r.villager;
@@ -152,13 +156,27 @@ export function boardProblem(board: Board): { code: BoardProblem; role?: string 
   return (board.roles.villager ?? 0) < 2 ? { code: 'noBabies' } : null;
 }
 
+/** How many of each role are dealt. Where one of several roles is left out by chance, all of them count, because anyone may be there. */
+export function dealtRoles({ roles, buries = [] }: Board): Record<string, number> {
+  const left = { ...roles };
+  for (const group of buries) if (group.length === 1) left[group[0]!]!--;
+  return left;
+}
+
 /** Everyone in the game, as in "Werewolf×3, Seer". */
-export const castText = (board: Board, lang: Lang) =>
-  Object.entries(board.roles).map(([id, n]) => roles[id]!.name[lang] + (n > 1 ? `×${n}` : '')).join(lang === 'zh' ? '、' : ', ');
+export function castText(board: Board, lang: Lang): string {
+  const list = lang === 'zh' ? '、' : ', ';
+  const all = dealtRoles(board);
+  const name = (id: string) => roles[id]!.name[lang] + (all[id]! > 1 ? `×${all[id]}` : '');
+  const groups = (board.buries ?? []).filter((g) => g.length > 1);
+  const some = groups.map((g) => g.map(name).join(list) + (lang === 'zh' ? `（${g.length} 选 ${g.length - 1}）` : ` (${g.length - 1} of these ${g.length})`));
+  return [...some, ...Object.keys(all).filter((id) => !groups.some((g) => g.includes(id))).map(name)].join(list);
+}
 
 export function campCounts(board: Board): Record<Camp, number> {
   const counts = { wolf: 0, god: 0, villager: 0, third: 0 };
   for (const [role, n] of Object.entries(board.roles)) counts[roles[role]!.camp] += n;
+  for (const [role] of board.buries ?? []) counts[roles[role!]!.camp]--;
   return counts;
 }
 

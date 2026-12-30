@@ -6,7 +6,7 @@ import type { Role } from '../src/index.ts';
 
 /** 每个板子跑几局；交付前可以加大，例如 FUZZ_GAMES=40 */
 const GAMES = Number(process.env.FUZZ_GAMES ?? 10);
-const TYPES = ['wolfVote', 'knife', 'extraKnife', 'mimic', 'check', 'guard', 'charm', 'save', 'poison', 'signup', 'withdraw', 'vote', 'selfDestruct', 'duel', 'shoot', 'badge', 'worship', 'dance', 'peek', 'mask', 'cloak', 'bite', 'investigate', 'accuse', 'swap', 'fear', 'convert', 'hunt', 'gift', 'dream', 'direction', 'arrange', 'slaughter', 'boomTake', 'induce', 'take', 'sting', 'wardByDay', 'curse', 'bewitch', 'eclipse', 'ravenClaw', 'mist', 'revive', 'rewind'];
+const TYPES = ['wolfVote', 'knife', 'extraKnife', 'mimic', 'check', 'guard', 'charm', 'save', 'poison', 'signup', 'withdraw', 'vote', 'selfDestruct', 'duel', 'shoot', 'badge', 'worship', 'dance', 'peek', 'mask', 'cloak', 'bite', 'investigate', 'accuse', 'swap', 'fear', 'convert', 'hunt', 'gift', 'dream', 'direction', 'arrange', 'slaughter', 'boomTake', 'induce', 'take', 'sting', 'wardByDay', 'curse', 'bewitch', 'eclipse', 'ravenClaw', 'mist', 'revive', 'rewind', 'pickCard'];
 
 /** 在哪些步骤睁眼算猜对 */
 const guessedAt = (role: RoleName) => {
@@ -33,6 +33,8 @@ const run = (name: string, boardOf: (rnd: (n: number) => number) => BoardId | Bo
           const a = { type, seat: 1 + rnd(seats), target: 1 + rnd(seats), ...(type === 'dance' || type === 'mist' ? { targets: [1 + rnd(seats), 1 + rnd(seats), 1 + rnd(seats)] } : type === 'swap' ? { targets: [1 + rnd(seats), 1 + rnd(seats)] } : {}), choice: ['check', 'poison', 'guard'][rnd(3)], join: rnd(3) === 0, clockwise: rnd(2) === 0, order: rnd(2) ? [0, 1] : [1, 0] } as Action;
           // 谍影重重里乱猜的人马上就死光了，所以猜错的大多不算
           if (type === OPEN_EYES && s.phase.kind === 'night' && !(s.steps[s.phase.step] in guessedAt(s.players[a.seat! - 1].role as RoleName)) && rnd(30)) continue;
+          // 底牌的名字和礼物不一样，要另外选
+          if (type === 'pickCard' && 'choice' in a) a.choice = s.buried?.[rnd(3)];
           const before = i === 0 ? JSON.stringify(s) : null;
           try {
             s = apply(s, a);
@@ -62,7 +64,7 @@ for (const board of Object.keys(BOARDS) as BoardId[]) run(board, () => board);
 run('自定义板子', (rnd) => {
   const all = Object.keys(content.roles) as RoleName[];
   // 复刻牌只能用在每人几张牌的板子
-  const single = all.filter((r) => !content.roles[r].copiesCard);
+  const single = all.filter((r) => !content.roles[r].copiesCard && !content.roles[r].usesBuried);
   const pick = (list: RoleName[], n: number) => Array.from({ length: n }, () => list[rnd(list.length)]);
   const size = 6 + rnd(13);
   const wolves = Math.max(1, Math.floor(size / 3));
@@ -73,7 +75,7 @@ run('自定义板子', (rnd) => {
 // 谍影重重，人数和身份自己定
 run('自定义谍影重重', (rnd) => {
   // 还不能在这种玩法里用的（shared/boards.ts 的 NOT_GUESSABLE）
-  const not = ['merchant', 'lampSeer', 'awakenedGargoyle', 'lurkingWolf', 'copycat', 'wolf', 'villager'];
+  const not = ['merchant', 'lampSeer', 'awakenedGargoyle', 'lurkingWolf', 'copycat', 'wolf', 'villager', 'treasureMaster', 'psychic', 'poisoner', 'maskedMan'];
   const kinds = (side: string) => (Object.keys(content.roles) as RoleName[]).filter((r) => sideOf(r) === side && !not.includes(r));
   const pick = (list: RoleName[], n: number) => Array.from({ length: n }, () => list.splice(rnd(list.length), 1)[0]);
   const wolves = 2 + rnd(3);
@@ -84,7 +86,7 @@ run('自定义谍影重重', (rnd) => {
 });
 // 每人两张牌，角色随机
 run('自定义双身份', (rnd) => {
-  const all = (Object.keys(content.roles) as RoleName[]).filter((r) => !content.roles[r].copiesCard);
+  const all = (Object.keys(content.roles) as RoleName[]).filter((r) => !content.roles[r].copiesCard && !content.roles[r].usesBuried);
   const pick = (camp: string, n: number) => Array.from({ length: n }, () => all.filter((r) => sideOf(r) === camp)[rnd(all.filter((r) => sideOf(r) === camp).length)]);
   const size = 6 + rnd(7);
   return { cardsEach: 2, roles: [...pick('wolf', 4), ...pick('good', size * 2 - 5), 'copycat'], wins: ['wolfKillAll', 'goodKillWolfCards'] };

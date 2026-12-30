@@ -28,6 +28,11 @@ const files: Record<string, string> = {
   ravenClaw: 'raven-claw',
   sequencePrince: 'sequence-prince',
   alchemist: 'alchemist',
+  treasureMaster: 'treasure-master',
+  poisoner: 'poisoner',
+  maskedMan: 'masked-man',
+  // Until it has a picture of its own.
+  psychic: 'mirror',
   seer: 'seer',
   lampSeer: 'seer',
   witch: 'witch',

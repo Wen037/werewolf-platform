@@ -55,6 +55,14 @@ interface Release { version: string; date: string; lines: Text[] }
 /** Newest first. Two or three short lines each. */
 export const releases: Release[] = [
   {
+    version: '0.8',
+    date: '2026-12-30',
+    lines: [
+      { zh: '新板子：盗宝大师，12 人。盗宝大师每晚从三张底牌里换一个身份，还有通灵师、毒师和蒙面人', en: 'New role set for 12: the Treasure Master takes another role every night, with the Psychic, the Poisoner and the Masked Man' },
+      { zh: '通灵师、毒师和蒙面人也能放进自定义板子', en: 'Your own sets can have the Psychic, the Poisoner and the Masked Man too' },
+    ],
+  },
+  {
     version: '0.7',
     date: '2026-12-30',
     lines: [

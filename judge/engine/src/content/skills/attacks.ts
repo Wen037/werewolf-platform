@@ -70,10 +70,13 @@ export class KnifeSkill extends AttackSkill {
   }
 }
 
-/** 觉醒隐狼模仿普通狼人后的「多一刀」 */
+/** 「多一刀」：得到几次就能用几次。觉醒隐狼模仿普通狼人得到一次；盗宝大师用蒙面人扛住放逐，每扛住一次得到一次。 */
 export class ExtraKnife extends KnifeSkill {
   override readonly id = 'extraKnife';
   override readonly perGame: Quota = { times: 1, code: 'noKnife' };
+  override spent(g: GameView, me: Seat) {
+    return g.usage(me, this.id).times >= g.at(me).granted.filter((x) => x.skill === this.id).length;
+  }
   override mustUse() {
     return false;
   }

@@ -5,7 +5,7 @@ import { boardProblems, checkContent, completeBoard } from './board.ts';
 import { Match } from './match.ts';
 import { emptyNight } from './night-resolver.ts';
 import { phaseOf } from './phases/index.ts';
-import { combosOf, deal, splitTurns } from './deal.ts';
+import { bury, combosOf, deal, splitTurns } from './deal.ts';
 import { ScoreKeeper, type SeatScore } from './score-keeper.ts';
 
 export interface NewGame<Board extends string = string> {
@@ -13,7 +13,7 @@ export interface NewGame<Board extends string = string> {
   board: Board | BoardConfig;
   /** 随机种子。正式对局请用 crypto.getRandomValues 生成，并且不要发给玩家。 */
   seed: number;
-  /** 指定每个座位的身份，测试用；不传就洗牌。每人几张牌时，按座位连着写。 */
+  /** 指定每个座位的身份，测试用；不传就洗牌。每人几张牌时，按座位连着写。有底牌的板子，没写到的牌就是底牌。 */
   roles?: RoleId[];
   /** 开局前临时改的规则 */
   rules?: Record<string, RuleValue>;
@@ -61,7 +61,9 @@ export class Engine<Board extends string = string> {
       exiledToday: null,
       log: [],
     };
-    s.players = deal(this.content, s, b, roles).map((cards, i) => ({
+    const buried = bury(s, b, roles);
+    if (buried.length) s.buried = buried;
+    s.players = deal(this.content, s, b, roles, buried).map((cards, i) => ({
       seat: i + 1, role: cards[0].role, cards, lost: [], combos: combosOf(this.content, cards), absent: false,
       alive: true, out: false, causes: [], usage: {}, granted: [], protections: [], disguise: null, follows: null,
       revoked: [], turned: null, sealed: [], known: false,

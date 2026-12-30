@@ -31,6 +31,7 @@ export const shortNames: Record<string, Record<Lang, string>> = {
   pureLady: { zh: '纯', en: 'Pure' }, awakenedGuard: { zh: '觉守', en: 'AGua' }, crow: { zh: '鸦', en: 'Crow' }, foxKit: { zh: '子狐', en: 'Kit' }, pufferfish: { zh: '豚', en: 'Puff' }, whiteCat: { zh: '猫', en: 'Cat' }, bear: { zh: '熊', en: 'Bear' }, curseFox: { zh: '咒狐', en: 'Fox' },
   detective: { zh: '侦', en: 'Det' }, dog: { zh: '犬', en: 'Dog' }, dancer: { zh: '舞', en: 'Danc' }, merchant: { zh: '商', en: 'Mer' }, villager: { zh: '民', en: 'Vil' },
   lampSeer: { zh: '影', en: 'Shad' }, lonelyGirl: { zh: '混', en: 'Half' }, alpaca: { zh: '驼', en: 'Alp' }, scapegoat: { zh: '羊', en: 'Goat' }, copycat: { zh: '刻', en: 'Copy' },
+  psychic: { zh: '灵', en: 'Psy' }, poisoner: { zh: '毒', en: 'Pois' }, maskedMan: { zh: '蒙', en: 'MMan' }, treasureMaster: { zh: '宝', en: 'Trea' },
   [GOOD]: { zh: '好人', en: 'Good' },
 };
 

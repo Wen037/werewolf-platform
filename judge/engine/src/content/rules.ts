@@ -14,6 +14,8 @@ export const options = {
   wolfGuard: { values: ['blocks', 'bounces'], byDefault: () => 'blocks' },
   /** 白天从谁旁边开始发言：警长（警左、警右），或者昨晚的死者（死左、死右）。昨晚不是刚好一人出局时，都按警长算。 */
   speakingFrom: { values: ['sheriff', 'dead'], byDefault: () => 'sheriff' },
+  /** 狼队第一夜能不能刀人 */
+  firstKnife: { values: [true, false], byDefault: () => true },
   /** 代替放逐投票的人（侦探）超时没有指定：判违规离场，或者不处罚；当天都没有人被放逐 */
   verdictTimeout: { values: ['disqualify', 'noExile'], byDefault: () => 'disqualify' },
   /** 谍影重重：身份要自己猜 */

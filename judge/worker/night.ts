@@ -5,7 +5,7 @@ import { engine } from '../engine/src/index.ts';
 import type { ChatText, Move, SkillView, TurnView } from '../shared/protocol.ts';
 
 /** These tell the player something at once, so they are used when confirmed and cannot be changed. */
-export const TELLS = new Set(['check', 'peek', 'mimic']);
+export const TELLS = new Set(['check', 'peek', 'mimic', 'pickCard']);
 
 export interface ChatLine extends ChatText { step: string; night: number }
 
@@ -43,6 +43,8 @@ export function turnOf(s: GameState, seat: number, chat: ChatLine[]): TurnView |
     turn.votes = info.votes as Record<number, number | null>;
   }
   if ('mist' in info) turn.mist = (info.mist as number[]).toSorted((a, b) => a - b);
+  if (info.early === true) turn.early = true;
+  if (typeof info.lastCard === 'string') turn.lastCard = info.lastCard;
   if (info.worked === true) turn.worked = true;
   if ('knives' in info) {
     turn.knives = info.knives as number[] | null;
@@ -73,7 +75,7 @@ function skillView(m: Match, seat: number, k: Skill): SkillView | null {
   if (m.context.usage(seat, k.id).lastRound === m.s.round || k.refusal(m.context, seat)) return null;
   const seats = k.pick ? living.filter((x) => !k.refusesTarget(m.context, seat, x)) : [];
   if (seats.length < k.pick) return null;
-  return { skill: actionOf(k), pick: k.pick, seats, choices: [...(k.choices ?? [])], team: false, required: k.mustUse(m.context, seat), confirm: TELLS.has(actionOf(k)) };
+  return { skill: actionOf(k), pick: k.pick, seats, choices: [...k.choicesFor(m.context, seat)], team: false, required: k.mustUse(m.context, seat), confirm: TELLS.has(actionOf(k)) };
 }
 
 export function toAction(seat: number, { skill, targets, choice }: Move): SkillAction {

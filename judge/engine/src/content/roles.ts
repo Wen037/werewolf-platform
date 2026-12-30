@@ -21,6 +21,12 @@ export const roles = {
   guard: new GodRole({ night: { guard: [k.guard] }, mimicGives: [k.guardAll] }),
   knight: new GodRole({ joins: { knight: [] }, skills: [k.duel], mimicGives: [k.duel] }),
   mirror: new GodRole({ night: { mirror: [k.checkRole] }, mimicGives: [k.checkRole] }),
+  /** 通灵师 */
+  psychic: new GodRole({ night: { psychic: [k.seeRole] }, mimicGives: [k.seeRole] }),
+  /** 毒师：只有一瓶毒药 */
+  poisoner: new GodRole({ night: { poisoner: [k.poison] }, mimicGives: [k.poison] }),
+  /** 蒙面人 */
+  maskedMan: new GodRole({ skills: [k.wounded], mimicGives: [k.wounded] }),
   gravekeeper: new GodRole({ night: { gravekeeper: [k.seeExiled] }, mimicGives: [k.seeExiled] }),
   detective: new GodRole({ joins: { detective: [] }, skills: [k.investigate, k.accuse], mimicGives: [k.investigate, k.accuse] }),
   /** 警犬：侦探指定的人出局后才有技能，只有当晚能用 */
@@ -93,6 +99,8 @@ export const roles = {
   /** 装甲狼：和觉醒隐狼一样模仿。觉醒隐狼先行动、先带刀，他也出局了才轮到装甲狼带刀。还没模仿过时，别人模仿他们，当作模仿小狼。 */
   armorWolf: new WolfRole({ night: { armorWolf: [k.mimic], wolves: [k.loneKnife] }, joins: { wolves: [k.packKnife] }, feature: [k.mimic], copiedAs: 'wolf', knifeAfter: ['hiddenWolf'] }),
   gargoyle: new WolfRole({ night: { gargoyle: [k.checkRole], wolves: [k.loneKnife] }, joins: { wolves: [k.packKnife] }, mimicGives: [k.checkRole], feature: [k.checkRole] }),
+  /** 盗宝大师：不认识狼队，狼队也不认识他。只能用在有底牌的板子。 */
+  treasureMaster: new WolfRole({ night: { treasureMaster: [k.pickCard], wolves: [k.loneKnife] }, skills: [k.maskedStand], feature: [k.pickCard], usesBuried: true }),
   /** 狼鸦之爪：狼队知道他是谁。狼不多了才进狼队，并得到觉醒爪击。 */
   ravenClaw: new WolfRole({ night: { wolves: [], ravenClaw: [k.ravenJoin] }, joins: { wolves: [k.packKnife] }, mimicGives: [k.ravenClaw], feature: [k.ravenClaw] }),
   /** 假面 */

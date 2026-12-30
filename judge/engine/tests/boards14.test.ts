@@ -9,9 +9,9 @@ import { Table } from './helpers.ts';
 /** 白天什么都不做，进入下一夜 */
 const nextNight = (t: Table) => t.toSpeech().next().next();
 
-test('双身份 9 人和 6 人，谍影重重 9 人，机械装甲狼 15 人，其余 15 个板子都是 12 人', () => {
-  const { dualIdentity, dualIdentitySix: six, guessRoles, mechArmor, ...others } = BOARDS;
-  assert.deepEqual([Object.keys(others).length, dualIdentity.roles.length / dualIdentity.cardsEach, six.roles.length / six.cardsEach, guessRoles.roles.length, mechArmor.roles.length], [15, 9, 6, 9, 15]);
+test('双身份 9 人和 6 人，谍影重重 9 人，机械装甲狼 15 人，盗宝大师 15 张牌 12 人，其余 15 个板子都是 12 人', () => {
+  const { dualIdentity, dualIdentitySix: six, guessRoles, mechArmor, treasure, ...others } = BOARDS;
+  assert.deepEqual([Object.keys(others).length, dualIdentity.roles.length / dualIdentity.cardsEach, six.roles.length / six.cardsEach, guessRoles.roles.length, mechArmor.roles.length, treasure.roles.length - treasure.buries.length], [15, 9, 6, 9, 15, 12]);
   for (const [id, b] of Object.entries(others)) assert.equal(b.roles.length, 12, id);
 });
 

@@ -46,6 +46,7 @@ interface Words {
   opened: (who: string, right?: boolean) => string;
   peeked: (seat: string, dancing: boolean) => string;
   mimicked: (seat: string, role: string) => string;
+  picked: (role: string) => string;
   gifts: Record<string, string>;
   /** What a skill did, by its name in the engine. */
   did: Record<string, (seats: string, gift: string) => string>;
@@ -90,6 +91,7 @@ const zh: Words = {
   opened: (who, right) => `觉得自己是${who}，睁眼${right === undefined ? '' : right ? '，猜对了' : '，猜错了，出局'}`,
   peeked: (seat, dancing) => `看 ${seat}，${dancing ? '在舞池' : '不在舞池'}`,
   mimicked: (seat, role) => `模仿 ${seat}，${role}`,
+  picked: (role) => `选了${role}`,
   gifts: { poison: '毒药', check: '查验', guard: '守护' },
   did: {
     save: (s) => `用解药救 ${s}`,
@@ -164,6 +166,7 @@ const en: Words = {
   opened: (who, right) => `opens eyes as: ${who}${right === undefined ? '' : right ? ', right' : ', wrong and out'}`,
   peeked: (seat, dancing) => `looked at ${seat}: ${dancing ? 'dancing' : 'not dancing'}`,
   mimicked: (seat, role) => `mimicked ${seat} and became the ${role}`,
+  picked: (role) => `picked the ${role}`,
   gifts: { poison: 'a poison', check: 'a check', guard: 'a guard' },
   did: {
     save: (s) => `saved ${s} with the antidote`,
@@ -210,6 +213,7 @@ export function skillLine({ skill, targets, result, choice }: { skill: string; t
   if (skill === 'check') return t.checked(seats, name());
   if (skill === 'peek') return t.peeked(seats, !!result);
   if (skill === 'mimic') return t.mimicked(seats, name());
+  if (skill === 'pickCard') return t.picked(roles[choice as string]!.name[lang]);
   return t.did[skill]?.(seats, t.gifts[choice as string] ?? '') ?? skill;
 }
 

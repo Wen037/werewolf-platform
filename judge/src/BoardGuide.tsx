@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { campCounts, castText, findBoard, roles, skillText, type Board, type Camp } from '../shared/boards.ts';
+import { campCounts, dealtRoles, castText, findBoard, roles, skillText, type Board, type Camp } from '../shared/boards.ts';
 import { artOf } from './art.ts';
 import { boardRules, combosOn, introOf, pointsOf, type Picked } from './guide-text.ts';
 import { useLang } from './i18n.tsx';
@@ -79,7 +79,7 @@ export function Guide({ board, picked }: { board: Board; picked?: Picked }) {
       {(['wolf', 'god', 'villager', 'third'] as const).filter((camp) => counts[camp]).map((camp) => (
         <section key={camp}>
           <h3 className={`border-b border-rule pb-1 text-lg font-bold ${camp === 'wolf' ? 'text-wolf' : ''}`}>{titles[camp]}</h3>
-          {Object.entries(board.roles).filter(([role]) => roles[role]!.camp === camp).map(([role, n]) => {
+          {Object.entries(dealtRoles(board)).filter(([role]) => roles[role]!.camp === camp).map(([role, n]) => {
             const points = pointsOf(role, board, lang, board.guess ? { ...t.mimicGives, ...t.mimicInPack } : t.mimicGives);
             return (
               <article key={role} className="flex gap-3 border-b border-rule py-3 last:border-0">

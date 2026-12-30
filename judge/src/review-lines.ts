@@ -30,6 +30,7 @@ interface Words {
   checked: (seat: string, result: string) => string;
   peeked: (seat: string, dancing: boolean) => string;
   mimicked: (seat: string, role: string) => string;
+  picked: (role: string) => string;
   gifts: Record<string, string>;
   /** What a skill did, by its name in the engine. The long words are in review-text.ts. */
   did: Record<string, (seats: string, gift: string) => string>;
@@ -48,6 +49,7 @@ const zh: Words = {
   checked: (seat, result) => `验${seat}${result}`,
   peeked: (seat, dancing) => `看${seat}${dancing ? '在' : '不在'}舞池`,
   mimicked: (seat, role) => `学${seat}${role}`,
+  picked: (role) => `选${role}`,
   gifts: { poison: '毒药', check: '查验', guard: '守护' },
   did: {
     save: (s) => `救${s}`,
@@ -113,6 +115,7 @@ const zh: Words = {
       case 'venom': return `${e.seat}号河豚翻牌`;
       case 'catRevealed': return `${e.seat}号白猫留场`;
       case 'catLeaves': return `${e.seat}号白猫出局`;
+      case 'woundedLeaves': return `${e.seat}号受伤出局`;
       case 'rewind': return `${e.seat}号王子废票`;
       case 'accuse': return `${e.by}号指定${e.target}出局`;
       case 'badgePassed': return e.by === e.target ? `${e.by}号留警徽` : `警徽给${e.target}号`;
@@ -134,6 +137,7 @@ const en: Words = {
   checked: (seat, result) => `checked ${seat}: ${result}`,
   peeked: (seat, dancing) => `${seat} ${dancing ? 'dancing' : 'not dancing'}`,
   mimicked: (seat, role) => `mimicked ${seat}: ${role}`,
+  picked: (role) => `picked ${role}`,
   gifts: { poison: 'a poison', check: 'a check', guard: 'a guard' },
   did: {
     save: (s) => `saved ${s}`,
@@ -199,6 +203,7 @@ const en: Words = {
       case 'venom': return `Pufferfish ${e.seat} revealed`;
       case 'catRevealed': return `White Cat ${e.seat} stays`;
       case 'catLeaves': return `White Cat ${e.seat} out`;
+      case 'woundedLeaves': return `${e.seat} hurt at night, out`;
       case 'rewind': return `Prince ${e.seat} cancels the vote`;
       case 'accuse': return `${e.by} names ${e.target}, out`;
       case 'badgePassed': return e.by === e.target ? `${e.by} keeps the badge` : `Badge to ${e.target}`;
@@ -213,7 +218,7 @@ const dots = (seats: number[]) => seats.join('.');
 const name = (role: string, lang: Lang) => roles[role]!.name[lang];
 
 /** Of use to the server only, or shown elsewhere on the page. */
-const HIDDEN = new Set(['nightSettled', 'hands', 'speakingOrder', 'gameOver', 'extraLife']);
+const HIDDEN = new Set(['nightSettled', 'hands', 'speakingOrder', 'gameOver', 'extraLife', 'wounded', 'maskedStand']);
 
 export function linesOf(review: Review, when: { night: number } | { day: number }, lang: Lang): Line[] {
   const events = review.events.filter((e) => ('night' in when ? e.night === when.night : e.day === when.day) && !HIDDEN.has(e.type));
@@ -263,6 +268,7 @@ function skill(e: ReviewEvent, lang: Lang): string {
   if (e.type === 'check') return t.checked(seats, found());
   if (e.type === 'peek') return t.peeked(seats, !!e.result);
   if (e.type === 'mimic') return t.mimicked(seats, found());
+  if (e.type === 'pickCard') return t.picked(name(e.choice as string, lang));
   return t.did[e.type]?.(seats, t.gifts[e.choice as string] ?? '') ?? e.type;
 }
 
