@@ -14,8 +14,6 @@ import { deviceView, isTestAction, newTestRoom, testAction, testTimeUp, watch, t
 /** An open page asks for a sign of life every 5 seconds. One that stopped asking is locked, closed or out of reach. */
 const SILENT_MS = 16_000;
 const SWEEP_MS = 30_000;
-/** Once an address has waited out its penalty and then stayed quiet this long, its wrong count is forgotten. */
-const TRIES_GRACE_MS = 5 * 60_000;
 /** Pages one person can have open. Without this, one of them could open so many that nobody else gets back in. */
 const PAGES_EACH = 4;
 /** Connections that have not said who they are. A page does so at once, so few are ever waiting. */
@@ -349,15 +347,12 @@ export class Room extends DurableObject<Env> {
   private async checkPassword(state: RoomState, password: unknown, ip: string) {
     const key = `tries:${ip}`;
     const now = Date.now();
-    const saved = await this.ctx.storage.get<Tries>(key);
-    // The count is forgotten once this address has waited out its penalty and then stayed quiet a while,
-    // so an honest player who gives up and comes back later starts fresh, while a steady guesser never resets.
-    const quiet = saved ? now - saved.last >= joinWaitSeconds(saved.wrong) * 1000 + TRIES_GRACE_MS : true;
-    const tries = saved && !quiet ? saved : { last: 0, wrong: 0 };
-    // The more it has got wrong, the longer this address must wait before another try.
+    const tries = (await this.ctx.storage.get<Tries>(key)) ?? { last: 0, wrong: 0 };
+    // The more this address has got wrong, the longer it must wait before another try. The count only
+    // falls away when the room closes and its storage is cleared, and no room is open more than a few hours.
     if (now - tries.last < joinWaitSeconds(tries.wrong) * 1000) throw new RoomError('tooManyTries');
     if (password === state.password) {
-      if (saved) await this.ctx.storage.delete(key);
+      if (tries.wrong) await this.ctx.storage.delete(key);
       return;
     }
     await this.ctx.storage.put(key, { last: now, wrong: tries.wrong + 1 });
