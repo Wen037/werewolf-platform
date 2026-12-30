@@ -74,12 +74,12 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   const choosing = CHOICES.includes(stage.kind);
   /** By day others can look at this phone, so what only this player knows shows while the button is held. */
   const [peeking, setPeeking] = useState(false);
-  const secret = peeking ? knownTo(game, mySeat, lang) : {};
-  const looks = daySeats(game, stage, lang).map((look) => ({ ...look, known: secret[look.seat] ?? look.known })).map((look) => ({
+  const secret = peeking ? knownTo(game, mySeat, lang, room.board) : {};
+  const looks = daySeats(game, stage, lang, room.board).map((look) => ({ ...look, known: secret[look.seat] ?? look.known })).map((look) => ({
     ...look,
     ...(choosing && look.tone === 'normal' && !options.includes(look.seat) ? { tone: 'dim' as const } : {}),
     face: faceOf(room.seats[look.seat - 1]!, game.seats[look.seat - 1]!),
-    ...guessLook(marks[look.seat], look.known, game.seats[look.seat - 1]!.role, lang),
+    ...guessLook(marks[look.seat], look.known, game.seats[look.seat - 1]!.role, lang, room.board),
     mine: look.seat === mySeat,
     open: chosen === undefined && seats.includes(look.seat),
     ...(look.seat === mySeat && me.turned && peeking ? { label: t.turned } : {}),

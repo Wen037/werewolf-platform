@@ -88,6 +88,9 @@ export abstract class NightSkill extends Skill implements NightUsable {
   mustUse(_g: GameView, _me: Seat): boolean {
     return this.required;
   }
+  choicesFor(_g: GameView, _me: Seat): readonly string[] {
+    return this.choices ?? [];
+  }
 
   refusal(g: GameView, me: Seat): string | null {
     if (g.isSealed(me)) return 'sealed';
@@ -131,7 +134,8 @@ export abstract class NightSkill extends Skill implements NightUsable {
     }
     const no = this.refusal(g, me) ?? picked.map((x) => this.refusesTarget(g, me, x)).find((code) => code);
     if (no) need(false, no);
-    if (this.choices) need(choice !== undefined && this.choices.includes(choice), 'badChoice');
+    const choices = this.choicesFor(g, me);
+    if (choices.length) need(choice !== undefined && choices.includes(choice), 'badChoice');
 
     const aims = picked.map((x) => g.aim(x, this.direct ? undefined : me));
     const extra = this.use(g, me, aims, choice) ?? {};

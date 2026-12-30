@@ -526,5 +526,38 @@
       "zh": "不怕狼刀，被预言家查验就出局。有一方获胜时你还在场，就只有你赢。",
       "en": "The wolves cannot kill you, but a Seer's check removes you. If you are still in when a side would win, you alone win."
     }
+  },
+  "poisoner": {
+    "name": {
+      "zh": "毒师",
+      "en": "Poisoner"
+    },
+    "camp": "god",
+    "text": {
+      "zh": "一瓶毒药，一局一次，没有解药。",
+      "en": "One poison for the whole game, and no antidote."
+    }
+  },
+  "maskedMan": {
+    "name": {
+      "zh": "蒙面人",
+      "en": "Masked Man"
+    },
+    "camp": "god",
+    "text": {
+      "zh": "夜里要出局时先不死，天亮后等大家发完言才出局。",
+      "en": "If you would leave at night, you stay until the next talk is over."
+    }
+  },
+  "treasureMaster": {
+    "name": {
+      "zh": "盗宝大师",
+      "en": "Treasure Master"
+    },
+    "camp": "wolf",
+    "text": {
+      "zh": "有三张底牌：一神、一民、一狼。每晚选一张当身份，不能和昨晚一样。选到神就能用他的技能。",
+      "en": "Holds three spare cards: a special, a villager and a wolf. Picks one each night, never the same twice in a row. A special's skill works."
+    }
   }
 }

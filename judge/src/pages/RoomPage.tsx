@@ -100,7 +100,7 @@ function Phone({ ticket, onSignedOut }: { ticket: Ticket; onSignedOut: () => voi
   const { room, status, error, waiting, done, clockGap, muted, send } = useRoom(ticket);
   const forget = () => dropTicket('phone', ticket.code);
   const live = status === 'live';
-  const voice = useVoice(ticket.code, room?.game, live, clockGap, muted, send);
+  const voice = useVoice(ticket.code, room?.board ?? '', room?.game, live, clockGap, muted, send);
   useWakeLock(!!room?.game);
 
   if (status === 'closed') {

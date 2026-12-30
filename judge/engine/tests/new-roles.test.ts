@@ -151,7 +151,7 @@ test('觉醒守卫守着要离开的血月使徒：多留一天，不守了才�
 
 test('乌鸦：第二天放逐投票多一票，自己夜里出局也算；不能连续两晚选同一人，可以选自己', () => {
   const t = new Play(['crow', 'seer', 'witch', v, v, v, 'wolf', 'wolf']);
-  t.to('crow').do({ type: 'curse', seat: 1, target: 4 }).knife(1).day().to('exileVote');
+  t.knife(1).to('crow').do({ type: 'curse', seat: 1, target: 4 }).day().to('exileVote');
   t.do({ type: 'vote', seat: 2, target: 5 }, { type: 'vote', seat: 3, target: 4 }).next();
   assert.deepEqual(t.seen('exileVote')[0].rows, [{ target: 4, voters: [3], score: 2, extra: 1 }, { target: 5, voters: [2], score: 1 }]);
   assert.equal(t.alive(4), false);

@@ -74,15 +74,11 @@ test('觉醒隐狼学了摄梦：和摄梦人先后两晚摄同一人，也会�
   const play = (...picks: [number, number][]) => {
     let s = newGame({ board: { roles, rules: { sheriff: false } }, seed: 1, roles });
     const to = (step: string) => { while (!(s.phase.kind === 'night' && s.steps[s.phase.step] === step)) s = apply(s, { type: 'next' }); };
-    to('hiddenWolf');
-    s = apply(s, { type: 'mimic', seat: 8, target: 1 });
     for (const [mine, theirs] of [[0, 6] as const, ...picks]) {
-      if (mine) {
-        to('hiddenWolf');
-        s = apply(s, { type: 'dream', seat: 8, target: mine });
-      }
       to('dreamer');
       s = apply(s, { type: 'dream', seat: 1, target: theirs });
+      to('hiddenWolf');
+      s = apply(s, mine ? { type: 'dream', seat: 8, target: mine } : { type: 'mimic', seat: 8, target: 1 });
       const night = s.round;
       while (s.phase.kind === 'night' && s.round === night) s = apply(s, { type: 'next' });
     }

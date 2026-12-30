@@ -4,7 +4,7 @@ import { pastLines } from '../src/past-text.ts';
 import { Table } from './table.ts';
 
 const past = (t: Table, token: string) => t.view(token).game!.me!.past;
-const lines = (t: Table, token: string, lang: 'zh' | 'en' = 'zh') => pastLines(past(t, token), t.seat(token), lang).map((x) => `${x.night} ${x.text}`);
+const lines = (t: Table, token: string, lang: 'zh' | 'en' = 'zh') => pastLines(past(t, token), t.seat(token), lang, '').map((x) => `${x.night} ${x.text}`);
 const dawn = (t: Table) => { while (t.stage.kind === 'night') t.wait(); };
 
 describe('what a player can look up on their own card', () => {

@@ -13,7 +13,8 @@ export interface NightUsable {
   readonly pick: number;
   /** 封锁弹不回来，照样落在选的人身上 */
   readonly direct: boolean;
-  readonly choices?: readonly string[];
+  /** 要另外选的东西，现在能选哪些 */
+  choicesFor(g: GameView, me: Seat): readonly string[];
   /** 固定在哪一步用 */
   readonly step?: StepId;
   /** 队伍全部出局后才顶替上来，之前在那一步不睁眼 */

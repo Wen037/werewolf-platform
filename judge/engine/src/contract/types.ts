@@ -35,9 +35,11 @@ export interface Rules {
   [option: string]: RuleValue;
 }
 
-/** 板子。只有 roles 必填，玩家自定义的板子也是这个格式。人数是 roles 的长度除以每人几张牌。 */
+/** 板子。只有 roles 必填，玩家自定义的板子也是这个格式。人数是 roles 减去扣下的牌，再除以每人几张牌。 */
 export interface BoardConfig {
   roles: RoleId[];
+  /** 每组里随机抽一张扣在桌上，不发给人，例如盗宝大师的三张底牌。这些牌也写在 roles 里。 */
+  buries?: RoleId[][];
   /** 每人几张牌，也就是几条命；不写就是 1 */
   cardsEach?: number;
   /** 发牌后要有人凑成这些组合，写几次就至少几个人，否则重新发牌 */
@@ -231,6 +233,8 @@ export interface GameState {
   board: string;
   /** 这一局夜里依次走的步骤；分成几个时段的，写成 seer1、seer2 */
   steps: StepId[];
+  /** 扣在桌上的底牌。只能给用得到的人看。没有扣牌的板子和旧对局没有这一项。 */
+  buried?: RoleId[];
   /** 分开睁眼的时段。有人看到的不是自己的真身份时，看到同一身份的人不能同时睁眼。只能留在服务器。 */
   turns: Record<StepId, Turn>;
   wins: string[];

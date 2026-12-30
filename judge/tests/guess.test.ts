@@ -35,7 +35,7 @@ describe('a game in which nobody knows their own role', () => {
         expect(me(t, seat)).toMatchObject({ cards: [], neighbour: { seat: next, role: real(t, next) } });
         // The role of the next player is the only one in all that the server sends.
         expect(JSON.stringify(t.view(`t${seat}`)).match(/"role":"\w+"/g)).toEqual([`"role":"${real(t, next)}"`]);
-        expect(knownTo(t.view(`t${seat}`).game!, seat, 'zh')).toEqual({ [next]: expect.objectContaining({ role: real(t, next) }) });
+        expect(knownTo(t.view(`t${seat}`).game!, seat, 'zh', '')).toEqual({ [next]: expect.objectContaining({ role: real(t, next) }) });
       }
       expect(JSON.stringify(t.view('screen'))).not.toMatch(/"role":"/);
     }
@@ -114,9 +114,8 @@ describe('a game in which nobody knows their own role', () => {
     t.wait();
     expect(me(t, a).turn!.teammates).toEqual([a, b]);
     expect(me(t, c).turn).toBeNull();
-    // Whoever was wrong is out already, though the table only hears of it at daybreak.
-    expect(me(t, a).turn!.skills[0]!.seats).not.toContain(wrong);
-    expect(() => t.do(`t${a}`, { type: 'move', skill: 'wolfVote', targets: [wrong] })).toThrow('refused');
+    // Whoever was wrong is out already, but the table only hears of it at daybreak, and until then they can still be picked.
+    expect(me(t, a).turn!.skills[0]!.seats).toContain(wrong);
     expect(t.view('screen').game!.seats[wrong - 1]!.out).toBeNull();
     const prey = seatOf(t, 'seer');
     for (const x of [a, b]) t.do(`t${x}`, { type: 'move', skill: 'wolfVote', targets: [prey] });
@@ -134,7 +133,7 @@ describe('a game in which nobody knows their own role', () => {
     while (t.stage.kind === 'night') {
       const { stage } = t;
       if (stage.part === 'wake') asked.push(stage.step);
-      if (stage.part === 'act') calls.push(lineFor(t.view('screen').game!.stage, texts.zh, 'zh'));
+      if (stage.part === 'act') calls.push(lineFor(t.view('screen').game!.stage, texts.zh, 'zh', ''));
       if (stage.part === 'act' && stage.step === 'nightmare') {
         for (const x of [nightmare, villager]) { expect(me(t, x).turn).toBeNull(); expect(() => open(t, x, 'nightmare')).toThrow(); }
       }
@@ -146,7 +145,7 @@ describe('a game in which nobody knows their own role', () => {
       if (stage.part === 'act' && stage.step === 'wolfBeauty') expect(me(t, beauty).turn!.skills.map((k) => k.skill)).toEqual(['charm']);
       t.wait();
     }
-    expect(asked).toEqual(['wolves', 'witch', 'hunter', 'seer']);
+    expect(asked).toEqual(['wolves', 'witch', 'seer', 'hunter']);
     expect(calls[0]).toBe(texts.zh.say.open('梦魇'));
     // From the next night on the Nightmare acts first.
     day(t, seatOf(t, 'hunter'));
@@ -206,7 +205,7 @@ describe('a game in which nobody knows their own role', () => {
       const t = begin(seed, id, players);
       for (let i = 0; i < 600 && t.stage.kind !== 'over'; i++) {
         const { stage } = t;
-        expect(lineFor(t.view('screen').game!.stage, texts.zh, 'zh')).not.toMatch(/undefined|NaN/);
+        expect(lineFor(t.view('screen').game!.stage, texts.zh, 'zh', '')).not.toMatch(/undefined|NaN/);
         if (stage.kind === 'night' && (stage.part === 'wake' || stage.part === 'act')) {
           expect(stepName(stage.step).zh).toBeTruthy();
           for (const x of t.tokens) {

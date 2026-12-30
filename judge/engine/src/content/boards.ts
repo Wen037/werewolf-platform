@@ -3,16 +3,25 @@ import type { RoleName } from './roles.ts';
 
 /** 夜间总顺序。加新角色时，把它的步骤插进来，所有板子自动按这个顺序排。 */
 export const nightOrder = [
-  // 梦魇每晚最先睁眼：先封技能，别人才行动。然后是金宝宝互认、换号码、送技能
-  'nightmare', 'goldenBaby', 'magician', 'eclipseConsort', 'alchemist', 'merchant', 'luckyNotice',
-  'lonelyGirl', 'gravekeeper', 'dancer', 'masker', 'hiddenWolf', 'armorWolf', 'gargoyle', 'mirror', 'dreamer', 'guard', 'awakenedGuard', 'crow', 'foxKit',
-  'wolves', 'awakened', 'wolfWitch', 'wolfBeauty', 'phantomKing', 'witch', 'witcher',
-  // 看开枪状态，要排在用毒之后
-  'hunter', 'dog',
-  // 先叫到的先结算。纯白之女查死狼人算在狼刀和毒药之后，所以也在它们之后睁眼
-  'pureLady', 'seer',
+  // 先手：梦魇先封技能，别人才行动。然后是金宝宝互认、换号码、封锁、送技能、选榜样
+  'nightmare', 'goldenBaby', 'magician', 'eclipseConsort', 'merchant', 'luckyNotice', 'lonelyGirl',
+  // 守护。舞者要排在假面之前，假面才查得到谁在舞池
+  'guard', 'awakenedGuard', 'dreamer', 'dancer',
+  // 不和狼队见面的狼。盗宝大师先选身份，魔镜少女才查得到
+  'hiddenWolf', 'armorWolf', 'treasureMaster', 'gargoyle', 'masker',
+  // 限制狼刀，要排在狼人之前
+  'alchemist', 'foxKit',
+  'wolves', 'awakened', 'wolfWitch', 'wolfBeauty', 'phantomKing',
+  // 女巫要看到刀口
+  'witch', 'poisoner', 'witcher', 'dog',
+  // 查验，要排在模仿之后。纯白之女查死狼人算在狼刀和毒药之后，所以也在它们之后睁眼
+  'seer', 'mirror', 'pureLady', 'gravekeeper',
+  // 猎人看有没有被恐惧
+  'hunter',
   // 夜里没有事做，只在谍影重重里叫一声，让他认出自己
   'idiot', 'knight', 'detective', 'scapegoat', 'pufferfish', 'whiteCat', 'bear', 'sequencePrince', 'curseFox',
+  // 诅咒只影响第二天的投票
+  'crow',
   // 觉醒爪击在下半夜最后
   'ravenClaw',
   // 幸运儿最后行动，行动完才天亮
@@ -24,6 +33,8 @@ const twelve = (gods: RoleName[], wolves: RoleName[], villagers: RoleName[] = ['
   const fill = (list: RoleName[], n: number, role: RoleName) => [...list, ...Array<RoleName>(n - list.length).fill(role)];
   return { roles: [...gods, ...fill(villagers, 4, 'villager'), ...fill(wolves, 8 - gods.length, 'wolf')] };
 };
+
+const TREASURE_GODS: RoleName[] = ['mirror', 'poisoner', 'maskedMan', 'hunter', 'dreamer'];
 
 /** 双身份的胜利条件 */
 const dualWins = ['wolfKillBabies', 'goodKillWolfCards', 'goodKeepQuiet'];
@@ -41,6 +52,12 @@ export const boards = {
   /** 机械装甲狼：15 人，五狼五神五民 */
   mechArmor: {
     roles: ['mirror', 'crow', 'dreamer', 'hunter', 'witch', ...Array<RoleName>(5).fill('villager'), 'hiddenWolf', 'armorWolf', ...Array<RoleName>(3).fill('wolf')],
+  },
+  /** 盗宝大师。这个板子上魔镜少女叫通灵师。15 张牌，扣下一神、一民、一小狼，12 人上场：四神、四民、两小狼、狼王、盗宝大师 */
+  treasure: {
+    roles: [...TREASURE_GODS, ...Array<RoleName>(5).fill('villager'), ...Array<RoleName>(3).fill('wolf'), 'wolfKing', 'treasureMaster'],
+    buries: [TREASURE_GODS, ['villager'], ['wolf']],
+    rules: { firstKnife: false },
   },
   /** 狼美人骑士 */
   beauty: twelve(['seer', 'witch', 'guard', 'knight'], ['wolfBeauty']),

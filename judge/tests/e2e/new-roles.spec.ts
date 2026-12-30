@@ -45,17 +45,17 @@ test('the roles for custom boards are picked, act at night and by day', async ({
     await expect(heading).toBeVisible();
   };
   const fish = await seatOf('河豚');
-  await watch('乌鸦');
-  await to('今晚诅咒谁？');
-  await on(fish).click();
-  await expect(main.getByText('已选').first()).toBeVisible();
-  await shot('3-crow');
-
   // The pack goes with the tester's wolf, so none of the players who act later is gone.
   await watch('白狼王');
   await to('今晚刀谁？');
   await on(await seatOf('羊驼')).click();
   await step();
+
+  await watch('乌鸦');
+  await to('今晚诅咒谁？');
+  await on(fish).click();
+  await expect(main.getByText('已选').first()).toBeVisible();
+  await shot('3-crow');
 
   await to('白天发言');
   await watch('觉醒白狼王');

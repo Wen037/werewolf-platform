@@ -5,7 +5,7 @@ import { boardProblems, checkContent, completeBoard } from './board.ts';
 import { Match } from './match.ts';
 import { emptyNight } from './night-resolver.ts';
 import { phaseOf } from './phases/index.ts';
-import { combosOf, deal, splitTurns } from './deal.ts';
+import { bury, combosOf, deal, splitTurns } from './deal.ts';
 import { ScoreKeeper, type SeatScore } from './score-keeper.ts';
 
 export interface NewGame<Board extends string = string> {
@@ -13,7 +13,7 @@ export interface NewGame<Board extends string = string> {
   board: Board | BoardConfig;
   /** 随机种子。正式对局请用 crypto.getRandomValues 生成，并且不要发给玩家。 */
   seed: number;
-  /** 指定每个座位的身份，测试用；不传就洗牌。每人几张牌时，按座位连着写。 */
+  /** 指定每个座位的身份，测试用；不传就洗牌。每人几张牌时，按座位连着写。有底牌的板子，没写到的牌就是底牌。 */
   roles?: RoleId[];
   /** 开局前临时改的规则 */
   rules?: Record<string, RuleValue>;
@@ -61,7 +61,9 @@ export class Engine<Board extends string = string> {
       exiledToday: null,
       log: [],
     };
-    s.players = deal(this.content, s, b, roles).map((cards, i) => ({
+    const buried = bury(s, b, roles);
+    if (buried.length) s.buried = buried;
+    s.players = deal(this.content, s, b, roles, buried).map((cards, i) => ({
       seat: i + 1, role: cards[0].role, cards, lost: [], combos: combosOf(this.content, cards), absent: false,
       alive: true, out: false, causes: [], usage: {}, granted: [], protections: [], disguise: null, follows: null,
       revoked: [], turned: null, sealed: [], known: false,
@@ -198,6 +200,28 @@ export class Engine<Board extends string = string> {
     const wakes = s.steps.findIndex((id) => m.skillsAt(seat, id).length > 0);
     const early = !m.skillsAt(seat, s.steps[wakes]).some(replaces);
     return early && !(s.phase.kind === 'night' && s.phase.step >= wakes) ? null : { team };
+  }
+
+  /**
+   * 不和狼队见面的狼，从第二夜起每晚告诉他带刀了没有；其他人和其他时候是 null。只能发给本人。
+   * 在狼人之前有自己一步的，从那一步睁眼起才有；没有的（狼鸦之爪、被转化的人），入夜就有。
+   * 谍影重重里他们和狼队一起刀人，不用告诉。
+   */
+  knifeStatus(s: GameState, seat: Seat): boolean | null {
+    if (s.phase.kind !== 'night' || s.round < 2 || s.rules.guessRoles) return null;
+    const m = new Match(this.content, s);
+    const p = m.at(seat);
+    if (!p.alive || p.absent) return null;
+    const { joins } = m.context.roleOf(seat);
+    // 狼鸦之爪：入队以后和狼队一起刀人
+    const joinsLater = Object.values(joins ?? {}).flat().some(isTeamUsable);
+    const pack = s.steps.findIndex((id) => m.skillsAt(seat, id).some((k) => isTeamUsable(k)));
+    if (pack >= 0) return joinsLater ? true : null;
+    const alone = s.steps.findIndex((id) => m.skillsAt(seat, id).some((k) => isNightUsable(k) && k.replacesTeam));
+    if (alone < 0) return joinsLater ? false : null;
+    const wakes = s.steps.findIndex((id) => m.skillsAt(seat, id).length > 0);
+    if (wakes < alone && s.phase.step < wakes) return null;
+    return this.armed(s, seat) !== null;
   }
 
   /** 本人今晚用过的技能和结果，给界面在目标头像上显示；天亮就没有了。只能发给本人。 */

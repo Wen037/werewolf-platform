@@ -1,4 +1,4 @@
-import { roles, type Lang } from '../shared/boards.ts';
+import { nameOn, roles, type Lang } from '../shared/boards.ts';
 import type { GameView, SeatStatus } from '../shared/protocol.ts';
 import { dayTexts } from './day-text.ts';
 
@@ -31,32 +31,36 @@ export const shortNames: Record<string, Record<Lang, string>> = {
   pureLady: { zh: '纯', en: 'Pure' }, awakenedGuard: { zh: '觉守', en: 'AGua' }, crow: { zh: '鸦', en: 'Crow' }, foxKit: { zh: '子狐', en: 'Kit' }, pufferfish: { zh: '豚', en: 'Puff' }, whiteCat: { zh: '猫', en: 'Cat' }, bear: { zh: '熊', en: 'Bear' }, curseFox: { zh: '咒狐', en: 'Fox' },
   detective: { zh: '侦', en: 'Det' }, dog: { zh: '犬', en: 'Dog' }, dancer: { zh: '舞', en: 'Danc' }, merchant: { zh: '商', en: 'Mer' }, villager: { zh: '民', en: 'Vil' },
   lampSeer: { zh: '影', en: 'Shad' }, lonelyGirl: { zh: '混', en: 'Half' }, alpaca: { zh: '驼', en: 'Alp' }, scapegoat: { zh: '羊', en: 'Goat' }, copycat: { zh: '刻', en: 'Copy' },
+  poisoner: { zh: '毒', en: 'Pois' }, maskedMan: { zh: '蒙', en: 'MMan' }, treasureMaster: { zh: '宝', en: 'Trea' },
   [GOOD]: { zh: '好人', en: 'Good' },
 };
+/** For a role that has another name on this board. */
+const shortOn: Record<string, Record<string, Record<Lang, string>>> = { mechArmor: { hiddenWolf: { zh: '机', en: 'Mech' } } };
+const shortName = (role: string, lang: Lang, board: string) => (shortOn[board]?.[role] ?? shortNames[role]!)[lang];
 
-export const roleName = (role: string, lang: Lang) => (role === GOOD ? dayTexts[lang].markGood : (roles[role]?.name[lang] ?? ''));
+export const roleName = (role: string, lang: Lang, board: string) => (role === GOOD ? dayTexts[lang].markGood : roles[role] ? nameOn(role, board, lang) : '');
 export const sideOf = (role: string): Side => (role === GOOD ? 'plain' : roles[role]?.camp === 'wolf' ? 'wolf' : roles[role]?.camp === 'third' ? 'third' : 'good');
 
 const babyName: Record<Lang, string> = { zh: '金宝宝', en: 'Baby' };
 
 /** English names are long, and a seat is small. */
-const label = (role: string, lang: Lang) => {
-  const name = roleName(role, lang);
-  return name.length > 6 ? shortNames[role]![lang] : name;
+const label = (role: string, lang: Lang, board: string) => {
+  const name = roleName(role, lang, board);
+  return name.length > 6 ? shortName(role, lang, board) : name;
 };
-const known = (role: string, lang: Lang): Known => ({ role, text: label(role, lang), full: roleName(role, lang), side: sideOf(role) });
+const known = (role: string, lang: Lang, board: string): Known => ({ role, text: label(role, lang, board), full: roleName(role, lang, board), side: sideOf(role) });
 
 /** The role that everyone at the table was shown. */
-export const shownRole = (s: SeatStatus, lang: Lang) => (s.role ? known(s.role, lang) : undefined);
+export const shownRole = (s: SeatStatus, lang: Lang, board: string) => (s.role ? known(s.role, lang, board) : undefined);
 
 /** The Raven Claw is known to the pack before he belongs to it. */
 const inPack = (mates: number[], roles: Record<number, string> = {}) => [...new Set([...mates, ...Object.keys(roles).map(Number)])];
 
 /** By seat, only from what the server sent this player. What says most comes last. */
-export function knownTo(game: GameView, mySeat: number, lang: Lang): Record<number, Known> {
+export function knownTo(game: GameView, mySeat: number, lang: Lang, board: string): Record<number, Known> {
   const all: Record<number, Known> = {};
   const { me } = game;
-  const put = (seat: number, role: string) => { all[seat] = known(role, lang); };
+  const put = (seat: number, role: string) => { all[seat] = known(role, lang, board); };
   const baby = (seat: number) => { all[seat] = { role: 'baby', text: babyName[lang], full: babyName[lang], side: 'baby' }; };
   const pack = (seats: number[], names: Record<number, string> | undefined) => seats.forEach((x) => put(x, names?.[x] ?? 'wolf'));
 
@@ -88,11 +92,11 @@ export function knownTo(game: GameView, mySeat: number, lang: Lang): Record<numb
   if (own.length) {
     // A lost wolf card still counts for the side.
     const side = me!.turned || [...me!.lost.map((c) => c.role), ...own].some((r) => sideOf(r) === 'wolf') ? 'wolf' : own.length === 1 ? sideOf(own[0]!) : 'good';
-    all[mySeat] = { role: own.join('+'), text: own.length > 1 ? own.map((r) => shortNames[r]![lang]).join('+') : label(own[0]!, lang), full: own.map((r) => roleName(r, lang)).join('+'), side };
+    all[mySeat] = { role: own.join('+'), text: own.length > 1 ? own.map((r) => shortName(r, lang, board)).join('+') : label(own[0]!, lang, board), full: own.map((r) => roleName(r, lang, board)).join('+'), side };
   }
   return all;
 }
 
 /** The player's own guess, for the corner of a seat. Left out where everyone was shown the role, or where it would repeat what is known. */
-export const guessLook = (role: string | undefined, known: Known | undefined, shown: string | null, lang: Lang): { guess?: Guess } =>
-  (!shown || shown === GOOD) && role && shortNames[role] && role !== known?.role ? { guess: { text: roleName(role, lang), short: shortNames[role][lang], side: sideOf(role) } } : {};
+export const guessLook = (role: string | undefined, known: Known | undefined, shown: string | null, lang: Lang, board: string): { guess?: Guess } =>
+  (!shown || shown === GOOD) && role && shortNames[role] && role !== known?.role ? { guess: { text: roleName(role, lang, board), short: shortName(role, lang, board), side: sideOf(role) } } : {};

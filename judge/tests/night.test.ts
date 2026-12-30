@@ -184,7 +184,7 @@ describe('the classic night', () => {
     while (t.stage.kind === 'night') t.wait();
     for (const x of t.tokens) {
       const { past } = t.view(x).game!.me!;
-      const text = pastLines(past, t.seat(x), 'zh').map((l) => l.text).join('\n');
+      const text = pastLines(past, t.seat(x), 'zh', '').map((l) => l.text).join('\n');
       if (wolves.includes(x)) {
         for (const w of wolves) expect(text).toContain(`${t.seat(w)} 号${w === big ? name : '狼人'}`);
       } else {
@@ -202,7 +202,7 @@ describe('the classic night', () => {
     const [fear] = t.turn(big)!.skills;
     t.do(big, { type: 'move', skill: fear!.skill, targets: [t.seat(small)] });
     while (t.stage.kind === 'night') t.wait();
-    const [first] = pastLines(t.view(small).game!.me!.past, t.seat(small), 'zh');
+    const [first] = pastLines(t.view(small).game!.me!.past, t.seat(small), 'zh', '');
     expect(first!.text).toMatch(new RegExp(`狼队：.*${t.seat(big)} 号梦魇.*狼队不能刀`));
   });
 
@@ -229,7 +229,7 @@ describe('the classic night', () => {
       expect(past).toEqual(wolves.includes(x) ? [{ kind: 'chat', night: 1, pack: true, lines: [{ seat: t.seat(wolves[0]!), text: '刀三号' }] }] : []);
     }
     const mate = wolves[1]!;
-    expect(pastLines(t.view(mate).game!.me!.past, t.seat(mate), 'zh')).toContainEqual({ night: '聊天', text: `${t.seat(wolves[0]!)} 号：刀三号` });
+    expect(pastLines(t.view(mate).game!.me!.past, t.seat(mate), 'zh', '')).toContainEqual({ night: '聊天', text: `${t.seat(wolves[0]!)} 号：刀三号` });
     expect(JSON.stringify(t.view('screen'))).not.toContain('刀三号');
   });
 

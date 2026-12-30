@@ -1,4 +1,4 @@
-import { roles, type Lang } from '../shared/boards.ts';
+import { nameOn, type Lang } from '../shared/boards.ts';
 import type { ChatText, PastNote, RobotReply } from '../shared/protocol.ts';
 import { reviewTexts, skillLine } from './review-text.ts';
 
@@ -44,7 +44,7 @@ const replies: Record<Lang, Record<RobotReply['say'], (me: number, target?: numb
 export const chatText = ({ seat, text, robot }: ChatText, lang: Lang): string => (robot ? replies[lang][robot.say](seat, robot.target) : text);
 
 /** For each night, what this player did and was told, then what was written. */
-export function pastLines(all: PastNote[], me: number, lang: Lang): { night: string; text: string }[] {
+export function pastLines(all: PastNote[], me: number, lang: Lang, board: string): { night: string; text: string }[] {
   const t = reviewTexts[lang];
   const w = words[lang];
   const chats = all.filter((n) => n.kind === 'chat');
@@ -52,7 +52,7 @@ export function pastLines(all: PastNote[], me: number, lang: Lang): { night: str
   // The pack is named the first night, and again when it changed.
   const packs = notes.flatMap((n) => {
     const seats = n.kind === 'pack' ? n.mates : n.kind === 'sealed' && n.roles ? Object.keys(n.roles).map(Number) : null;
-    return seats ? [{ n, text: seats.map((x) => t.seats([x]) + ('roles' in n && n.roles?.[x] ? `${lang === 'zh' ? '' : ' '}${roles[n.roles[x]]!.name[lang]}` : '')).join(lang === 'zh' ? '、' : ', ') }] : [];
+    return seats ? [{ n, text: seats.map((x) => t.seats([x]) + ('roles' in n && n.roles?.[x] ? `${lang === 'zh' ? '' : ' '}${nameOn(n.roles[x], board, lang)}` : '')).join(lang === 'zh' ? '、' : ', ') }] : [];
   });
   const packLine = (n: PastNote) => {
     const i = packs.findIndex((p) => p.n === n);
@@ -60,7 +60,7 @@ export function pastLines(all: PastNote[], me: number, lang: Lang): { night: str
   };
   const line = (n: Exclude<PastNote, { kind: 'chat' }>): string => {
     switch (n.kind) {
-      case 'skill': return skillLine(n, lang);
+      case 'skill': return skillLine(n, lang, board);
       case 'babies': return w.babies(t.seats(n.seats));
       // Only the result. Who chose whom was on the screen that night.
       case 'pack': return [...packLine(n), ...(n.target === undefined ? [] : [w.kill(n.target === null ? null : t.seats([n.target]))])].join(t.list);
