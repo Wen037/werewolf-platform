@@ -75,7 +75,7 @@ run('自定义板子', (rnd) => {
 // 谍影重重，人数和身份自己定
 run('自定义谍影重重', (rnd) => {
   // 还不能在这种玩法里用的（shared/boards.ts 的 NOT_GUESSABLE）
-  const not = ['merchant', 'lampSeer', 'awakenedGargoyle', 'lurkingWolf', 'copycat', 'wolf', 'villager', 'treasureMaster', 'psychic', 'poisoner', 'maskedMan'];
+  const not = ['merchant', 'lampSeer', 'awakenedGargoyle', 'lurkingWolf', 'copycat', 'wolf', 'villager', 'treasureMaster', 'poisoner', 'maskedMan'];
   const kinds = (side: string) => (Object.keys(content.roles) as RoleName[]).filter((r) => sideOf(r) === side && !not.includes(r));
   const pick = (list: RoleName[], n: number) => Array.from({ length: n }, () => list.splice(rnd(list.length), 1)[0]);
   const wolves = 2 + rnd(3);

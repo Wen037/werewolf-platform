@@ -94,7 +94,6 @@ export const steps: Record<string, Step> = {
   treasureMaster: { ...step('盗宝大师', 'Treasure Master', 30), confirm: true },
   gargoyle: { ...step('石像鬼', 'Gargoyle'), confirm: true },
   mirror: { ...step('魔镜少女', 'Mirror Girl'), confirm: true },
-  psychic: { ...step('通灵师', 'Psychic'), confirm: true },
   pureLady: { ...step('纯白之女', 'Pure Lady'), confirm: true },
   dreamer: { ...step('摄梦人', 'Dreamer'), confirm: true },
   guard: { ...step('守卫', 'Guard'), confirm: true },

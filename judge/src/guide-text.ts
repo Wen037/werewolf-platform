@@ -1,4 +1,4 @@
-import { MIMICS, sheriffRuns, wolfCanGuard, roles, type Board, type Lang, type Text } from '../shared/boards.ts';
+import { MIMICS, nameOn, sheriffRuns, wolfCanGuard, wordsOn, type Board, type Lang, type Text } from '../shared/boards.ts';
 import type { RoomView, SpeakingFrom, WolfGuard } from '../shared/protocol.ts';
 
 /** One line about a role. `with` leaves it out unless one of these roles is on the same board. */
@@ -31,7 +31,7 @@ export const boardIntros: Record<string, Text> = {
   gargoyle: { zh: '石像鬼不认识狼队，但能查到每个人的具体身份。守墓人能知道放逐对了没有。', en: 'The Gargoyle does not know the pack but sees exact roles. The Gravekeeper learns whether each exile was right.' },
   awakenedGargoyle: { zh: '开局只有三狼，第一夜会有一个坐在狼人旁边的好人被变成狼人，所以好人有五个神职。', en: 'Only three wolves at first, but on night 1 a good player sitting beside a wolf is turned. The good side gets five specials.' },
   mirror: { zh: '没有预言家。魔镜少女能查具体身份，觉醒隐狼能模仿别人的身份来骗她。', en: 'No Seer. The Mirror Girl sees exact roles, and the Hidden Wolf can copy someone\'s role to fool her.' },
-  mechArmor: { zh: '15 人，没有预言家。觉醒隐狼和装甲狼都不认识狼队，各能模仿一个人、学会他的技能，觉醒隐狼先学，装甲狼后学。小狼都出局后，觉醒隐狼先带刀，他也出局了才轮到装甲狼。学了摄梦的狼和摄梦人同一晚选到同一个人，那个人当晚就出局。', en: '15 players and no Seer. The Hidden Wolf and the Armor Wolf do not know the pack. Each may copy one player and learn that skill, the Hidden Wolf first. Once the pack is gone the Hidden Wolf kills, and the Armor Wolf only after that. When a wolf who learned to dream and the Dreamer pick the same player in one night, that player leaves that night.' },
+  mechArmor: { zh: '15 人，没有预言家。机械狼和装甲狼都不认识狼队，各能模仿一个人、学会他的技能，机械狼先学，装甲狼后学。小狼都出局后，机械狼先带刀，他也出局了才轮到装甲狼。学了摄梦的狼和摄梦人同一晚选到同一个人，那个人当晚就出局。', en: '15 players and no Seer. The Mech Wolf and the Armor Wolf do not know the pack. Each may copy one player and learn that skill, the Mech Wolf first. Once the pack is gone the Mech Wolf kills, and the Armor Wolf only after that. When a wolf who learned to dream and the Dreamer pick the same player in one night, that player leaves that night.' },
   treasure: { zh: '共 15 张牌，12 人上场，扣下的三张底牌都归盗宝大师：一张神、一张平民、一张小狼。他每晚选一张当身份，每晚都要换。所以五个神里有一个不在场，只有盗宝大师知道是哪一个。没有预言家和女巫，通灵师查具体身份，毒师只有毒药。', en: '15 cards for 12 players. The three spare ones belong to the Treasure Master: a special, a villager and a Werewolf. He picks one each night, and must change every night. So one of the five specials is missing, and nobody else knows which. No Seer and no Witch: the Psychic sees exact roles, and the Poisoner only has poison.' },
   lampSeer: { zh: '两位预言家看身份时，随机显示为「预言家 1」和「预言家 2」。其中一位是灯影预言家，查到的结果全是反的。', en: 'Two players see themselves as Seer 1 and Seer 2, at random. One of them is the Shadow Seer, whose results are all reversed.' },
   bloodMoon: { zh: '血月使徒自爆，当晚好人的技能全部失效，狼人刀完人就天亮。猎魔人不怕毒药，可以在夜里狩猎狼人。', en: 'When the Blood Moon self-destructs, no good skill works that night, and day breaks after the wolves\' kill. The Demon Hunter is immune to poison and hunts wolves at night.' },
@@ -212,7 +212,7 @@ export const rolePoints: Record<string, Point[]> = {
     p('你算狼人，但不认识狼队，狼队也不认识你。小狼和狼王都出局后，你才能刀人，不管当晚选哪张牌。', 'You count as a wolf, but you and the pack do not know each other. Once the whole pack is out you kill, whichever card you picked.'),
     p('每晚必须选，不能和昨晚一样。时间到了没选，系统随机选。', 'You have to pick every night, never last night\'s card. If time runs out, the pick is random.'),
     p('选好点「确定」，马上能用这张牌的技能。只在当晚和第二天有效。', 'Confirm, and you can use the card\'s skill at once. It lasts for that night and the next day.'),
-    p('通灵师查你，看到的是你当晚选的身份。', 'The Psychic sees the card you picked that night.', 'psychic'),
+    p('通灵师查你，看到的是你当晚选的身份。', 'The Psychic sees the card you picked that night.', 'mirror'),
     p('选毒师：整局只有一瓶毒药，用过以后再选毒师也没有。', 'As the Poisoner you have one poison for the whole game, however often you pick the card.', 'poisoner'),
     p('选蒙面人：夜里要出局时，等大家发完言才走。你是最后一狼时，白天被放逐也留在场上，下一夜多一刀。', 'As the Masked Man you stay until the talk is over if you would leave at night. As the last wolf you also survive an exile, and get an extra kill the next night.', 'maskedMan'),
     p('选小狼或平民没有技能，只用来骗通灵师。不能自爆。', 'The Werewolf and the villager have no skill. They only fool the Psychic. You cannot self-destruct.'),
@@ -378,11 +378,8 @@ export const rolePoints: Record<string, Point[]> = {
   ],
   mirror: [
     p('不能查自己。', 'You cannot check yourself.'),
-    p('觉醒隐狼或装甲狼模仿过别人以后，查到的是他模仿的身份，当晚刚模仿也一样。', 'Once the Hidden Wolf or the Armor Wolf has copied someone, you see the copied role, even on that same night.', 'hiddenWolf', 'armorWolf'),
-  ],
-  psychic: [
-    p('技能和魔镜少女一样，不能查自己。', 'The same skill as the Mirror Girl. You cannot check yourself.'),
     p('盗宝大师每晚换身份，你查到的是他当晚选的那张牌。', 'The Treasure Master changes every night, and you see the card picked that night.', 'treasureMaster'),
+    p('觉醒隐狼或装甲狼模仿过别人以后，查到的是他模仿的身份，当晚刚模仿也一样。', 'Once the Hidden Wolf or the Armor Wolf has copied someone, you see the copied role, even on that same night.', 'hiddenWolf', 'armorWolf'),
   ],
   poisoner: [
     p('第一夜就可以用，也可以一直留着。', 'You may use it on night 1, or keep it.'),
@@ -466,9 +463,9 @@ export const combosOn = (board: Board) => combos.filter((x) => !x.notOn?.(board)
 
 /** The lines about a role that matter on this board. `mimicGives` says what a wolf who mimics learns from each role. */
 export function pointsOf(role: string, board: Board, lang: Lang, mimicGives: Record<string, string>): string[] {
-  const lines = (rolePoints[role] ?? []).filter((x) => !(board.guess && x.usual) && (!x.with || x.with.some((r) => board.roles[r]))).map((x) => x[lang]);
+  const lines = (rolePoints[role] ?? []).filter((x) => !(board.guess && x.usual) && (!x.with || x.with.some((r) => board.roles[r]))).map((x) => wordsOn(x[lang], board.id));
   if (!MIMICS.includes(role)) return lines;
   const learns = Object.keys(board.roles).filter((r) => mimicGives[r]);
   const nothing = lang === 'zh' ? '模仿其他身份，学不到技能。' : 'Any other role teaches you nothing.';
-  return [...lines, ...learns.map((r) => (lang === 'zh' ? `模仿${roles[r]!.name.zh}：${mimicGives[r]}` : `Mimic the ${roles[r]!.name.en}: ${mimicGives[r]}`)), nothing];
+  return [...lines, ...learns.map((r) => (lang === 'zh' ? `模仿${nameOn(r, board.id, lang)}：${mimicGives[r]}` : `Mimic the ${nameOn(r, board.id, lang)}: ${mimicGives[r]}`)), nothing];
 }

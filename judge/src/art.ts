@@ -31,8 +31,6 @@ const files: Record<string, string> = {
   treasureMaster: 'treasure-master',
   poisoner: 'poisoner',
   maskedMan: 'masked-man',
-  // The Mirror Girl by another name.
-  psychic: 'mirror',
   seer: 'seer',
   lampSeer: 'seer',
   witch: 'witch',

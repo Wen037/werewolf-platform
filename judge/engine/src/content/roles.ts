@@ -21,8 +21,6 @@ export const roles = {
   guard: new GodRole({ night: { guard: [k.guard] }, mimicGives: [k.guardAll] }),
   knight: new GodRole({ joins: { knight: [] }, skills: [k.duel], mimicGives: [k.duel] }),
   mirror: new GodRole({ night: { mirror: [k.checkRole] }, mimicGives: [k.checkRole] }),
-  /** 通灵师：技能就是魔镜少女的，只有名字不同 */
-  psychic: new GodRole({ night: { psychic: [k.checkRole] }, mimicGives: [k.checkRole] }),
   /** 毒师：只有一瓶毒药 */
   poisoner: new GodRole({ night: { poisoner: [k.poison] }, mimicGives: [k.poison] }),
   /** 蒙面人 */

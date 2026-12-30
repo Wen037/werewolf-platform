@@ -1,4 +1,4 @@
-import { findBoard, roles, type Lang } from '../shared/boards.ts';
+import { findBoard, nameOn, roles, type Lang } from '../shared/boards.ts';
 import type { PublicEvent } from '../shared/protocol.ts';
 import type { Review, ReviewEvent } from '../shared/review.ts';
 import { stepName } from '../shared/steps.ts';
@@ -214,8 +214,8 @@ const en: Words = {
 };
 export const lineTexts: Record<Lang, Words> = { zh, en };
 
-const dots = (seats: number[]) => seats.join('.');
 const name = (role: string, lang: Lang) => roles[role]!.name[lang];
+const dots = (seats: number[]) => seats.join('.');
 
 /** Of use to the server only, or shown elsewhere on the page. */
 const HIDDEN = new Set(['nightSettled', 'hands', 'speakingOrder', 'gameOver', 'extraLife', 'wounded', 'maskedStand']);
@@ -253,22 +253,22 @@ function nightLine(e: ReviewEvent, review: Review, lang: Lang): Line {
   }
   const by = e.by as number;
   const cards = review.players[by - 1]!.roles;
-  const text = skill(e, lang);
+  const text = skill(e, lang, review.board);
   // The roles of everyone are listed above, so the seat is enough where there is no room.
-  const full = `${t.seat(by)}${lang === 'en' ? ' ' : ''}${roleNames(cards, lang)}`;
+  const full = `${t.seat(by)}${lang === 'en' ? ' ' : ''}${roleNames(cards, lang, review.board)}`;
   const fits = (who: string) => lang === 'en' || [...who, ...text].length <= LINE_MAX;
   return { who: [full, t.seat(by)].find(fits) ?? String(by), text };
 }
 
-function skill(e: ReviewEvent, lang: Lang): string {
+function skill(e: ReviewEvent, lang: Lang, board: string): string {
   const t = lineTexts[lang];
   const seats = dots((e.targets as number[] | undefined) ?? (e.target ? [e.target as number] : []));
-  const found = () => (e.result === 'good' ? reviewTexts[lang].good : e.result === 'wolf' ? reviewTexts[lang].wolf : name(e.result as string, lang));
+  const found = () => (e.result === 'good' ? reviewTexts[lang].good : e.result === 'wolf' ? reviewTexts[lang].wolf : nameOn(e.result as string, board, lang));
   if (e.type === 'openEyes') return t.woke(e.result as boolean | undefined, stepName(e.choice as string)[lang]);
   if (e.type === 'check') return t.checked(seats, found());
   if (e.type === 'peek') return t.peeked(seats, !!e.result);
   if (e.type === 'mimic') return t.mimicked(seats, found());
-  if (e.type === 'pickCard') return t.picked(name(e.choice as string, lang));
+  if (e.type === 'pickCard') return t.picked(nameOn(e.choice as string, board, lang));
   return t.did[e.type]?.(seats, t.gifts[e.choice as string] ?? '') ?? e.type;
 }
 

@@ -55,7 +55,7 @@ function Game({ id, review }: { id: string; review: Review }) {
         <GameLog review={review} />
 
         <h2 className="text-xl">{t.allRoles}</h2>
-        <RoleGrid players={review.players} />
+        <RoleGrid players={review.players} board={review.board} />
 
         <h2 className="text-xl">{t.scores}</h2>
         <ul className="frost px-4">

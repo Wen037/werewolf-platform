@@ -1,4 +1,4 @@
-import { findBoard, roles, type Lang } from '../shared/boards.ts';
+import { findBoard, nameOn, roles, type Lang } from '../shared/boards.ts';
 import { stepName } from '../shared/steps.ts';
 import type { Review } from '../shared/review.ts';
 import { dayTexts } from './day-text.ts';
@@ -205,15 +205,15 @@ const en: Words = {
 export const reviewTexts: Record<Lang, Words> = { zh, en };
 
 /** One use of a skill, without saying whose. */
-export function skillLine({ skill, targets, result, choice }: { skill: string; targets: number[]; result?: unknown; choice?: unknown }, lang: Lang): string {
+export function skillLine({ skill, targets, result, choice }: { skill: string; targets: number[]; result?: unknown; choice?: unknown }, lang: Lang, board: string): string {
   const t = reviewTexts[lang];
   const seats = t.seats(targets);
-  const name = () => (result === 'good' ? t.good : result === 'wolf' ? t.wolf : roles[result as string]!.name[lang]);
+  const name = () => (result === 'good' ? t.good : result === 'wolf' ? t.wolf : nameOn(result as string, board, lang));
   if (skill === 'openEyes') return t.opened(stepName(choice as string)[lang], result as boolean | undefined);
   if (skill === 'check') return t.checked(seats, name());
   if (skill === 'peek') return t.peeked(seats, !!result);
   if (skill === 'mimic') return t.mimicked(seats, name());
-  if (skill === 'pickCard') return t.picked(roles[choice as string]!.name[lang]);
+  if (skill === 'pickCard') return t.picked(nameOn(choice as string, board, lang));
   return t.did[skill]?.(seats, t.gifts[choice as string] ?? '') ?? skill;
 }
 
@@ -229,7 +229,7 @@ export function headOfReview(review: Review, lang: Lang) {
 /** Every number a night or day of this game can have. */
 export const daysOf = (review: Review) => Array.from({ length: Math.max(...review.events.map((e) => e.night ?? e.day ?? 1)) }, (_, i) => i + 1);
 
-export const roleNames = (list: string[], lang: Lang) => list.map((r) => roles[r]!.name[lang]).join(' + ');
+export const roleNames = (list: string[], lang: Lang, board: string) => list.map((r) => nameOn(r, board, lang)).join(' + ');
 export const isWolf = (list: string[]) => list.some((r) => roles[r]!.camp === 'wolf');
 
 export const signed = (n: number) => (n > 0 ? `+${n}` : String(n));

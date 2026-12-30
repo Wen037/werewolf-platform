@@ -41,7 +41,6 @@ describe('the board of the Treasure Master', () => {
   it('is the only one with the Treasure Master, and the two new specials fit the usual way to play', () => {
     expect(boards.filter((b) => b.roles.treasureMaster).map((b) => b.id)).toEqual(['treasure']);
     expect(choicesOf('wolf')).not.toContain('treasureMaster');
-    expect(choicesOf('god')).not.toContain('psychic');
     for (const role of ['poisoner', 'maskedMan']) {
       expect(choicesOf('god')).toContain(role);
       expect(choicesOf('god', 'guess')).not.toContain(role);
@@ -85,9 +84,9 @@ describe('the night of the Treasure Master', () => {
     t.waitFor('treasureMaster');
     t.pick('dreamer');
     expect(t.turn(t.master)).toMatchObject({ used: [{ skill: 'pickCard', choice: 'dreamer' }], skills: [{ skill: 'dream' }] });
-    t.waitFor('psychic');
-    t.use(t.who('psychic'), 'check', t.master);
-    expect(t.turn(t.who('psychic'))!.checked).toEqual([{ seat: t.seat(t.master), result: 'dreamer' }]);
+    t.waitFor('mirror');
+    t.use(t.who('mirror'), 'check', t.master);
+    expect(t.turn(t.who('mirror'))!.checked).toEqual([{ seat: t.seat(t.master), result: 'dreamer' }]);
   });
 
   it('picks by chance when he does not, and tells him in the morning', () => {
@@ -99,8 +98,8 @@ describe('the night of the Treasure Master', () => {
   });
 
   it('calls the special that nobody was dealt all the same', () => {
-    const t = Treasure.deal((x) => x.god === 'psychic');
-    t.waitFor('psychic');
+    const t = Treasure.deal((x) => x.god === 'mirror');
+    t.waitFor('mirror');
     for (const x of t.tokens) expect(t.turn(x), x).toBeNull();
   });
 
@@ -145,7 +144,7 @@ describe('the Masked Man', () => {
 });
 
 it('the review and the notes name the card', () => {
-  expect(skillLine({ skill: 'pickCard', targets: [], choice: 'hunter' }, 'zh')).toBe('选了猎人');
+  expect(skillLine({ skill: 'pickCard', targets: [], choice: 'mirror' }, 'zh', 'treasure')).toBe('选了通灵师');
   const review = { board: 'treasure', players: [{ roles: ['treasureMaster'] }], events: [{ type: 'pickCard', night: 1, by: 1, choice: 'hunter', public: false }, { type: 'wounded', night: 1, by: 1, cause: 'poison', public: false }] } as never;
   expect(linesOf(review, { night: 1 }, 'zh')).toEqual([{ who: '1号盗宝大师', text: '选猎人' }]);
 });

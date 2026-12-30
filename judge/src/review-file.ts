@@ -29,7 +29,7 @@ export function reviewTxt(review: Review, { lang, brand, room, link }: FileInfo)
     `${board} · ${result}`,
     `${date} · ${t.day(review.lastDay)} · ${room}`,
     '',
-    ...section(t.allRoles, review.players.map((p) => `${seatNo(p.seat, lang)} ${p.name}${colon(lang)}${roleNames(p.roles, lang)}`)),
+    ...section(t.allRoles, review.players.map((p) => `${seatNo(p.seat, lang)} ${p.name}${colon(lang)}${roleNames(p.roles, lang, review.board)}`)),
     ...allParts(review, lang).flatMap((part) => section(part.title, part.lines.map(({ who, text, heading }) => (who ? `${who}${heading || lang === 'en' ? colon(lang) : ''}${text}` : text)))),
     ...section(t.scores, ranking(review).map((p) => {
       return `${signed(p.score)} ${seatNo(p.seat, lang)} ${p.name}${p.mvp ? ` [${dayTexts[lang].mvp}]` : ''}${colon(lang)}${scoreText(p.items, lang)}`;
@@ -93,7 +93,7 @@ export function reviewHtml(review: Review, faces: Map<string, string>, { lang, b
 <p class="soft">${esc(`${date} · ${t.day(review.lastDay)} · ${room}`)}</p>
 <h2>${esc(t.allRoles)}</h2>
 <ul class="box roles">
-${review.players.map((p) => `<li${isWolf(p.roles) ? ' class="wolf"' : ''}>${face(p.avatar)}<strong>${esc(seatNo(p.seat, lang))}</strong><span class="role">${esc(roleNames(p.roles, lang))}</span><span class="soft">${esc(p.name)}</span></li>`).join('\n')}
+${review.players.map((p) => `<li${isWolf(p.roles) ? ' class="wolf"' : ''}>${face(p.avatar)}<strong>${esc(seatNo(p.seat, lang))}</strong><span class="role">${esc(roleNames(p.roles, lang, review.board))}</span><span class="soft">${esc(p.name)}</span></li>`).join('\n')}
 </ul>
 <h2>${esc(t.title)}</h2>
 <div class="box">

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { BOARDS, engine, newGame, score, type RoleName } from './api.ts';
 import { SEATS, Table } from './helpers.ts';
 
-const [PSYCHIC, POISONER, MASKED, HUNTER, V1, V2, , , W1, W2, KING, THIEF] = Array.from({ length: 12 }, (_, i) => i + 1);
+const [MIRROR, POISONER, MASKED, HUNTER, V1, V2, , , W1, W2, KING, THIEF] = Array.from({ length: 12 }, (_, i) => i + 1);
 const pick = (choice: string) => ({ type: 'pickCard', seat: THIEF, choice });
 const check = (seat: number, target: number) => ({ type: 'check', seat, target });
 const poison = (seat: number, target: number) => ({ type: 'poison', seat, target });
@@ -38,9 +38,9 @@ test('发牌：扣下一神、一民、一小狼，场上永远是四神、四�
     assert.equal(count(s.buried![0]), 0);
     buried.add(s.buried![0]);
     // 扣下的神也照样叫，听不出他不在
-    assert.deepEqual([...s.steps].sort(), ['dreamer', 'poisoner', 'psychic', 'treasureMaster', 'wolves']);
+    assert.deepEqual([...s.steps].sort(), ['dreamer', 'poisoner', 'mirror', 'treasureMaster', 'wolves']);
     assert.ok(s.steps.indexOf('treasureMaster') < s.steps.indexOf('wolves'));
-    assert.ok(s.steps.indexOf('treasureMaster') < s.steps.indexOf('psychic'));
+    assert.ok(s.steps.indexOf('treasureMaster') < s.steps.indexOf('mirror'));
   }
   assert.equal(buried.size, 5);
 });
@@ -71,10 +71,10 @@ test('没选时随机到摄梦人，梦游的人也马上随机', () => {
 });
 
 test('通灵师查到的是当晚的牌，和魔镜少女一样不能重复查', () => {
-  const t = table().to('treasureMaster').do(pick('villager')).to('psychic').do(check(PSYCHIC, THIEF));
+  const t = table().to('treasureMaster').do(pick('villager')).to('mirror').do(check(MIRROR, THIEF));
   assert.equal(t.s.log.findLast((e) => e.type === 'check')!.result, 'villager');
-  nextNight(t).to('treasureMaster').do(pick('dreamer')).to('psychic').rejects(check(PSYCHIC, THIEF), 'alreadyChecked');
-  assert.equal(nextNight(t).to('psychic').do(check(PSYCHIC, KING)).s.log.findLast((e) => e.type === 'check')!.result, 'wolfKing');
+  nextNight(t).to('treasureMaster').do(pick('dreamer')).to('mirror').rejects(check(MIRROR, THIEF), 'alreadyChecked');
+  assert.equal(nextNight(t).to('mirror').do(check(MIRROR, KING)).s.log.findLast((e) => e.type === 'check')!.result, 'wolfKing');
 });
 
 test('神职牌当晚就有技能，换了牌就没有；毒药一局一瓶', () => {
@@ -83,8 +83,8 @@ test('神职牌当晚就有技能，换了牌就没有；毒药一局一瓶', ()
   nextNight(t).to('treasureMaster').do(pick('villager')).rejects(poison(THIEF, V2), 'noSkill');
   nextNight(t).to('treasureMaster').do(pick('poisoner')).rejects(poison(THIEF, V2), 'potionUsed');
 
-  const psychic = table('psychic').to('treasureMaster').do(pick('psychic')).do(check(THIEF, HUNTER));
-  assert.equal(psychic.s.log.findLast((e) => e.type === 'check')!.result, 'hunter');
+  const mirror = table('mirror').to('treasureMaster').do(pick('mirror')).do(check(THIEF, HUNTER));
+  assert.equal(mirror.s.log.findLast((e) => e.type === 'check')!.result, 'hunter');
 });
 
 test('选了猎人，当天被放逐可以开枪；没选就不能', () => {
@@ -151,8 +151,8 @@ test('最后一狼选了蒙面人：被放逐不出局，下一夜多一刀，�
   let t = exile(nextNight(table('maskedMan', [W1, W2, KING, MASKED]).to('treasureMaster').do(pick('wolf'))).to('treasureMaster').do(pick('maskedMan')), THIEF);
   while (t.kind !== 'night') t.next();
   assert.deepEqual([t.alive(THIEF), t.s.winner], [true, null]);
-  t.to('treasureMaster').do(pick('villager')).to('wolves').do({ type: 'knife', seat: THIEF, target: V1 }).do({ type: 'extraKnife', seat: THIEF, target: PSYCHIC }).dawn();
-  assert.deepEqual([t.alive(V1), t.alive(PSYCHIC)], [false, false]);
+  t.to('treasureMaster').do(pick('villager')).to('wolves').do({ type: 'knife', seat: THIEF, target: V1 }).do({ type: 'extraKnife', seat: THIEF, target: MIRROR }).dawn();
+  assert.deepEqual([t.alive(V1), t.alive(MIRROR)], [false, false]);
   nextNight(t).to('treasureMaster').do(pick('maskedMan')).to('wolves').rejects({ type: 'extraKnife', seat: THIEF, target: V2 }, 'noSkill');
   // 又扛住一次，又多一刀
   t = exile(t, THIEF);

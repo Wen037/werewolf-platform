@@ -7,7 +7,7 @@ export const nightOrder = [
   'nightmare', 'goldenBaby', 'magician', 'eclipseConsort', 'merchant', 'luckyNotice', 'lonelyGirl',
   // 守护。舞者要排在假面之前，假面才查得到谁在舞池
   'guard', 'awakenedGuard', 'dreamer', 'dancer',
-  // 不和狼队见面的狼。盗宝大师先选身份，通灵师才查得到
+  // 不和狼队见面的狼。盗宝大师先选身份，魔镜少女才查得到
   'hiddenWolf', 'armorWolf', 'treasureMaster', 'gargoyle', 'masker',
   // 限制狼刀，要排在狼人之前
   'alchemist', 'foxKit',
@@ -15,7 +15,7 @@ export const nightOrder = [
   // 女巫要看到刀口
   'witch', 'poisoner', 'witcher', 'dog',
   // 查验，要排在模仿之后。纯白之女查死狼人算在狼刀和毒药之后，所以也在它们之后睁眼
-  'seer', 'mirror', 'psychic', 'pureLady', 'gravekeeper',
+  'seer', 'mirror', 'pureLady', 'gravekeeper',
   // 猎人看有没有被恐惧
   'hunter',
   // 夜里没有事做，只在谍影重重里叫一声，让他认出自己
@@ -34,7 +34,7 @@ const twelve = (gods: RoleName[], wolves: RoleName[], villagers: RoleName[] = ['
   return { roles: [...gods, ...fill(villagers, 4, 'villager'), ...fill(wolves, 8 - gods.length, 'wolf')] };
 };
 
-const TREASURE_GODS: RoleName[] = ['psychic', 'poisoner', 'maskedMan', 'hunter', 'dreamer'];
+const TREASURE_GODS: RoleName[] = ['mirror', 'poisoner', 'maskedMan', 'hunter', 'dreamer'];
 
 /** 双身份的胜利条件 */
 const dualWins = ['wolfKillBabies', 'goodKillWolfCards', 'goodKeepQuiet'];
@@ -53,7 +53,7 @@ export const boards = {
   mechArmor: {
     roles: ['mirror', 'crow', 'dreamer', 'hunter', 'witch', ...Array<RoleName>(5).fill('villager'), 'hiddenWolf', 'armorWolf', ...Array<RoleName>(3).fill('wolf')],
   },
-  /** 盗宝大师：15 张牌，扣下一神、一民、一小狼，12 人上场：四神、四民、两小狼、狼王、盗宝大师 */
+  /** 盗宝大师。这个板子上魔镜少女叫通灵师。15 张牌，扣下一神、一民、一小狼，12 人上场：四神、四民、两小狼、狼王、盗宝大师 */
   treasure: {
     roles: [...TREASURE_GODS, ...Array<RoleName>(5).fill('villager'), ...Array<RoleName>(3).fill('wolf'), 'wolfKing', 'treasureMaster'],
     buries: [TREASURE_GODS, ['villager'], ['wolf']],

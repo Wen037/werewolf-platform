@@ -527,17 +527,6 @@
       "en": "The wolves cannot kill you, but a Seer's check removes you. If you are still in when a side would win, you alone win."
     }
   },
-  "psychic": {
-    "name": {
-      "zh": "通灵师",
-      "en": "Psychic"
-    },
-    "camp": "god",
-    "text": {
-      "zh": "每晚查一人的具体身份，不能重复查。",
-      "en": "Sees one exact role a night. No repeats."
-    }
-  },
   "poisoner": {
     "name": {
       "zh": "毒师",

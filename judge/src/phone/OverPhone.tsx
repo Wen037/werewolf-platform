@@ -30,7 +30,7 @@ export function OverPhone({ room, live, waiting, error, send, stage, review }: P
           <h1 className={`text-[44px] leading-tight ${stage.winner === 'wolf' ? 'text-[#ff8ba3]' : 'text-gold'}`}>{title}</h1>
           <p className="text-sm">{sub}</p>
         </div>
-        <RoleGrid players={withFaces(stage.players, room.seats)} mine={mine?.seat} />
+        <RoleGrid players={withFaces(stage.players, room.seats)} board={room.board} mine={mine?.seat} />
         {(mine || stage.mvp.length === 1) && <section className="glass flex flex-col gap-2 p-4">
           {stage.mvp.length === 1 && (
             <strong className={`flex items-center gap-2 wrap-anywhere ${mine ? 'border-b border-white/15 pb-2' : ''}`}>
@@ -72,7 +72,7 @@ export function OverPhone({ room, live, waiting, error, send, stage, review }: P
 export const withFaces = (players: OverStage['players'], seats: SeatView[]) => players.map((p) => ({ ...p, avatar: seats[p.seat - 1]!.avatar }));
 
 /** Everyone's own picture and their role. The game is over, so nothing is secret any more. */
-export function RoleGrid({ players, big = false, mine }: { players: { seat: number; roles: string[]; avatar: string }[]; big?: boolean; mine?: number }) {
+export function RoleGrid({ players, board, big = false, mine }: { players: { seat: number; roles: string[]; avatar: string }[]; board: string; big?: boolean; mine?: number }) {
   const { lang, t } = useLang();
   return (
     <ul className={`grid gap-x-1 gap-y-3 p-4 text-center glass ${big ? 'grid-cols-6 text-lg' : `grid-cols-4 ${lang === 'zh' ? 'text-[13px]' : 'text-[11px]'}`}`}>
@@ -81,7 +81,7 @@ export function RoleGrid({ players, big = false, mine }: { players: { seat: numb
         return (
           <li key={p.seat} className="min-w-0">
             <Avatar seed={p.avatar} className={`mx-auto block ring-[2.5px] ${wolf ? 'ring-[#ff5c7a]' : 'ring-[#8f86b3]'} ${big ? 'size-20' : 'size-13'}`} />
-            <strong className={p.seat === mine ? 'text-[#4fd08f]' : ''}>{t.seatNo(p.seat)}</strong> <span className={`break-keep ${wolf ? 'text-wolf' : ''}`}>{roleNames(p.roles, lang)}</span>
+            <strong className={p.seat === mine ? 'text-[#4fd08f]' : ''}>{t.seatNo(p.seat)}</strong> <span className={`break-keep ${wolf ? 'text-wolf' : ''}`}>{roleNames(p.roles, lang, board)}</span>
           </li>
         );
       })}

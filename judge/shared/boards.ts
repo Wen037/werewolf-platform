@@ -24,6 +24,18 @@ export interface Board {
 export const boards = boardData as unknown as Board[];
 export const roles = roleData as Record<string, { name: Text; camp: Camp; text: Text }>;
 
+/** Some boards call a role by another name. What it does and its id stay the same. */
+const namesOn: Record<string, Record<string, Text>> = {
+  mechArmor: { hiddenWolf: { zh: '机械狼', en: 'Mech Wolf' } },
+  treasure: { mirror: { zh: '通灵师', en: 'Psychic' } },
+};
+/** The boards that do. */
+export const renaming = Object.keys(namesOn);
+export const nameOn = (role: string, board: string, lang: Lang): string => (namesOn[board]?.[role] ?? roles[role]!.name)[lang];
+/** Written text that mentions such a role, with the name it has on this board. */
+export const wordsOn = (text: string, board: string): string =>
+  Object.entries(namesOn[board] ?? {}).reduce((all, [role, name]) => all.replaceAll(roles[role]!.name.zh, name.zh).replaceAll(roles[role]!.name.en, name.en), text);
+
 /** A preset, or a board the host put together. */
 export const findBoard = (id: unknown): Board | undefined => boards.find((b) => b.id === id) ?? readCustom(id);
 
@@ -50,8 +62,8 @@ const SEVERAL = ['wolfKing', 'whiteWolfKing', 'awakenedWhiteWolfKing', 'wolfWitc
 export const canRepeat = (role: string) => SEVERAL.includes(role);
 /** Only make sense when everyone has two cards. */
 const TWO_CARDS = ['copycat', 'lurkingWolf'];
-/** The Treasure Master needs the cards that nobody was dealt. The Psychic is the Mirror Girl by another name. */
-const PRESET_ONLY = ['treasureMaster', 'psychic'];
+/** Needs the cards that nobody was dealt, which only a preset has. */
+const PRESET_ONLY = ['treasureMaster'];
 /** Who can do nothing without someone else. */
 export const partners: Record<string, string> = { dog: 'detective', lampSeer: 'seer', masker: 'dancer' };
 /** These wolves do not wake with the pack. */
@@ -167,7 +179,7 @@ export function dealtRoles({ roles, buries = [] }: Board): Record<string, number
 export function castText(board: Board, lang: Lang): string {
   const list = lang === 'zh' ? '、' : ', ';
   const all = dealtRoles(board);
-  const name = (id: string) => roles[id]!.name[lang] + (all[id]! > 1 ? `×${all[id]}` : '');
+  const name = (id: string) => nameOn(id, board.id, lang) + (all[id]! > 1 ? `×${all[id]}` : '');
   const groups = (board.buries ?? []).filter((g) => g.length > 1);
   const some = groups.map((g) => g.map(name).join(list) + (lang === 'zh' ? `（${g.length} 选 ${g.length - 1}）` : ` (${g.length - 1} of these ${g.length})`));
   return [...some, ...Object.keys(all).filter((id) => !groups.some((g) => g.includes(id))).map(name)].join(list);
@@ -196,7 +208,7 @@ export function skillText(role: string, board: string): Text {
   const { players, cardsEach, guess } = findBoard(board)!;
   if (role === 'scapegoat' && cardsEach === 1) return { zh: '放逐投票再次平票时，由你出局。', en: 'When the exile vote ties a second time, you are out.' };
   if (guess && guessTexts[role]) return guessTexts[role];
-  if (role !== 'witch') return text;
+  if (role !== 'witch') return { zh: wordsOn(text.zh, board), en: wordsOn(text.en, board) };
   return players >= 12 || guess
     ? { zh: '解药、毒药各一瓶，每晚最多用一瓶。不能自救。', en: 'One antidote, one poison, one potion a night. You cannot save yourself.' }
     : { zh: '解药、毒药各一瓶，每晚最多用一瓶。只有第一夜可以自救。', en: 'One antidote, one poison, one potion a night. You can save yourself on night 1 only.' };

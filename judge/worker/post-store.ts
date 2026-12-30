@@ -197,11 +197,11 @@ export class PostStore {
   private async seatsIn(game: string | null): Promise<Map<number, Played>> {
     if (game === null) return new Map();
     const { results } = await this.db
-      .prepare(`SELECT p.account_id AS account, p.seat, (SELECT json_group_array(role_id) FROM (SELECT role_id FROM game_cards WHERE game_id = p.game_id AND seat = p.seat ORDER BY card_no)) AS roles
-        FROM game_players p WHERE p.game_id = ? AND p.account_id IS NOT NULL`)
+      .prepare(`SELECT p.account_id AS account, p.seat, (SELECT json_group_array(role_id) FROM (SELECT role_id FROM game_cards WHERE game_id = p.game_id AND seat = p.seat ORDER BY card_no)) AS roles, g.board_id AS board
+        FROM game_players p JOIN games g ON g.id = p.game_id WHERE p.game_id = ? AND p.account_id IS NOT NULL`)
       .bind(game)
-      .all<{ account: number; seat: number; roles: string }>();
-    return new Map(results.map((r) => [r.account, { seat: r.seat, roles: renamed(JSON.parse(r.roles)) }]));
+      .all<{ account: number; seat: number; roles: string; board: string }>();
+    return new Map(results.map((r) => [r.account, { seat: r.seat, roles: renamed(JSON.parse(r.roles)), board: r.board }]));
   }
 }
 

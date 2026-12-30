@@ -35,6 +35,8 @@ export interface PostSummary extends Entry {
 export interface Played {
   seat: number;
   roles: string[];
+  /** Some boards call a role by another name. */
+  board: string;
 }
 export interface Post extends PostSummary {
   /** The id of the finished game it is about. */

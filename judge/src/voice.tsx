@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import type { Lang } from '../shared/boards.ts';
+import { wordsOn, type Lang } from '../shared/boards.ts';
 import type { ClientMessage, GameView, PublicEvent, Stage } from '../shared/protocol.ts';
 import { COUNTED_BY_DAY, DAWN_COUNTDOWN, steps } from '../shared/steps.ts';
 import { dayTexts, type DayStage } from './day-text.ts';
@@ -12,23 +12,23 @@ import { Sheet } from './ui.tsx';
 type Texts = ReturnType<typeof useLang>['t'];
 
 /** What the judge says in this stage. The big screen shows the same words. */
-export function lineFor(stage: Stage, t: Texts, lang: Lang): string {
+export function lineFor(stage: Stage, t: Texts, lang: Lang, board: string): string {
   if (stage.kind === 'cards') return stage.guess ? t.say.next : t.say.cards;
   if (stage.kind !== 'night') return dayTexts[lang].say(stage);
   if (stage.part === 'fall') return t.say.fall;
   if (stage.part === 'dawn') return t.say.dawn;
-  const step = steps[stage.step]!;
+  const name = wordsOn(steps[stage.step]!.name[lang], board);
   if (stage.step === 'luckyNotice') return stage.part === 'act' ? t.say.notice : t.say.noticeClose;
-  if (stage.part === 'wake') return t.say.guess(step.name[lang]);
-  if (stage.part === 'act' && stage.guess) return t.say.act(step.name[lang]);
-  return stage.part === 'act' ? t.say.open(step.name[lang]) : t.say.close(step.name[lang]);
+  if (stage.part === 'wake') return t.say.guess(name);
+  if (stage.part === 'act' && stage.guess) return t.say.act(name);
+  return stage.part === 'act' ? t.say.open(name) : t.say.close(name);
 }
 
 /** Every line of the night, whichever roles are in the game. */
-export const nightLines = (t: Texts, lang: Lang): string[] => [
-  ...Object.keys(steps).flatMap((step) => (steps[step]!.wakeOnly ? ['close' as const] : ['act', 'close'] as const).map((part) => lineFor({ kind: 'night', night: 1, part, step }, t, lang))),
-  lineFor({ kind: 'night', night: 1, part: 'fall' }, t, lang),
-  lineFor({ kind: 'night', night: 1, part: 'dawn' }, t, lang),
+export const nightLines = (t: Texts, lang: Lang, board: string): string[] => [
+  ...Object.keys(steps).flatMap((step) => (steps[step]!.wakeOnly ? ['close' as const] : ['act', 'close'] as const).map((part) => lineFor({ kind: 'night', night: 1, part, step }, t, lang, board))),
+  lineFor({ kind: 'night', night: 1, part: 'fall' }, t, lang, board),
+  lineFor({ kind: 'night', night: 1, part: 'dawn' }, t, lang, board),
   ...t.say.count,
 ];
 
@@ -71,7 +71,7 @@ export interface Voice {
 }
 
 /** Reads each stage aloud once. Phones only allow sound after a tap, so it always starts off. */
-export function useVoice(code: string, game: GameView | null | undefined, live: boolean, clockGap: number, muted: number, send: (m: ClientMessage) => void): Voice {
+export function useVoice(code: string, board: string, game: GameView | null | undefined, live: boolean, clockGap: number, muted: number, send: (m: ClientMessage) => void): Voice {
   const { t, lang } = useLang();
   const [on, setOn] = useState(false);
   const [volume, setVolume] = useState(80);
@@ -100,8 +100,8 @@ export function useVoice(code: string, game: GameView | null | undefined, live: 
   }, [live, on, hidden, send]);
 
   useEffect(() => {
-    if (on) void prepare(nightLines(t, lang), lang);
-  }, [on, t, lang]);
+    if (on && board) void prepare(nightLines(t, lang, board), lang);
+  }, [on, t, lang, board]);
   const players = game?.seats.length ?? 0;
   useEffect(() => {
     if (on && players) void prepare(dayLines(players, lang), lang);
@@ -114,8 +114,8 @@ export function useVoice(code: string, game: GameView | null | undefined, live: 
   useEffect(() => {
     if (spoken.current === key) return;
     spoken.current = key;
-    if (on && key && stage) speak(lineFor(stage, t, lang), lang, volume, told);
-  }, [key, on, stage, t, lang, volume, told]);
+    if (on && key && stage) speak(lineFor(stage, t, lang, board), lang, volume, told);
+  }, [key, on, stage, t, lang, board, volume, told]);
 
   // Counts down the last seconds of a step and of the night, one number at a time so that it keeps to the clock.
   const counted = stage && (stage.kind === 'night' ? ['wake', 'act', 'dawn'].includes(stage.part) : COUNTED_BY_DAY.includes(stage.kind));
@@ -139,7 +139,7 @@ export function useVoice(code: string, game: GameView | null | undefined, live: 
     music.prepare();
     setLost(false);
     localStorage.setItem(KEY, code);
-    speak(stage ? lineFor(stage, t, lang) : t.voiceSample, lang, volume, told);
+    speak(stage ? lineFor(stage, t, lang, board) : t.voiceSample, lang, volume, told);
   };
   const turnOff = useCallback(() => {
     hush();

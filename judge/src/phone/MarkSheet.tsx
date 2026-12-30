@@ -22,7 +22,7 @@ export function MarkSheet({ seat, board, mark, onMark, onClose }: { seat: number
           return (
             <button key={role} type="button" aria-pressed={mark === role} onClick={() => choose(role)} className={`flex min-h-11 items-center gap-2 rounded-lg border-[1.5px] px-2 py-1 text-left text-sm font-bold ${mark === role ? 'border-gold bg-gold text-ink' : 'border-rule bg-white/6'} ${roles[role]?.camp === 'wolf' && mark !== role ? 'text-wolf' : ''}`}>
               {art && <span aria-hidden="true" className="size-8 flex-none rounded-full bg-[#dcd5ea] bg-size-[170%] bg-top bg-no-repeat" style={{ backgroundImage: `url(${art})` }} />}
-              {roleName(role, lang)}
+              {roleName(role, lang, board)}
             </button>
           );
         })}

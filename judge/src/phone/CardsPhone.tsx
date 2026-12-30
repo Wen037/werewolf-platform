@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps, type RefObject } from 'react';
-import { roles, skillText } from '../../shared/boards.ts';
+import { nameOn, roles, skillText } from '../../shared/boards.ts';
 import { artOf, frameFiles } from '../art.ts';
 import { GuideButton } from '../BoardGuide.tsx';
 import type { CardView, GameView, SeatView } from '../../shared/protocol.ts';
@@ -159,29 +159,29 @@ function Shown({ me, playing, seat, board, turns = false, nights = false, record
   const { neighbour, opened } = me;
   /** This player knows only the next one's role, not their own. */
   const unaware = !!neighbour && !me.cards.length;
-  const past = pastLines(me.past, seat, lang);
+  const past = pastLines(me.past, seat, lang, board);
   const learned = learnedFrom(me.past);
   return (
     <span className="flex min-h-0 min-w-0 flex-1 flex-col items-center gap-3 pb-3">
       <span className="flex h-[min(240px,40dvh-110px)] max-w-full flex-none justify-center gap-3">
-        {cards.map((c, i) => <SmallCard key={i} card={c} state={stateOf(i)} order={two ? orderOf(i) : neighbour ? t.yourCard : null} number={c.role === 'seer' ? me.order : null} />)}
-        {neighbour && <SmallCard card={{ role: neighbour.role, copied: false }} order={t.nextIs(neighbour.seat)} big={unaware} />}
-        {learned && <SmallCard card={{ role: learned.role, copied: false }} order={t.mimicFrom(learned.seat)} />}
+        {cards.map((c, i) => <SmallCard board={board} key={i} card={c} state={stateOf(i)} order={two ? orderOf(i) : neighbour ? t.yourCard : null} number={c.role === 'seer' ? me.order : null} />)}
+        {neighbour && <SmallCard board={board} card={{ role: neighbour.role, copied: false }} order={t.nextIs(neighbour.seat)} big={unaware} />}
+        {learned && <SmallCard board={board} card={{ role: learned.role, copied: false }} order={t.mimicFrom(learned.seat)} />}
       </span>
       <span ref={record} className={`block w-full max-w-72 overflow-y-auto ${two ? 'min-h-36' : 'min-h-27'} rounded-xl bg-[#13112a]/85 px-3 py-2 text-left text-[13px] leading-snug text-soft`}>
         {me.turned && <strong className="block text-[15px] text-[#ff7d97]">{dayTexts[lang].turnedYes}</strong>}
         {turns && !me.turned && <strong className="block">{dayTexts[lang].turnedNo}</strong>}
-        {me.drawn.map((d, i) => <strong key={i} className="block">{dayTexts[lang].drawn(skillLine(d, lang))}</strong>)}
+        {me.drawn.map((d, i) => <strong key={i} className="block">{dayTexts[lang].drawn(skillLine(d, lang, board))}</strong>)}
         {unaware && <span className="block">{opened ? t.ownWrong + (lang === 'zh' ? '。' : '.') : t.ownUnknown}</span>}
         {!unaware && <span className="block">{[...(me.turned ? [] : [wolf ? t.wolfCamp : third ? t.thirdCamp : t.goodCamp]), ...me.combos.map((c) => t.combo[c])].join(' · ')}</span>}
         {cards.map((c, i) => (
           <span key={i} className="mt-1 block">
-            {two && <strong className={stateOf(i) === 'inUse' ? 'text-[#6fe0a5]' : undefined}>{roles[c.role]!.name[lang]}{t.colon}</strong>}{skillText(c.role, board)[lang]}
+            {two && <strong className={stateOf(i) === 'inUse' ? 'text-[#6fe0a5]' : undefined}>{nameOn(c.role, board, lang)}{t.colon}</strong>}{skillText(c.role, board)[lang]}
           </span>
         ))}
         {(me.armed || me.knife !== null) && <span className="mt-1 block">{me.armed || me.knife ? t.armed : t.unarmed}{me.armed && ` ${t.armedPack(me.armed)}`}</span>}
         {me.order && <span className="mt-1 block">{t.seerOrder(me.order)}</span>}
-        {learned && <span className="mt-1 block">{t.mimicked(learned.seat, roles[learned.role]!.name[lang])}{t.colon}{(neighbour && t.mimicInPack[learned.role]) || t.mimicGives[learned.role] || t.mimicNothing}</span>}
+        {learned && <span className="mt-1 block">{t.mimicked(learned.seat, nameOn(learned.role, board, lang))}{t.colon}{(neighbour && t.mimicInPack[learned.role]) || t.mimicGives[learned.role] || t.mimicNothing}</span>}
         {!past.length && nights && <span className="mt-2 block border-t border-[#4a3f70] pt-1">{t.noPast}</span>}
         {past.length > 0 && (
           <span className="mt-2 block border-t border-[#4a3f70] pt-1">
@@ -195,7 +195,7 @@ function Shown({ me, playing, seat, board, turns = false, nights = false, record
 }
 
 /** `number` tells two Seers apart: the judge calls them one after the other. */
-function SmallCard({ card, state, order, number = null, big = !order }: { card: CardView; /** With two cards each. Which one is in use is public, so the colour tells a neighbour nothing new. */ state?: 'gone' | 'inUse'; order: string | null; number?: number | null; big?: boolean }) {
+function SmallCard({ card, board, state, order, number = null, big = !order }: { card: CardView; board: string; /** With two cards each. Which one is in use is public, so the colour tells a neighbour nothing new. */ state?: 'gone' | 'inUse'; order: string | null; number?: number | null; big?: boolean }) {
   const { lang, t } = useLang();
   const art = artOf(card.role);
   return (
@@ -205,7 +205,7 @@ function SmallCard({ card, state, order, number = null, big = !order }: { card: 
         <span className="mx-[4cqw] min-h-0 flex-1 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: art ? `url(${art})` : undefined }} />
         {order && <span className="over-rose block text-xs text-muted in-data-[state=inUse]:font-bold in-data-[state=inUse]:text-[#6fe0a5]">{order}{card.copied && ` · ${t.copied}`}</span>}
         <strong className={`over-rose block font-serif leading-tight font-black ${big ? 'text-xl' : 'text-base'}`}>
-          {roles[card.role]!.name[lang]}
+          {nameOn(card.role, board, lang)}
           {number && <> <span className="align-[-0.12em] text-[1.9em] leading-none text-gold tabular-nums">{number}</span></>}
         </strong>
       </span>
