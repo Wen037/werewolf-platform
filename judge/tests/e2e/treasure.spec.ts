@@ -22,6 +22,8 @@ test('the Treasure Master picks a card, uses it, and has to change the next nigh
   await shot('1-list');
   await page.getByLabel('你的名字').fill('房主');
   await page.getByRole('button', { name: '开测试房间' }).click();
+  // The page before has these buttons too, one for each board.
+  await expect(page.getByRole('button', { name: '开始游戏' })).toBeVisible();
   await page.getByRole('button', { name: '板子说明' }).first().click();
   const guide = page.getByRole('dialog');
   await expect(guide.getByText('第一夜狼人只互相认识', { exact: false })).toBeVisible();

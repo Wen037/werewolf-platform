@@ -167,6 +167,11 @@ test('by day whatever can be tapped now glows, also with the hints off', async (
   expect(await light('技能')).toBe('none');
   await main.getByRole('button', { name: '上警', exact: true }).click();
   await expect(main.locator('[data-glow]')).toHaveCount(0);
+  // The simulated players run by chance. If none did, the only candidate would be elected at once, without a last call.
+  const seats = page.getByRole('group', { name: '切换到谁的手机' }).getByRole('button');
+  await seats.nth(1).click();
+  await main.getByRole('button', { name: '上警', exact: true }).click();
+  await seats.nth(0).click();
   await to(/退水自爆环节/);
   expect(await light('技能')).toContain('rgb(255, 210, 122)');
 });
