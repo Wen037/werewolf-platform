@@ -224,7 +224,8 @@ export type PublicEvent =
   | { type: 'withdraw' | 'sheriffElected' | 'idiotRevealed' | 'lastStand' | 'standIn' | 'disqualified' | 'badgeTaken' | 'exiled' | 'selfDestruct'; seat: number }
   /** `boomFailed`, `induceFailed`: this player is protected, so the talk goes on. `induced`: was made to self-destruct. `venom`: the Pufferfish was killed by the wolves. */
   /** `catRevealed`, `catLeaves`: the White Cat stays for a while, and is out in the end. `stayed`: was shot or named, but is protected. */
-  | { type: 'boomFailed' | 'induceFailed' | 'induced' | 'venom' | 'catRevealed' | 'catLeaves' | 'stayed' | 'rewind' | 'exileHeld'; seat: number }
+  | { type: 'boomFailed' | 'induceFailed' | 'induced' | 'venom' | 'catRevealed' | 'catLeaves' | 'woundedLeaves' | 'stayed' | 'rewind' | 'exileHeld'; seat: number }
+  /** `woundedLeaves`: was hurt last night and stayed until the talk was over. */
   /** `exileHeld`: got the most votes, but the Awakened Guard's shield held, so nobody left today. */
   /** `rewind`: the Sequence Prince undoes the vote. */
   /** The Pufferfish takes everyone who voted for it. */
@@ -331,6 +332,10 @@ export interface TurnView {
   mist?: number[];
   /** The Eclipse Consort turned a skill back, so she has none any more. */
   worked?: true;
+  /** The pack only meets tonight, and may not kill yet. */
+  early?: true;
+  /** The card the Treasure Master used last night, which is not on offer tonight. */
+  lastCard?: string;
   /** The wolves who have yet to confirm the kill. Only for a wolf who has one to decide on. */
   unsure?: number[];
   /** Whom they kill tonight, once all have confirmed; empty for nobody. It is final, also when chance decided a tie. */
@@ -372,7 +377,7 @@ export interface GameView {
   votes: VoteNote[];
   /** The id of the review page, once the finished game is stored. */
   review: string | null;
-  me: { /** Empty while this player does not know their own role. */ cards: CardView[]; /** Dual identity: the cards this player has lost, once that was announced. */ lost: CardView[]; /** The next player's role, on a board where nobody knows their own. */ neighbour?: { seat: number; role: string }; /** Whether this player was right to wake. Missing until they did. */ opened?: { step: string; right: boolean }; combos: string[]; mimic: string | null; /** First or second Seer to wake, on boards with two. */ order: number | null; /** This wolf now kills alone: the seats of the pack, which is gone. */ armed: number[] | null; /** Was turned into a wolf, and has been told so. */ turned: boolean; ready: boolean; /** What chance picked last night, because this player had not. Only for as long as it is shown. */ drawn: DrawnPick[]; /** What this player did and was told on earlier turns. */ past: PastNote[]; turn: TurnView | null; day: DayView | null } | null;
+  me: { /** Empty while this player does not know their own role. */ cards: CardView[]; /** Dual identity: the cards this player has lost, once that was announced. */ lost: CardView[]; /** The next player's role, on a board where nobody knows their own. */ neighbour?: { seat: number; role: string }; /** Whether this player was right to wake. Missing until they did. */ opened?: { step: string; right: boolean }; combos: string[]; mimic: string | null; /** First or second Seer to wake, on boards with two. */ order: number | null; /** This wolf now kills alone: the seats of the pack, which is gone. */ armed: number[] | null; /** At night, from the second on, for a wolf who does not meet the pack: whether to wake with the Werewolves and kill. Null for everyone else. */ knife: boolean | null; /** Was turned into a wolf, and has been told so. */ turned: boolean; ready: boolean; /** What chance picked last night, because this player had not. Only for as long as it is shown. */ drawn: DrawnPick[]; /** What this player did and was told on earlier turns. */ past: PastNote[]; turn: TurnView | null; day: DayView | null } | null;
 }
 
 /** What the robot answers the pack. */

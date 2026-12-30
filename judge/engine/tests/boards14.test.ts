@@ -9,9 +9,9 @@ import { Table } from './helpers.ts';
 /** 白天什么都不做，进入下一夜 */
 const nextNight = (t: Table) => t.toSpeech().next().next();
 
-test('双身份 9 人和 6 人，谍影重重 9 人，其余 15 个板子都是 12 人', () => {
-  const { dualIdentity, dualIdentitySix: six, guessRoles, ...others } = BOARDS;
-  assert.deepEqual([Object.keys(others).length, dualIdentity.roles.length / dualIdentity.cardsEach, six.roles.length / six.cardsEach, guessRoles.roles.length], [15, 9, 6, 9]);
+test('双身份 9 人和 6 人，谍影重重 9 人，机械装甲狼 15 人，盗宝大师 15 张牌 12 人，其余 15 个板子都是 12 人', () => {
+  const { dualIdentity, dualIdentitySix: six, guessRoles, mechArmor, treasure, ...others } = BOARDS;
+  assert.deepEqual([Object.keys(others).length, dualIdentity.roles.length / dualIdentity.cardsEach, six.roles.length / six.cardsEach, guessRoles.roles.length, mechArmor.roles.length, treasure.roles.length - treasure.buries.length], [15, 9, 6, 9, 15, 12]);
   for (const [id, b] of Object.entries(others)) assert.equal(b.roles.length, 12, id);
 });
 
@@ -85,9 +85,9 @@ test('灯影：预言家1、预言家2 先后睁眼，谁先是开局随机的�
   assert.deepEqual([one.s.turns, engine.nightStep(one.s), engine.myTurn(one.s, 11)], [{}, { step: 'seer', number: null }, null]);
 });
 test('本人今晚做了什么：当晚看得到结果，天亮就没有；别人看不到', () => {
-  const t = new Table('mirror').do({ type: 'mimic', seat: 12, target: 3 });
+  const t = new Table('mirror').to('hiddenWolf').do({ type: 'mimic', seat: 12, target: 3 });
   assert.deepEqual(engine.myActions(t.s, 12), [{ type: 'mimic', targets: [3], result: 'hunter', choice: undefined }]);
-  t.to('mirror').do({ type: 'check', seat: 1, target: 9 }).knife(5).to('witch').do({ type: 'save', seat: 2, target: 5 });
+  t.knife(5).to('witch').do({ type: 'save', seat: 2, target: 5 }).to('mirror').do({ type: 'check', seat: 1, target: 9 });
   assert.deepEqual(engine.myActions(t.s, 1), [{ type: 'check', targets: [9], result: 'wolf', choice: undefined }]);
   assert.deepEqual(engine.myActions(t.s, 2).map((x) => [x.type, x.targets]), [['save', [5]]]);
   assert.deepEqual(engine.myActions(t.s, 5), []);

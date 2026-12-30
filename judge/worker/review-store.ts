@@ -1,6 +1,7 @@
 import { GUEST_DAYS, HISTORY_DAYS, type PastGame, type Review } from '../shared/review.ts';
 import { boardConfig } from './board.ts';
 import { firstDay } from './game.ts';
+import { renamed } from './renamed.ts';
 import type { RoomState } from './room-state.ts';
 
 /** The engine's version, see README.md. Stored with each game, because later rules may read its log differently. */
@@ -132,7 +133,7 @@ export class ReviewStore {
         ORDER BY endedAt DESC LIMIT ${HISTORY_MAX}`)
       .bind(account, now - HISTORY_DAYS * 86_400_000)
       .all<Omit<PastGame, 'mine'> & { seat: number | null; won: number; roles: string }>();
-    return results.map(({ seat, won, roles, ...game }) => ({ ...game, mine: seat === null ? null : { seat, won: !!won, roles: JSON.parse(roles) } }));
+    return renamed(results.map(({ seat, won, roles, ...game }) => ({ ...game, mine: seat === null ? null : { seat, won: !!won, roles: JSON.parse(roles) } })));
   }
 
   async find(id: string): Promise<Review | null> {
@@ -146,12 +147,12 @@ export class ReviewStore {
       .first<Pick<Review, 'board' | 'code' | 'winner' | 'lastDay' | 'endedAt'> & Record<'events' | 'players' | 'cards' | 'items', string>>();
     if (!row) {
       const guest = await this.db.prepare('SELECT review FROM guest_reviews WHERE id = ?').bind(id).first<{ review: string }>();
-      return guest && (JSON.parse(guest.review) as Review);
+      return guest && renamed(JSON.parse(guest.review) as Review);
     }
     const { events, players, cards, items, ...game } = row;
     const roles = JSON.parse(cards) as { seat: number; role: string }[];
     const points = JSON.parse(items) as { seat: number; key: string; points: number }[];
-    return {
+    return renamed({
       ...game,
       players: (JSON.parse(players) as Player[]).map(({ seat, name, avatar, won, mvp, score }) => ({
         seat, name, avatar, won: !!won, mvp: !!mvp, score,
@@ -159,6 +160,6 @@ export class ReviewStore {
         items: points.filter((x) => x.seat === seat).map(({ key, points: n }) => ({ key, points: n })),
       })),
       events: JSON.parse(events),
-    };
+    });
   }
 }

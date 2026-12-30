@@ -1,17 +1,18 @@
 import { isNightUsable, NightSkill, type ExileListener, type GameContext, type GameView, type Repeat, type Seat, type Target } from '../../contract/index.ts';
 import { isWolf } from '../camps.ts';
 
-/** 模仿：立即显示成对方的身份，并得到那个角色声明的 mimicGives */
+/** 模仿：立即显示成对方的身份，并得到那个角色声明的 mimicGives。对方自己也模仿过别人，就照他模仿来的身份学；还没模仿过的觉醒隐狼和装甲狼当作小狼。 */
 export class Mimic extends NightSkill {
   readonly id = 'mimic';
   override readonly perGame = { times: 1, code: 'mimicUsed' };
   protected use(g: GameContext, me: Seat, [target]: Target[]) {
-    const { role } = g.at(target.seat);
+    const seen = g.seenRole(target.seat);
+    const role = g.role(seen).copiedAs ?? seen;
     g.disguise(me, role);
     const { mimicGives, night } = g.role(role);
     // 睁眼才看得到的，例如守墓，也要在夜里叫他；他总在自己这一步睁眼，不和对方见面
-    const seen = Object.values(night).flat();
-    for (const k of mimicGives) g.grant(me, k.id, isNightUsable(k) || !seen.includes(k) ? {} : { step: 'hiddenWolf' });
+    const awake = Object.values(night).flat();
+    for (const k of mimicGives) g.grant(me, k.id, isNightUsable(k) || !awake.includes(k) ? {} : { step: Object.keys(g.roleOf(me).night)[0]! });
     return { result: role };
   }
   override info(g: GameView, me: Seat) {

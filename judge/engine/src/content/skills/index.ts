@@ -8,6 +8,7 @@ import { Dream } from './dreams.ts';
 import { Bewitch, Charm, Convert, Curse, Dance, Eclipse, Mask, Mist } from './marks.ts';
 import { PackKnife, Slaughter } from './pack.ts';
 import { Divined, ExtraLife, FearStatus, Flip, Hound, LastStand, MeetBabies, RavenJoin, Roar, StandIn, Turned, Venom } from './passives.ts';
+import { MaskedStand, PickCard, Wounded } from './treasure.ts';
 import { Cloak, Fear, Gift, Mimic, Swap, Worship } from './specials.ts';
 
 // 每个技能只有一个对象，角色引用这些对象
@@ -27,6 +28,11 @@ export const guardAll = new WolfGuard();
 export const checkCamp = new CheckCamp();
 export const falseCheckCamp = new FalseCheckCamp();
 export const checkRole = new CheckRole();
+/** 盗宝大师 */
+export const pickCard = new PickCard();
+export const maskedStand = new MaskedStand();
+/** 蒙面人 */
+export const wounded = new Wounded();
 /** 纯白之女 */
 export const purge = new Purge();
 /** 狼巫 */
@@ -104,4 +110,5 @@ export const skills = skillsById([
   selfDestruct, laterSelfDestruct, bloodMoon, duel, investigate, accuse, shoot, flip, hound, lastStand, turned, standIn, meetBabies, fearStatus,
   purge, hex, ward, wardByDay, curse, bewitch, boomTake, induce, inducedTake, selfDestructAfterInduce, sting, venom, extraLife, divined,
   eclipse, ravenJoin, ravenClaw, mist, revive, rewind, roar,
+  pickCard, maskedStand, wounded,
 ]);

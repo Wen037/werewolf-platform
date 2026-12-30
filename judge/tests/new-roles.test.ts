@@ -618,7 +618,9 @@ it('the Eclipse Consort learns only the next night that a skill bounced back', (
 
 it('any board with the new roles can be played to the end, whatever its players do', () => {
   const fresh = ['whiteWolfKing', 'awakenedWhiteWolfKing', 'wolfWitch', 'pureLady', 'awakenedGuard', 'crow', 'foxKit', 'pufferfish', 'whiteCat', 'bear', 'alpaca', 'curseFox', 'eclipseConsort', 'ravenClaw', 'sequencePrince', 'alchemist'];
-  const boards = customBoards(200).filter((b) => fresh.some((r) => b.roles[r]));
+  // By chance alone, somebody made to self-destruct hardly ever comes up.
+  const induces = Array.from({ length: 24 }, () => ({ roles: { wolf: 1, awakenedWhiteWolfKing: 2, seer: 1, witch: 1, villager: 5 } as Record<string, number> }));
+  const boards = [...customBoards(200).filter((b) => fresh.some((r) => b.roles[r])), ...induces];
   const used = new Set<string>();
   const events = new Set<string>();
   for (const [i, { roles: counts }] of boards.entries()) {

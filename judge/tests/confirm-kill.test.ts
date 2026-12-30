@@ -21,7 +21,7 @@ function attacked(t: Table) {
   t.waitFor('witch');
   return t.s.game!.state.log.find((e) => e.type === 'packKnife')!.target;
 }
-const pastText = (t: Table, x: string) => pastLines(t.view(x).game!.me!.past, t.seat(x), 'zh').map((l) => l.text).join('\n');
+const pastText = (t: Table, x: string) => pastLines(t.view(x).game!.me!.past, t.seat(x), 'zh', '').map((l) => l.text).join('\n');
 
 describe('the pack confirms its kill', () => {
   it('and is told at once whom chance picked in a tie, which then stands', () => {

@@ -109,10 +109,10 @@ test('侦探超时不指定：判违规离场，角色还活着、警徽留着�
 test('违规离场的人：可选的技能不发动，必须用的由系统随机', () => {
   const t = new Table('dance').toSpeech();
   for (const x of [3, 4]) t.s.players[x - 1].absent = true;
-  t.next().next().to('dancer').rejects({ type: 'dance', seat: 4, targets: [1, 2, 3] }, 'absent').to('guard');
-  assert.equal(t.s.players[3].usage.dance.last.length, 3);
-  t.next();
+  t.next().next().to('dancer').rejects({ type: 'dance', seat: 4, targets: [1, 2, 3] }, 'absent');
   assert.deepEqual(t.s.night.shields, []);
+  t.next();
+  assert.equal(t.s.players[3].usage.dance.last.length, 3);
   // 离场的猎人死了也不开枪
   const h = new Table('classic').toSpeech();
   h.s.players[2].absent = true;
@@ -152,7 +152,7 @@ test('舞者自己在舞池：三人不怕狼刀；不在时照样会死', () =>
   assert.equal(dance(night2(), 4, 5, 6).knife(5).to('witch').do({ type: 'save', seat: 2, target: 5 }).dawn().alive(5), true);
 });
 test('舞池出局，守卫救不了；舞者和假面不怕毒', () => {
-  assert.equal(dance(night2(), 5, 9, 10).to('guard').do({ type: 'guard', seat: 3, target: 5 }).dawn().alive(5), false);
+  assert.equal(dance(new Table('dance').toSpeech().next().next().to('guard').do({ type: 'guard', seat: 3, target: 5 }).to('dancer'), 5, 9, 10).dawn().alive(5), false);
   for (const target of [4, 12]) assert.equal(new Table('dance').to('witch').do({ type: 'poison', seat: 2, target }).dawn().alive(target), true);
 });
 test('假面：查人在不在舞池；面具让阵营相反，可以给自己；不能连续两晚给同一人', () => {

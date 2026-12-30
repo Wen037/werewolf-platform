@@ -15,12 +15,26 @@ export interface Board {
   roles: Record<string, number>;
   /** Nobody knows their own role, only the next player's. The day comes first, and at night everyone guesses when to wake. */
   guess?: true;
+  /** Cards nobody is dealt: one of each group, by chance. `roles` counts them too. */
+  buries?: string[][];
   /** Steps that take another time here than in `steps.ts`, unless the host changes it. */
   seconds?: Record<string, number>;
 }
 
 export const boards = boardData as unknown as Board[];
 export const roles = roleData as Record<string, { name: Text; camp: Camp; text: Text }>;
+
+/** Some boards call a role by another name. What it does and its id stay the same. */
+const namesOn: Record<string, Record<string, Text>> = {
+  mechArmor: { hiddenWolf: { zh: '机械狼', en: 'Mech Wolf' } },
+  treasure: { mirror: { zh: '通灵师', en: 'Psychic' } },
+};
+/** The boards that do. */
+export const renaming = Object.keys(namesOn);
+export const nameOn = (role: string, board: string, lang: Lang): string => (namesOn[board]?.[role] ?? roles[role]!.name)[lang];
+/** Written text that mentions such a role, with the name it has on this board. */
+export const wordsOn = (text: string, board: string): string =>
+  Object.entries(namesOn[board] ?? {}).reduce((all, [role, name]) => all.replaceAll(roles[role]!.name.zh, name.zh).replaceAll(roles[role]!.name.en, name.en), text);
 
 /** A preset, or a board the host put together. */
 export const findBoard = (id: unknown): Board | undefined => boards.find((b) => b.id === id) ?? readCustom(id);
@@ -48,17 +62,21 @@ const SEVERAL = ['wolfKing', 'whiteWolfKing', 'awakenedWhiteWolfKing', 'wolfWitc
 export const canRepeat = (role: string) => SEVERAL.includes(role);
 /** Only make sense when everyone has two cards. */
 const TWO_CARDS = ['copycat', 'lurkingWolf'];
+/** Needs the cards that nobody was dealt, which only a preset has. */
+const PRESET_ONLY = ['treasureMaster'];
 /** Who can do nothing without someone else. */
 export const partners: Record<string, string> = { dog: 'detective', lampSeer: 'seer', masker: 'dancer' };
 /** These wolves do not wake with the pack. */
-const LONERS = ['gargoyle', 'hiddenWolf', 'masker', 'ravenClaw'];
+const LONERS = ['gargoyle', 'hiddenWolf', 'armorWolf', 'masker', 'ravenClaw'];
+/** Wolves who may mimic one player and learn that skill. */
+export const MIMICS = ['hiddenWolf', 'armorWolf'];
 /**
  * Where nobody knows their own role, everyone finds out by waking when the role is called. Wolves wake with the pack, whichever
  * kind they are, and roles without anything to do at night get a call of their own (`joins` in the engine). These do not fit yet:
  * the gift may go to somebody who does not know their own skill, two Seers would see each other wake, and a turned player no longer is
  * what they were told.
  */
-const NOT_GUESSABLE = ['merchant', 'lampSeer', 'awakenedGargoyle'];
+const NOT_GUESSABLE = ['merchant', 'lampSeer', 'awakenedGargoyle', 'poisoner', 'maskedMan'];
 
 /**
  * Turning the last Golden Baby into a wolf would leave the wolves no way to win.
@@ -66,9 +84,9 @@ const NOT_GUESSABLE = ['merchant', 'lampSeer', 'awakenedGargoyle'];
  */
 const ONE_CARD = [
   'awakenedGargoyle', 'whiteWolfKing', 'awakenedWhiteWolfKing', 'wolfWitch', 'pureLady', 'awakenedGuard', 'crow', 'foxKit', 'pufferfish', 'whiteCat', 'bear', 'alpaca', 'curseFox',
-  'eclipseConsort', 'ravenClaw', 'sequencePrince', 'alchemist',
+  'eclipseConsort', 'ravenClaw', 'sequencePrince', 'alchemist', 'armorWolf', 'poisoner', 'maskedMan',
 ];
-const fits = (role: string, mode: Mode) => (mode === 'two' ? !ONE_CARD.includes(role) : !TWO_CARDS.includes(role) && !(mode === 'guess' && NOT_GUESSABLE.includes(role)));
+const fits = (role: string, mode: Mode) => !PRESET_ONLY.includes(role) && (mode === 'two' ? !ONE_CARD.includes(role) : !TWO_CARDS.includes(role) && !(mode === 'guess' && NOT_GUESSABLE.includes(role)));
 
 /** What the host can choose from, besides plain wolves and villagers. */
 export const choicesOf = (camp: Camp, mode: Mode = 'usual') => Object.keys(roles).filter((r) => roles[r]!.camp === camp && !MANY.includes(r) && fits(r, mode));
@@ -106,8 +124,8 @@ export function withMode(board: Board, mode: Mode): string {
 /** Somebody can become sheriff, so the host decides where the talk starts. */
 export const sheriffRuns = ({ guess }: Board): boolean => !guess;
 
-/** The Hidden Wolf can learn the Guard's skill, and somebody can use poison, so the host decides what happens when they meet. The Merchant may give a poison away. */
-export const wolfCanGuard = ({ roles: r }: Board): boolean => !!r.hiddenWolf && !!r.guard && !!(r.witch || r.merchant);
+/** A wolf who mimics can learn the Guard's skill, and somebody can use poison, so the host decides what happens when they meet. The Merchant may give a poison away. */
+export const wolfCanGuard = ({ roles: r }: Board): boolean => MIMICS.some((x) => r[x]) && !!r.guard && !!(r.witch || r.poisoner || r.merchant);
 
 /** A robot plays a villager or a plain wolf, so the board needs both. It cannot talk, so it cannot tell the next player a role. */
 export const robotFits = ({ cardsEach, guess, roles: r }: Board): boolean => cardsEach === 1 && !guess && !!r.wolf && !!r.villager;
@@ -150,13 +168,27 @@ export function boardProblem(board: Board): { code: BoardProblem; role?: string 
   return (board.roles.villager ?? 0) < 2 ? { code: 'noBabies' } : null;
 }
 
+/** How many of each role are dealt. Where one of several roles is left out by chance, all of them count, because anyone may be there. */
+export function dealtRoles({ roles, buries = [] }: Board): Record<string, number> {
+  const left = { ...roles };
+  for (const group of buries) if (group.length === 1) left[group[0]!]!--;
+  return left;
+}
+
 /** Everyone in the game, as in "Werewolf×3, Seer". */
-export const castText = (board: Board, lang: Lang) =>
-  Object.entries(board.roles).map(([id, n]) => roles[id]!.name[lang] + (n > 1 ? `×${n}` : '')).join(lang === 'zh' ? '、' : ', ');
+export function castText(board: Board, lang: Lang): string {
+  const list = lang === 'zh' ? '、' : ', ';
+  const all = dealtRoles(board);
+  const name = (id: string) => nameOn(id, board.id, lang) + (all[id]! > 1 ? `×${all[id]}` : '');
+  const groups = (board.buries ?? []).filter((g) => g.length > 1);
+  const some = groups.map((g) => g.map(name).join(list) + (lang === 'zh' ? `（${g.length} 选 ${g.length - 1}）` : ` (${g.length - 1} of these ${g.length})`));
+  return [...some, ...Object.keys(all).filter((id) => !groups.some((g) => g.includes(id))).map(name)].join(list);
+}
 
 export function campCounts(board: Board): Record<Camp, number> {
   const counts = { wolf: 0, god: 0, villager: 0, third: 0 };
   for (const [role, n] of Object.entries(board.roles)) counts[roles[role]!.camp] += n;
+  for (const [role] of board.buries ?? []) counts[roles[role!]!.camp]--;
   return counts;
 }
 
@@ -164,6 +196,7 @@ export function campCounts(board: Board): Record<Camp, number> {
 const guessTexts: Record<string, Text> = {
   gargoyle: { zh: '猜对后每晚和狼队一起刀人。从下一夜起，每晚还能查一人的具体身份。', en: 'Kills with the pack once you guessed right. From the next night on, also sees one exact role a night.' },
   hiddenWolf: { zh: '猜对后每晚和狼队一起刀人。从下一夜起，一局一次，可以模仿一人，学会他的技能。', en: 'Kills with the pack once you guessed right. From the next night on, may mimic one player once a game and learn that skill.' },
+  armorWolf: { zh: '猜对后每晚和狼队一起刀人。从下一夜起，一局一次，可以模仿一人，学会他的技能。在觉醒隐狼之后行动。', en: 'Kills with the pack once you guessed right. From the next night on, may mimic one player once a game and learn that skill. Acts after the Hidden Wolf.' },
   ravenClaw: { zh: '猜对后每晚和狼队一起刀人。入夜时场上狼人不超过两只，你就得到一次挡不住的觉醒爪击。', en: 'Kills with the pack once you guessed right. When two wolves or fewer are left at nightfall, you get one kill that nothing can stop.' },
   masker: { zh: '猜对后每晚和狼队一起刀人。从第二夜起，还能给一人戴面具，让他在舞池里换阵营。', en: "Kills with the pack once you guessed right. From night 2, a mask also flips a dancer's side." },
   detective: { zh: '白天可以翻牌，发言结束后必须指定一人出局。超时算违规离场，当天没人出局。', en: 'Reveals by day, then must remove one player. Out of time is a foul: the Detective leaves the table and nobody is removed.' },
@@ -175,7 +208,7 @@ export function skillText(role: string, board: string): Text {
   const { players, cardsEach, guess } = findBoard(board)!;
   if (role === 'scapegoat' && cardsEach === 1) return { zh: '放逐投票再次平票时，由你出局。', en: 'When the exile vote ties a second time, you are out.' };
   if (guess && guessTexts[role]) return guessTexts[role];
-  if (role !== 'witch') return text;
+  if (role !== 'witch') return { zh: wordsOn(text.zh, board), en: wordsOn(text.en, board) };
   return players >= 12 || guess
     ? { zh: '解药、毒药各一瓶，每晚最多用一瓶。不能自救。', en: 'One antidote, one poison, one potion a night. You cannot save yourself.' }
     : { zh: '解药、毒药各一瓶，每晚最多用一瓶。只有第一夜可以自救。', en: 'One antidote, one poison, one potion a night. You can save yourself on night 1 only.' };

@@ -46,7 +46,7 @@ describe('custom boards', () => {
       }
     }
     expect(findBoard(withMode(findBoard(id)!, 'two'))!.roles).toMatchObject({ wolf: 2, wolfKing: 1 });
-    for (const role of ['nightmare', 'awakenedGargoyle', 'gargoyle', 'hiddenWolf', 'masker', 'ravenClaw', 'lurkingWolf', 'seer']) expect(canRepeat(role), role).toBe(false);
+    for (const role of ['nightmare', 'awakenedGargoyle', 'gargoyle', 'hiddenWolf', 'armorWolf', 'masker', 'ravenClaw', 'lurkingWolf', 'seer']) expect(canRepeat(role), role).toBe(false);
   });
 
   it('are fine for the engine too, and the witch card says what the engine lets her do', () => {

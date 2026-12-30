@@ -5,7 +5,12 @@ import { mistTonight, wolfBewitched } from './marks.ts';
 export class PackKnife extends TeamSkill {
   readonly id = 'wolfVote';
   override teamRefusal(g: GameView, members: Seat[]) {
+    if (this.tooEarly(g)) return 'noKnifeYet';
     return wolfBewitched(g) ? 'sealed' : super.teamRefusal(g, members);
+  }
+  /** 有的板子第一夜不能刀人，狼队只见面 */
+  private tooEarly(g: GameView) {
+    return g.s.round === 1 && g.s.rules.firstKnife === false;
   }
   override refusesTarget(g: GameView, target: Seat) {
     return super.refusesTarget(g, target) ?? (mistTonight(g)?.includes(target) === false ? 'outsideMist' : null);
@@ -27,12 +32,13 @@ export class PackKnife extends TeamSkill {
   }
   override info(g: GameView) {
     const teammates = g.s.players.map((p) => p.seat).filter((x) => g.has(x, this.id));
-    const sealed = this.teamRefusal(g, teammates.filter((x) => g.isAlive(x))) !== null;
+    const early = this.tooEarly(g);
+    const sealed = !early && this.teamRefusal(g, teammates.filter((x) => g.isAlive(x))) !== null;
     const mist = mistTonight(g);
     // 狼队知道狼鸦之爪是谁，他还没有入队也知道
     const raven = g.s.players.map((p) => p.seat).filter((x) => g.has(x, 'ravenJoin') && !teammates.includes(x));
     return {
-      teammates, votes: { ...g.s.night.teamVotes[this.id] }, ...(mist && { mist }), ...(raven.length && { raven }), ...(sealed ? { sealed } : {}),
+      teammates, votes: { ...g.s.night.teamVotes[this.id] }, ...(mist && { mist }), ...(raven.length && { raven }), ...(sealed ? { sealed } : {}), ...(early && { early }),
     };
   }
 }

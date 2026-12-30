@@ -11,7 +11,7 @@ export function engineBoard(id: string): BoardId | BoardConfig {
   const mustDeal = ['goldenBaby'];
   // As on the preset for six, nobody gets two wolves.
   const mustNotDeal = board.players === 6 && content.boards.dualIdentitySix.mustNotDeal;
-  return { roles: Object.entries(roles).flatMap(([role, n]) => Array<string>(n).fill(role)), ...(guess && { rules: { ...content.boards.guessRoles.rules } }), ...(cardsEach > 1 && { cardsEach, mustDeal, ...(mustNotDeal && { mustNotDeal }), wins }) };
+  return { roles: Object.entries(roles).flatMap(([role, n]) => Array<string>(n).fill(role)), ...(guess && { rules: content.boards.guessRoles.rules }), ...(cardsEach > 1 && { cardsEach, mustDeal, ...(mustNotDeal && { mustNotDeal }), wins }) };
 }
 
 export function boardConfig(id: string): BoardConfig {

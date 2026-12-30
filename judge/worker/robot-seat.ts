@@ -14,10 +14,11 @@ const ASK_MS = 8_000;
  * is no reason to suspect it. Everyone else is dealt what is left.
  */
 export function dealWith(board: string, seat: number, seed: number): RoleId[] {
-  const { roles, players } = findBoard(board)!;
+  const { roles, players, buries = [] } = findBoard(board)!;
   const s = { seed };
   const own = nextRandom(s, players) < campCounts(findBoard(board)!).wolf ? 'wolf' : 'villager';
   const deck = Object.entries(roles).flatMap(([role, n]) => Array<RoleId>(n).fill(role));
+  for (const group of buries) deck.splice(deck.indexOf(group[nextRandom(s, group.length)]!), 1);
   deck.splice(deck.indexOf(own), 1);
   for (let i = deck.length - 1; i > 0; i--) {
     const j = nextRandom(s, i + 1);

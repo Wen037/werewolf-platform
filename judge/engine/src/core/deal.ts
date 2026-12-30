@@ -8,11 +8,27 @@ export const lastCardsLast = (content: Content, cards: Card[]): Card[] =>
 export const combosOf = (content: Content, cards: Card[]) =>
   cards.length < 2 ? [] : Object.keys(content.combos).filter((id) => content.combos[id].fits(cards.map((c) => content.roles[c.role])));
 
-/** 发牌：洗牌，每人几张，复刻牌变成同一人的另一张；没凑出板子要的组合就重发。fixed 是测试指定的牌，不洗也不重发。 */
-export function deal(content: Content, s: Pick<GameState, 'seed'>, b: BoardConfig, fixed?: RoleId[]): Card[][] {
+/** 发到人手上的牌有几张 */
+export const dealtCount = (b: BoardConfig): number => b.roles.length - (b.buries?.length ?? 0);
+
+/** 从 all 里去掉 some，一张对一张 */
+function without(all: RoleId[], some: RoleId[]): RoleId[] {
+  const rest = [...all];
+  for (const r of some) if (rest.includes(r)) rest.splice(rest.indexOf(r), 1);
+  return rest;
+}
+
+/** 扣下的底牌：每组随机一张。发给人的牌已经指定时，剩下的就是。 */
+export function bury(s: Pick<GameState, 'seed'>, b: BoardConfig, fixed?: RoleId[]): RoleId[] {
+  if (!b.buries) return [];
+  return fixed ? without(b.roles, fixed) : b.buries.map((group) => group[nextRandom(s, group.length)]);
+}
+
+/** 发牌：洗牌，每人几张，复刻牌变成同一人的另一张；没凑出板子要的组合就重发。fixed 是测试指定的牌，不洗也不重发。buried 是扣下的底牌。 */
+export function deal(content: Content, s: Pick<GameState, 'seed'>, b: BoardConfig, fixed?: RoleId[], buried: RoleId[] = []): Card[][] {
   const each = b.cardsEach ?? 1;
   for (let i = 0; i < 1000; i++) {
-    const deck = fixed ?? shuffle(s, b.roles);
+    const deck = fixed ?? shuffle(s, without(b.roles, buried));
     const hands = Array.from({ length: deck.length / each }, (_, x) => handOf(content, deck.slice(x * each, (x + 1) * each)));
     const found = hands.flatMap((cards) => combosOf(content, cards));
     const count = (list: string[], id: string) => list.filter((x) => x === id).length;

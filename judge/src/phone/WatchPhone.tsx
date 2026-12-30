@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { findBoard } from '../../shared/boards.ts';
+import { findBoard, wordsOn } from '../../shared/boards.ts';
 import { DAWN_COUNTDOWN, nightSeconds, stageSeconds, stepName } from '../../shared/steps.ts';
 import type { GameView } from '../../shared/protocol.ts';
 import { dropTicket } from '../api.ts';
@@ -46,16 +46,16 @@ export function WatchPhone({ game, clockGap, ...phone }: PhoneProps & { game: Ga
 
   const day = dayTexts[lang];
   const stopped = night && game.endsAt === null;
-  const title = stage.kind === 'cards' ? (stage.guess ? t.screenNext : t.screenCards) : !night ? day.heading(stage).title : stopped ? t.voiceGone : step ? stepName(step)[lang] : dawn ? t.compose : t.closeEyes;
+  const title = stage.kind === 'cards' ? (stage.guess ? t.screenNext : t.screenCards) : !night ? day.heading(stage).title : stopped ? t.voiceGone : step ? wordsOn(stepName(step)[lang], room.board) : dawn ? t.compose : t.closeEyes;
   const faces = room.seats.map((s, i) => ({ seat: s.seat, face: faceOf(s, game.seats[i]!) }));
   const seats: SeatLook[] = stage.kind === 'cards'
     ? faces.map((s) => ({ ...s, tone: 'normal', tag: '' }))
     : night
       ? faces.map((s, i) => {
         const gone = goneTag(game.seats[i]!, lang);
-        return { ...s, tone: gone ? 'nightOut' : 'night', tag: gone ?? '', known: shownRole(game.seats[i]!, lang) };
+        return { ...s, tone: gone ? 'nightOut' : 'night', tag: gone ?? '', known: shownRole(game.seats[i]!, lang, room.board) };
       })
-      : daySeats(game, stage, lang).map((look, i) => ({ ...look, ...faces[i]! }));
+      : daySeats(game, stage, lang, room.board).map((look, i) => ({ ...look, ...faces[i]! }));
   const leave = () => {
     send({ type: 'leave' });
     dropTicket('phone', room.code);

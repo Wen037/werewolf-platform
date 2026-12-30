@@ -68,7 +68,7 @@ export class SkillContext implements GameContext {
     return this.at(seat).alive;
   }
   canChoose(seat: Seat): boolean {
-    return this.at(seat).opened?.right !== false && !this.at(seat).revoked.includes('beChosen');
+    return !this.at(seat).revoked.includes('beChosen');
   }
   allDead({ camp, group }: { camp?: CampId; group?: GroupId }): boolean {
     const set = this.s.players.filter((p) => (!camp || this.campOf(p.seat) === camp) && (!group || this.groupOf(p.seat) === group));
@@ -86,6 +86,10 @@ export class SkillContext implements GameContext {
   }
   teamAlive(): boolean {
     return this.m.living().some((p) => this.inTeam(p.seat));
+  }
+  knifeWaits(seat: Seat): boolean {
+    const { knifeAfter } = this.roleOf(seat);
+    return this.teamAlive() || this.m.living().some((p) => p.seat !== seat && knifeAfter.includes(p.role));
   }
   /** 开局以来队伍里的人，算上已经出局的，和掉了那张牌的 */
   team(): Seat[] {

@@ -35,6 +35,12 @@ export interface RoleSpec {
   alwaysLast?: boolean;
   /** 复刻牌：发牌时变成同一人的另一张牌 */
   copiesCard?: boolean;
+  /** 被模仿时当作另一个角色，例如还没学过技能的觉醒隐狼当作小狼 */
+  copiedAs?: RoleId;
+  /** 顶替狼队带刀时，要等这些角色也都出局 */
+  knifeAfter?: RoleId[];
+  /** 要用扣在桌上的底牌（BoardConfig.buries） */
+  usesBuried?: boolean;
 }
 
 /** 角色：阵营、类别，加上一组技能。子类只决定默认的阵营和类别，具体角色是对象。 */
@@ -57,6 +63,9 @@ export abstract class Role {
   readonly concealed: boolean;
   readonly alwaysLast: boolean;
   readonly copiesCard: boolean;
+  readonly copiedAs?: RoleId;
+  readonly knifeAfter: RoleId[];
+  readonly usesBuried: boolean;
 
   constructor(spec: RoleSpec = {}) {
     this.night = spec.night ?? {};
@@ -75,6 +84,9 @@ export abstract class Role {
     this.concealed = spec.concealed ?? false;
     this.alwaysLast = spec.alwaysLast ?? false;
     this.copiesCard = spec.copiesCard ?? false;
+    this.copiedAs = spec.copiedAs;
+    this.knifeAfter = spec.knifeAfter ?? [];
+    this.usesBuried = spec.usesBuried ?? false;
   }
 
   /** 夜里会睁眼的步骤 */

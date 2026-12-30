@@ -9,7 +9,7 @@ const sit = (s: RoomState, token: string, seat: number) => act(s, token, { type:
 
 describe('boards', () => {
   it.each(boards)('$id: roles add up and all are known', (b) => {
-    expect(Object.values(b.roles).reduce((a, n) => a + n)).toBe(b.players * b.cardsEach);
+    expect(Object.values(b.roles).reduce((a, n) => a + n)).toBe(b.players * b.cardsEach + (b.buries?.length ?? 0));
     for (const id of Object.keys(b.roles)) expect(roles).toHaveProperty(id);
   });
 });

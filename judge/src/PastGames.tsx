@@ -35,7 +35,7 @@ export function PastGames({ onOpen }: { onOpen: () => void }) {
                 <Link to={`/g/${id}`} onClick={onOpen} className="flex min-h-11 items-center gap-3 py-3">
                   <div className="min-w-0 flex-1">
                     <strong className="block truncate">{findBoard(board)?.name[lang]}</strong>
-                    <span className="block text-sm">{mine ? `${common.seatNo(mine.seat)} · ${roleNames(mine.roles, lang)}` : t.watched}</span>
+                    <span className="block text-sm">{mine ? `${common.seatNo(mine.seat)} · ${roleNames(mine.roles, lang, board)}` : t.watched}</span>
                     <span className="block text-sm text-muted">{whenText(endedAt, lang)} · {dayTexts[lang].won[winner] ?? dayTexts[lang].wonOther}</span>
                   </div>
                   {mine && <strong className={`flex-none rounded px-2 py-0.5 text-sm ${mine.won ? 'bg-gold text-ink' : 'bg-black/35 text-soft'}`}>{mine.won ? t.won : t.lost}</strong>}

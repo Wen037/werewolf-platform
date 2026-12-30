@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { MyAccount } from '../../shared/protocol.ts';
-import { findBoard, roles } from '../../shared/boards.ts';
+import { findBoard, nameOn, roles } from '../../shared/boards.ts';
 import { COMMENT_MAX, type Comment, type Played, type PostPage as Page } from '../../shared/posts.ts';
 import type { Review } from '../../shared/review.ts';
 import { fetchReview } from '../api.ts';
@@ -49,7 +49,7 @@ export function PostPage() {
     void reload();
     void load();
   };
-  const seatText = (p: Played | null) => p && `${common.seatNo(p.seat)}${lang === 'zh' ? '，' : ', '}${p.roles.map((r) => roles[r]?.name[lang] ?? r).join(' + ')}`;
+  const seatText = (p: Played | null) => p && `${common.seatNo(p.seat)}${lang === 'zh' ? '，' : ', '}${p.roles.map((r) => roles[r] ? nameOn(r, p.board, lang) : r).join(' + ')}`;
   const post = page?.post;
   /** What stands under the words of a floor, and of a reply inside one. */
   const tools = (c: Comment) => (
@@ -199,7 +199,7 @@ function GameBeside({ id }: { id: string }) {
         <p className="text-[15px] text-[#bcd3dc]">{reviewTexts[lang].day(review.lastDay)}</p>
       </div>
       <GameLog review={review} />
-      <RoleGrid players={review.players} />
+      <RoleGrid players={review.players} board={review.board} />
       <Link to={`/g/${id}`} className="btn btn-line flex items-center justify-center">{t.openReview}</Link>
     </aside>
   );

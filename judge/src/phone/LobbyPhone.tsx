@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { boardProblem, castText, findBoard, isCustom, robotFits, sheriffRuns, wolfCanGuard, type Text } from '../../shared/boards.ts';
+import { boardProblem, castText, findBoard, isCustom, robotFits, sheriffRuns, wolfCanGuard, wordsOn, type Text } from '../../shared/boards.ts';
 import { SECONDS_MAX, SECONDS_MIN, SECONDS_STEP, timerName } from '../../shared/steps.ts';
 import { BENCH_SECONDS, SPEAKING_FROM, WOLF_GUARD, type ClientMessage, type ErrorCode } from '../../shared/protocol.ts';
 import { dropTicket } from '../api.ts';
@@ -191,7 +191,7 @@ export function LobbyPhone({ room, live, waiting, done, error, send, voice, cloc
           <p className="text-sm text-muted">{t.secondsHint(SECONDS_MIN, SECONDS_MAX)}</p>
           <div>
             {room.steps.map((id) => (
-              <Stepper key={id} name={timerName(id)[lang]} value={room.seconds[id]!} busy={isWaiting(waiting, 'setSeconds')} onChange={(seconds) => send({ type: 'setSeconds', step: id, seconds })} />
+              <Stepper key={id} name={wordsOn(timerName(id)[lang], room.board)} value={room.seconds[id]!} busy={isWaiting(waiting, 'setSeconds')} onChange={(seconds) => send({ type: 'setSeconds', step: id, seconds })} />
             ))}
           </div>
           <SavedLine saving={isWaiting(waiting, 'setSeconds') || isWaiting(waiting, 'setWolfGuard') || isWaiting(waiting, 'setSpeakingFrom')} done={done} error={error} />

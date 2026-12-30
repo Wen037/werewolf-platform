@@ -162,6 +162,61 @@
     }
   },
   {
+    "id": "mechArmor",
+    "name": {
+      "zh": "机械装甲狼",
+      "en": "Mech and Armor Wolves"
+    },
+    "players": 15,
+    "cardsEach": 1,
+    "roles": {
+      "hiddenWolf": 1,
+      "armorWolf": 1,
+      "wolf": 3,
+      "mirror": 1,
+      "crow": 1,
+      "dreamer": 1,
+      "hunter": 1,
+      "witch": 1,
+      "villager": 5
+    }
+  },
+  {
+    "id": "treasure",
+    "name": {
+      "zh": "盗宝大师",
+      "en": "Treasure Master"
+    },
+    "players": 12,
+    "cardsEach": 1,
+    "roles": {
+      "mirror": 1,
+      "poisoner": 1,
+      "maskedMan": 1,
+      "hunter": 1,
+      "dreamer": 1,
+      "wolf": 3,
+      "wolfKing": 1,
+      "treasureMaster": 1,
+      "villager": 5
+    },
+    "buries": [
+      [
+        "mirror",
+        "poisoner",
+        "maskedMan",
+        "hunter",
+        "dreamer"
+      ],
+      [
+        "villager"
+      ],
+      [
+        "wolf"
+      ]
+    ]
+  },
+  {
     "id": "lampSeer",
     "name": {
       "zh": "灯影预言家",

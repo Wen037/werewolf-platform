@@ -184,7 +184,7 @@ describe('the classic night', () => {
     while (t.stage.kind === 'night') t.wait();
     for (const x of t.tokens) {
       const { past } = t.view(x).game!.me!;
-      const text = pastLines(past, t.seat(x), 'zh').map((l) => l.text).join('\n');
+      const text = pastLines(past, t.seat(x), 'zh', '').map((l) => l.text).join('\n');
       if (wolves.includes(x)) {
         for (const w of wolves) expect(text).toContain(`${t.seat(w)} 号${w === big ? name : '狼人'}`);
       } else {
@@ -202,12 +202,12 @@ describe('the classic night', () => {
     const [fear] = t.turn(big)!.skills;
     t.do(big, { type: 'move', skill: fear!.skill, targets: [t.seat(small)] });
     while (t.stage.kind === 'night') t.wait();
-    const [first] = pastLines(t.view(small).game!.me!.past, t.seat(small), 'zh');
+    const [first] = pastLines(t.view(small).game!.me!.past, t.seat(small), 'zh', '');
     expect(first!.text).toMatch(new RegExp(`狼队：.*${t.seat(big)} 号梦魇.*狼队不能刀`));
   });
 
-  it.each([['mirror', 'hiddenWolf'], ['gargoyle', 'gargoyle'], ['dance', 'masker']])('on %s the wolf that does not meet the pack neither sees it nor is seen', (board, loner) => {
-    const t = Table.start(board, 12, 7);
+  it.each([['mirror', 'hiddenWolf'], ['mechArmor', 'hiddenWolf'], ['mechArmor', 'armorWolf'], ['gargoyle', 'gargoyle'], ['dance', 'masker']])('on %s the wolf that does not meet the pack neither sees it nor is seen', (board, loner) => {
+    const t = Table.start(board, boards.find((b) => b.id === board)!.players, 7);
     const alone = t.who(loner);
     t.do('t1', { type: 'nightfall' });
     t.waitFor('wolves');
@@ -229,7 +229,7 @@ describe('the classic night', () => {
       expect(past).toEqual(wolves.includes(x) ? [{ kind: 'chat', night: 1, pack: true, lines: [{ seat: t.seat(wolves[0]!), text: '刀三号' }] }] : []);
     }
     const mate = wolves[1]!;
-    expect(pastLines(t.view(mate).game!.me!.past, t.seat(mate), 'zh')).toContainEqual({ night: '聊天', text: `${t.seat(wolves[0]!)} 号：刀三号` });
+    expect(pastLines(t.view(mate).game!.me!.past, t.seat(mate), 'zh', '')).toContainEqual({ night: '聊天', text: `${t.seat(wolves[0]!)} 号：刀三号` });
     expect(JSON.stringify(t.view('screen'))).not.toContain('刀三号');
   });
 

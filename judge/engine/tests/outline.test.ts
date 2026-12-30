@@ -153,9 +153,9 @@ test('骑士决斗好人：骑士出局，发言继续；一局一次', () => {
 
 // ── 镜隐迷踪 ──
 const mimic = (target: number, dead: number[] = []) =>
-  new Table('mirror', { dead }).do({ type: 'mimic', seat: 12, target });
-/** 模仿后到第二夜 */
-const night2 = (target: number, dead: number[] = []) => mimic(target, dead).toSpeech().next().next();
+  new Table('mirror', { dead }).to('hiddenWolf').do({ type: 'mimic', seat: 12, target });
+/** 模仿后到第二夜，轮到觉醒隐狼 */
+const night2 = (target: number, dead: number[] = []) => mimic(target, dead).toSpeech().next().next().to('hiddenWolf');
 
 test('觉醒隐狼：模仿后当晚就显示新身份，技能次夜才能用', () => {
   const seen = (t: Table) => t.to('mirror').do({ type: 'check', seat: 1, target: 12 }).last('check')!.result;
@@ -180,7 +180,7 @@ test('觉醒隐狼模仿猎人：天亮生效，被放逐可开枪；猎人被�
 test('觉醒隐狼模仿魔镜少女：可查具体身份，不能重复查', () => {
   const t = night2(1).do({ type: 'check', seat: 12, target: 2 });
   assert.equal(t.last('check')!.result, 'witch');
-  t.toSpeech().next().next().rejects({ type: 'check', seat: 12, target: 2 }, 'alreadyChecked');
+  t.toSpeech().next().next().to('hiddenWolf').rejects({ type: 'check', seat: 12, target: 2 }, 'alreadyChecked');
 });
 test('觉醒隐狼带刀：狼队在时不能刀；全灭后能刀，同晚还能用技能', () => {
   night2(2).to('wolves').rejects({ type: 'knife', seat: 12, target: 5 }, 'noKnife');
@@ -223,8 +223,8 @@ test('最后一名普通狼夜里出局：石像鬼从下一晚起带刀', () =>
   t.to('wolves').do({ type: 'knife', seat: 12, target: 5 });
 });
 test('守墓人只看到好人或狼人；没人被放逐则无结果', () => {
-  const t = new Table('gargoyle').toSpeech().exile(12).sleep();
+  const t = new Table('gargoyle').toSpeech().exile(12).sleep().to('gravekeeper');
   assert.deepEqual(t.info(4), { exiled: 12, side: 'wolf' });
-  t.toSpeech().next().next();
+  t.toSpeech().next().next().to('gravekeeper');
   assert.deepEqual(t.info(4), { exiled: null, side: null });
 });

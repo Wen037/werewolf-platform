@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { roles } from '../../shared/boards.ts';
+import { nameOn } from '../../shared/boards.ts';
 import type { ClientMessage, RoomView, TesterView, TestMove } from '../../shared/protocol.ts';
 import { joinAsScreen, loadTicket, saveTicket } from '../api.ts';
 import { Tick, useFlash } from '../feedback.tsx';
@@ -71,7 +71,7 @@ export function TestBar({ room, live, send }: { room: RoomView; live: boolean; s
         <div role="group" aria-label={t.testSeats} className="flex h-14 items-center gap-2 overflow-x-auto px-3 pb-2">
           {tester?.seats.map((s) => {
             const on = s.seat === tester.watching;
-            const name = [...new Set(s.roles)].map((id) => roles[id]!.name[lang]).join(' + ');
+            const name = [...new Set(s.roles)].map((id) => nameOn(id, room.board, lang)).join(' + ');
             return (
               <button
                 key={s.seat}
@@ -89,19 +89,19 @@ export function TestBar({ room, live, send }: { room: RoomView; live: boolean; s
         </div>
       )}
       {game?.next && ending === game.at && <Confirm title={dayTexts[lang].nextAsk} text={dayTexts[lang].nextIs(game.next)} onNo={() => setEnding('')} onYes={() => send({ type: 'next' })} />}
-      {showLog && tester && <MoveLog tester={tester} onClose={() => setShowLog(false)} />}
+      {showLog && tester && <MoveLog tester={tester} board={room.board} onClose={() => setShowLog(false)} />}
     </aside>
   );
 }
 
 /** What the tester did and what was made up, so that nobody wonders where a result came from. */
-function MoveLog({ tester, onClose }: { tester: TesterView; onClose: () => void }) {
+function MoveLog({ tester, board, onClose }: { tester: TesterView; board: string; onClose: () => void }) {
   const { lang, t } = useLang();
   const words = reviewTexts[lang];
-  const roleOf = (seat: number) => [...new Set(tester.seats[seat - 1]!.roles)].map((id) => roles[id]!.name[lang]).join(' + ');
+  const roleOf = (seat: number) => [...new Set(tester.seats[seat - 1]!.roles)].map((id) => nameOn(id, board, lang)).join(' + ');
   const did = ({ skill, targets, choice }: TestMove) => {
     const at = targets.length ? words.seats(targets) : '';
-    if (skill === 'openEyes') return skillLine({ skill, targets, choice }, lang);
+    if (skill === 'openEyes') return skillLine({ skill, targets, choice }, lang, board);
     if (skill === 'wolfVote' || skill === 'knife') return words.pack('', at || null).replace(/^: /, '');
     return words.did[skill]?.(at, words.gifts[choice ?? ''] ?? '') ?? `${t.skills[skill]?.button ?? dayTexts[lang].skills[skill]?.button ?? ''} ${at}`;
   };
