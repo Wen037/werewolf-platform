@@ -70,10 +70,11 @@ test('没选时随机到摄梦人，梦游的人也马上随机', () => {
   assert.equal(picked.size, 3);
 });
 
-test('通灵师查到的是当晚的牌，和魔镜少女一样不能重复查', () => {
+test('通灵师查到的是当晚的牌，可以重复查同一人', () => {
   const t = table().to('treasureMaster').do(pick('villager')).to('mirror').do(check(MIRROR, THIEF));
   assert.equal(t.s.log.findLast((e) => e.type === 'check')!.result, 'villager');
-  nextNight(t).to('treasureMaster').do(pick('dreamer')).to('mirror').rejects(check(MIRROR, THIEF), 'alreadyChecked');
+  nextNight(t).to('treasureMaster').do(pick('dreamer')).to('mirror').do(check(MIRROR, THIEF));
+  assert.equal(t.s.log.findLast((e) => e.type === 'check')!.result, 'dreamer');
   assert.equal(nextNight(t).to('mirror').do(check(MIRROR, KING)).s.log.findLast((e) => e.type === 'check')!.result, 'wolfKing');
 });
 

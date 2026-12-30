@@ -16,6 +16,8 @@ export const options = {
   speakingFrom: { values: ['sheriff', 'dead'], byDefault: () => 'sheriff' },
   /** 狼队第一夜能不能刀人 */
   firstKnife: { values: [true, false], byDefault: () => true },
+  /** 查具体身份的人能不能重复查同一人 */
+  recheck: { values: [true, false], byDefault: () => false },
   /** 代替放逐投票的人（侦探）超时没有指定：判违规离场，或者不处罚；当天都没有人被放逐 */
   verdictTimeout: { values: ['disqualify', 'noExile'], byDefault: () => 'disqualify' },
   /** 谍影重重：身份要自己猜 */
