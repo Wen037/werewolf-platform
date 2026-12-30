@@ -8,14 +8,14 @@ import type { SeatLook } from './ui.tsx';
 const running = (stage: DayStage) => (stage.kind === 'campaign' || stage.kind === 'lastCall' || stage.kind === 'sheriffVote' ? stage.candidates : []);
 
 /** What everybody may see on the seats by day. The phones and the big screen use the same. */
-export function daySeats(game: GameView, stage: DayStage, lang: Lang): SeatLook[] {
+export function daySeats(game: GameView, stage: DayStage, lang: Lang, board: string): SeatLook[] {
   const t = dayTexts[lang];
   const votes = stage.kind === 'news' ? stage.events.findLast((e): e is Extract<PublicEvent, { votes: unknown }> => 'votes' in e)?.votes : undefined;
   const leaving = new Set(stage.kind === 'news' ? stage.events.flatMap(gone) : []);
 
   return game.seats.map((s): SeatLook => {
     const { seat } = s;
-    const look = (tone: SeatLook['tone'], tag: string): SeatLook => ({ seat, tone, tag, known: shownRole(s, lang), shielded: !s.out && s.shielded, runs: !s.out && running(stage).includes(seat), sheriff: game.sheriff === seat });
+    const look = (tone: SeatLook['tone'], tag: string): SeatLook => ({ seat, tone, tag, known: shownRole(s, lang, board), shielded: !s.out && s.shielded, runs: !s.out && running(stage).includes(seat), sheriff: game.sheriff === seat });
     if (leaving.has(seat) && s.out) return look('leaving', t.way[s.out]);
     if (s.out) return look('away', t.way[s.out]);
     if (s.absent) return look('away', t.absent);

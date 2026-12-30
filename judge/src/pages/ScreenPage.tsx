@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { findBoard } from '../../shared/boards.ts';
+import { findBoard, wordsOn } from '../../shared/boards.ts';
 import type { GameView, RoomView, Ticket } from '../../shared/protocol.ts';
 import { COUNTDOWN, DAWN_COUNTDOWN, stageSeconds, stepName, nightSeconds } from '../../shared/steps.ts';
 import { dropTicket, loadTicket } from '../api.ts';
@@ -30,7 +30,7 @@ function Screen({ ticket }: { ticket: Ticket }) {
   const { lang, t } = useLang();
   const { room, status, clockGap, muted, send } = useRoom(ticket);
   const live = status === 'live';
-  const voice = useVoice(ticket.code, room?.game, live, clockGap, muted, send);
+  const voice = useVoice(ticket.code, room?.board ?? '', room?.game, live, clockGap, muted, send);
   const [open, setOpen] = useState(false);
   const sound = useSoundNote(voice, { elsewhere: !!room?.voice, exposed: false, big: true });
   useWakeLock(true);
@@ -86,13 +86,13 @@ function Table({ room, night, children }: { room: RoomView; night: boolean; chil
   const { lang } = useLang();
   const named = useNamedSeats(room.seats, null, night);
   const stage = room.game?.stage;
-  const day = room.game && stage && stage.kind !== 'cards' && stage.kind !== 'night' ? daySeats(room.game, stage, lang) : null;
+  const day = room.game && stage && stage.kind !== 'cards' && stage.kind !== 'night' ? daySeats(room.game, stage, lang, room.board) : null;
   const seats = named.map((plain, i): SeatLook => {
     if (!room.game || stage?.kind === 'cards') return plain;
     const face = faceOf(room.seats[i]!, room.game.seats[i]!);
     if (day) return { ...day[i]!, tag: day[i]!.tag || plain.tag, face };
     const gone = goneTag(room.game.seats[i]!, lang);
-    const known = shownRole(room.game.seats[i]!, lang);
+    const known = shownRole(room.game.seats[i]!, lang, room.board);
     return gone ? { ...plain, face, known, tone: 'nightOut', tag: gone } : { ...plain, face, known };
   });
   return <SeatColumns seats={seats} robot={robotSeat(room.seats)} big>{children}</SeatColumns>;
@@ -132,11 +132,11 @@ function Judge({ room, game, clockGap, note }: { room: RoomView; game: GameView;
   const waiting = stage.kind === 'night' && game.endsAt === null;
   const away = stage.kind === 'cards' ? room.seats.filter((s) => !s.online).map((s) => s.seat) : [];
   // The judge says less than what is written here. Who voted for whom is listed below.
-  const line = waiting ? t.voiceGoneScreen : stage.kind === 'news' ? stage.events.map(day.newsShown).join(lang === 'zh' ? '' : ' ') : lineFor(stage, t, lang);
+  const line = waiting ? t.voiceGoneScreen : stage.kind === 'news' ? stage.events.map(day.newsShown).join(lang === 'zh' ? '' : ' ') : lineFor(stage, t, lang, room.board);
   const words = stage.kind === 'cards'
     ? { top: t.readyCount(game.ready, room.seats.length), title: stage.guess ? t.screenNext : t.screenCards, foot: t.screenCardsText }
     : stage.kind === 'night'
-      ? { top: t.night(stage.night), title: waiting ? t.voiceGone : step ? stepName(step)[lang] : dawn ? t.compose : t.closeEyes, foot: waiting ? '' : t.noPause }
+      ? { top: t.night(stage.night), title: waiting ? t.voiceGone : step ? wordsOn(stepName(step)[lang], room.board) : dawn ? t.compose : t.closeEyes, foot: waiting ? '' : t.noPause }
       : { top: day.day(stage.day), title: day.heading(stage).title, foot: day.heading(stage).sub };
   return (
     <>
@@ -144,7 +144,7 @@ function Judge({ room, game, clockGap, note }: { room: RoomView; game: GameView;
       <h1 className="text-4xl lg:text-6xl">{words.title}</h1>
       {(stage.kind === 'night' || step) && <strong className={`h-44 text-[11rem] leading-none tabular-nums ${stage.kind === 'night' && left > 0 && left <= COUNTDOWN ? 'text-[#f0a9bc]' : 'text-[#b9aedb]'}`}>{step || (dawn && left <= DAWN_COUNTDOWN) ? left : ''}</strong>}
       {stage.kind === 'news' && stage.events.map((e, i) => 'votes' in e && <div key={i} className="w-full max-w-xl"><VoteList big note={noteOf(game, stage.day, e)} /></div>)}
-      {stage.kind === 'over' ? <RoleGrid players={withFaces(stage.players, room.seats)} big /> : line && (
+      {stage.kind === 'over' ? <RoleGrid players={withFaces(stage.players, room.seats)} board={room.board} big /> : line && (
         <p className="max-w-2xl rounded-xl border-[1.5px] border-[#4a3f70] bg-[#1a1433] px-6 py-3 text-xl">{line}</p>
       )}
       {away.length > 0 && <strong className="text-xl">{t.awayNow(away)}</strong>}

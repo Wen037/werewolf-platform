@@ -22,6 +22,13 @@ export interface Board {
 export const boards = boardData as unknown as Board[];
 export const roles = roleData as Record<string, { name: Text; camp: Camp; text: Text }>;
 
+/** Some boards call a role by another name. What it does and its id stay the same. */
+const namesOn: Record<string, Record<string, Text>> = { mechArmor: { hiddenWolf: { zh: '机械狼', en: 'Mech Wolf' } } };
+export const nameOn = (role: string, board: string, lang: Lang): string => (namesOn[board]?.[role] ?? roles[role]!.name)[lang];
+/** Written text that mentions such a role, with the name it has on this board. */
+export const wordsOn = (text: string, board: string): string =>
+  Object.entries(namesOn[board] ?? {}).reduce((all, [role, name]) => all.replaceAll(roles[role]!.name.zh, name.zh).replaceAll(roles[role]!.name.en, name.en), text);
+
 /** A preset, or a board the host put together. */
 export const findBoard = (id: unknown): Board | undefined => boards.find((b) => b.id === id) ?? readCustom(id);
 
@@ -154,7 +161,7 @@ export function boardProblem(board: Board): { code: BoardProblem; role?: string 
 
 /** Everyone in the game, as in "Werewolf×3, Seer". */
 export const castText = (board: Board, lang: Lang) =>
-  Object.entries(board.roles).map(([id, n]) => roles[id]!.name[lang] + (n > 1 ? `×${n}` : '')).join(lang === 'zh' ? '、' : ', ');
+  Object.entries(board.roles).map(([id, n]) => nameOn(id, board.id, lang) + (n > 1 ? `×${n}` : '')).join(lang === 'zh' ? '、' : ', ');
 
 export function campCounts(board: Board): Record<Camp, number> {
   const counts = { wolf: 0, god: 0, villager: 0, third: 0 };
@@ -178,7 +185,7 @@ export function skillText(role: string, board: string): Text {
   const { players, cardsEach, guess } = findBoard(board)!;
   if (role === 'scapegoat' && cardsEach === 1) return { zh: '放逐投票再次平票时，由你出局。', en: 'When the exile vote ties a second time, you are out.' };
   if (guess && guessTexts[role]) return guessTexts[role];
-  if (role !== 'witch') return text;
+  if (role !== 'witch') return { zh: wordsOn(text.zh, board), en: wordsOn(text.en, board) };
   return players >= 12 || guess
     ? { zh: '解药、毒药各一瓶，每晚最多用一瓶。不能自救。', en: 'One antidote, one poison, one potion a night. You cannot save yourself.' }
     : { zh: '解药、毒药各一瓶，每晚最多用一瓶。只有第一夜可以自救。', en: 'One antidote, one poison, one potion a night. You can save yourself on night 1 only.' };

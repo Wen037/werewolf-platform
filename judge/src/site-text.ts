@@ -58,7 +58,7 @@ export const releases: Release[] = [
     version: '0.7',
     date: '2026-12-30',
     lines: [
-      { zh: '新板子：15 人机械装甲狼，觉醒隐狼和装甲狼各能模仿一个人的技能，装甲狼也能放进自定义板子', en: 'New role set for 15: the Hidden Wolf and the Armor Wolf each copy one player\'s skill. Your own sets can have the Armor Wolf too' },
+      { zh: '新板子：15 人机械装甲狼，机械狼和装甲狼各能模仿一个人的技能，装甲狼也能放进自定义板子', en: 'New role set for 15: the Mech Wolf and the Armor Wolf each copy one player\'s skill. Your own sets can have the Armor Wolf too' },
     ],
   },
   {

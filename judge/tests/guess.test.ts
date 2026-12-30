@@ -35,7 +35,7 @@ describe('a game in which nobody knows their own role', () => {
         expect(me(t, seat)).toMatchObject({ cards: [], neighbour: { seat: next, role: real(t, next) } });
         // The role of the next player is the only one in all that the server sends.
         expect(JSON.stringify(t.view(`t${seat}`)).match(/"role":"\w+"/g)).toEqual([`"role":"${real(t, next)}"`]);
-        expect(knownTo(t.view(`t${seat}`).game!, seat, 'zh')).toEqual({ [next]: expect.objectContaining({ role: real(t, next) }) });
+        expect(knownTo(t.view(`t${seat}`).game!, seat, 'zh', '')).toEqual({ [next]: expect.objectContaining({ role: real(t, next) }) });
       }
       expect(JSON.stringify(t.view('screen'))).not.toMatch(/"role":"/);
     }
@@ -134,7 +134,7 @@ describe('a game in which nobody knows their own role', () => {
     while (t.stage.kind === 'night') {
       const { stage } = t;
       if (stage.part === 'wake') asked.push(stage.step);
-      if (stage.part === 'act') calls.push(lineFor(t.view('screen').game!.stage, texts.zh, 'zh'));
+      if (stage.part === 'act') calls.push(lineFor(t.view('screen').game!.stage, texts.zh, 'zh', ''));
       if (stage.part === 'act' && stage.step === 'nightmare') {
         for (const x of [nightmare, villager]) { expect(me(t, x).turn).toBeNull(); expect(() => open(t, x, 'nightmare')).toThrow(); }
       }
@@ -206,7 +206,7 @@ describe('a game in which nobody knows their own role', () => {
       const t = begin(seed, id, players);
       for (let i = 0; i < 600 && t.stage.kind !== 'over'; i++) {
         const { stage } = t;
-        expect(lineFor(t.view('screen').game!.stage, texts.zh, 'zh')).not.toMatch(/undefined|NaN/);
+        expect(lineFor(t.view('screen').game!.stage, texts.zh, 'zh', '')).not.toMatch(/undefined|NaN/);
         if (stage.kind === 'night' && (stage.part === 'wake' || stage.part === 'act')) {
           expect(stepName(stage.step).zh).toBeTruthy();
           for (const x of t.tokens) {

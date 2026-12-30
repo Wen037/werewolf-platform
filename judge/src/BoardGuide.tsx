@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { campCounts, castText, findBoard, roles, skillText, type Board, type Camp } from '../shared/boards.ts';
+import { campCounts, castText, findBoard, nameOn, roles, skillText, type Board, type Camp } from '../shared/boards.ts';
 import { artOf } from './art.ts';
 import { boardRules, combosOn, introOf, pointsOf, type Picked } from './guide-text.ts';
 import { useLang } from './i18n.tsx';
@@ -87,7 +87,7 @@ export function Guide({ board, picked }: { board: Board; picked?: Picked }) {
                   <span className="absolute inset-x-[8%] top-[11%] bottom-[8%] bg-contain bg-center bg-no-repeat" style={{ backgroundImage: `url(${artOf(role)})` }} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h4 className="font-bold">{roles[role]!.name[lang]}{n > 1 && ` ×${n}`}</h4>
+                  <h4 className="font-bold">{nameOn(role, board.id, lang)}{n > 1 && ` ×${n}`}</h4>
                   <p className="text-[15px]">{skillText(role, board.id)[lang]}</p>
                   {points.length > 0 && (
                     <ul className="mt-1 list-disc pl-4 text-sm text-muted">

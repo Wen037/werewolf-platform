@@ -12,7 +12,7 @@ function until(t: Table, done: (s: Stage) => boolean) {
   }
 }
 const known = (t: Table, token: string) => {
-  const all = knownTo(t.view(token).game!, t.seat(token), 'zh');
+  const all = knownTo(t.view(token).game!, t.seat(token), 'zh', '');
   return Object.fromEntries(Object.entries(all).map(([seat, k]) => [seat, k.role]));
 };
 
@@ -44,9 +44,9 @@ describe('who a player is, on top of a seat', () => {
 
   it('is not repeated as a guess', () => {
     const wolf = { role: 'wolf', text: '狼人', full: '狼人', side: 'wolf' as const };
-    expect(guessLook('wolf', wolf, null, 'zh')).toEqual({});
-    expect(guessLook('seer', wolf, null, 'zh')).toEqual({ guess: { text: '预言家', short: '预', side: 'good' } });
-    expect(guessLook('seer', wolf, 'wolf', 'zh')).toEqual({});
+    expect(guessLook('wolf', wolf, null, 'zh', '')).toEqual({});
+    expect(guessLook('seer', wolf, null, 'zh', '')).toEqual({ guess: { text: '预言家', short: '预', side: 'good' } });
+    expect(guessLook('seer', wolf, 'wolf', 'zh', '')).toEqual({});
   });
 
   it('is good for everyone after a Knight lost the duel, with room for a guess and for what a player already knew', () => {
@@ -60,13 +60,13 @@ describe('who a player is, on top of a seat', () => {
 
     for (const x of t.tokens) expect(known(t, x)[target], cast[x]).toBe(x === who('witch') ? 'witch' : GOOD);
     const { game } = t.view(who('seer'));
-    const good = knownTo(game!, t.seat(who('seer')), 'zh')[target]!;
+    const good = knownTo(game!, t.seat(who('seer')), 'zh', '')[target]!;
     expect(good).toMatchObject({ text: '好人', side: 'plain' });
-    expect(guessLook('witch', good, game!.seats[target - 1]!.role, 'zh')).toMatchObject({ guess: { short: '女' } });
-    expect(guessLook(GOOD, good, game!.seats[target - 1]!.role, 'zh')).toEqual({});
+    expect(guessLook('witch', good, game!.seats[target - 1]!.role, 'zh', '')).toMatchObject({ guess: { short: '女' } });
+    expect(guessLook(GOOD, good, game!.seats[target - 1]!.role, 'zh', '')).toEqual({});
 
     const learned = { ...game!, me: { ...game!.me!, past: [{ kind: 'skill' as const, night: 1, skill: 'mimic' as const, targets: [target], result: 'witch' }] } };
-    expect(knownTo(learned, t.seat(who('seer')), 'zh')[target]!.role).toBe('witch');
+    expect(knownTo(learned, t.seat(who('seer')), 'zh', '')[target]!.role).toBe('witch');
   });
 });
 

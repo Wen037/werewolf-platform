@@ -36,7 +36,7 @@ describe('recordings of the judge', () => {
   });
 
   it('calls the first and the second Seer by number', () => {
-    const call = (part: 'act' | 'close', step: string, lang: 'zh' | 'en') => lineFor({ kind: 'night', night: 1, part, step }, texts[lang], lang);
+    const call = (part: 'act' | 'close', step: string, lang: 'zh' | 'en') => lineFor({ kind: 'night', night: 1, part, step }, texts[lang], lang, '');
     expect(call('act', 'seer2', 'zh')).toBe('预言家 2 号，请睁眼。');
     expect(call('close', 'seer1', 'zh')).toBe('预言家 1 号，请闭眼。');
     expect(call('act', 'seer', 'zh')).toBe('预言家请睁眼。');
