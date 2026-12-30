@@ -11,7 +11,7 @@ async function showPhone(seat: Locator) {
 }
 
 test('the Treasure Master picks a card, uses it, and has to change the next night', async ({ page }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(240_000);
   const shot = async (name: string) => { if (shots) await page.screenshot({ path: `${shots}/${name}.png` }); };
   const step = await stepper(page);
   await page.goto('/test');
@@ -62,9 +62,23 @@ test('the Treasure Master picks a card, uses it, and has to change the next nigh
   await expect(main.getByText('第二夜起刀人')).toBeVisible();
   await shot('7-wolves');
 
-  await watch(/盗宝大师/);
-  await to('今晚用哪张身份？');
-  await expect(main.getByText(`昨晚是${name}`)).toBeVisible();
+  // The others vote and use their skills by chance, so he may be out by now. Then deal again.
+  const stage = () => page.evaluate(() => document.documentElement.dataset.stage ?? '');
+  const asked = main.getByRole('heading', { name: '今晚用哪张身份？' });
+  let deal = 0;
+  for (; deal < 6; deal++) {
+    if (deal) {
+      await page.getByRole('button', { name: '重新发身份' }).click();
+      await expect.poll(stage).toContain(':cards:');
+    }
+    await watch(/盗宝大师/);
+    while (!(await stage()).includes('night:2:act:treasureMaster')) await step();
+    if (await asked.count()) break;
+  }
+  await expect(asked).toBeVisible();
+  const last = (await main.getByText(/昨晚是/).textContent())!.match(/昨晚是([^，]+)/)![1]!;
+  if (!deal) expect(last).toBe(name);
   await expect(cards).toHaveCount(2);
+  await expect(main.getByRole('button', { name: last, exact: true })).toHaveCount(0);
   await shot('8-second-night');
 });
