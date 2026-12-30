@@ -179,7 +179,7 @@ function Shown({ me, playing, seat, board, turns = false, nights = false, record
             {two && <strong className={stateOf(i) === 'inUse' ? 'text-[#6fe0a5]' : undefined}>{roles[c.role]!.name[lang]}{t.colon}</strong>}{skillText(c.role, board)[lang]}
           </span>
         ))}
-        {me.armed && <span className="mt-1 block">{t.armed}{lang === 'zh' ? '。' : '. '}{t.armedPack(me.armed)}</span>}
+        {(me.armed || me.knife !== null) && <span className="mt-1 block">{me.armed || me.knife ? t.armed : t.unarmed}{me.armed && ` ${t.armedPack(me.armed)}`}</span>}
         {me.order && <span className="mt-1 block">{t.seerOrder(me.order)}</span>}
         {learned && <span className="mt-1 block">{t.mimicked(learned.seat, roles[learned.role]!.name[lang])}{t.colon}{(neighbour && t.mimicInPack[learned.role]) || t.mimicGives[learned.role] || t.mimicNothing}</span>}
         {!past.length && nights && <span className="mt-2 block border-t border-[#4a3f70] pt-1">{t.noPast}</span>}

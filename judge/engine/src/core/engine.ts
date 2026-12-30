@@ -202,6 +202,28 @@ export class Engine<Board extends string = string> {
     return early && !(s.phase.kind === 'night' && s.phase.step >= wakes) ? null : { team };
   }
 
+  /**
+   * 不和狼队见面的狼，从第二夜起每晚告诉他带刀了没有；其他人和其他时候是 null。只能发给本人。
+   * 在狼人之前有自己一步的，从那一步睁眼起才有；没有的（狼鸦之爪、被转化的人），入夜就有。
+   * 谍影重重里他们和狼队一起刀人，不用告诉。
+   */
+  knifeStatus(s: GameState, seat: Seat): boolean | null {
+    if (s.phase.kind !== 'night' || s.round < 2 || s.rules.guessRoles) return null;
+    const m = new Match(this.content, s);
+    const p = m.at(seat);
+    if (!p.alive || p.absent) return null;
+    const { joins } = m.context.roleOf(seat);
+    // 狼鸦之爪：入队以后和狼队一起刀人
+    const joinsLater = Object.values(joins ?? {}).flat().some(isTeamUsable);
+    const pack = s.steps.findIndex((id) => m.skillsAt(seat, id).some((k) => isTeamUsable(k)));
+    if (pack >= 0) return joinsLater ? true : null;
+    const alone = s.steps.findIndex((id) => m.skillsAt(seat, id).some((k) => isNightUsable(k) && k.replacesTeam));
+    if (alone < 0) return joinsLater ? false : null;
+    const wakes = s.steps.findIndex((id) => m.skillsAt(seat, id).length > 0);
+    if (wakes < alone && s.phase.step < wakes) return null;
+    return this.armed(s, seat) !== null;
+  }
+
   /** 本人今晚用过的技能和结果，给界面在目标头像上显示；天亮就没有了。只能发给本人。 */
   myActions(s: GameState, seat: Seat): Record<string, unknown>[] {
     if (s.phase.kind !== 'night') return [];
