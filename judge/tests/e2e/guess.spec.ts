@@ -72,15 +72,16 @@ test('in Shadow Spies you see the next player’s role, talk, vote, and guess at
   await expect(page.getByText('你猜错了，出局')).toBeVisible();
   await shot(page, 'guess-night-wrong');
 
-  // The wolves act after the countdown, and cannot choose whoever was wrong.
+  // The wolves act after the countdown, and can still choose whoever was wrong.
   await next();
   await expect(screen.getByText('狼人请行动。')).toBeVisible();
   const wolf = seats.getByRole('button', { name: /正在行动/ }).first();
   if (await wolf.count()) {
     await wolf.click();
     await expect(seats.getByRole('button', { pressed: true })).toHaveText(/正在行动/);
-    await page.getByRole('main').getByRole('button', { name: new RegExp(`^${wrong} 号`) }).click();
-    await expect(page.getByText(`${wrong} 号这次不能选`)).toBeVisible();
+    const target = page.getByRole('main').getByRole('button', { name: new RegExp(`^${wrong} 号`) });
+    await target.click();
+    await expect(target.locator('[data-mark=knife]')).toBeVisible();
     await shot(page, 'guess-night-wolf');
   }
 
