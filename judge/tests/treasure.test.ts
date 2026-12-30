@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '../engine/src/index.ts';
-import { boardProblem, boards, campCounts, castText, choicesOf, customId, findBoard } from '../shared/boards.ts';
+import { boardProblem, boards, campCounts, castText, choicesOf, customId, findBoard, skillText } from '../shared/boards.ts';
 import { dealWith } from '../worker/robot-seat.ts';
 import { linesOf } from '../src/review-lines.ts';
 import { skillLine } from '../src/review-text.ts';
@@ -87,6 +87,15 @@ describe('the night of the Treasure Master', () => {
     t.waitFor('mirror');
     t.use(t.who('mirror'), 'check', t.master);
     expect(t.turn(t.who('mirror'))!.checked).toEqual([{ seat: t.seat(t.master), result: 'dreamer' }]);
+    // He changes every night, so the same player can be checked again.
+    t.until('night');
+    t.waitFor('treasureMaster');
+    t.pick('villager');
+    t.waitFor('mirror');
+    t.use(t.who('mirror'), 'check', t.master);
+    expect(t.turn(t.who('mirror'))!.checked!.map((c) => c.result)).toEqual(['dreamer', 'villager']);
+    expect(skillText('mirror', 'treasure').zh).toContain('可以重复查');
+    expect(skillText('mirror', 'mirror').zh).toContain('不能重复查');
   });
 
   it('picks by chance when he does not, and tells him in the morning', () => {
