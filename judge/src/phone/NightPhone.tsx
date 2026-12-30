@@ -208,6 +208,9 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   const head = dawn ? t.compose : ready ? t.actSoon : waking ? t.closeEyes : mine;
   // What came of waking up, until that night is over.
   const woke = game.me?.past.some((n) => n.kind === 'skill' && n.skill === OPEN && n.night === stage.night) && (acting || waking || !game.me.opened?.right) ? game.me.opened : null;
+  /** Only until the Werewolves close their eyes, and not while this player is choosing whom to kill. */
+  const packStep = room.steps.indexOf('wolves');
+  const knife = dawn || (step && room.steps.indexOf(step) > packStep) || (step === 'wolves' && (turn || stage.part === 'close')) ? null : (game.me?.knife ?? null);
   const marks = marksOf(turn, me);
   const { marks: guesses } = useMarks(game.at, me);
   /** Seats that can be picked, only on the phone of who acts. */
@@ -248,7 +251,7 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
           <div className={counting ? '' : 'invisible'}><Clock night left={left} most={dawn ? DAWN_COUNTDOWN : most} /></div>
           <h1 className="text-[22px]">{head}</h1>
           {dawn && hints && <ul className="flex flex-col gap-1.5 text-[15px] leading-snug break-keep">{t.nightTips.dawn.map((line) => <li key={line}>{line}</li>)}</ul>}
-          {game.me?.armed && !turn && <strong className="text-[17px] leading-snug text-balance text-[#f0708f]">{t.armed}</strong>}
+          {knife !== null && <strong className={`text-[17px] leading-snug text-balance ${knife ? 'text-[#f0708f]' : 'text-soft'}`}>{knife ? t.armed : t.unarmed}</strong>}
           {killed && !turn && <strong className="text-[17px] leading-snug text-balance text-[#f0708f]">{t.killTonight(killed, byChance)}</strong>}
           {found.map((n, i) => <strong key={i} className="text-[17px] leading-snug text-balance text-[#f0708f]">{skillLine(n, lang)}</strong>)}
           {woke && <strong className={`text-[17px] leading-snug text-balance ${woke.right ? 'text-[#6fe0a5]' : 'text-[#f0708f]'}`}>{woke.right ? t.openRight((roles[game.me!.cards[0]?.role ?? ''] ?? steps[woke.step]!).name[lang]) : t.ownWrong}</strong>}
