@@ -89,7 +89,6 @@ export const steps: Record<string, Step> = {
   // Two things to do: look for a dancer, then give the mask.
   masker: { ...step('假面', 'Masked Wolf', 20), nights: { from: 2 }, confirm: true },
   hiddenWolf: { ...step('觉醒隐狼', 'Hidden Wolf'), confirm: true },
-  mechWolf: { ...step('机械狼', 'Mech Wolf'), confirm: true },
   armorWolf: { ...step('装甲狼', 'Armor Wolf'), confirm: true },
   gargoyle: { ...step('石像鬼', 'Gargoyle'), confirm: true },
   mirror: { ...step('魔镜少女', 'Mirror Girl'), confirm: true },

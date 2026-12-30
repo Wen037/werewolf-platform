@@ -1,7 +1,7 @@
 import { isNightUsable, NightSkill, type ExileListener, type GameContext, type GameView, type Repeat, type Seat, type Target } from '../../contract/index.ts';
 import { isWolf } from '../camps.ts';
 
-/** 模仿：立即显示成对方的身份，并得到那个角色声明的 mimicGives。对方自己也模仿过别人，就照他模仿来的身份学；还没模仿过的机械狼和装甲狼当作小狼。 */
+/** 模仿：立即显示成对方的身份，并得到那个角色声明的 mimicGives。对方自己也模仿过别人，就照他模仿来的身份学；还没模仿过的觉醒隐狼和装甲狼当作小狼。 */
 export class Mimic extends NightSkill {
   readonly id = 'mimic';
   override readonly perGame = { times: 1, code: 'mimicUsed' };

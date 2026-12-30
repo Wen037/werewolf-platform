@@ -119,7 +119,7 @@ test('the Hidden Wolf sees whom it became, at once and on its card later', async
   test.setTimeout(60_000);
   const step = await stepper(page);
   await page.goto('/test');
-  await page.getByRole('radio', { name: /觉醒隐狼/ }).check();
+  await page.getByRole('radio', { name: /魔镜少女 12 人/ }).check();
   await page.getByLabel('你的名字').fill('房主');
   await page.getByRole('button', { name: '开测试房间' }).click();
   await page.getByRole('button', { name: '开始游戏' }).click();

@@ -5,7 +5,7 @@ import type { RoleName } from './roles.ts';
 export const nightOrder = [
   // 梦魇每晚最先睁眼：先封技能，别人才行动。然后是金宝宝互认、换号码、送技能
   'nightmare', 'goldenBaby', 'magician', 'eclipseConsort', 'alchemist', 'merchant', 'luckyNotice',
-  'lonelyGirl', 'gravekeeper', 'dancer', 'masker', 'hiddenWolf', 'mechWolf', 'armorWolf', 'gargoyle', 'mirror', 'dreamer', 'guard', 'awakenedGuard', 'crow', 'foxKit',
+  'lonelyGirl', 'gravekeeper', 'dancer', 'masker', 'hiddenWolf', 'armorWolf', 'gargoyle', 'mirror', 'dreamer', 'guard', 'awakenedGuard', 'crow', 'foxKit',
   'wolves', 'awakened', 'wolfWitch', 'wolfBeauty', 'phantomKing', 'witch', 'witcher',
   // 看开枪状态，要排在用毒之后
   'hunter', 'dog',
@@ -40,8 +40,7 @@ export const boards = {
   mirror: twelve(['mirror', 'witch', 'hunter', 'guard'], ['hiddenWolf']),
   /** 机械装甲狼：15 人，五狼五神五民 */
   mechArmor: {
-    rules: { dreamsAddUp: true },
-    roles: ['mirror', 'crow', 'dreamer', 'hunter', 'witch', ...Array<RoleName>(5).fill('villager'), 'mechWolf', 'armorWolf', ...Array<RoleName>(3).fill('wolf')],
+    roles: ['mirror', 'crow', 'dreamer', 'hunter', 'witch', ...Array<RoleName>(5).fill('villager'), 'hiddenWolf', 'armorWolf', ...Array<RoleName>(3).fill('wolf')],
   },
   /** 狼美人骑士 */
   beauty: twelve(['seer', 'witch', 'guard', 'knight'], ['wolfBeauty']),

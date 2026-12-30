@@ -1,4 +1,5 @@
 import { BODY_MAX, COMMENT_MAX, COMMENTS_PER_POST, PAGE_SIZE, TITLE_MAX, type BoardError, type Category, type Comment, type MyGame, type Played, type Post, type PostList, type PostPage, type PostSummary, type Sort } from '../shared/posts.ts';
+import { renamed } from './renamed.ts';
 
 const EXCERPT = 140;
 const MINUTE_MS = 60 * 1000;
@@ -85,7 +86,7 @@ export class PostStore {
       .prepare(`SELECT id, board_id AS board, room_code AS code, ended_at AS endedAt FROM games WHERE ${TOOK_PART} ORDER BY ended_at DESC LIMIT ${MY_GAMES}`)
       .bind(account)
       .all<MyGame>();
-    return results;
+    return renamed(results);
   }
 
   async addPost(account: number, category: Category, title: string, body: string, game: string | null, now = Date.now()): Promise<number> {
@@ -200,7 +201,7 @@ export class PostStore {
         FROM game_players p WHERE p.game_id = ? AND p.account_id IS NOT NULL`)
       .bind(game)
       .all<{ account: number; seat: number; roles: string }>();
-    return new Map(results.map((r) => [r.account, { seat: r.seat, roles: JSON.parse(r.roles) }]));
+    return new Map(results.map((r) => [r.account, { seat: r.seat, roles: renamed(JSON.parse(r.roles)) }]));
   }
 }
 
