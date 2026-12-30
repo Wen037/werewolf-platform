@@ -40,11 +40,11 @@ export class FalseCheckCamp extends CheckCamp {
   }
 }
 
-/** 查具体身份，不能重复查同一人 */
+/** 查具体身份。能不能重复查同一人看板子的规则。 */
 export class CheckRole extends CheckSkill {
   readonly id = 'checkRole';
-  protected override repeat(): Repeat {
-    return { rule: 'ever', code: 'alreadyChecked' };
+  protected override repeat(g: GameView): Repeat {
+    return g.s.rules.recheck ? { rule: 'tonight', code: 'sameTargetTwice' } : { rule: 'ever', code: 'alreadyChecked' };
   }
   protected result(g: GameView, target: Seat) {
     return g.seenRole(target);

@@ -55,6 +55,13 @@ interface Release { version: string; date: string; lines: Text[] }
 /** Newest first. Two or three short lines each. */
 export const releases: Release[] = [
   {
+    version: '0.8.1',
+    date: '2026-12-30',
+    lines: [
+      { zh: '盗宝大师：通灵师可以重复查同一个人了', en: 'Treasure Master: the Psychic may check the same player again' },
+    ],
+  },
+  {
     version: '0.8',
     date: '2026-12-30',
     lines: [

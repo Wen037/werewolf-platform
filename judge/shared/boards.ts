@@ -208,6 +208,7 @@ export function skillText(role: string, board: string): Text {
   const { players, cardsEach, guess } = findBoard(board)!;
   if (role === 'scapegoat' && cardsEach === 1) return { zh: '放逐投票再次平票时，由你出局。', en: 'When the exile vote ties a second time, you are out.' };
   if (guess && guessTexts[role]) return guessTexts[role];
+  if (role === 'mirror' && board === 'treasure') return { zh: '每晚查一人的具体身份，可以重复查同一个人。', en: 'Sees one exact role a night. May check the same player again.' };
   if (role !== 'witch') return { zh: wordsOn(text.zh, board), en: wordsOn(text.en, board) };
   return players >= 12 || guess
     ? { zh: '解药、毒药各一瓶，每晚最多用一瓶。不能自救。', en: 'One antidote, one poison, one potion a night. You cannot save yourself.' }

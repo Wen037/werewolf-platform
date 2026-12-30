@@ -57,7 +57,8 @@ export const boards = {
   treasure: {
     roles: [...TREASURE_GODS, ...Array<RoleName>(5).fill('villager'), ...Array<RoleName>(3).fill('wolf'), 'wolfKing', 'treasureMaster'],
     buries: [TREASURE_GODS, ['villager'], ['wolf']],
-    rules: { firstKnife: false },
+    // 盗宝大师每晚换身份，所以通灵师可以重复查同一人
+    rules: { firstKnife: false, recheck: true },
   },
   /** 狼美人骑士 */
   beauty: twelve(['seer', 'witch', 'guard', 'knight'], ['wolfBeauty']),
