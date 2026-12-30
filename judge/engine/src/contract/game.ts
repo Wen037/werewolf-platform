@@ -40,6 +40,8 @@ export interface GameView {
   inTeam(seat: Seat): boolean;
   /** 狼队还有没有活着的人 */
   teamAlive(): boolean;
+  /** 还轮不到本人顶替狼队带刀：狼队还有人活着，或者排在本人前面的狼还活着 */
+  knifeWaits(seat: Seat): boolean;
   /** 本人用这个技能的记录 */
   usage(seat: Seat, skill: SkillId): Usage;
   /** 今晚被这个技能选中的人，按实际落点 */

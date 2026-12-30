@@ -206,8 +206,8 @@ describe('the classic night', () => {
     expect(first!.text).toMatch(new RegExp(`狼队：.*${t.seat(big)} 号梦魇.*狼队不能刀`));
   });
 
-  it.each([['mirror', 'hiddenWolf'], ['gargoyle', 'gargoyle'], ['dance', 'masker']])('on %s the wolf that does not meet the pack neither sees it nor is seen', (board, loner) => {
-    const t = Table.start(board, 12, 7);
+  it.each([['mirror', 'hiddenWolf'], ['mechArmor', 'mechWolf'], ['mechArmor', 'armorWolf'], ['gargoyle', 'gargoyle'], ['dance', 'masker']])('on %s the wolf that does not meet the pack neither sees it nor is seen', (board, loner) => {
+    const t = Table.start(board, boards.find((b) => b.id === board)!.players, 7);
     const alone = t.who(loner);
     t.do('t1', { type: 'nightfall' });
     t.waitFor('wolves');

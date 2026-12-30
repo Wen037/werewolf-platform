@@ -69,6 +69,7 @@ export function checkContent(content: Content) {
     for (const k of r.allSkills()) must(skills[k.id] === k, `角色 ${id} 用了没有登记的技能 ${k.id}`);
     for (const k of Object.keys(r.untargetable)) must(skills[k], `角色 ${id} 提到不存在的技能 ${k}`);
     if (r.selfRole) must(roles[r.selfRole], `角色 ${id} 提到不存在的角色 ${r.selfRole}`);
+    for (const x of [...r.knifeAfter, ...(r.copiedAs ? [r.copiedAs] : [])]) must(roles[x], `角色 ${id} 提到不存在的角色 ${x}`);
     for (const c of r.immune) must(causes[c], `角色 ${id} 用了不存在的死因 ${c}`);
     for (const step of [...r.steps(), ...Object.keys(r.joins ?? {})]) must(content.nightOrder.includes(step), `夜间总顺序漏了 ${id} 的 ${step}`);
   }

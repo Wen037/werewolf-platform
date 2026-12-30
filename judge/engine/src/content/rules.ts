@@ -10,8 +10,10 @@ export const options = {
   badgeLostAtSelfDestruct: { values: [1, 2], byDefault: (players) => (players >= 12 ? 2 : 1) },
   /** 奶死：同一人又被守护又被解药救，还是会死。关掉就是不死。 */
   guardSaveClash: { values: [true, false], byDefault: () => true },
-  /** 机械守卫（觉醒隐狼模仿了守卫）守住的人被毒：盾毒（毒没有用）、弹毒（出局的是下毒的人）。普通守卫一直挡不住毒。 */
+  /** 机械守卫（觉醒隐狼、机械狼或装甲狼模仿了守卫）守住的人被毒：盾毒（毒没有用）、弹毒（出局的是下毒的人）。普通守卫一直挡不住毒。 */
   wolfGuard: { values: ['blocks', 'bounces'], byDefault: () => 'blocks' },
+  /** 同一晚被两个人摄梦也出局。关掉就只有连续两晚才出局。 */
+  dreamsAddUp: { values: [true, false], byDefault: () => false },
   /** 白天从谁旁边开始发言：警长（警左、警右），或者昨晚的死者（死左、死右）。昨晚不是刚好一人出局时，都按警长算。 */
   speakingFrom: { values: ['sheriff', 'dead'], byDefault: () => 'sheriff' },
   /** 代替放逐投票的人（侦探）超时没有指定：判违规离场，或者不处罚；当天都没有人被放逐 */

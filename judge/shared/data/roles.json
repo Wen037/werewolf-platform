@@ -98,6 +98,28 @@
       "en": "Never meets the pack. Once a game, may mimic one player and learn that skill. Kills once the pack is gone."
     }
   },
+  "mechWolf": {
+    "name": {
+      "zh": "机械狼",
+      "en": "Mech Wolf"
+    },
+    "camp": "wolf",
+    "text": {
+      "zh": "不和狼队见面。一局一次，可以模仿一人，学会他的技能。小狼都出局后，由你先带刀。",
+      "en": "Never meets the pack. Once a game, may mimic one player and learn that skill. Once the pack is gone, you are the first to kill alone."
+    }
+  },
+  "armorWolf": {
+    "name": {
+      "zh": "装甲狼",
+      "en": "Armor Wolf"
+    },
+    "camp": "wolf",
+    "text": {
+      "zh": "不和狼队见面。在机械狼之后行动，一局一次，可以模仿一人，学会他的技能。小狼和机械狼都出局后，才轮到你带刀。",
+      "en": "Never meets the pack. Acts after the Mech Wolf. Once a game, may mimic one player and learn that skill. Kills once the pack and the Mech Wolf are gone."
+    }
+  },
   "masker": {
     "name": {
       "zh": "假面",

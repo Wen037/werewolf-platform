@@ -23,7 +23,7 @@ export const GOOD = 'good';
 export const shortNames: Record<string, Record<Lang, string>> = {
   wolf: { zh: '狼', en: 'Wolf' }, wolfKing: { zh: '王', en: 'King' }, wolfBeauty: { zh: '美', en: 'Beau' }, nightmare: { zh: '魇', en: 'Mare' },
   bloodMoon: { zh: '血', en: 'Moon' }, phantomKing: { zh: '盗', en: 'Phan' }, awakenedGargoyle: { zh: '觉石', en: 'AGar' }, gargoyle: { zh: '石', en: 'Garg' },
-  hiddenWolf: { zh: '觉隐', en: 'Hid' }, lurkingWolf: { zh: '隐', en: 'Lurk' }, masker: { zh: '假', en: 'Mask' },
+  hiddenWolf: { zh: '觉隐', en: 'Hid' }, mechWolf: { zh: '机', en: 'Mech' }, armorWolf: { zh: '甲', en: 'Arm' }, lurkingWolf: { zh: '隐', en: 'Lurk' }, masker: { zh: '假', en: 'Mask' },
   whiteWolfKing: { zh: '白王', en: 'WKin' }, awakenedWhiteWolfKing: { zh: '觉王', en: 'AWK' }, wolfWitch: { zh: '巫', en: 'WWit' },
   eclipseConsort: { zh: '蚀妃', en: 'Ecl' }, ravenClaw: { zh: '鸦爪', en: 'Rav' }, sequencePrince: { zh: '王子', en: 'Prin' }, alchemist: { zh: '炼', en: 'Alch' },
   seer: { zh: '预', en: 'Seer' }, witch: { zh: '女', en: 'Wit' }, hunter: { zh: '猎', en: 'Hunt' }, idiot: { zh: '白', en: 'Idi' }, guard: { zh: '守', en: 'Gua' },
