@@ -103,7 +103,7 @@ export class Engine<Board extends string = string> {
     const notice = this.content.notices[step];
     if (notice) return m.at(seat).alive ? notice.info(m.context, seat) : null;
     // 队伍还在，顶替队伍的人这一步不睁眼
-    const asleep = (k: Skill) => isNightUsable(k) && k.replacesTeam && m.context.teamAlive();
+    const asleep = (k: Skill) => isNightUsable(k) && k.replacesTeam && m.context.knifeWaits(seat);
     const mine = m.at(seat).alive ? m.skillsAt(seat, step).filter((k) => !asleep(k)) : [];
     if (!mine.length) return null;
     // 技能被封：只告诉他被封了。本来就没有技能可用的人不提示。
@@ -190,10 +190,11 @@ export class Engine<Board extends string = string> {
     const m = new Match(this.content, s);
     const p = m.at(seat);
     const replaces = (k: Skill) => isNightUsable(k) && k.replacesTeam;
-    if (!p.alive || p.absent || m.context.teamAlive() || !m.skillsOf(seat).some(replaces)) return null;
+    if (!p.alive || p.absent || m.context.knifeWaits(seat) || !m.skillsOf(seat).some(replaces)) return null;
     const team = m.context.team();
+    const { knifeAfter } = m.context.roleOf(seat);
     // 夜里刚出局、还没公布的，不能让本人提前知道
-    if (!team.every((x) => m.at(x).out)) return null;
+    if (!team.every((x) => m.at(x).out) || s.players.some((x) => x.seat !== seat && knifeAfter.includes(x.role) && !x.out)) return null;
     const wakes = s.steps.findIndex((id) => m.skillsAt(seat, id).length > 0);
     const early = !m.skillsAt(seat, s.steps[wakes]).some(replaces);
     return early && !(s.phase.kind === 'night' && s.phase.step >= wakes) ? null : { team };

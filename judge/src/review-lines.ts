@@ -47,7 +47,7 @@ const zh: Words = {
   woke: (right, as) => (right === false ? `睁${as}失败` : `睁眼${right ? '成功' : ''}`),
   checked: (seat, result) => `验${seat}${result}`,
   peeked: (seat, dancing) => `看${seat}${dancing ? '在' : '不在'}舞池`,
-  mimicked: (seat, role) => `模仿${seat}${role}`,
+  mimicked: (seat, role) => `学${seat}${role}`,
   gifts: { poison: '毒药', check: '查验', guard: '守护' },
   did: {
     save: (s) => `救${s}`,
@@ -251,7 +251,8 @@ function nightLine(e: ReviewEvent, review: Review, lang: Lang): Line {
   const text = skill(e, lang);
   // The roles of everyone are listed above, so the seat is enough where there is no room.
   const full = `${t.seat(by)}${lang === 'en' ? ' ' : ''}${roleNames(cards, lang)}`;
-  return { who: lang === 'zh' && [...full, ...text].length > LINE_MAX ? t.seat(by) : full, text };
+  const fits = (who: string) => lang === 'en' || [...who, ...text].length <= LINE_MAX;
+  return { who: [full, t.seat(by)].find(fits) ?? String(by), text };
 }
 
 function skill(e: ReviewEvent, lang: Lang): string {

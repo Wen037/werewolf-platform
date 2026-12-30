@@ -90,6 +90,9 @@ export const roles = {
 
   // 单独行动的狼：狼队全部出局后带刀，改在狼人那一步睁眼。谍影重重里不分哪种狼，猜对了就和狼队一起刀人（joins）
   hiddenWolf: new WolfRole({ night: { hiddenWolf: [k.mimic], wolves: [k.loneKnife] }, joins: { wolves: [k.packKnife] }, feature: [k.mimic] }),
+  /** 机械狼、装甲狼：和觉醒隐狼一样模仿。机械狼先行动、先带刀，他也出局了才轮到装甲狼带刀。还没模仿过时，别人模仿他们，当作模仿小狼。 */
+  mechWolf: new WolfRole({ night: { mechWolf: [k.mimic], wolves: [k.loneKnife] }, joins: { wolves: [k.packKnife] }, feature: [k.mimic], copiedAs: 'wolf' }),
+  armorWolf: new WolfRole({ night: { armorWolf: [k.mimic], wolves: [k.loneKnife] }, joins: { wolves: [k.packKnife] }, feature: [k.mimic], copiedAs: 'wolf', knifeAfter: ['mechWolf'] }),
   gargoyle: new WolfRole({ night: { gargoyle: [k.checkRole], wolves: [k.loneKnife] }, joins: { wolves: [k.packKnife] }, mimicGives: [k.checkRole], feature: [k.checkRole] }),
   /** 狼鸦之爪：狼队知道他是谁。狼不多了才进狼队，并得到觉醒爪击。 */
   ravenClaw: new WolfRole({ night: { wolves: [], ravenClaw: [k.ravenJoin] }, joins: { wolves: [k.packKnife] }, mimicGives: [k.ravenClaw], feature: [k.ravenClaw] }),

@@ -5,13 +5,14 @@ const HARMLESS: CauseId[] = ['knife', 'poison', 'hunted', 'hexed', 'exposed', 'd
 
 /**
  * 摄梦：每晚必须选一名其他人梦游，对方不知情，当晚不受伤害。连续两晚梦游就出局，不管是不是同一个人摄的。
+ * 板子的规则 dreamsAddUp 打开时，同一晚被两个人摄到也出局。
  * 自己夜里出局，当晚梦游的人跟着出局。
  */
 export class Dream extends NightSkill implements DeathListener {
   readonly id = 'dream';
   override readonly required = true;
   protected use(g: GameContext, me: Seat, [{ seat }]: Target[]) {
-    if (this.dreamt(g, seat, g.s.round - 1)) g.attack('dreamed', seat, me);
+    if (this.dreamt(g, seat, g.s.round - 1) || (g.s.rules.dreamsAddUp && this.dreamt(g, seat, g.s.round))) g.attack('dreamed', seat, me);
     else g.protect(seat, HARMLESS, me);
     return { sleeper: seat };
   }

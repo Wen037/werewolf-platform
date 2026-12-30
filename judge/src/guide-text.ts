@@ -1,4 +1,4 @@
-import { sheriffRuns, wolfCanGuard, roles, type Board, type Lang, type Text } from '../shared/boards.ts';
+import { MIMICS, sheriffRuns, wolfCanGuard, roles, type Board, type Lang, type Text } from '../shared/boards.ts';
 import type { RoomView, SpeakingFrom, WolfGuard } from '../shared/protocol.ts';
 
 /** One line about a role. `with` leaves it out unless one of these roles is on the same board. */
@@ -31,6 +31,7 @@ export const boardIntros: Record<string, Text> = {
   gargoyle: { zh: '石像鬼不认识狼队，但能查到每个人的具体身份。守墓人能知道放逐对了没有。', en: 'The Gargoyle does not know the pack but sees exact roles. The Gravekeeper learns whether each exile was right.' },
   awakenedGargoyle: { zh: '开局只有三狼，第一夜会有一个坐在狼人旁边的好人被变成狼人，所以好人有五个神职。', en: 'Only three wolves at first, but on night 1 a good player sitting beside a wolf is turned. The good side gets five specials.' },
   mirror: { zh: '没有预言家。魔镜少女能查具体身份，觉醒隐狼能模仿别人的身份来骗她。', en: 'No Seer. The Mirror Girl sees exact roles, and the Hidden Wolf can copy someone\'s role to fool her.' },
+  mechArmor: { zh: '15 人，没有预言家。机械狼和装甲狼都不认识狼队，各能模仿一个人、学会他的技能，机械狼先学，装甲狼后学。小狼都出局后，机械狼先带刀，他也出局了才轮到装甲狼。学了摄梦的狼和摄梦人同一晚选到同一个人，那个人当晚就出局。', en: '15 players and no Seer. The Mech Wolf and the Armor Wolf do not know the pack. Each may copy one player and learn that skill, the Mech Wolf first. Once the pack is gone the Mech Wolf kills, and the Armor Wolf only after that. When a wolf who learned to dream and the Dreamer pick the same player in one night, that player leaves that night.' },
   lampSeer: { zh: '两位预言家看身份时，随机显示为「预言家 1」和「预言家 2」。其中一位是灯影预言家，查到的结果全是反的。', en: 'Two players see themselves as Seer 1 and Seer 2, at random. One of them is the Shadow Seer, whose results are all reversed.' },
   bloodMoon: { zh: '血月使徒自爆，当晚好人的技能全部失效，狼人刀完人就天亮。猎魔人不怕毒药，可以在夜里狩猎狼人。', en: 'When the Blood Moon self-destructs, no good skill works that night, and day breaks after the wolves\' kill. The Demon Hunter is immune to poison and hunts wolves at night.' },
   nightmare: { zh: '梦魇每晚最先行动，让一个人当晚用不了技能。', en: 'The Nightmare acts first every night and stops one player from using a skill.' },
@@ -71,7 +72,7 @@ const guessRules: { title: Text; text: Text }[] = [
       en: 'When you think your role is called, open your eyes and tap the button. You learn at once whether you were right. Each role has 10 seconds to wake, and those who were right act after the countdown. You get one try a game. If you are right, you have the skill on every later night too. If you are wrong, you are out: nobody can choose you any more, it is announced at daybreak, and neither guard nor antidote helps. If you stay asleep you have no skill, and can still be killed or poisoned. Whoever leaves at night has no last words.',
     },
   },
-  { title: { zh: '狼人怎么猜', en: 'How wolves guess' }, text: { zh: '不用猜自己是哪一种狼，叫「狼人」时睁眼就算猜对，手机会告诉你具体身份。石像鬼、觉醒隐狼、假面和狼鸦之爪也一样，猜对后和狼队一起刀人，自己的技能照旧。狼人自己单独的步骤只叫已经猜对的人，别人不要睁眼。', en: 'You need not know which kind of wolf you are. Waking when the wolves are called is right, and your phone then tells you which one. This goes for the Gargoyle, Hidden Wolf, Masked Wolf and Raven Claw too: they kill with the pack and keep their own skill. When a special wolf is called alone, only a wolf who already guessed right wakes.' } },
+  { title: { zh: '狼人怎么猜', en: 'How wolves guess' }, text: { zh: '不用猜自己是哪一种狼，叫「狼人」时睁眼就算猜对，手机会告诉你具体身份。石像鬼、觉醒隐狼、机械狼、装甲狼、假面和狼鸦之爪也一样，猜对后和狼队一起刀人，自己的技能照旧。狼人自己单独的步骤只叫已经猜对的人，别人不要睁眼。', en: 'You need not know which kind of wolf you are. Waking when the wolves are called is right, and your phone then tells you which one. This goes for the Gargoyle, Hidden Wolf, Mech Wolf, Armor Wolf, Masked Wolf and Raven Claw too: they kill with the pack and keep their own skill. When a special wolf is called alone, only a wolf who already guessed right wakes.' } },
   { title: { zh: '白天才有技能的角色', en: 'Roles that act by day' }, text: { zh: '骑士、白痴、熊、咒狐这些角色夜里没有事做，法官也会叫一次。睁眼猜对了，就知道自己是谁，以后技能才有用。平民和羊驼不会叫到。', en: 'The judge also calls roles with nothing to do at night, such as the Knight, Idiot, Bear and Cursed Fox. Wake and be right, and from then on your skill works. Villagers and the Alpaca are never called.' } },
   { title: { zh: '没有猜对的人', en: 'Until you wake as the right role' }, text: { zh: '什么技能都没有：猎人不能开枪，白痴不能翻牌，熊不会咆哮，咒狐会被刀死，舞者和猎魔人也怕毒药。狼人不能自爆，也没有刀。狼队只看得到已经猜对的狼人。', en: 'You have no skill at all: a Hunter cannot shoot, an Idiot cannot reveal, the Bear stays silent, wolves can kill the Cursed Fox, and poison works on the Dancer and Demon Hunter. A wolf has no knife and cannot self-destruct. The pack only sees wolves who woke up too.' } },
 ];
@@ -87,7 +88,7 @@ const wolfGuardRule = (rule?: WolfGuard): { title: Text; text: Text } => {
   const open = rule ? { zh: '', en: '' } : { zh: '房主开局前可以改成弹毒。', en: ' The host can make it bounce back instead.' };
   return {
     title: { zh: '机械守卫和毒药', en: 'Mimicked Guard and poison' },
-    text: { zh: `觉醒隐狼模仿了守卫，就是机械守卫。${name.zh}：${text.zh}${open.zh}`, en: `When the Hidden Wolf has mimicked the Guard. ${name.en}: ${text.en}${open.en}` },
+    text: { zh: `狼人模仿了守卫，就是机械守卫。${name.zh}：${text.zh}${open.zh}`, en: `When a wolf has mimicked the Guard. ${name.en}: ${text.en}${open.en}` },
   };
 };
 
@@ -120,6 +121,15 @@ export const boardRules = (board: Board, picked?: Picked): { title: Text; text: 
   ...(wolfCanGuard(board) ? [wolfGuardRule(picked?.wolfGuard)] : []),
   ...(sheriffRuns(board) ? [speakingRule(picked?.speakingFrom)] : []),
   ...(board.guess ? guessRules : [{ title: { zh: '警长', en: 'Sheriff' }, text: sheriff(board.players < 12) }]),
+];
+
+/** The same for the Mech Wolf and the Armor Wolf. */
+const copies: Point[] = [
+  p('哪一夜都可以模仿，也可以不模仿，当场看到对方的身份。两只狼可以模仿同一个人。', 'Mimic on any night, or never. You see that player\'s role at once. Both of you may copy the same player.'),
+  p('不管模仿谁，你都算狼人。', 'Whoever you mimic, you still count as a wolf.'),
+  p('机械狼、装甲狼和小狼互相都不认识。', 'The Mech Wolf, the Armor Wolf and the pack do not know each other.'),
+  p('模仿以后，魔镜少女查你，看到的是你模仿的身份。', 'After that, the Mirror Girl sees the role you copied.', 'mirror'),
+  p('不能自爆。', 'Cannot self-destruct.'),
 ];
 
 /** What is not on the card itself. The short text on the card comes from `skillText`. */
@@ -184,7 +194,18 @@ export const rolePoints: Record<string, Point[]> = {
     p('不管模仿谁，你都算狼人。', 'Whoever you mimic, you still count as a wolf.'),
     p('模仿以后，魔镜少女查你，看到的是你模仿的身份。', 'After that, the Mirror Girl sees the role you copied.', 'mirror'),
     p('不能自爆。', 'Cannot self-destruct.'),
+    p('模仿机械狼或装甲狼，得到他模仿来的身份和技能。他还没模仿过，就当作你模仿了狼人。', 'Copy the Mech Wolf or the Armor Wolf and you get the role and skill they copied. If they have not yet, it counts as copying a Werewolf.', 'mechWolf', 'armorWolf'),
     usual('最后一个狼队友夜里出局，你下一夜才能刀人。', 'If the last of the pack leaves at night, you kill from the next night.'),
+  ],
+  mechWolf: [
+    ...copies,
+    p('装甲狼也模仿过别人，你模仿他，就得到他模仿来的身份和技能。他还没模仿过，就当作你模仿了狼人。', 'If the Armor Wolf has copied someone, copying them gives you that role and skill. If not, it counts as copying a Werewolf.', 'armorWolf'),
+    usual('最后一个小狼夜里出局，你下一夜才能刀人。', 'If the last of the pack leaves at night, you kill from the next night.'),
+  ],
+  armorWolf: [
+    ...copies,
+    p('机械狼也模仿过别人，你模仿他，就得到他模仿来的身份和技能，同一晚刚模仿的也算。他还没模仿过，就当作你模仿了狼人。', 'If the Mech Wolf has copied someone, even that same night, copying them gives you that role and skill. If not, it counts as copying a Werewolf.', 'mechWolf'),
+    usual('小狼和机械狼都出局后你才能刀人。最后一个是夜里出局的，你下一夜才能刀。', 'You kill only once the pack and the Mech Wolf are out. If the last of them leaves at night, you kill from the next night.'),
   ],
   masker: [
     p('每晚先查一个人在不在舞池，再决定给谁戴面具。', 'Each night, first check whether one player is dancing, then choose who wears the mask.'),
@@ -301,7 +322,7 @@ export const rolePoints: Record<string, Point[]> = {
     p('毒药对猎魔人无效。', 'Poison does nothing to the Demon Hunter.', 'witcher'),
     p('毒药对舞者无效。', 'Poison does nothing to the Dancer.', 'dancer'),
     p('毒药对假面无效。', 'Poison does nothing to the Masked Wolf.', 'masker'),
-    p('觉醒隐狼多刀的那一夜，会有两个人中刀，你只能救一个。', 'When the Hidden Wolf uses the extra kill, two players are hit and you can save only one.', 'hiddenWolf'),
+    p('单独带刀的狼多刀的那一夜，会有两个人中刀，你只能救一个。', 'When a wolf who kills alone uses the extra kill, two players are hit and you can save only one.', ...MIMICS),
   ],
   hunter: [
     p('有梦魇时，每晚都会叫你睁眼，看自己有没有被恐惧。', 'With a Nightmare around, you wake every night to see whether you were blocked.', 'nightmare'),
@@ -344,10 +365,12 @@ export const rolePoints: Record<string, Point[]> = {
     p('你夜里出局，当晚梦游的人跟着出局。你白天出局，他没事。', 'If you leave at night, that night\'s sleepwalker leaves too. If you leave by day, they are fine.'),
     p('梦游的人中刀，女巫照样看到他被刀。', 'If the wolves attack the sleepwalker, the Witch still sees it.', 'witch'),
     p('觉醒隐狼学了摄梦，你们先后两晚选到同一个人，他也会出局。', 'If the Hidden Wolf copied you and the two of you pick the same player on two nights in a row, that player is out too.', 'hiddenWolf'),
+    p('机械狼或装甲狼学了摄梦，你们同一晚或先后两晚选到同一个人，他就出局，守护和解药都救不了。', 'If the Mech Wolf or the Armor Wolf copied you and two of you pick the same player, in one night or on two nights in a row, that player is out. Neither guard nor antidote helps.', 'mechWolf', 'armorWolf'),
   ],
   mirror: [
     p('不能查自己。', 'You cannot check yourself.'),
     p('觉醒隐狼模仿过别人以后，查到的是他模仿的身份，当晚刚模仿也一样。', 'Once the Hidden Wolf has copied someone, you see the copied role, even on that same night.', 'hiddenWolf'),
+    p('机械狼和装甲狼模仿过别人以后，查到的是他们模仿的身份，当晚刚模仿也一样。', 'Once the Mech Wolf or the Armor Wolf has copied someone, you see the copied role, even on that same night.', 'mechWolf', 'armorWolf'),
   ],
   gravekeeper: [
     p('昨天没有人被放逐，就没有结果，当晚不叫守墓人。', 'If nobody was exiled, there is nothing to learn and you are not called.'),
@@ -415,10 +438,10 @@ const combos: { name: Text; text: Text; notOn?: (board: Board) => boolean }[] = 
 
 export const combosOn = (board: Board) => combos.filter((x) => !x.notOn?.(board));
 
-/** The lines about a role that matter on this board. `mimicGives` says what the Hidden Wolf learns from each role. */
+/** The lines about a role that matter on this board. `mimicGives` says what a wolf who mimics learns from each role. */
 export function pointsOf(role: string, board: Board, lang: Lang, mimicGives: Record<string, string>): string[] {
   const lines = (rolePoints[role] ?? []).filter((x) => !(board.guess && x.usual) && (!x.with || x.with.some((r) => board.roles[r]))).map((x) => x[lang]);
-  if (role !== 'hiddenWolf') return lines;
+  if (!MIMICS.includes(role)) return lines;
   const learns = Object.keys(board.roles).filter((r) => mimicGives[r]);
   const nothing = lang === 'zh' ? '模仿其他身份，学不到技能。' : 'Any other role teaches you nothing.';
   return [...lines, ...learns.map((r) => (lang === 'zh' ? `模仿${roles[r]!.name.zh}：${mimicGives[r]}` : `Mimic the ${roles[r]!.name.en}: ${mimicGives[r]}`)), nothing];

@@ -87,6 +87,10 @@ export class SkillContext implements GameContext {
   teamAlive(): boolean {
     return this.m.living().some((p) => this.inTeam(p.seat));
   }
+  knifeWaits(seat: Seat): boolean {
+    const { knifeAfter } = this.roleOf(seat);
+    return this.teamAlive() || this.m.living().some((p) => p.seat !== seat && knifeAfter.includes(p.role));
+  }
   /** 开局以来队伍里的人，算上已经出局的，和掉了那张牌的 */
   team(): Seat[] {
     const hadCard = (p: Player) => p.lost.some((x) => Object.values(this.role(x.role).night).flat().some(isTeamUsable));

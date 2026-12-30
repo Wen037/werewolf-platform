@@ -162,6 +162,26 @@
     }
   },
   {
+    "id": "mechArmor",
+    "name": {
+      "zh": "机械装甲狼",
+      "en": "Mech and Armor Wolves"
+    },
+    "players": 15,
+    "cardsEach": 1,
+    "roles": {
+      "mechWolf": 1,
+      "armorWolf": 1,
+      "wolf": 3,
+      "mirror": 1,
+      "crow": 1,
+      "dreamer": 1,
+      "hunter": 1,
+      "witch": 1,
+      "villager": 5
+    }
+  },
+  {
     "id": "lampSeer",
     "name": {
       "zh": "灯影预言家",

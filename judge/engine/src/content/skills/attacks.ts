@@ -53,8 +53,8 @@ export class KnifeSkill extends AttackSkill {
   override readonly step = 'wolves';
   override readonly replacesTeam = true;
   override readonly self = true;
-  protected override ready(g: GameView, _me: Seat) {
-    if (g.teamAlive()) return 'noKnife';
+  protected override ready(g: GameView, me: Seat) {
+    if (g.knifeWaits(me)) return 'noKnife';
     return wolfBewitched(g) ? 'sealed' : null;
   }
   protected override allow(g: GameView, _me: Seat, target: Seat) {
