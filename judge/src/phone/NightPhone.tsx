@@ -167,8 +167,11 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
   };
   const filled = !!active && choice.seats.length === active.pick && (!active.choices.length || choice.option !== null);
   const canConfirm = canPick && (filled || choice.skip);
+  /** Confirming one of two kills must not end the turn while the other is still to be chosen. */
+  const otherKnife = killing && !team && filled && isKnife(active.skill) && solo.some((k) => isKnife(k.skill) && !turn.picks.some((m) => m.skill === k.skill));
   const confirm = () => {
     setRefused(null);
+    if (otherKnife) return send({ type: 'move', skill: active.skill, targets: choice.seats });
     if (killing) return send({ type: 'confirmKill' });
     if (choice.skip) return setPassed(true);
     send({ type: 'move', skill: active!.skill, targets: choice.seats, choice: choice.option ?? undefined });

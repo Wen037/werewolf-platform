@@ -65,3 +65,47 @@ describe('what was stored while the Hidden Wolf of this board was called mechWol
     expect(migrate(saved)).toEqual({ ...s, board: 'custom:wolf3-hiddenWolf1-seer1-villager5', game: null });
   });
 });
+
+describe('a wolf who learned from a Werewolf and now kills alone', () => {
+  /** Night 2, with everyone who has to leave first already gone. */
+  const armed = (role: 'hiddenWolf' | 'armorWolf') => {
+    const t = begin();
+    const lone = t.who(role);
+    t.waitFor(role);
+    t.do(lone, { type: 'move', skill: 'mimic', targets: [t.seat(t.who('wolf'))] });
+    while (t.stage.kind === 'night') t.wait();
+    const gone = role === 'armorWolf' ? ['wolf', 'hiddenWolf'] : ['wolf'];
+    for (const p of t.s.game!.state.players) if (gone.includes(p.role)) Object.assign(p, { alive: false, out: true });
+    const night = () => t.stage.kind === 'night';
+    for (let i = 0; !night(); i++) {
+      if (i > 200) throw new Error('never came to the night');
+      if (t.s.game!.endsAt === null) t.do('t1', { type: 'next' });
+      else t.wait();
+    }
+    t.waitFor(role);
+    return { t, lone, prey: t.tokens.filter((x) => t.roleOf(x) === 'villager').map(t.seat) };
+  };
+
+  it.each(['hiddenWolf', 'armorWolf'] as const)('%s: uses the extra kill on their own turn, and still kills with the Werewolves', (role) => {
+    const { t, lone, prey } = armed(role);
+    expect(t.turn(lone)!.skills.map((k) => k.skill)).toEqual(['extraKnife']);
+    expect(t.turn(lone)!.unsure).toBeUndefined();
+    expect(t.view(lone).game!.me!.knife).toBe(true);
+    t.do(lone, { type: 'move', skill: 'extraKnife', targets: [prey[0]!] });
+    expect(t.turn(lone)!.used).toEqual([{ skill: 'extraKnife', targets: [prey[0]] }]);
+    t.waitFor('wolves');
+    expect(t.turn(lone)!.skills.map((k) => k.skill)).toEqual(['knife']);
+    t.do(lone, { type: 'choose', skill: 'knife', targets: [prey[1]!] });
+    t.do(lone, { type: 'confirmKill' });
+    expect(t.turn(lone)!.kill).toEqual([prey[1]]);
+    t.waitFor('witch');
+    expect(t.turn(t.who('witch'))!.knives).toEqual(prey.slice(0, 2).toSorted((a, b) => a - b));
+  });
+
+  it('can save it for a later night', () => {
+    const { t, lone } = armed('hiddenWolf');
+    t.waitFor('wolves');
+    expect(t.turn(lone)!.skills.map((k) => k.skill)).toEqual(['knife']);
+    expect(t.s.game!.state.players[t.seat(lone) - 1]!.usage.extraKnife).toBeUndefined();
+  });
+});

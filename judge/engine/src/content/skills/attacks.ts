@@ -1,4 +1,4 @@
-import { NightSkill, type CauseId, type GameContext, type GameView, type Quota, type Repeat, type Seat, type Target } from '../../contract/index.ts';
+import { NightSkill, type CauseId, type GameContext, type GameView, type Quota, type Repeat, type Seat, type StepId, type Target } from '../../contract/index.ts';
 import { isWolf } from '../camps.ts';
 import { mistTonight, wolfBewitched } from './marks.ts';
 
@@ -50,7 +50,7 @@ export class Hunt extends AttackSkill {
 export class KnifeSkill extends AttackSkill {
   readonly id: string = 'knife';
   protected readonly cause = 'knife';
-  override readonly step = 'wolves';
+  override readonly step: StepId | undefined = 'wolves';
   override readonly replacesTeam = true;
   override readonly self = true;
   protected override ready(g: GameView, me: Seat) {
@@ -70,9 +70,10 @@ export class KnifeSkill extends AttackSkill {
   }
 }
 
-/** 「多一刀」：得到几次就能用几次。觉醒隐狼模仿普通狼人得到一次；盗宝大师用蒙面人扛住放逐，每扛住一次得到一次。 */
+/** 额外狼刀：带刀以后才能用，得到几次就能用几次。觉醒隐狼和装甲狼模仿普通狼人得到一次，在自己那一步用，狼人那一步照常刀人；盗宝大师用蒙面人扛住放逐，每扛住一次得到一次。 */
 export class ExtraKnife extends KnifeSkill {
   override readonly id = 'extraKnife';
+  override readonly step = undefined;
   override readonly perGame: Quota = { times: 1, code: 'noKnife' };
   override spent(g: GameView, me: Seat) {
     return g.usage(me, this.id).times >= g.at(me).granted.filter((x) => x.skill === this.id).length;

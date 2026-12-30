@@ -174,6 +174,9 @@ test('子狐：第二夜起迷惑一次，对方是狼，狼队当晚不能刀�
   // 单独带刀的狼也一样
   const lone = new Play(['foxKit', 'seer', v, v, v, 'wolf', 'gargoyle', v]).day().vote(6).night(2, 'foxKit').do({ type: 'bewitch', seat: 1, target: 7 });
   lone.to('wolves').rejects({ type: 'knife', seat: 7, target: 3 }, 'sealed');
+  // 额外狼刀也一样
+  const extra = new Play(['foxKit', 'seer', v, v, v, 'wolf', 'hiddenWolf', v]).to('hiddenWolf').do({ type: 'mimic', seat: 7, target: 6 }).day().vote(6);
+  extra.night(2, 'foxKit').do({ type: 'bewitch', seat: 1, target: 7 }).to('hiddenWolf').rejects({ type: 'extraKnife', seat: 7, target: 3 }, 'sealed');
 });
 
 test('河豚：放逐之后翻牌，带走投自己的人，平票两轮都算；没有人投就不能用', () => {

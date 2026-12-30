@@ -7,10 +7,10 @@ export const nightOrder = [
   'nightmare', 'goldenBaby', 'magician', 'eclipseConsort', 'merchant', 'luckyNotice', 'lonelyGirl',
   // 守护。舞者要排在假面之前，假面才查得到谁在舞池
   'guard', 'awakenedGuard', 'dreamer', 'dancer',
+  // 限制狼刀，要排在所有能刀人的步骤之前，额外狼刀也算
+  'alchemist', 'foxKit',
   // 不和狼队见面的狼。盗宝大师先选身份，魔镜少女才查得到
   'hiddenWolf', 'armorWolf', 'treasureMaster', 'gargoyle', 'masker',
-  // 限制狼刀，要排在狼人之前
-  'alchemist', 'foxKit',
   'wolves', 'awakened', 'wolfWitch', 'wolfBeauty', 'phantomKing',
   // 女巫要看到刀口
   'witch', 'poisoner', 'witcher', 'dog',

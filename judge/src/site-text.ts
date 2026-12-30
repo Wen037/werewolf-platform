@@ -55,6 +55,13 @@ interface Release { version: string; date: string; lines: Text[] }
 /** Newest first. Two or three short lines each. */
 export const releases: Release[] = [
   {
+    version: '0.8.2',
+    date: '2026-12-30',
+    lines: [
+      { zh: '机械狼、觉醒隐狼和装甲狼的额外狼刀，改在自己行动时用，不会再消失', en: 'The Mech Wolf, Hidden Wolf and Armor Wolf use their extra kill on their own turn, and no longer lose it' },
+    ],
+  },
+  {
     version: '0.8.1',
     date: '2026-12-30',
     lines: [

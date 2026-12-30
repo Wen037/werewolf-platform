@@ -53,7 +53,10 @@ test('没带刀的装甲狼学了小狼，多的一刀也要等觉醒隐狼出�
   const t = table();
   t.to('armorWolf').do(mimic(ARMOR, W1));
   for (const x of [W1, W2, W3]) Object.assign(t.s.players[x - 1], { alive: false, out: true });
-  nextNight(t).to('wolves').rejects({ type: 'extraKnife', seat: ARMOR, target: V1 }, 'noKnife');
+  nextNight(t).to('armorWolf').rejects({ type: 'extraKnife', seat: ARMOR, target: V1 }, 'noKnife');
+  Object.assign(t.s.players[HIDDEN - 1], { alive: false, out: true });
+  t.do({ type: 'extraKnife', seat: ARMOR, target: V1 }).to('wolves').do({ type: 'knife', seat: ARMOR, target: V2 }).dawn();
+  assert.deepEqual([t.alive(V1), t.alive(V2)], [false, false]);
 });
 
 test('学到的技能在自己那一步用，不和对方见面', () => {

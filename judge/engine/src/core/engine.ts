@@ -19,6 +19,9 @@ export interface NewGame<Board extends string = string> {
   rules?: Record<string, RuleValue>;
 }
 
+/** 到了狼人那一步顶替队伍刀人。额外狼刀在本人自己那一步用，不算。 */
+const takesOver = (k: Skill) => isNightUsable(k) && k.replacesTeam && k.step !== undefined;
+
 /** 唯一入口。装上一套内容（角色、技能、板子）就能用，自己不存对局。 */
 export class Engine<Board extends string = string> {
   private readonly content: Content;
@@ -191,14 +194,13 @@ export class Engine<Board extends string = string> {
   armed(s: GameState, seat: Seat): { team: Seat[] } | null {
     const m = new Match(this.content, s);
     const p = m.at(seat);
-    const replaces = (k: Skill) => isNightUsable(k) && k.replacesTeam;
-    if (!p.alive || p.absent || m.context.knifeWaits(seat) || !m.skillsOf(seat).some(replaces)) return null;
+    if (!p.alive || p.absent || m.context.knifeWaits(seat) || !m.skillsOf(seat).some(takesOver)) return null;
     const team = m.context.team();
     const { knifeAfter } = m.context.roleOf(seat);
     // 夜里刚出局、还没公布的，不能让本人提前知道
     if (!team.every((x) => m.at(x).out) || s.players.some((x) => x.seat !== seat && knifeAfter.includes(x.role) && !x.out)) return null;
     const wakes = s.steps.findIndex((id) => m.skillsAt(seat, id).length > 0);
-    const early = !m.skillsAt(seat, s.steps[wakes]).some(replaces);
+    const early = !m.skillsAt(seat, s.steps[wakes]).some(takesOver);
     return early && !(s.phase.kind === 'night' && s.phase.step >= wakes) ? null : { team };
   }
 
@@ -217,7 +219,7 @@ export class Engine<Board extends string = string> {
     const joinsLater = Object.values(joins ?? {}).flat().some(isTeamUsable);
     const pack = s.steps.findIndex((id) => m.skillsAt(seat, id).some((k) => isTeamUsable(k)));
     if (pack >= 0) return joinsLater ? true : null;
-    const alone = s.steps.findIndex((id) => m.skillsAt(seat, id).some((k) => isNightUsable(k) && k.replacesTeam));
+    const alone = s.steps.findIndex((id) => m.skillsAt(seat, id).some(takesOver));
     if (alone < 0) return joinsLater ? false : null;
     const wakes = s.steps.findIndex((id) => m.skillsAt(seat, id).length > 0);
     if (wakes < alone && s.phase.step < wakes) return null;
