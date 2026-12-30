@@ -534,8 +534,8 @@
     },
     "camp": "god",
     "text": {
-      "zh": "每晚查一人的具体身份，可以重复查。",
-      "en": "Sees one exact role a night. Repeats are fine."
+      "zh": "每晚查一人的具体身份，不能重复查。",
+      "en": "Sees one exact role a night. No repeats."
     }
   },
   "poisoner": {

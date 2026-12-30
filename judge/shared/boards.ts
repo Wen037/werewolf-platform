@@ -50,8 +50,8 @@ const SEVERAL = ['wolfKing', 'whiteWolfKing', 'awakenedWhiteWolfKing', 'wolfWitc
 export const canRepeat = (role: string) => SEVERAL.includes(role);
 /** Only make sense when everyone has two cards. */
 const TWO_CARDS = ['copycat', 'lurkingWolf'];
-/** Needs the cards that nobody was dealt, which only a preset has. */
-const PRESET_ONLY = ['treasureMaster'];
+/** The Treasure Master needs the cards that nobody was dealt. The Psychic is the Mirror Girl by another name. */
+const PRESET_ONLY = ['treasureMaster', 'psychic'];
 /** Who can do nothing without someone else. */
 export const partners: Record<string, string> = { dog: 'detective', lampSeer: 'seer', masker: 'dancer' };
 /** These wolves do not wake with the pack. */
@@ -64,7 +64,7 @@ export const MIMICS = ['hiddenWolf', 'armorWolf'];
  * the gift may go to somebody who does not know their own skill, two Seers would see each other wake, and a turned player no longer is
  * what they were told.
  */
-const NOT_GUESSABLE = ['merchant', 'lampSeer', 'awakenedGargoyle', 'psychic', 'poisoner', 'maskedMan'];
+const NOT_GUESSABLE = ['merchant', 'lampSeer', 'awakenedGargoyle', 'poisoner', 'maskedMan'];
 
 /**
  * Turning the last Golden Baby into a wolf would leave the wolves no way to win.
@@ -72,7 +72,7 @@ const NOT_GUESSABLE = ['merchant', 'lampSeer', 'awakenedGargoyle', 'psychic', 'p
  */
 const ONE_CARD = [
   'awakenedGargoyle', 'whiteWolfKing', 'awakenedWhiteWolfKing', 'wolfWitch', 'pureLady', 'awakenedGuard', 'crow', 'foxKit', 'pufferfish', 'whiteCat', 'bear', 'alpaca', 'curseFox',
-  'eclipseConsort', 'ravenClaw', 'sequencePrince', 'alchemist', 'armorWolf', 'psychic', 'poisoner', 'maskedMan',
+  'eclipseConsort', 'ravenClaw', 'sequencePrince', 'alchemist', 'armorWolf', 'poisoner', 'maskedMan',
 ];
 const fits = (role: string, mode: Mode) => !PRESET_ONLY.includes(role) && (mode === 'two' ? !ONE_CARD.includes(role) : !TWO_CARDS.includes(role) && !(mode === 'guess' && NOT_GUESSABLE.includes(role)));
 

@@ -32,7 +32,7 @@ export const boardIntros: Record<string, Text> = {
   awakenedGargoyle: { zh: '开局只有三狼，第一夜会有一个坐在狼人旁边的好人被变成狼人，所以好人有五个神职。', en: 'Only three wolves at first, but on night 1 a good player sitting beside a wolf is turned. The good side gets five specials.' },
   mirror: { zh: '没有预言家。魔镜少女能查具体身份，觉醒隐狼能模仿别人的身份来骗她。', en: 'No Seer. The Mirror Girl sees exact roles, and the Hidden Wolf can copy someone\'s role to fool her.' },
   mechArmor: { zh: '15 人，没有预言家。觉醒隐狼和装甲狼都不认识狼队，各能模仿一个人、学会他的技能，觉醒隐狼先学，装甲狼后学。小狼都出局后，觉醒隐狼先带刀，他也出局了才轮到装甲狼。学了摄梦的狼和摄梦人同一晚选到同一个人，那个人当晚就出局。', en: '15 players and no Seer. The Hidden Wolf and the Armor Wolf do not know the pack. Each may copy one player and learn that skill, the Hidden Wolf first. Once the pack is gone the Hidden Wolf kills, and the Armor Wolf only after that. When a wolf who learned to dream and the Dreamer pick the same player in one night, that player leaves that night.' },
-  treasure: { zh: '共 15 张牌，12 人上场，扣下的三张底牌都归盗宝大师：一张神、一张平民、一张小狼。他每晚选一张当身份，每晚都要换。所以五个神里有一个不在场，但谁都不知道是哪一个。没有预言家和女巫，通灵师查具体身份，毒师只有毒药。', en: '15 cards for 12 players. The three spare ones belong to the Treasure Master: a special, a villager and a Werewolf. He picks one each night, and must change every night. So one of the five specials is missing, and nobody else knows which. No Seer and no Witch: the Psychic sees exact roles, and the Poisoner only has poison.' },
+  treasure: { zh: '共 15 张牌，12 人上场，扣下的三张底牌都归盗宝大师：一张神、一张平民、一张小狼。他每晚选一张当身份，每晚都要换。所以五个神里有一个不在场，只有盗宝大师知道是哪一个。没有预言家和女巫，通灵师查具体身份，毒师只有毒药。', en: '15 cards for 12 players. The three spare ones belong to the Treasure Master: a special, a villager and a Werewolf. He picks one each night, and must change every night. So one of the five specials is missing, and nobody else knows which. No Seer and no Witch: the Psychic sees exact roles, and the Poisoner only has poison.' },
   lampSeer: { zh: '两位预言家看身份时，随机显示为「预言家 1」和「预言家 2」。其中一位是灯影预言家，查到的结果全是反的。', en: 'Two players see themselves as Seer 1 and Seer 2, at random. One of them is the Shadow Seer, whose results are all reversed.' },
   bloodMoon: { zh: '血月使徒自爆，当晚好人的技能全部失效，狼人刀完人就天亮。猎魔人不怕毒药，可以在夜里狩猎狼人。', en: 'When the Blood Moon self-destructs, no good skill works that night, and day breaks after the wolves\' kill. The Demon Hunter is immune to poison and hunts wolves at night.' },
   nightmare: { zh: '梦魇每晚最先行动，让一个人当晚用不了技能。', en: 'The Nightmare acts first every night and stops one player from using a skill.' },
@@ -381,9 +381,8 @@ export const rolePoints: Record<string, Point[]> = {
     p('觉醒隐狼或装甲狼模仿过别人以后，查到的是他模仿的身份，当晚刚模仿也一样。', 'Once the Hidden Wolf or the Armor Wolf has copied someone, you see the copied role, even on that same night.', 'hiddenWolf', 'armorWolf'),
   ],
   psychic: [
-    p('不能查自己。同一个人哪一夜都可以再查。', 'You cannot check yourself. You may check the same player again on any night.'),
+    p('技能和魔镜少女一样，不能查自己。', 'The same skill as the Mirror Girl. You cannot check yourself.'),
     p('盗宝大师每晚换身份，你查到的是他当晚选的那张牌。', 'The Treasure Master changes every night, and you see the card picked that night.', 'treasureMaster'),
-    p('觉醒隐狼或装甲狼模仿过别人以后，查到的是他模仿的身份。', 'Once the Hidden Wolf or the Armor Wolf has copied someone, you see the copied role.', 'hiddenWolf', 'armorWolf'),
   ],
   poisoner: [
     p('第一夜就可以用，也可以一直留着。', 'You may use it on night 1, or keep it.'),

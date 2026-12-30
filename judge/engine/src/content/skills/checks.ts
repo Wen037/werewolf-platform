@@ -42,20 +42,12 @@ export class FalseCheckCamp extends CheckCamp {
 
 /** 查具体身份，不能重复查同一人 */
 export class CheckRole extends CheckSkill {
-  readonly id: string = 'checkRole';
+  readonly id = 'checkRole';
   protected override repeat(): Repeat {
     return { rule: 'ever', code: 'alreadyChecked' };
   }
   protected result(g: GameView, target: Seat) {
     return g.seenRole(target);
-  }
-}
-
-/** 通灵师：查具体身份，可以重复查同一人，因为盗宝大师的身份每晚都换 */
-export class SeeRole extends CheckRole {
-  override readonly id: string = 'seeRole';
-  protected override repeat(): Repeat {
-    return { rule: 'tonight', code: 'alreadyChecked' };
   }
 }
 

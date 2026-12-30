@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '../engine/src/index.ts';
-import { boardProblem, boards, campCounts, castText, choicesOf, findBoard } from '../shared/boards.ts';
+import { boardProblem, boards, campCounts, castText, choicesOf, customId, findBoard } from '../shared/boards.ts';
 import { dealWith } from '../worker/robot-seat.ts';
 import { linesOf } from '../src/review-lines.ts';
 import { skillLine } from '../src/review-text.ts';
@@ -38,16 +38,17 @@ describe('the board of the Treasure Master', () => {
     expect(castText(board, 'zh')).toBe('通灵师、毒师、蒙面人、猎人、摄梦人（5 选 4）、狼人×2、狼王、盗宝大师、平民×4');
   });
 
-  it('is the only one with the Treasure Master, and the three specials fit the usual way to play', () => {
+  it('is the only one with the Treasure Master, and the two new specials fit the usual way to play', () => {
     expect(boards.filter((b) => b.roles.treasureMaster).map((b) => b.id)).toEqual(['treasure']);
     expect(choicesOf('wolf')).not.toContain('treasureMaster');
-    for (const role of ['psychic', 'poisoner', 'maskedMan']) {
+    expect(choicesOf('god')).not.toContain('psychic');
+    for (const role of ['poisoner', 'maskedMan']) {
       expect(choicesOf('god')).toContain(role);
       expect(choicesOf('god', 'guess')).not.toContain(role);
       expect(choicesOf('god', 'two')).not.toContain(role);
     }
-    expect(boardProblem(findBoard('custom:wolf3-villager4-psychic1-poisoner1-maskedMan1')!)).toBeNull();
-    expect(boardProblem(findBoard('custom:wolf2-villager5-treasureMaster1')!)?.code).toBe('badRoles');
+    expect(boardProblem(findBoard(customId({ wolf: 3, villager: 4, mirror: 1, poisoner: 1, maskedMan: 1 }))!)).toBeNull();
+    expect(boardProblem(findBoard(customId({ wolf: 2, villager: 5, treasureMaster: 1 }))!)?.code).toBe('badRoles');
   });
 
   it('leaves a full table when a robot plays', () => {
