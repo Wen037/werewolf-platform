@@ -218,6 +218,7 @@ const zh = {
       case 'noExile': return '无人出局。';
       case 'exileHeld': return `${e.seat} 号留在场上。无人出局。`;
       case 'cardLost': return `${e.seat} 号掉了一张牌。`;
+      case 'woundedLeaves': return `${e.seat} 号受伤，现在出局。`;
       case 'duel': return `${e.by} 号决斗 ${e.target} 号。${e.held ? `${e.target} 号是${e.hit ? '狼人' : '好人'}。` : e.hit ? `${e.target} 号是狼人，出局。` : `${e.target} 号是好人，${e.by} 号出局。`}`;
       default: return zh.news(e);
     }
