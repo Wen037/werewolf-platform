@@ -90,7 +90,11 @@ export default {
     if (!match) return new Response(null, { status: 404 });
     const room = rooms.getByName(match[1]!);
 
-    if (!match[2]) return new Response(null, { status: (await room.exists()) ? 204 : 404 });
+    if (!match[2]) {
+      // One network may only ask after so many rooms a minute, so the 9000 numbers cannot be scanned for live games.
+      if (!(await env.ROOM_LOOKUPS.limit({ key: networkOf(request) })).success) return new Response(null, { status: 429 });
+      return new Response(null, { status: (await room.exists()) ? 204 : 404 });
+    }
 
     if (match[2] === 'join' && request.method === 'POST') {
       const body = await readBody(request);

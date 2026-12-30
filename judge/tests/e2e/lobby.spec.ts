@@ -75,7 +75,8 @@ test('wrong passwords are refused, then blocked', async ({ page: host, request }
   const room = await openRoom(host);
   const wrong = room.password === '000' ? '001' : '000';
   const join = (password: string) => request.post(`/api/rooms/${room.code}/join`, { headers, data: { password, name: '甲' } });
-  for (let i = 0; i < 10; i++) expect((await join(wrong)).status()).toBe(403);
+  // The first five are free, and the sixth starts a wait that holds even for the right password.
+  for (let i = 0; i < 6; i++) expect((await join(wrong)).status()).toBe(403);
   expect((await join(room.password)).status()).toBe(429);
 });
 
