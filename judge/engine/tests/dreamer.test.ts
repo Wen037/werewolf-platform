@@ -68,7 +68,7 @@ test('猎人第一晚梦游又被毒，不会出局，枪也还在', () => {
   assert.equal(t.dawn().alive(3), true);
 });
 
-test('觉醒隐狼学了摄梦：和摄梦人先后两晚摄同一人，也会出局；同一晚都摄他不会', () => {
+test('觉醒隐狼学了摄梦：和摄梦人先后两晚摄同一人，也会出局，同一晚都摄他也一样', () => {
   // 1 摄梦人 2 预言家 3–6 平民 7 狼 8 觉醒隐狼
   const roles: RoleName[] = ['dreamer', 'seer', 'villager', 'villager', 'villager', 'villager', 'wolf', 'hiddenWolf'];
   const play = (...picks: [number, number][]) => {
@@ -90,5 +90,5 @@ test('觉醒隐狼学了摄梦：和摄梦人先后两晚摄同一人，也会�
   };
   assert.equal(play([3, 5], [4, 3])[2], false);
   assert.equal(play([5, 3], [3, 4])[2], false);
-  assert.equal(play([3, 3])[2], true);
+  assert.equal(play([3, 3])[2], false);
 });

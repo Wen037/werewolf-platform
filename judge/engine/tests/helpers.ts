@@ -7,8 +7,8 @@ export const SEATS: Record<BoardId, RoleName[]> = {
   classic: ['idiot', 'villager', 'hunter', 'wolf', 'villager', 'witch', 'villager', 'villager', 'wolf', 'wolf', 'seer', 'wolf'],
   // 神 1–4，民 5–8，狼 9–11，特殊狼 12
   mirror: ['mirror', 'witch', 'hunter', 'guard', 'villager', 'villager', 'villager', 'villager', 'wolf', 'wolf', 'wolf', 'hiddenWolf'],
-  // 神 1–5，民 6–10，机械狼 11，装甲狼 12，小狼 13–15
-  mechArmor: ['mirror', 'crow', 'dreamer', 'hunter', 'witch', 'villager', 'villager', 'villager', 'villager', 'villager', 'mechWolf', 'armorWolf', 'wolf', 'wolf', 'wolf'],
+  // 神 1–5，民 6–10，觉醒隐狼 11，装甲狼 12，小狼 13–15
+  mechArmor: ['mirror', 'crow', 'dreamer', 'hunter', 'witch', 'villager', 'villager', 'villager', 'villager', 'villager', 'hiddenWolf', 'armorWolf', 'wolf', 'wolf', 'wolf'],
   detective: ['detective', 'dog', 'witch', 'guard', 'villager', 'villager', 'villager', 'villager', 'wolf', 'wolf', 'wolf', 'phantomKing'],
   dance: ['seer', 'witch', 'guard', 'dancer', 'villager', 'villager', 'villager', 'villager', 'wolf', 'wolf', 'wolf', 'masker'],
   // 预女猎白的 8 号平民换成孤独少女

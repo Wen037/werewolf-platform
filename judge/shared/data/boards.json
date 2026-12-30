@@ -170,7 +170,7 @@
     "players": 15,
     "cardsEach": 1,
     "roles": {
-      "mechWolf": 1,
+      "hiddenWolf": 1,
       "armorWolf": 1,
       "wolf": 3,
       "mirror": 1,

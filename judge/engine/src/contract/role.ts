@@ -35,7 +35,7 @@ export interface RoleSpec {
   alwaysLast?: boolean;
   /** 复刻牌：发牌时变成同一人的另一张牌 */
   copiesCard?: boolean;
-  /** 被模仿时当作另一个角色，例如还没学过技能的机械狼当作小狼 */
+  /** 被模仿时当作另一个角色，例如还没学过技能的觉醒隐狼当作小狼 */
   copiedAs?: RoleId;
   /** 顶替狼队带刀时，要等这些角色也都出局 */
   knifeAfter?: RoleId[];

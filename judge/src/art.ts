@@ -9,7 +9,6 @@ const files: Record<string, string> = {
   awakenedGargoyle: 'awakened-gargoyle',
   gargoyle: 'gargoyle',
   hiddenWolf: 'hidden',
-  mechWolf: 'mech-wolf',
   armorWolf: 'armor-wolf',
   lurkingWolf: 'hidden',
   masker: 'masker',

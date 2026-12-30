@@ -6,6 +6,7 @@ import { daySteps, timersOf, SECONDS_MAX, SECONDS_MIN, type DayStep } from '../s
 import { engineBoard } from './board.ts';
 import { RoomError } from './errors.ts';
 import * as play from './game.ts';
+import { hadBoth, renamed } from './renamed.ts';
 import * as robots from './robot-seat.ts';
 
 /** Raise this when saved rooms change, and teach `migrate` to read the older ones. A new optional field does not need it. */
@@ -13,10 +14,11 @@ export const STATE_VERSION = 4;
 
 /** Reads a room saved by an earlier version. A game cannot go on under new code, but the people keep their seats. */
 export function migrate(saved: RoomState): RoomState | null {
-  if (saved.version === STATE_VERSION) return saved;
-  if (saved.version !== 3) return null;
-  return { ...saved, version: STATE_VERSION, game: null, ...(saved.test && { test: { taken: [] } }) };
+  if (saved.version === STATE_VERSION) return renamed(hadBoth(saved.board) ? withoutGame(saved) : saved);
+  return saved.version === 3 ? withoutGame(saved) : null;
 }
+
+const withoutGame = (saved: RoomState): RoomState => ({ ...saved, version: STATE_VERSION, game: null, ...(saved.test && { test: { taken: [] } }) });
 
 export interface Member {
   kind: 'host' | 'player' | 'screen';

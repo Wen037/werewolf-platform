@@ -51,11 +51,9 @@ const TWO_CARDS = ['copycat', 'lurkingWolf'];
 /** Who can do nothing without someone else. */
 export const partners: Record<string, string> = { dog: 'detective', lampSeer: 'seer', masker: 'dancer' };
 /** These wolves do not wake with the pack. */
-const LONERS = ['gargoyle', 'hiddenWolf', 'mechWolf', 'armorWolf', 'masker', 'ravenClaw'];
+const LONERS = ['gargoyle', 'hiddenWolf', 'armorWolf', 'masker', 'ravenClaw'];
 /** Wolves who may mimic one player and learn that skill. */
-export const MIMICS = ['hiddenWolf', 'mechWolf', 'armorWolf'];
-/** With one of these on the board, two dreams about one player in the same night remove them too. */
-export const dreamsAddUp = ({ roles: r }: Board): boolean => !!r.mechWolf || !!r.armorWolf;
+export const MIMICS = ['hiddenWolf', 'armorWolf'];
 /**
  * Where nobody knows their own role, everyone finds out by waking when the role is called. Wolves wake with the pack, whichever
  * kind they are, and roles without anything to do at night get a call of their own (`joins` in the engine). These do not fit yet:
@@ -70,7 +68,7 @@ const NOT_GUESSABLE = ['merchant', 'lampSeer', 'awakenedGargoyle'];
  */
 const ONE_CARD = [
   'awakenedGargoyle', 'whiteWolfKing', 'awakenedWhiteWolfKing', 'wolfWitch', 'pureLady', 'awakenedGuard', 'crow', 'foxKit', 'pufferfish', 'whiteCat', 'bear', 'alpaca', 'curseFox',
-  'eclipseConsort', 'ravenClaw', 'sequencePrince', 'alchemist', 'mechWolf', 'armorWolf',
+  'eclipseConsort', 'ravenClaw', 'sequencePrince', 'alchemist', 'armorWolf',
 ];
 const fits = (role: string, mode: Mode) => (mode === 'two' ? !ONE_CARD.includes(role) : !TWO_CARDS.includes(role) && !(mode === 'guess' && NOT_GUESSABLE.includes(role)));
 
@@ -168,8 +166,7 @@ export function campCounts(board: Board): Record<Camp, number> {
 const guessTexts: Record<string, Text> = {
   gargoyle: { zh: '猜对后每晚和狼队一起刀人。从下一夜起，每晚还能查一人的具体身份。', en: 'Kills with the pack once you guessed right. From the next night on, also sees one exact role a night.' },
   hiddenWolf: { zh: '猜对后每晚和狼队一起刀人。从下一夜起，一局一次，可以模仿一人，学会他的技能。', en: 'Kills with the pack once you guessed right. From the next night on, may mimic one player once a game and learn that skill.' },
-  mechWolf: { zh: '猜对后每晚和狼队一起刀人。从下一夜起，一局一次，可以模仿一人，学会他的技能。比装甲狼先行动。', en: 'Kills with the pack once you guessed right. From the next night on, may mimic one player once a game and learn that skill. Acts before the Armor Wolf.' },
-  armorWolf: { zh: '猜对后每晚和狼队一起刀人。从下一夜起，一局一次，可以模仿一人，学会他的技能。在机械狼之后行动。', en: 'Kills with the pack once you guessed right. From the next night on, may mimic one player once a game and learn that skill. Acts after the Mech Wolf.' },
+  armorWolf: { zh: '猜对后每晚和狼队一起刀人。从下一夜起，一局一次，可以模仿一人，学会他的技能。在觉醒隐狼之后行动。', en: 'Kills with the pack once you guessed right. From the next night on, may mimic one player once a game and learn that skill. Acts after the Hidden Wolf.' },
   ravenClaw: { zh: '猜对后每晚和狼队一起刀人。入夜时场上狼人不超过两只，你就得到一次挡不住的觉醒爪击。', en: 'Kills with the pack once you guessed right. When two wolves or fewer are left at nightfall, you get one kill that nothing can stop.' },
   masker: { zh: '猜对后每晚和狼队一起刀人。从第二夜起，还能给一人戴面具，让他在舞池里换阵营。', en: "Kills with the pack once you guessed right. From night 2, a mask also flips a dancer's side." },
   detective: { zh: '白天可以翻牌，发言结束后必须指定一人出局。超时算违规离场，当天没人出局。', en: 'Reveals by day, then must remove one player. Out of time is a foul: the Detective leaves the table and nobody is removed.' },
