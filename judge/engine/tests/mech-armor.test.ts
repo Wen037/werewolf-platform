@@ -16,14 +16,14 @@ const nextNight = (t: Table) => {
 };
 /** 觉醒隐狼、装甲狼第一夜各模仿一人，停在第二夜开头 */
 const learned = (hidden: number | null, armor: number | null, first = V3) => {
-  const t = table();
+  const t = table().to('dreamer').do(dream(DREAMER, first));
   if (hidden) t.to('hiddenWolf').do(mimic(HIDDEN, hidden));
   if (armor) t.to('armorWolf').do(mimic(ARMOR, armor));
-  return nextNight(t.to('dreamer').do(dream(DREAMER, first)).knife(null));
+  return nextNight(t.knife(null));
 };
 
-test('夜里的顺序：觉醒隐狼先，装甲狼后，然后才是神和狼队', () => {
-  assert.deepEqual(table().s.steps, ['hiddenWolf', 'armorWolf', 'mirror', 'dreamer', 'crow', 'wolves', 'witch']);
+test('夜里的顺序：摄梦人先，然后觉醒隐狼、装甲狼、狼队、女巫，最后魔镜少女和乌鸦', () => {
+  assert.deepEqual(table().s.steps, ['dreamer', 'hiddenWolf', 'armorWolf', 'wolves', 'witch', 'mirror', 'crow']);
 });
 
 test('小狼都出局后觉醒隐狼带刀；觉醒隐狼也出局了，才轮到装甲狼', () => {
@@ -57,37 +57,38 @@ test('没带刀的装甲狼学了小狼，多的一刀也要等觉醒隐狼出�
 });
 
 test('学到的技能在自己那一步用，不和对方见面', () => {
-  const t = learned(DREAMER, MIRROR).to('hiddenWolf').do(dream(HIDDEN, V1)).to('armorWolf').do({ type: 'check', seat: ARMOR, target: V1 });
-  assert.equal(t.to('dreamer').info(HIDDEN), null);
-  assert.equal(t.info(ARMOR), null);
+  const t = learned(DREAMER, MIRROR).to('dreamer');
+  assert.equal(t.info(HIDDEN), null);
+  t.to('hiddenWolf').do(dream(HIDDEN, V1)).to('armorWolf').do({ type: 'check', seat: ARMOR, target: V1 });
+  assert.equal(t.to('mirror').info(ARMOR), null);
 });
 
 test('同一晚被摄梦人和学了摄梦的狼都摄到，就出局，解药也救不了；没撞到就没事', () => {
   for (const [hidden, armor] of [[DREAMER, null], [null, DREAMER]]) {
     const [step, seat] = hidden ? ['hiddenWolf', HIDDEN] as const : ['armorWolf', ARMOR] as const;
-    const hit = learned(hidden, armor).to(step).do(dream(seat, V1)).to('dreamer').do(dream(DREAMER, V1)).knife(V1).to('witch').do({ type: 'save', seat: WITCH, target: V1 }).dawn();
+    const hit = learned(hidden, armor).to('dreamer').do(dream(DREAMER, V1)).to(step).do(dream(seat, V1)).knife(V1).to('witch').do({ type: 'save', seat: WITCH, target: V1 }).dawn();
     assert.equal(hit.alive(V1), false);
     assert.ok(hit.causes(V1).includes('dreamed'));
-    const apart = learned(hidden, armor).to(step).do(dream(seat, V1)).to('dreamer').do(dream(DREAMER, V2)).knife(null).dawn();
+    const apart = learned(hidden, armor).to('dreamer').do(dream(DREAMER, V2)).to(step).do(dream(seat, V1)).knife(null).dawn();
     assert.deepEqual([apart.alive(V1), apart.alive(V2)], [true, true]);
   }
 });
 
 test('觉醒隐狼和装甲狼都学了摄梦，同一晚摄到同一人，他也出局', () => {
-  const t = learned(DREAMER, DREAMER).to('hiddenWolf').do(dream(HIDDEN, V1)).to('armorWolf').do(dream(ARMOR, V1)).to('dreamer').do(dream(DREAMER, V2)).knife(null).dawn();
+  const t = learned(DREAMER, DREAMER).to('dreamer').do(dream(DREAMER, V2)).to('hiddenWolf').do(dream(HIDDEN, V1)).to('armorWolf').do(dream(ARMOR, V1)).knife(null).dawn();
   assert.deepEqual([t.alive(V1), t.alive(V2)], [false, true]);
 });
 
 test('先后两晚被不同的人摄到，也出局', () => {
-  assert.equal(learned(DREAMER, null, V1).to('hiddenWolf').do(dream(HIDDEN, V1)).to('dreamer').do(dream(DREAMER, V2)).knife(null).dawn().alive(V1), false);
+  assert.equal(learned(DREAMER, null, V1).to('dreamer').do(dream(DREAMER, V2)).to('hiddenWolf').do(dream(HIDDEN, V1)).knife(null).dawn().alive(V1), false);
 });
 
 test('狼学来的摄梦能挡刀、挡毒，每晚必须摄一人，自己夜里出局时梦游的人跟着出局', () => {
-  const safe = learned(DREAMER, null).to('hiddenWolf').do(dream(HIDDEN, V1)).to('dreamer').do(dream(DREAMER, V2)).knife(V1).to('witch').do({ type: 'poison', seat: WITCH, target: V1 }).dawn();
+  const safe = learned(DREAMER, null).to('dreamer').do(dream(DREAMER, V2)).to('hiddenWolf').do(dream(HIDDEN, V1)).knife(V1).to('witch').do({ type: 'poison', seat: WITCH, target: V1 }).dawn();
   assert.equal(safe.alive(V1), true);
   const forced = learned(DREAMER, null).to('hiddenWolf').next();
   assert.equal(forced.last('dream')!.by, HIDDEN);
-  const gone = learned(DREAMER, null).to('hiddenWolf').do(dream(HIDDEN, V1)).to('dreamer').do(dream(DREAMER, V2)).knife(null).to('witch').do({ type: 'poison', seat: WITCH, target: HIDDEN }).dawn();
+  const gone = learned(DREAMER, null).to('dreamer').do(dream(DREAMER, V2)).to('hiddenWolf').do(dream(HIDDEN, V1)).knife(null).to('witch').do({ type: 'poison', seat: WITCH, target: HIDDEN }).dawn();
   assert.deepEqual([gone.alive(HIDDEN), gone.alive(V1), gone.alive(V2)], [false, false, true]);
 });
 

@@ -614,7 +614,8 @@ export function ownView(g: Game, seat: number): NonNullable<GameView['me']> {
     // Only a mimic changes how a player looks to others.
     mimic: g.state.players[seat - 1]!.disguise,
     order: engine.myTurn(g.state, seat)?.number ?? null,
-    armed: engine.armed(g.state, seat)?.team ?? null,
+    // The engine is in the night already while the exile is being announced. A wolf who is called first must not learn it then.
+    armed: (g.state.phase.kind === 'night' && stage.kind !== 'night' ? null : engine.armed(g.state, seat)?.team) ?? null,
     // The engine is in the night already while the exile is announced, and this would give away what the exiled player was.
     knife: stage.kind === 'night' ? engine.knifeStatus(g.state, seat) : null,
     turned: knowsTurned(g, seat),

@@ -4,7 +4,7 @@ import { Table } from './helpers.ts';
 
 // mirror：1 魔镜 2 女巫 3 猎人 4 守卫，5–8 民，9–11 狼，12 觉醒隐狼。第一夜模仿守卫，第二夜守人
 const night2 = (wolfGuard?: string) => new Table('mirror', { rules: wolfGuard ? { wolfGuard } : undefined })
-  .do({ type: 'mimic', seat: 12, target: 4 }).toSpeech().next().next();
+  .to('hiddenWolf').do({ type: 'mimic', seat: 12, target: 4 }).toSpeech().next().next().to('hiddenWolf');
 const night = (rule: string | undefined, guarded: number, poisoned: number, knife: number | null = null) =>
   night2(rule).do({ type: 'guard', seat: 12, target: guarded }).knife(knife).to('witch').do({ type: 'poison', seat: 2, target: poisoned }).dawn();
 const alive = (t: Table) => [t.alive(5), t.alive(2)];

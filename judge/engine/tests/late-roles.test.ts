@@ -63,8 +63,8 @@ test('蚀时狼妃和别的好人技能：摄梦、狩猎、诅咒、迷惑、�
   t.to('dreamer').do({ type: 'dream', seat: 1, target: 10 }).night(2, 'eclipseConsort').do({ type: 'eclipse', seat: 7, target: 8 });
   const seen = new Play(t.s).to('gargoyle').do({ type: 'check', seat: 9, target: 8 });
   assert.equal(check(seen), 'wolf');
-  t.to('dreamer').do({ type: 'dream', seat: 1, target: 8 }).to('crow').do({ type: 'curse', seat: 3, target: 8 })
-    .to('foxKit').do({ type: 'bewitch', seat: 4, target: 8 }).knife(10).to('witcher').do({ type: 'hunt', seat: 2, target: 8 }).day();
+  t.to('dreamer').do({ type: 'dream', seat: 1, target: 8 }).to('foxKit').do({ type: 'bewitch', seat: 4, target: 8 }).knife(10)
+    .to('witcher').do({ type: 'hunt', seat: 2, target: 8 }).to('crow').do({ type: 'curse', seat: 3, target: 8 }).day();
   assert.deepEqual([1, 2, 8, 10].map((x) => t.alive(x)), [true, false, true, false]);
   t.to('exileVote').next();
   assert.deepEqual(t.seen('exileVote').at(-1)!.rows, [{ target: 3, voters: [], score: 1, extra: 1 }]);

@@ -69,8 +69,8 @@ const guessRules: { title: Text; text: Text }[] = [
   {
     title: { zh: '夜里睁眼', en: 'Waking up at night' },
     text: {
-      zh: '觉得自己是谁，叫到时睁眼，在手机上点「睁眼」，马上知道猜对没有。每个身份有 10 秒睁眼，倒数完才轮到猜对的人行动。一局只能睁一次。猜对了，以后每晚照常行动。猜错了马上算出局，谁都不能再选你，天亮时公布，守护和解药都救不了。不睁眼就没有技能，但还是可能被刀、被毒。夜里出局的人都没有遗言。',
-      en: 'When you think your role is called, open your eyes and tap the button. You learn at once whether you were right. Each role has 10 seconds to wake, and those who were right act after the countdown. You get one try a game. If you are right, you have the skill on every later night too. If you are wrong, you are out: nobody can choose you any more, it is announced at daybreak, and neither guard nor antidote helps. If you stay asleep you have no skill, and can still be killed or poisoned. Whoever leaves at night has no last words.',
+      zh: '觉得自己是谁，叫到时睁眼，在手机上点「睁眼」，马上知道猜对没有。每个身份有 10 秒睁眼，倒数完才轮到猜对的人行动。一局只能睁一次。猜对了，以后每晚照常行动。猜错了马上算出局，天亮时公布，当晚别人还能刀你、查验你、对你用技能，守护和解药都救不了。不睁眼就没有技能，但还是可能被刀、被毒。夜里出局的人都没有遗言。',
+      en: 'When you think your role is called, open your eyes and tap the button. You learn at once whether you were right. Each role has 10 seconds to wake, and those who were right act after the countdown. You get one try a game. If you are right, you have the skill on every later night too. If you are wrong, you are out, which is announced at daybreak. Others can still kill you, check you or use skills on you that night, but neither guard nor antidote helps. If you stay asleep you have no skill, and can still be killed or poisoned. Whoever leaves at night has no last words.',
     },
   },
   { title: { zh: '狼人怎么猜', en: 'How wolves guess' }, text: { zh: '不用猜自己是哪一种狼，叫「狼人」时睁眼就算猜对，手机会告诉你具体身份。石像鬼、觉醒隐狼、装甲狼、假面和狼鸦之爪也一样，猜对后和狼队一起刀人，自己的技能照旧。狼人自己单独的步骤只叫已经猜对的人，别人不要睁眼。', en: 'You need not know which kind of wolf you are. Waking when the wolves are called is right, and your phone then tells you which one. This goes for the Gargoyle, Hidden Wolf, Armor Wolf, Masked Wolf and Raven Claw too: they kill with the pack and keep their own skill. When a special wolf is called alone, only a wolf who already guessed right wakes.' } },
