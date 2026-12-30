@@ -51,14 +51,19 @@ test('睁错了当晚出局，解药也救不了；一局只能睁一次', () =>
   assert.deepEqual(t.causes(5), ['misjudged']);
 });
 
-test('睁错了马上不能再被选：狼人、预言家、女巫都选不了他', () => {
+test('睁错了当晚还能被选：可以刀、可以毒、可以查到真实身份；死因是睁错，刀和毒不改变结果', () => {
   const t = day(start(), 4);
   open(t, 5, 'wolves');
-  open(t, 7, 'wolves').rejects({ type: 'wolfVote', seat: 7, target: 5 }, 'badTarget').do({ type: 'wolfVote', seat: 7, target: 3 });
-  open(t, 2, 'witch').rejects({ type: 'poison', seat: 2, target: 5 }, 'badTarget');
-  open(t, 1, 'seer').rejects({ type: 'check', seat: 1, target: 5 }, 'badTarget');
-  t.toSpeech();
+  open(t, 3, 'wolves');
+  open(t, 7, 'wolves').do({ type: 'wolfVote', seat: 7, target: 3 });
+  open(t, 2, 'witch');
+  assert.deepEqual(t.info(2)!.knives, [3]);
+  t.do({ type: 'poison', seat: 2, target: 5 });
+  open(t, 1, 'seer').do({ type: 'check', seat: 1, target: 5 });
+  assert.equal(t.last('check')!.result, 'good');
+  t.dawn();
   assert.deepEqual([5, 3].map((x) => t.alive(x)), [false, false]);
+  assert.deepEqual([5, 3].map((x) => t.causes(x)[0]), ['misjudged', 'misjudged']);
 });
 
 test('不睁眼没有技能，但还是可能被刀', () => {

@@ -55,6 +55,14 @@ interface Release { version: string; date: string; lines: Text[] }
 /** Newest first. Two or three short lines each. */
 export const releases: Release[] = [
   {
+    version: '0.8',
+    date: '2026-12-30',
+    lines: [
+      { zh: '夜里叫人的顺序重新排过：守卫和摄梦人最先，查验在女巫之后，乌鸦靠后', en: 'The night has a new order: the Guard and the Dreamer come early, checks follow the Witch, and the Crow comes near the end' },
+      { zh: '谍影重重：睁错眼的人，当晚照样可以被刀、被查验、被用技能', en: 'Shadow Spies: whoever woke as the wrong role can still be killed, checked or picked that night' },
+    ],
+  },
+  {
     version: '0.7',
     date: '2026-12-30',
     lines: [
