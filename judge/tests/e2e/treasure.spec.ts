@@ -62,6 +62,11 @@ test('the Treasure Master picks a card, uses it, and has to change the next nigh
   await expect(main.getByText('第二夜起刀人')).toBeVisible();
   await shot('7-wolves');
 
+  // The day ends without a vote, which could send the Treasure Master away.
+  await to(/天亮了/);
+  await page.getByRole('button', { name: '技能', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '自爆', exact: true }).click();
+
   await watch(/盗宝大师/);
   await to('今晚用哪张身份？');
   await expect(main.getByText(`昨晚是${name}`)).toBeVisible();

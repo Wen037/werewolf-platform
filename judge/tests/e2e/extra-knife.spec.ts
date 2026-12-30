@@ -40,8 +40,12 @@ test('the Hidden Wolf who learned from a Werewolf uses the extra kill on their o
   await watch(/觉醒隐狼/);
   await to('今晚模仿谁？');
   await pick(wolf);
-  await to(/天亮了/);
+  // Nobody leaves in the first night, so that everyone who is picked later is still there.
   await watch(/ 狼人/);
+  await to('今晚刀谁？');
+  await main.getByRole('button', { name: '空刀' }).click();
+  await main.getByRole('button', { name: '确定' }).click();
+  await to(/天亮了/);
   await page.getByRole('button', { name: '技能' }).click();
   await page.getByRole('button', { name: '自爆' }).click();
   await shot('0-boom');
