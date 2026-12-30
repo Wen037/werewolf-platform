@@ -130,8 +130,14 @@ test('the Hidden Wolf sees whom it became, at once and on its card later', async
   const guard = (await seats.getByRole('button', { name: /守卫/ }).textContent())!.match(/^\d+/)![0];
   await next.click();
   await expect(page.getByRole('heading', { name: '天黑请闭眼' })).toBeVisible();
-  await next.click();
-  await expect(page.getByRole('heading', { name: '今晚模仿谁？' })).toBeVisible();
+  const reach = async (found: Locator) => {
+    for (let i = 0; i < 60 && !(await found.isVisible()); i++) {
+      await step();
+    }
+    await expect(found).toBeVisible();
+  };
+  // The Guard acts first.
+  await reach(page.getByRole('heading', { name: '今晚模仿谁？' }));
   await page.getByRole('main').getByRole('button', { name: `${guard} 号`, exact: true }).click();
   await expect(page.locator('[data-mark=mimic]')).toBeVisible();
   await page.getByRole('button', { name: '确定' }).click();
@@ -144,12 +150,6 @@ test('the Hidden Wolf sees whom it became, at once and on its card later', async
   const main = page.getByRole('main');
   const [eaten, exiled] = (await seats.getByRole('button', { name: /平民/ }).allTextContents()).map((x) => x.match(/^\d+/)![0]) as [string, string];
   const seat = (n: string) => main.getByRole('button', { name: new RegExp(`^${n} 号(，|$)`) });
-  const reach = async (found: Locator) => {
-    for (let i = 0; i < 60 && !(await found.isVisible()); i++) {
-      await step();
-    }
-    await expect(found).toBeVisible();
-  };
   await seats.getByRole('button', { name: /狼人/ }).first().click();
   await reach(page.getByRole('heading', { name: '今晚刀谁？' }));
   await seat(eaten).click();
