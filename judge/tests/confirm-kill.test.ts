@@ -113,6 +113,25 @@ it('a wolf who kills alone settles it alone, also for nobody', () => {
   }
 });
 
+it('a lone wolf with two kills in this step can use one and still has the other', () => {
+  const t = Table.start('gargoyle', 12, 7);
+  const loner = t.who('gargoyle');
+  for (const p of t.s.game!.state.players) {
+    if (p.role === 'wolf' || p.role === 'wolfKing') p.alive = false;
+    // As the Treasure Master gets it after an exile.
+    if (p.role === 'gargoyle') p.granted.push({ skill: 'extraKnife', step: 'wolves', from: 1, to: 1 });
+  }
+  t.do('t1', { type: 'nightfall' });
+  t.waitFor('wolves');
+  const [a, b] = t.turn(loner)!.skills[0]!.seats.filter((x) => x !== t.seat(loner));
+  t.do(loner, { type: 'choose', skill: 'knife', targets: [a!] });
+  t.do(loner, { type: 'move', skill: 'knife', targets: [a!] });
+  expect(t.turn(loner)!.skills.map((k) => k.skill)).toEqual(['extraKnife']);
+  t.do(loner, { type: 'move', skill: 'extraKnife', targets: [b!] });
+  t.waitFor('witch');
+  expect(t.turn(t.who('witch'))!.knives).toEqual([a, b]);
+});
+
 it('the robot confirms last, with the vote of most of the pack', () => {
   let games = 0;
   for (let seed = 1; games < 5; seed++) {

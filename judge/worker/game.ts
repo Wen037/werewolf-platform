@@ -199,7 +199,8 @@ const LONE_KNIVES = ['knife', 'extraKnife'];
 
 /** The wolves who decide on a kill together with this one: the pack that is awake, or a wolf who kills alone. Null for anyone else. */
 function killers({ state }: Game, seat: Seat): { seats: Seat[]; pack: boolean } | null {
-  const has = (x: Seat, team: boolean) => !!turnOf(state, x, [])?.skills.some((k) => (team ? k.team : LONE_KNIVES.includes(k.skill)));
+  // An extra kill on its own is confirmed like any other skill.
+  const has = (x: Seat, team: boolean) => !!turnOf(state, x, [])?.skills.some((k) => (team ? k.team : k.skill === 'knife'));
   if (has(seat, true)) return { seats: state.players.map((p) => p.seat).filter((x) => has(x, true)), pack: true };
   return has(seat, false) ? { seats: [seat], pack: false } : null;
 }
