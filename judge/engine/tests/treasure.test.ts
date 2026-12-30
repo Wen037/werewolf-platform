@@ -38,7 +38,7 @@ test('发牌：扣下一神、一民、一小狼，场上永远是四神、四�
     assert.equal(count(s.buried![0]), 0);
     buried.add(s.buried![0]);
     // 扣下的神也照样叫，听不出他不在
-    assert.deepEqual([...s.steps].sort(), ['dreamer', 'poisoner', 'mirror', 'treasureMaster', 'wolves']);
+    assert.deepEqual([...s.steps].sort(), ['dreamer', 'mirror', 'poisoner', 'treasureMaster', 'wolves']);
     assert.ok(s.steps.indexOf('treasureMaster') < s.steps.indexOf('wolves'));
     assert.ok(s.steps.indexOf('treasureMaster') < s.steps.indexOf('mirror'));
   }
