@@ -218,6 +218,16 @@ describe('saving a review as a file', () => {
     expect(html).toContain('&lt;img src=x onerror=&quot;alert(1)&quot;&gt;');
   });
 
+  it.each(['zh', 'en'] as const)('exports a mixed-language name exactly once per field (%s)', async (lang) => {
+    const review = await saved();
+    const name = "小狼🌙 & <A> \"B\" O'Neil";
+    review.players[0]!.name = name;
+    expect(reviewTxt(review, { ...info, lang })).toContain(name);
+    const html = reviewHtml(review, new Map(), { ...info, lang });
+    expect(html).toContain('小狼🌙 &amp; &lt;A&gt; &quot;B&quot; O&#39;Neil');
+    expect(html).not.toContain(name);
+  });
+
   it('leaves out the link when the review is only kept for a while', async () => {
     const review = await saved();
     expect(reviewTxt(review, { ...info, link: null })).not.toContain('在线复盘');

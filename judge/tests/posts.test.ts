@@ -78,6 +78,22 @@ describe('message board', () => {
     expect((await page(id, ben)).post).toMatchObject({ likes: 1, liked: false });
   });
 
+  it('preserves punctuation in a reply and keeps the other floor when the author removes it', async () => {
+    const { call, post, page } = setup();
+    const id = await post();
+    const say = async (body: string, replyTo: number | null = null) =>
+      (await call(ben, 'POST', `/api/posts/${id}/comments`, { body, replyTo })).body.id as number;
+    const first = await say('first');
+    const other = await say('next');
+    const text = "O'Neil & 小狼\n🌙 <A>";
+    const reply = await say(text, first);
+    expect((await page(id)).comments.map((c) => c.body)).toEqual(['first', text, 'next']);
+    expect((await call(ben, 'DELETE', `/api/comments/${reply}`)).status).toBe(200);
+    for (const viewer of [null, ana, ben, boss]) {
+      expect((await page(id, viewer)).comments.map((c) => [c.id, c.floor])).toEqual([[first, 2], [other, 3]]);
+    }
+  });
+
   it('numbers the floors, and keeps the replies inside theirs', async () => {
     const { call, post, page, list } = setup();
     const id = await post();
