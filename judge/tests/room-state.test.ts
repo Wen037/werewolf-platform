@@ -149,3 +149,18 @@ describe('names and tokens', () => {
     expect(() => sit(room(), token, 1)).toThrow('signedOut');
   });
 });
+
+describe('host actions from other devices', () => {
+  it.each([
+    { type: 'setSeconds', step: 'wolves', seconds: 20 },
+    { type: 'start' },
+    { type: 'endGame' },
+  ] as const)('rejects $type without changing the room', (action) => {
+    const s = sit(addMember(room(), 'W', 'player', 'W', 'a3'), 'A', 1);
+    const before = structuredClone(s);
+    for (const viewer of ['A', 'W', 'S']) {
+      expect(() => act(s, viewer, action)).toThrow('notHost');
+      expect(s).toEqual(before);
+    }
+  });
+});
