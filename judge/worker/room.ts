@@ -333,8 +333,9 @@ export class Room extends DurableObject<Env> {
    */
   private sendChanges(before: RoomState, was: Presence) {
     const state = this.current();
-    const presence = this.presence();
-    for (const { ws, ...device } of this.devices()) {
+    const devices = this.devices();
+    const presence = this.presenceOf(devices);
+    for (const { ws, ...device } of devices) {
       const room = deviceView(state, device, presence);
       const same = Object.hasOwn(before.members, device.token) && JSON.stringify(deviceView(before, device, was)) === JSON.stringify(room);
       if (!same) send(ws, { type: 'room', room, now: Date.now() });

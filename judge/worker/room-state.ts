@@ -365,7 +365,8 @@ export function memberOf(s: RoomState, token: string): Member {
 export const watchesOnly = (m: Member) => m.kind === 'player' && m.seat === null;
 
 /** The board's own times, and over them what the host changed. */
-export const secondsOf = (s: RoomState): play.Seconds => ({ ...boardOf(s.board).seconds, ...s.seconds });
+const boardSeconds = (s: RoomState, board: Board): play.Seconds => ({ ...board.seconds, ...s.seconds });
+export const secondsOf = (s: RoomState): play.Seconds => boardSeconds(s, boardOf(s.board));
 
 /** What the host changed about the rules, for the engine. */
 export function rulesOf({ board: id, wolfGuard, speakingFrom }: RoomState): play.Rules {
@@ -373,7 +374,7 @@ export function rulesOf({ board: id, wolfGuard, speakingFrom }: RoomState): play
   return { ...(wolfGuard && wolfCanGuard(board) && { wolfGuard }), ...(speakingFrom && sheriffRuns(board) && { speakingFrom }) };
 }
 
-const isFull = (s: RoomState) => Object.values(s.members).filter((m) => m.seat !== null).length === boardOf(s.board).players;
+const isFull = (s: RoomState, board = boardOf(s.board)) => Object.values(s.members).filter((m) => m.seat !== null).length === board.players;
 
 export function requireHost(m: Member) {
   if (m.kind !== 'host') throw new RoomError('notHost');
@@ -381,8 +382,9 @@ export function requireHost(m: Member) {
 
 export function viewFor(s: RoomState, token: string, { online, voice }: Presence): RoomView {
   const me = memberOf(s, token);
+  const board = boardOf(s.board);
   const steps = stepsOf(s.board);
-  const set = secondsOf(s);
+  const set = boardSeconds(s, board);
   const bySeat = new Map(Object.entries(s.members).map(([t, m]) => [m.seat, { name: m.name, avatar: m.avatar, online: isNight(s) || !!m.bot || online.has(t), robot: !!m.bot && !s.test }]));
   return {
     code: s.code,
@@ -392,12 +394,12 @@ export function viewFor(s: RoomState, token: string, { online, voice }: Presence
     wolfGuard: s.wolfGuard ?? 'blocks',
     speakingFrom: s.speakingFrom ?? 'sheriff',
     steps,
-    seats: Array.from({ length: boardOf(s.board).players }, (_, i) => {
+    seats: Array.from({ length: board.players }, (_, i) => {
       const who = bySeat.get(i + 1);
       return { seat: i + 1, name: who?.name ?? null, avatar: who?.avatar ?? '', online: who?.online ?? false, ...(who?.robot && { robot: true }) };
     }),
     voice,
-    me: { kind: me.kind, name: me.name, avatar: me.avatar, seat: me.seat, claim: me.seat === null ? (me.claim?.seat ?? null) : null, benched: s.game ? null : benchedUntil(s, token), watching: watchesOnly(me) && (!!me.stood || !!s.game || isFull(s)) },
+    me: { kind: me.kind, name: me.name, avatar: me.avatar, seat: me.seat, claim: me.seat === null ? (me.claim?.seat ?? null) : null, benched: s.game ? null : benchedUntil(s, token), watching: watchesOnly(me) && (!!me.stood || !!s.game || isFull(s, board)) },
     claims: claimsFor(s, token),
     game: s.game && play.gameView(s.game, me.seat, s.board),
     test: !!s.test,

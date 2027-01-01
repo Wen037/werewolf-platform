@@ -11,14 +11,16 @@ it('sends night updates only to the phones whose views changed', () => {
   t.s = addMember(t.s, 'watcher', 'player', 'Watcher', 'a');
   const tokens = Object.keys(t.s.members);
   const sockets = tokens.map((token) => ({
-    deserializeAttachment: () => ({ token, watching: null, sound: token === 'screen' }),
+    deserializeAttachment: vi.fn(() => ({ token, watching: null, sound: token === 'screen' })),
     send: vi.fn(),
   }));
   const room = Object.assign(Object.create(Room.prototype), { ctx: { getWebSockets: () => sockets } });
   function check(before: RoomState, recipients: string[]) {
     room.state = t.s;
     room.sendChanges(before, seen(...tokens));
-    sockets.forEach(({ send }, i) => {
+    sockets.forEach(({ send, deserializeAttachment }, i) => {
+      expect(deserializeAttachment).toHaveBeenCalledTimes(1);
+      deserializeAttachment.mockClear();
       expect(send, tokens[i]).toHaveBeenCalledTimes(recipients.includes(tokens[i]!) ? 1 : 0);
       send.mockClear();
     });

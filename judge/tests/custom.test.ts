@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { content, engine, type BoardConfig } from '../engine/src/index.ts';
 import { boardProblem, boards, canRepeat, choicesOf, customId, findBoard, skillText, withMode } from '../shared/boards.ts';
 import { engineBoard } from '../worker/board.ts';
-import { newRoom, viewFor } from '../worker/room-state.ts';
+import { addMember, newRoom, viewFor } from '../worker/room-state.ts';
 import { customBoards } from './custom-boards.ts';
 import { act, seen } from './table.ts';
 
@@ -11,6 +11,23 @@ const room = (board: string) => newRoom('4821', '375', board, 'H', '房主', 'a1
 const nine = customId({ wolf: 2, wolfKing: 1, seer: 1, witch: 1, hunter: 1, villager: 3 });
 
 describe('custom boards', () => {
+  it('uses the current board for the seat count, watcher status and timers', () => {
+    const full = Array.from({ length: 9 }, (_, i) => i + 1).reduce((s, seat) => {
+      const token = 't' + seat;
+      return act(addMember(s, token, 'player', token, 'a1'), token, { type: 'sit', seat });
+    }, addMember(room(nine), 'viewer', 'player', 'Viewer', 'a2'));
+    const view = viewFor(full, 'viewer', seen());
+    expect(view.me.watching).toBe(true);
+    expect(view.seats).toHaveLength(9);
+    expect(view.steps).toContain('witch');
+    const changed = act(full, 'H', { type: 'setBoard', board: customId({ wolf: 4, seer: 1, hunter: 1, guard: 1, villager: 5 }) });
+    const next = viewFor(changed, 'viewer', seen());
+    expect(next.me.watching).toBe(false);
+    expect(next.seats).toHaveLength(12);
+    expect(next.steps).toContain('guard');
+    expect(next.seconds).not.toHaveProperty('witch');
+  });
+
   it('are read back from their id', () => {
     expect(findBoard(nine)).toMatchObject({ id: nine, players: 9, cardsEach: 1, name: { zh: '自定义 3 狼 3 神 3 民' }, roles: { wolf: 2, wolfKing: 1, villager: 3 } });
     expect(customId({ villager: 3, hunter: 1, witch: 1, seer: 1, wolfKing: 1, wolf: 2, knight: 0 })).toBe(nine);
