@@ -8,6 +8,7 @@ import { RoomError } from './errors.ts';
 import { toAction, turnOf, type ChatLine } from './night.ts';
 import { decided, endNight, gone, idle, matters } from './short-night.ts';
 import { pastOf, remember, type Seen } from './past.ts';
+import { goesOn, opening } from './stage-record.ts';
 import type { Robot } from './robot.ts';
 
 /** Time for the judge to say "Night falls, close your eyes" or "Wolves, close your eyes". */
@@ -466,21 +467,6 @@ function endOf(stage: DayStage, seconds: Seconds, now: number): number | null {
 }
 
 const record = (g: Game, ...entries: RecordEntry[]): Game => ({ ...g, record: [...(g.record ?? []), ...entries] });
-
-/** The judge has just said that somebody could not be sent away, so the talk goes on where it was. */
-const goesOn = ({ stage }: Game): boolean => stage.kind === 'news' && stage.events.length > 0 && stage.events.every((e) => e.type === 'boomFailed' || e.type === 'induceFailed' || (e.type === 'duel' ? !!e.held : e.type === 'stayed'));
-
-/** What a stage tells everyone by opening. A stage that goes on after a break tells nothing new. */
-function opening(g: Game, stage: DayStage): RecordEntry[] {
-  const { day } = stage;
-  if (goesOn(g)) return [];
-  if (stage.kind === 'exilePk') return [{ day, tied: stage.tied }];
-  if (stage.kind === 'speech') return stage.start === 'again' ? [] : [{ day, order: { first: stage.order[0]!, clockwise: stage.clockwise, start: stage.start, ...(stage.dead !== undefined && { dead: stage.dead }) } }];
-  if (stage.kind !== 'campaign') return [];
-  if (stage.round === 2) return [{ day, tied: stage.candidates }];
-  if (g.record?.some((e) => e.day === day && 'order' in e)) return [];
-  return [{ day, order: { first: stage.order[0]!, clockwise: stage.clockwise, start: 'random', ...(stage.resumed && { still: stage.candidates }) } }];
-}
 
 function enter(g: Game, seconds: Seconds, now: number): Game {
   const { state } = g;
