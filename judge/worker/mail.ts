@@ -44,8 +44,8 @@ async function send(key: string, to: string[], { from, subject, text }: { from: 
     });
     if (!res.ok) await reportResponse('Resend email', res);
     return res.ok;
-  } catch {
-    reportError('Resend email', null, 'network');
+  } catch (error) {
+    reportError('Resend email', null, 'network', error);
     return false;
   }
 }

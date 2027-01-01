@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { reportError } from '../worker/service-errors.ts';
 import { finish } from '../worker/google.ts';
 import { isHuman } from '../worker/human.ts';
 import { sendCode } from '../worker/mail.ts';
@@ -32,4 +33,21 @@ it('reports the operation, status and reason without logging personal fields', a
       status: [400, 429, 200, null, 502][i], code, message: expect.stringMatching(/\w+ \w+/) });
   }
   expect(JSON.stringify(log.mock.calls)).not.toMatch(/SamplePlayer|test@example|private-value/);
+});
+
+it('keeps short provider codes and limits exception details by operation', () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const event = (code: unknown, error?: Error) => {
+    reportError('Service', null, code, error);
+    return log.mock.calls.at(-1)![0];
+  };
+  for (const code of ['NEW-limit_2', 'x'.repeat(40)]) expect(event(code)).toMatchObject({ code });
+  for (const code of ['x'.repeat(41), 'two words', '', {}, 'test@example.com']) {
+    expect(event(code)).toMatchObject({ code: 'unknown' });
+  }
+  expect(event('network', new TypeError('SamplePlayer'))).toMatchObject({ name: 'TypeError' });
+  const message = 'D1_ERROR: no such table: guest_reviews: SQLITE_ERROR';
+  expect(event('storage', new Error(message))).toMatchObject({ name: 'Error', message });
+  expect(event('storage', new Error('D1_TYPE_ERROR: SamplePlayer'))).toMatchObject({ name: 'Error' });
+  expect(JSON.stringify(log.mock.calls)).not.toMatch(/SamplePlayer|test@example/);
 });

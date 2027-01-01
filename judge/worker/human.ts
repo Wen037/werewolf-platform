@@ -16,8 +16,8 @@ export async function isHuman(captcha: NonNullable<SignInWays['captcha']>, pass:
     const said = await res.json<{ success?: boolean; action?: string; 'error-codes'?: string[] }>();
     if (said.success === true) return said.action === CAPTCHA_ACTION;
     reportError('Turnstile', res.status, said['error-codes']?.[0]);
-  } catch {
-    reportError('Turnstile', null, 'network');
+  } catch (error) {
+    reportError('Turnstile', null, 'network', error);
   }
   return false;
 }

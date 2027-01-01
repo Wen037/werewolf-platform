@@ -256,8 +256,8 @@ export class Room extends DurableObject<Env> {
     this.keeping = true;
     try {
       await new ReviewStore(this.env.DB).add(finished);
-    } catch {
-      reportError('Save review', null, 'storage');
+    } catch (error) {
+      reportError('Save review', null, 'storage', error);
       return;
     } finally {
       this.keeping = false;
