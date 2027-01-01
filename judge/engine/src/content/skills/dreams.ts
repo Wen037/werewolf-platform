@@ -12,6 +12,12 @@ export class Dream extends NightSkill implements DeathListener {
   readonly id = 'dream';
   override readonly required = true;
   protected use(g: GameContext, me: Seat, [{ seat }]: Target[]) {
+    if (g.at(me).role === 'treasureMaster') {
+      // 换牌不会中断连续摄梦。梦游仍然挡刀挡毒，梦亡本身不在保护范围内。
+      g.protect(seat, HARMLESS, me);
+      if (this.previous(g, me) === seat) g.attack('dreamed', seat, me);
+      return { sleeper: seat };
+    }
     if (this.dreamt(g, seat, g.s.round - 1) || this.dreamt(g, seat, g.s.round)) g.attack('dreamed', seat, me);
     else g.protect(seat, HARMLESS, me);
     return { sleeper: seat };
@@ -20,7 +26,12 @@ export class Dream extends NightSkill implements DeathListener {
   private dreamt(g: GameView, seat: Seat, night: number) {
     return g.s.log.some((e) => e.type === this.id && e.night === night && e.sleeper === seat);
   }
+  private previous(g: GameView, me: Seat): Seat | null {
+    const last = g.s.log.findLast((e) => e.type === this.id && e.by === me && e.night !== g.s.round);
+    return typeof last?.sleeper === 'number' ? last.sleeper : null;
+  }
   override info(g: GameView, me: Seat) {
+    if (g.at(me).role === 'treasureMaster') return { dreamt: this.previous(g, me) };
     const { last, lastRound } = g.usage(me, this.id);
     return { dreamt: lastRound === g.s.round - 1 ? last[0] ?? null : null };
   }

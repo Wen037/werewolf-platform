@@ -55,6 +55,13 @@ interface Release { version: string; date: string; lines: Text[] }
 /** Newest first. Two or three short lines each. */
 export const releases: Release[] = [
   {
+    version: '0.8.3',
+    date: '2027-01-01',
+    lines: [
+      { zh: '盗宝大师再次选摄梦人时，会看到上次摄的是谁。再选同一个人，他就梦亡。', en: 'When the Treasure Master picks the Dreamer again, they see their previous target. Picking that player again removes them.' },
+    ],
+  },
+  {
     version: '0.8.2',
     date: '2026-12-30',
     lines: [

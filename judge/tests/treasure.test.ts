@@ -157,3 +157,132 @@ it('the review and the notes name the card', () => {
   const review = { board: 'treasure', players: [{ roles: ['treasureMaster'] }], events: [{ type: 'pickCard', night: 1, by: 1, choice: 'hunter', public: false }, { type: 'wounded', night: 1, by: 1, cause: 'poison', public: false }] } as never;
   expect(linesOf(review, { night: 1 }, 'zh')).toEqual([{ who: '1号盗宝大师', text: '选猎人' }]);
 });
+
+describe('the Treasure Master remembers the last dream', () => {
+  function first() {
+    const t = Treasure.deal((x) => x.god === 'dreamer');
+    t.waitFor('treasureMaster');
+    t.pick('dreamer');
+    return t;
+  }
+  function again(t: Treasure, extra = false) {
+    for (const card of extra ? ['wolf', 'villager', 'dreamer'] : ['wolf', 'dreamer']) {
+      t.until('speech');
+      t.until('night');
+      t.waitFor('treasureMaster');
+      t.pick(card);
+    }
+  }
+  it.each([false, true])('only reminds the owner, even with another card in between (%s)', (extra) => {
+    const t = first();
+    const x = t.who('villager');
+    t.use(t.master, 'dream', x);
+    again(t, extra);
+    expect(t.turn(t.master)?.dreamt).toBe(t.seat(x));
+    for (const p of [...t.tokens, 'screen']) if (p !== t.master) expect(t.view(p).game!.me?.turn?.dreamt).toBeUndefined();
+    t.use(t.master, 'dream', x);
+    t.waitFor('poisoner');
+    t.use(t.who('poisoner'), 'poison', x);
+    t.until('speech');
+    expect(t.s.game!.state.players[t.seat(x) - 1]!.causes).toEqual(['dreamed']);
+  });
+
+  it('forgets the first target after a different dream', () => {
+    const t = first();
+    const x = t.who('villager');
+    const y = t.who('hunter');
+    t.use(t.master, 'dream', x);
+    again(t);
+    t.use(t.master, 'dream', y);
+    again(t);
+    expect(t.turn(t.master)?.dreamt).toBe(t.seat(y));
+    t.use(t.master, 'dream', x);
+    t.until('speech');
+    expect(t.s.game!.state.players[t.seat(x) - 1]!.alive).toBe(true);
+  });
+
+  it.each(['hunter', 'wolfKing', 'maskedMan'])('keeps the usual exit rules for %s', (role) => {
+    const t = first();
+    const x = t.who(role);
+    t.use(t.master, 'dream', x);
+    again(t);
+    t.use(t.master, 'dream', x);
+    if (role === 'maskedMan') {
+      t.until('speech');
+      expect(t.s.game!.state.players[t.seat(x) - 1]!.alive).toBe(true);
+      t.until('exileVote');
+    } else {
+      t.until('exit');
+      expect(t.view(x).game!.me!.day?.skills).toEqual([]);
+    }
+    expect(t.s.game!.state.players[t.seat(x) - 1]!.alive).toBe(false);
+  });
+
+  it('blocks the knife and poison on a first dream', () => {
+    const t = Treasure.deal((x) => x.god === 'dreamer');
+    t.waitFor('treasureMaster');
+    t.pick('wolf');
+    t.until('speech');
+    t.until('night');
+    t.waitFor('treasureMaster');
+    t.pick('dreamer');
+    const x = t.who('villager');
+    t.use(t.master, 'dream', x);
+    t.waitFor('wolves');
+    for (const wolf of t.tokens.filter((p) => t.turn(p)?.votes)) t.use(wolf, 'wolfVote', x);
+    t.waitFor('poisoner');
+    t.use(t.who('poisoner'), 'poison', x);
+    t.until('speech');
+    expect(t.s.game!.state.players[t.seat(x) - 1]!.alive).toBe(true);
+  });
+
+  it('takes the sleeper along when the Master dies that night', () => {
+    const t = first();
+    const x = t.who('villager');
+    t.use(t.master, 'dream', x);
+    t.waitFor('poisoner');
+    t.use(t.who('poisoner'), 'poison', t.master);
+    t.until('speech');
+    expect(t.s.game!.state.players[t.seat(x) - 1]!.causes).toEqual(['dreamed']);
+  });
+
+  it('omits the reminder once the last target is out', () => {
+    const t = first();
+    const x = t.who('villager');
+    t.use(t.master, 'dream', x);
+    t.until('speech');
+    t.until('night');
+    t.waitFor('treasureMaster');
+    t.pick('wolf');
+    t.waitFor('poisoner');
+    t.use(t.who('poisoner'), 'poison', x);
+    t.until('speech');
+    t.until('night');
+    t.waitFor('treasureMaster');
+    t.pick('dreamer');
+    expect(t.turn(t.master)?.dreamt).toBeUndefined();
+  });
+
+  it('remembers a target picked by chance', () => {
+    const t = first();
+    again(t);
+    const x = t.s.game!.state.log.find((e) => e.type === 'dream')!.sleeper as number;
+    expect(t.turn(t.master)?.dreamt).toBe(x);
+    t.use(t.master, 'dream', 't' + x);
+    t.until('exileVote');
+    expect(t.s.game!.state.players[x - 1]!.alive).toBe(false);
+  });
+});
+
+it('the regular Dreamer can return to a player after one different dream', () => {
+  const t = new Treasure(Table.start('dreamer', 12, 7).s);
+  t.do('t1', { type: 'nightfall' });
+  const x = t.who('villager');
+  for (const target of [x, t.who('hunter'), x]) {
+    t.until('night');
+    t.waitFor('dreamer');
+    t.use(t.who('dreamer'), 'dream', target);
+    t.until('speech');
+  }
+  expect(t.s.game!.state.players[t.seat(x) - 1]!.alive).toBe(true);
+});
