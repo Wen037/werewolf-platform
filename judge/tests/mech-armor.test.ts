@@ -109,3 +109,44 @@ describe('a wolf who learned from a Werewolf and now kills alone', () => {
     expect(t.s.game!.state.players[t.seat(lone) - 1]!.usage.extraKnife).toBeUndefined();
   });
 });
+
+it('learns from the Witch, plays through the vote and spends one poison the next night', () => {
+  const t = begin();
+  const hidden = t.who('hiddenWolf');
+  const witch = t.who('witch');
+  const prey = t.seat(t.who('villager'));
+  const until = (reached: () => boolean) => {
+    for (let i = 0; i < 150; i++) {
+      if (reached()) return;
+      if (t.s.game!.endsAt === null) t.do('t1', { type: 'next' });
+      else t.wait();
+    }
+    throw Error('Unexpected stage: ' + t.stage.kind);
+  };
+  const night = (n: number) => t.stage.kind === 'night' && t.stage.night === n;
+  t.waitFor('hiddenWolf');
+  t.do(hidden, { type: 'move', skill: 'mimic', targets: [t.seat(witch)] });
+  expect(t.view(hidden).game!.me!.mimic).toBe('witch');
+  expect(t.turn(hidden)!.skills.map((k) => k.skill)).not.toContain('poison');
+
+  until(() => t.stage.kind === 'speech');
+  until(() => t.stage.kind === 'exileVote');
+  t.do(hidden, { type: 'vote', target: null });
+  until(() => night(2));
+  t.waitFor('hiddenWolf');
+  expect(t.stage).toMatchObject({ night: 2 });
+  expect(t.turn(hidden)!.skills.map((k) => k.skill)).toEqual(['poison']);
+  const others = () => [...t.tokens, 'screen'].filter((x) => x !== hidden).map((x) => t.view(x));
+  const before = others();
+  t.do(hidden, { type: 'choose', skill: 'poison', targets: [prey] });
+  t.do(hidden, { type: 'move', skill: 'poison', targets: [prey] });
+  expect(others()).toEqual(before);
+
+  until(() => t.stage.kind === 'news' && t.stage.events.some((e) => e.type === 'nightDeaths'));
+  expect(t.stage).toMatchObject({ kind: 'news', events: expect.arrayContaining([{ type: 'nightDeaths', seats: [prey] }]) });
+  expect(t.view('screen').game!.seats[prey - 1]!.out).toBe('night');
+  until(() => night(3));
+  t.waitFor('hiddenWolf');
+  expect(t.stage).toMatchObject({ night: 3, part: 'act', step: 'hiddenWolf' });
+  expect(t.turn(hidden)!.skills.map((k) => k.skill)).not.toContain('poison');
+});
