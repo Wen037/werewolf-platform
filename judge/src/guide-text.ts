@@ -213,6 +213,7 @@ export const rolePoints: Record<string, Point[]> = {
     p('每晚必须选，不能和昨晚一样。时间到了没选，系统随机选。', 'You have to pick every night, never last night\'s card. If time runs out, the pick is random.'),
     p('选好点「确定」，马上能用这张牌的技能。只在当晚和第二天有效。', 'Confirm, and you can use the card\'s skill at once. It lasts for that night and the next day.'),
     p('通灵师查你，看到的是你当晚选的身份。', 'The Psychic sees the card you picked that night.', 'mirror'),
+    p('选摄梦人：再选上次摄过的人，他就梦亡。中间换几晚牌都算。系统代选也算。', 'As the Dreamer, choosing the same player as on your previous dream removes them, even after several nights on other cards. Random picks count too.', 'dreamer'),
     p('选毒师：整局只有一瓶毒药，用过以后再选毒师也没有。', 'As the Poisoner you have one poison for the whole game, however often you pick the card.', 'poisoner'),
     p('选蒙面人：夜里要出局时，等大家发完言才走。你是最后一狼时，白天被放逐也留在场上，下一夜多一刀。', 'As the Masked Man you stay until the talk is over if you would leave at night. As the last wolf you also survive an exile, and get an extra kill the next night.', 'maskedMan'),
     p('选小狼或平民没有技能，只用来骗通灵师。不能自爆。', 'The Werewolf and the villager have no skill. They only fool the Psychic. You cannot self-destruct.'),

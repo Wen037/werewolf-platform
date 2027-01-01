@@ -167,3 +167,46 @@ test('还有别的狼，或者当晚没选蒙面人，被放逐就出局', () =>
   assert.deepEqual([last.alive(THIEF), last.s.winner], [false, 'good']);
   assert.ok(score(last.s).length === 12);
 });
+
+const sleepwalk = (t: Table, target: number) =>
+  t.to('treasureMaster').do(pick('dreamer')).do({ type: 'dream', seat: THIEF, target });
+const apart = (t: Table) => nextNight(nextNight(t).to('treasureMaster').do(pick('wolf')));
+
+test('盗宝大师记住上一次摄梦，换一张或两张牌都一样', () => {
+  for (const gap of [1, 2]) {
+    let t = apart(sleepwalk(table(), V1));
+    if (gap === 2) t = nextNight(t.to('treasureMaster').do(pick('villager')));
+    t.to('treasureMaster').do(pick('dreamer'));
+    assert.equal(t.info(THIEF)!.dreamt, V1);
+    t.do({ type: 'dream', seat: THIEF, target: V1 }).to('poisoner').do(poison(POISONER, V1)).dawn();
+    assert.deepEqual(t.causes(V1), ['dreamed']);
+  }
+  const t = apart(sleepwalk(apart(sleepwalk(table(), V1)), V2));
+  assert.equal(sleepwalk(t, V1).dawn().alive(V1), true);
+});
+
+test('盗宝大师第一次摄梦挡刀挡毒，自己夜里出局带走梦游者', () => {
+  const t = nextNight(table().to('treasureMaster').do(pick('wolf')));
+  sleepwalk(t, V1).knife(V1).to('poisoner').do(poison(POISONER, V1)).dawn();
+  assert.equal(t.alive(V1), true);
+  const dead = sleepwalk(table(), V1).to('poisoner').do(poison(POISONER, THIEF)).dawn();
+  assert.equal(dead.alive(THIEF), false);
+  assert.deepEqual(dead.causes(V1), ['dreamed']);
+});
+
+test('盗宝大师再次摄梦，猎人和狼王不能开枪，蒙面人发言后出局', () => {
+  for (const x of [HUNTER, KING]) {
+    const t = sleepwalk(apart(sleepwalk(table(), x)), x).dawn();
+    assert.deepEqual(engine.exitStatus(t.s, x), { skills: [], blocked: ['dreamed'] });
+  }
+  const t = sleepwalk(apart(sleepwalk(table(), MASKED)), MASKED).toSpeech();
+  assert.equal(t.alive(MASKED), true);
+  assert.equal(t.next().alive(MASKED), false);
+});
+
+test('盗宝大师随机代选的目标也算上一次摄梦', () => {
+  const t = apart(table().to('treasureMaster').do(pick('dreamer')));
+  const x = t.last('dream')!.sleeper as number;
+  sleepwalk(t, x).toSpeech().next();
+  assert.equal(t.alive(x), false);
+});
