@@ -88,24 +88,27 @@ export default {
 
     const match = /^\/api\/rooms\/(\d{4})(?:\/(join|ws))?$/.exec(url.pathname);
     if (!match) return new Response(null, { status: 404 });
-    const room = rooms.getByName(match[1]!);
+    const room = () => rooms.getByName(match[1]!);
+    const allowed = async (budget: RateLimit) => (await budget.limit({ key: networkOf(request) })).success;
 
     if (!match[2]) {
       // One network may only ask after so many rooms a minute, so the 9000 numbers cannot be scanned for live games.
-      if (!(await env.ROOM_LOOKUPS.limit({ key: networkOf(request) })).success) return new Response(null, { status: 429 });
-      return new Response(null, { status: (await room.exists()) ? 204 : 404 });
+      if (!(await allowed(env.ROOM_LOOKUPS))) return new Response(null, { status: 429 });
+      return new Response(null, { status: (await room().exists()) ? 204 : 404 });
     }
 
     if (match[2] === 'join' && request.method === 'POST') {
+      if (!(await allowed(env.ROOM_JOINS))) return new Response(null, { status: 429, headers: { 'Retry-After': '30' } });
       const body = await readBody(request);
       if (!body) return fail('badRequest');
       const account = open ? await accountOf(request, accounts) : null;
       const kind = body.screen === true ? 'screen' : 'player';
-      return reply(await room.join(body.password, kind, nameIn(body, account), body.avatar, networkOf(request), account?.id, body.lang));
+      return reply(await room().join(body.password, kind, nameIn(body, account), body.avatar, networkOf(request), account?.id, body.lang));
     }
     if (match[2] === 'ws' && request.headers.get('Upgrade') === 'websocket') {
       if (request.headers.get('Origin') !== url.origin) return new Response(null, { status: 403 });
-      return room.fetch(request);
+      if (!(await allowed(env.ROOM_CONNECTIONS))) return new Response(null, { status: 429 });
+      return room().fetch(request);
     }
     return new Response(null, { status: 405 });
   },

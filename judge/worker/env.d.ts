@@ -4,6 +4,8 @@ interface Env {
   NEW_ROOMS: RateLimit;
   /** How fast one network may ask whether a room exists, so nobody can scan the 9000 room numbers. */
   ROOM_LOOKUPS: RateLimit;
+  ROOM_JOINS: RateLimit;
+  ROOM_CONNECTIONS: RateLimit;
   /** All three are GitHub Secrets. The first two open Google sign-in, the last one email. With neither, the message board is read-only. */
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
