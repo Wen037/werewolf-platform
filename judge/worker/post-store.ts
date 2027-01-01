@@ -66,6 +66,7 @@ export class PostStore {
     const { admin } = await this.standing(viewer);
     const seats = await this.seatsIn(row.game);
     const keeper = admin || row.accountId === viewer;
+    const authors = new Map(results.map((c) => [c.id, c.name]));
     return {
       post: { ...summary(row, viewer, admin), game: row.game, played: seats.get(row.accountId) ?? null },
       comments: floorsOf(results).flatMap(({ floor, rows }) => rows.map((c): Comment => ({
@@ -75,7 +76,7 @@ export class PostStore {
         played: seats.get(c.accountId) ?? null,
         floor,
         top: c.answers === null,
-        to: c.answers === null || c.answers === rows[0]!.id ? null : results.find((x) => x.id === c.answers)!.name,
+        to: c.answers === null || c.answers === rows[0]!.id ? null : authors.get(c.answers) ?? null,
       }))),
     };
   }

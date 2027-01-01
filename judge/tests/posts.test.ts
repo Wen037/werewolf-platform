@@ -30,6 +30,25 @@ function setup() {
 }
 
 describe('message board', () => {
+  it('keeps the floor and the immediate author across 500 interleaved comments', async () => {
+    const { post, sqlite, page } = setup();
+    const id = await post();
+    const add = sqlite.prepare('INSERT INTO comments (post_id, account_id, reply_to_id, body, created_at) VALUES (?, ?, ?, ?, ?)');
+    const prev = [null, null] as (number | null)[];
+    for (let i = 0; i < 500; i++) {
+      const n = i % 2;
+      prev[n] = Number(add.run(id, i % 4 < 2 ? ana : ben, prev[n]!, String(i), i).lastInsertRowid);
+    }
+    const { comments } = await page(id);
+    expect(comments).toHaveLength(500);
+    for (const n of [0, 1]) {
+      const group = comments.slice(n * 250, n * 250 + 250);
+      expect(group.map((x) => x.body)).toEqual(Array.from({ length: 250 }, (_, j) => String(2 * j + n)));
+      expect(group.every((x) => x.floor === n + 2)).toBe(true);
+      expect(group.slice(-2).map((x) => x.to)).toEqual(['小满', '阿坤']);
+    }
+  });
+
   it('lets anyone read, and only people who signed in write', async () => {
     const { call, post, list, page } = setup();
     const id = await post();
