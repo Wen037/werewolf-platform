@@ -51,6 +51,13 @@ export function PostPage() {
   };
   const seatText = (p: Played | null) => p && `${common.seatNo(p.seat)}${lang === 'zh' ? '，' : ', '}${p.roles.map((r) => roles[r] ? nameOn(r, p.board, lang) : r).join(' + ')}`;
   const post = page?.post;
+  const replies = new Map<number, Comment[]>();
+  for (const c of page?.comments ?? []) {
+    if (c.top) continue;
+    const group = replies.get(c.floor);
+    if (group) group.push(c);
+    else replies.set(c.floor, [c]);
+  }
   /** What stands under the words of a floor, and of a reply inside one. */
   const tools = (c: Comment) => (
     <>
@@ -102,7 +109,7 @@ export function PostPage() {
               <h2 className="mt-12 text-[28px]">{t.talk} <span className="font-sans text-[17px] font-normal text-[#a9c0cb]">{page.comments.length ? t.count(page.comments.length) : ''}</span></h2>
               {!page.comments.length && <p className="py-4 text-[#a9c0cb]">{t.firstReply}</p>}
               {page.comments.filter((c) => c.top).map((c) => {
-                const inside = page.comments.filter((x) => !x.top && x.floor === c.floor);
+                const inside = replies.get(c.floor) ?? [];
                 return (
                   <article key={c.id} aria-label={t.floor(c.floor)} className="flex gap-4 border-b-[1.5px] border-white/15 py-5">
                     <Avatar seed={c.avatar} className="size-11 flex-none" />
