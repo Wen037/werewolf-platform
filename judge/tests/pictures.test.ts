@@ -80,6 +80,23 @@ describe('uploading a picture', () => {
     expect((await call('POST', '/api/pictures', big)).status).toBe(413);
   });
 
+  it('keeps a maximum-size picture unchanged across accounts and other uploads', async () => {
+    const { call, accounts } = await setup();
+    const other = (await accounts.find((await accounts.signInWithEmail('b@example.com', 'B', 'y')).session))!.id;
+    const bytes = new Uint8Array(PICTURE_MAX);
+    bytes.set(jpeg(42));
+    const upload = async (body: Uint8Array<ArrayBuffer>, id?: number) => {
+      const response = await call('POST', '/api/pictures', body, id);
+      expect(response.status).toBe(200);
+      return (await response.json() as { avatar: string }).avatar;
+    };
+    const original = await upload(bytes);
+    expect(await upload(bytes, other)).toBe(original);
+    expect(await upload(jpeg(43), other)).not.toBe(original);
+    const stored = await call('GET', avatarUrl(original)!, undefined, null);
+    expect(Buffer.from(await stored.arrayBuffer()).equals(Buffer.from(bytes))).toBe(true);
+  });
+
   it('takes ten new pictures a day', async () => {
     const { call } = await setup();
     for (let i = 0; i < 10; i++) expect((await call('POST', '/api/pictures', jpeg(i))).status).toBe(200);

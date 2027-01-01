@@ -1,3 +1,4 @@
+import { reportError } from './service-errors.ts';
 import { DurableObject } from 'cloudflare:workers';
 import type { ClientMessage, Envelope, ErrorCode, ServerMessage, Ticket } from '../shared/protocol.ts';
 import { RoomError } from './errors.ts';
@@ -255,8 +256,8 @@ export class Room extends DurableObject<Env> {
     this.keeping = true;
     try {
       await new ReviewStore(this.env.DB).add(finished);
-    } catch (e) {
-      console.error('Could not store a finished game', e);
+    } catch (error) {
+      reportError('Save review', null, 'storage', error);
       return;
     } finally {
       this.keeping = false;
