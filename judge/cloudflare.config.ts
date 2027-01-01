@@ -25,6 +25,9 @@ export default defineConfig({
       NEW_ROOMS: bindings.rateLimit({ namespace: '1', simple: { limit: process.env.D1_ID ? 10 : 1000, period: 60 } }),
       // Checking whether a room exists is cheap and public, so this only has to stop a scan of all 9000 numbers, not normal reconnects.
       ROOM_LOOKUPS: bindings.rateLimit({ namespace: '2', simple: { limit: process.env.D1_ID ? 60 : 1000, period: 60 } }),
+      ROOM_JOINS: bindings.rateLimit({ namespace: '3', simple: { limit: process.env.D1_ID ? 60 : 2000, period: 60 } }),
+      // 18 phones sharing Wi-Fi can retry every two seconds, about 540 connections a minute.
+      ROOM_CONNECTIONS: bindings.rateLimit({ namespace: '4', simple: { limit: process.env.D1_ID ? 600 : 3000, period: 60 } }),
       ...(google && { GOOGLE_CLIENT_ID: bindings.secret(), GOOGLE_CLIENT_SECRET: bindings.secret() }),
       ...(process.env.RESEND_API_KEY && { RESEND_API_KEY: bindings.secret() }),
       ...(turnstile && { TURNSTILE_SITE_KEY: bindings.secret(), TURNSTILE_SECRET_KEY: bindings.secret() }),

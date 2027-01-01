@@ -6,13 +6,18 @@ import { HOME_ORIGIN, JUDGE_ORIGIN } from '../shared/site.ts';
 export type Failure = ErrorCode | 'offline';
 export type Result = { ticket: Ticket } | { error: Failure };
 
-async function post(path: string, body: object): Promise<Result> {
+async function post(path: string, body: object, retries = 0): Promise<Result> {
   try {
     const res = await fetch(path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
+    // Only retry the join queue. A password refusal needs a new decision.
+    if (retries && res.status === 429 && res.headers.get('Retry-After') === '30') {
+      await new Promise((resolve) => setTimeout(resolve, 30_000));
+      return post(path, body, retries - 1);
+    }
     const data = await res.json();
     if (!res.ok) return { error: data.error };
     return { ticket: data };
@@ -24,9 +29,9 @@ async function post(path: string, body: object): Promise<Result> {
 /** Without a name, the room makes one up in `lang`. */
 export const createRoom = (board: string, name: string, avatar: string, test: boolean, lang: Lang) => post('/api/rooms', { board, name, avatar, test, lang });
 export const joinRoom = (code: string, password: string, name: string, avatar: string, lang: Lang) =>
-  post(`/api/rooms/${code}/join`, { password, name, avatar, lang });
+  post(`/api/rooms/${code}/join`, { password, name, avatar, lang }, 2);
 export const joinAsScreen = (code: string, password: string) =>
-  post(`/api/rooms/${code}/join`, { password, screen: true });
+  post(`/api/rooms/${code}/join`, { password, screen: true }, 2);
 
 /** The big screen and a player's phone keep separate tickets, so one browser can be both. */
 export type Seat = 'phone' | 'screen';

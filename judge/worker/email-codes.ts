@@ -70,14 +70,13 @@ export class EmailCodes {
 
   /** Returns the proved address. `gone` means a new code is needed. */
   async check(token: string, code: string, now = Date.now()): Promise<{ email: string } | 'wrongCode' | 'codeGone'> {
-    const tokenHash = await sha256(token);
+    const [tokenHash, hash] = await Promise.all([sha256(token), codeHash(token, code)]);
     const row = await this.db
-      .prepare('UPDATE email_codes SET tries_left = tries_left - 1 WHERE token_hash = ? AND tries_left > 0 AND created_at > ? RETURNING email, code_hash, tries_left')
-      .bind(tokenHash, now - CODE_MINUTES * MINUTE)
+      .prepare('UPDATE email_codes SET tries_left = CASE WHEN code_hash = ? THEN 0 ELSE tries_left - 1 END WHERE token_hash = ? AND tries_left > 0 AND created_at > ? RETURNING email, code_hash, tries_left')
+      .bind(hash, tokenHash, now - CODE_MINUTES * MINUTE)
       .first<{ email: string; code_hash: string; tries_left: number }>();
     if (!row) return 'codeGone';
-    if (row.code_hash !== (await codeHash(token, code))) return row.tries_left ? 'wrongCode' : 'codeGone';
-    await this.db.prepare('UPDATE email_codes SET tries_left = 0 WHERE token_hash = ?').bind(tokenHash).run();
+    if (row.code_hash !== hash) return row.tries_left ? 'wrongCode' : 'codeGone';
     return { email: row.email };
   }
 }
