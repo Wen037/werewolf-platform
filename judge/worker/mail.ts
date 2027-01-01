@@ -1,3 +1,4 @@
+import { reportError, reportResponse } from './service-errors.ts';
 import type { Lang } from '../shared/boards.ts';
 import { DOMAIN } from '../shared/site.ts';
 import { CODE_MINUTES, SITE_DAY } from './email-codes.ts';
@@ -41,10 +42,10 @@ async function send(key: string, to: string[], { from, subject, text }: { from: 
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ from: `${from} <login@${DOMAIN}>`, to, subject, text }),
     });
-    if (!res.ok) console.error('Resend refused the email', res.status, to.reduce((said, address) => said.replaceAll(address, '(address)'), await res.text()));
+    if (!res.ok) await reportResponse('Resend email', res);
     return res.ok;
-  } catch (e) {
-    console.error('Could not reach Resend', e);
+  } catch {
+    reportError('Resend email', null, 'network');
     return false;
   }
 }

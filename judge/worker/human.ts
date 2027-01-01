@@ -1,3 +1,4 @@
+import { reportError } from './service-errors.ts';
 import type { SignInWays } from './auth.ts';
 
 /** What the page asks Turnstile for. A pass from another form is refused. */
@@ -14,9 +15,9 @@ export async function isHuman(captcha: NonNullable<SignInWays['captcha']>, pass:
     });
     const said = await res.json<{ success?: boolean; action?: string; 'error-codes'?: string[] }>();
     if (said.success === true) return said.action === CAPTCHA_ACTION;
-    console.error('Turnstile refused', said['error-codes']);
-  } catch (e) {
-    console.error('Could not reach Turnstile', e);
+    reportError('Turnstile', res.status, said['error-codes']?.[0]);
+  } catch {
+    reportError('Turnstile', null, 'network');
   }
   return false;
 }

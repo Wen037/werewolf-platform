@@ -1,3 +1,4 @@
+import { reportResponse } from './service-errors.ts';
 import { safePath } from '../shared/site.ts';
 import { cleanEmail } from './email-codes.ts';
 import { pictureType, type Picture } from './picture-store.ts';
@@ -51,7 +52,7 @@ export async function finish(keys: GoogleKeys, callback: URL, attempt: Attempt |
     }),
   });
   if (!res.ok) {
-    console.error('Google refused the sign-in', res.status, await res.text());
+    await reportResponse('Google sign-in', res);
     return null;
   }
   // The token comes straight from Google over HTTPS, so its signature does not need checking again.
