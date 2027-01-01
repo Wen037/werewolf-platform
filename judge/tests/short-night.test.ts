@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { engine, type GameState } from '../engine/src/index.ts';
+import { actionOf, content, engine, isNightUsable, isTargetedListener, type GameState, type RoleName, type Skill } from '../engine/src/index.ts';
 import { customId, roles } from '../shared/boards.ts';
 import type { Stage } from '../shared/protocol.ts';
 import { dayTexts, type DayStage } from '../src/day-text.ts';
-import { decided, idle } from '../worker/short-night.ts';
+import { Play } from '../engine/tests/play.ts';
+import { checksKill, decided, idle } from '../worker/short-night.ts';
 import { Table } from './table.ts';
 
 class Game extends Table {
@@ -272,5 +273,83 @@ describe('a night that decides the game', () => {
     for (const x of t.tokens) expect(t.view(x).game!.seats.every((s) => !s.out)).toBe(true);
     t.until('over');
     expect(t.stage).toMatchObject({ kind: 'over', day: 1, winner: 'wolf' });
+  });
+});
+
+describe('assumptions behind decided', () => {
+  it('can enumerate every late action with at most one target', () => {
+    const order: readonly string[] = content.nightOrder;
+    const wolves = order.indexOf('wolves');
+    expect(wolves).toBeGreaterThanOrEqual(0);
+    const located = new Set<string>();
+    const late = new Set<string>();
+    const check = (owner: string, steps: Record<string, Skill[]>) => {
+      for (const [step, skills] of Object.entries(steps)) for (const skill of skills) {
+        if (!isNightUsable(skill)) continue;
+        const at = order.indexOf(skill.step ?? step);
+        expect(at, owner + '/' + step).toBeGreaterThanOrEqual(0);
+        located.add(skill.id);
+        if (at <= wolves) continue;
+        late.add(skill.id);
+        expect(skill.pick, [owner, step, skill.id].join('/')).toBeLessThanOrEqual(1);
+      }
+    };
+    for (const [id, role] of Object.entries(content.roles)) {
+      check(id, role.night);
+      check(id, role.waitingNight);
+      check(id, role.joins ?? {});
+    }
+    for (const [id, combo] of Object.entries(content.combos)) check(id, combo.night);
+    // Grants such as a Merchant's gift do not have a permanent owner.
+    for (const skill of Object.values(content.skills)) {
+      if (isNightUsable(skill) && !located.has(skill.id)) {
+        expect(skill.pick, skill.id).toBeLessThanOrEqual(1);
+      }
+    }
+    expect(late.has('poison')).toBe(true);
+  });
+
+  it('recognises the roles that can make a check lethal, including the target', () => {
+    const roles = Object.keys(content.roles) as RoleName[];
+    const observed = new Set<RoleName>();
+    const exercised = new Set<string>();
+    const targets = roles.filter((r) => content.roles[r].allSkills().some(isTargetedListener));
+    expect(targets).toContain('curseFox');
+    for (const role of roles) {
+      for (const [step, skills] of Object.entries(content.roles[role].night)) {
+        for (const k of skills) {
+          if (!isNightUsable(k) || actionOf(k) !== 'check') continue;
+          exercised.add(k.id);
+          // Use the second night so the first-night truce cannot hide a lethal check.
+          for (const target of new Set<RoleName>(['villager', 'wolf', 'pureLady', ...targets])) {
+            if (role === 'wolfWitch' && target === 'wolf') continue; // Cannot inspect a pack mate.
+            const t = new Play([role, target, 'witch', 'villager', 'villager', 'villager', 'wolf', 'wolf']);
+            const turn = engine.myTurn(t.s, 1);
+            t.night(2, turn ? step + turn.number : step);
+            expect(t.s.night.attacks).toEqual([]);
+            t.do({ type: 'check', seat: 1, target: 2 });
+            if (t.s.night.attacks.length) {
+              expect(checksKill(t.s), role + ' checking ' + target).toBe(true);
+              observed.add(targets.includes(target) ? target : role);
+              expect(t.dawn().alive(2)).toBe(false);
+            }
+          }
+        }
+      }
+    }
+    const gift = new Play(['merchant', 'curseFox', 'witch', 'villager', 'villager', 'villager', 'wolf', 'wolf']);
+    gift.to('merchant').do({ type: 'gift', seat: 1, target: 4, choice: 'check' });
+    gift.to('lucky').do({ type: 'check', seat: 4, target: 2 });
+    expect(gift.s.night.attacks).toMatchObject([{ target: 2, cause: 'divined' }]);
+    exercised.add('giftCheck');
+    const checks = Object.values(content.skills).filter((k) => isNightUsable(k) && actionOf(k) === 'check');
+    expect(exercised).toEqual(new Set(checks.map((k) => k.id)));
+    expect(observed).toEqual(new Set(['wolfWitch', 'pureLady', 'curseFox']));
+    for (const role of roles) {
+      const s = engine.newGame({ board: 'classic', seed: 1 });
+      // Isolate the classifier from unrelated board constraints, e.g. buried cards.
+      s.players[0]!.cards[0]!.role = role;
+      expect(checksKill(s), role).toBe(observed.has(role));
+    }
   });
 });
