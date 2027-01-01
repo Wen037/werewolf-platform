@@ -611,7 +611,7 @@ const en: typeof zh = {
   },
   nightTips: {
     asleep: 'Eyes closed until your role is called',
-    dawn: ['Open your eyes when day breaks', 'By day, hold for role to see your nights'],
+    dawn: ['Open your eyes when day breaks', 'By day, hold Role for night history'],
     out: 'You are out: watch, but do not talk',
     openEyes: 'Think it is you? Tap Open my eyes',
     awake: 'You act after the countdown',
