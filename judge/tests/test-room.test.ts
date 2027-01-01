@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '../engine/src/index.ts';
 import { Match } from '../engine/src/core/match.ts';
-import { boards, findBoard, roles } from '../shared/boards.ts';
+import { boards, customId, findBoard, roles } from '../shared/boards.ts';
 import { customBoards } from './custom-boards.ts';
 import type { RoomAction, TestAction } from '../shared/protocol.ts';
 import { addMember, newRoom, once, type RoomState } from '../worker/room-state.ts';
@@ -278,4 +278,20 @@ describe('a test room', () => {
       expect(t.view.game).toBeNull();
     }
   });
+});
+
+it.each(['pureLady', 'wolfWitch', 'curseFox'])('does not simulate a check with %s in the game', role => {
+  const board = customId({ wolf: 2, [role]: 1, seer: 1, witch: 1, villager: 5 });
+  let simulated = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const t = new Tester(board, seed);
+    t.do({ type: 'start' });
+    const [seer] = t.seats('seer');
+    if (!seer) continue; // The tester holds this card.
+    simulated++;
+    t.waitFor('seer');
+    t.do({ type: 'skipStage' });
+    expect(new Match(content, t.s.game!.state).context.usage(seer, 'checkCamp').times).toBe(0);
+  }
+  expect(simulated).toBeGreaterThan(0);
 });

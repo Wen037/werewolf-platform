@@ -286,3 +286,13 @@ it('the regular Dreamer can return to a player after one different dream', () =>
   }
   expect(t.s.game!.state.players[t.seat(x) - 1]!.alive).toBe(true);
 });
+
+it.each(['dreamer', 'maskedMan'])('keeps the Dreamer call and Hunter message identical with %s buried', god => {
+  const t = Treasure.deal(x => x.god === god);
+  t.waitFor('dreamer');
+  t.waitFor('poisoner');
+  const hunter = t.who('hunter');
+  t.use(t.who('poisoner'), 'poison', hunter);
+  t.until('exit');
+  expect(t.view(hunter).game!.me!.day!.blocked).toEqual(['poisonOrDream']);
+});
