@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { nameOn, roles, wordsOn } from '../../shared/boards.ts';
-import { CHAT_MAX, type ChatText, type ClientMessage, type GameView, type Move, type PastNote, type SkillView, type Stage, type TurnView } from '../../shared/protocol.ts';
+import { CHAT_MAX, type ChatText, type GameView, type SkillView, type Stage, type TurnView } from '../../shared/protocol.ts';
 import { DAWN_COUNTDOWN, nightSeconds, steps } from '../../shared/steps.ts';
 import { goneTag } from '../day-seats.ts';
 import { dayTexts } from '../day-text.ts';
@@ -15,6 +15,7 @@ import { skillLine } from '../review-text.ts';
 import { useMarks } from '../useMarks.ts';
 import { PackVotes } from '../VoteList.tsx';
 import { useSeconds } from '../useSeconds.ts';
+import { canCancel, isKnife, isTie, killOf, onlyLook, picksNow } from './night-choices.ts';
 import { SkillMark, marksOf } from './SkillMark.tsx';
 import { StatusLine } from './StatusLine.tsx';
 import type { PhoneProps } from './types.ts';
@@ -42,17 +43,6 @@ interface Actions {
   open: () => void;
   cancel: () => void;
 }
-const isKnife = (skill: string) => skill === 'knife' || skill === 'extraKnife';
-/** Several seats at once, or a kill. Anything else is taken back with a second tap on the seat. */
-const canCancel = (k: SkillView) => k.pick > 1 || isKnife(k.skill);
-
-/** What the server has, and what is on its way there. */
-const picksNow = (picks: Move[], waiting: ClientMessage[]): Move[] =>
-  waiting.reduce((now, m) => {
-    if (m.type === 'choose') return [...now.filter((x) => x.skill !== m.skill), m];
-    return m.type === 'takeBack' ? now.filter((x) => m.skill !== undefined && x.skill !== m.skill) : now;
-  }, picks);
-
 /**
  * Every phone keeps this same layout all night, whether or not it is the player's turn,
  * so nobody can tell from across the table who is acting. The host's phone too.
@@ -271,23 +261,6 @@ export function NightPhone({ room, live, waiting, error, send, game, stage, turn
 
 /** Skills that tell the player something. */
 const FINDS = new Set(['check', 'peek', 'mimic']);
-
-/** Several seats got the most votes of the pack, so chance picked one of them. */
-function isTie(votes: Record<number, number | null> = {}): boolean {
-  const count = new Map<number, number>();
-  for (const x of Object.values(votes)) if (x !== null) count.set(x, (count.get(x) ?? 0) + 1);
-  const most = Math.max(0, ...count.values());
-  return [...count.values()].filter((n) => n === most).length > 1;
-}
-
-/** Whom this wolf's side killed on that night, once its step is over. Undefined for everyone else. */
-function killOf(past: PastNote[], night: number): number[] | undefined {
-  const tonight = past.filter((n) => n.night === night);
-  const pack = tonight.find((n) => n.kind === 'pack');
-  if (pack) return pack.target === undefined ? undefined : pack.target === null ? [] : [pack.target];
-  const alone = tonight.flatMap((n) => (n.kind === 'skill' && isKnife(n.skill) ? n.targets : []));
-  return alone.length ? alone : undefined;
-}
 
 /** What the middle of the phone says, in one line. */
 function useHead(turn: TurnView | null, active: SkillView | null, me: number, learned: { seat: number; role: string } | null, skipped: boolean, step: string | null, acting: boolean, who: string, board: string): string {
@@ -512,9 +485,6 @@ function ChatBox({ id, label, open, send }: { id: string; label: string; open: b
     </form>
   );
 }
-
-/** There is something to read and nothing to choose. */
-const onlyLook = (turn: TurnView) => turn.early || (turn.sealed && !turn.skills.length) || [turn.lucky, turn.feared, turn.exiled, turn.babies].some((x) => x !== undefined);
 
 type Texts = ReturnType<typeof useLang>['t'];
 type Lang = ReturnType<typeof useLang>['lang'];
