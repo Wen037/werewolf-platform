@@ -1,11 +1,13 @@
 import { findBoard } from '../../shared/boards.ts';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { SeatView } from '../../shared/protocol.ts';
+import { keepFillKey } from '../api.ts';
 import { Avatar } from '../Avatar.tsx';
 import { dayTexts, type DayStage } from '../day-text.ts';
 import { isWaiting, Label } from '../feedback.tsx';
 import { useLang } from '../i18n.tsx';
+import { manualTexts } from '../manual-text.ts';
 import { isWolf, pointsText, reviewTexts, roleNames, signed } from '../review-text.ts';
 import { reviewLink, ShareButton } from '../ShareButton.tsx';
 import { PhoneFrame } from '../ui.tsx';
@@ -15,11 +17,12 @@ import type { PhoneProps } from './types.ts';
 
 export type OverStage = Extract<DayStage, { kind: 'over' }>;
 
-export function OverPhone({ room, live, waiting, error, send, stage, review }: PhoneProps & { stage: OverStage; review: string | null }) {
+export function OverPhone({ room, live, waiting, error, send, stage, review, fill }: PhoneProps & { stage: OverStage; review: string | null; /** Lets this phone complete the review. */ fill?: string }) {
   const { lang, t: common } = useLang();
   const t = dayTexts[lang];
   const [manual, setManual] = useState(false);
   const { title, sub } = t.heading(stage);
+  useEffect(() => { if (review && fill) keepFillKey(review, fill); }, [review, fill]);
   /** Undefined for someone who only watched. */
   const mine = stage.players.find((p) => p.seat === room.me.seat);
   const name = (seat: number) => `${common.seatNo(seat)} ${room.seats[seat - 1]!.name}`;
@@ -31,7 +34,8 @@ export function OverPhone({ room, live, waiting, error, send, stage, review }: P
           <p className="text-sm">{sub}</p>
         </div>
         <RoleGrid players={withFaces(stage.players, room.seats)} board={room.board} mine={mine?.seat} />
-        {(mine || stage.mvp.length === 1) && <section className="glass flex flex-col gap-2 p-4">
+        {stage.manual && <p className="over-rose text-center text-sm">{manualTexts[lang].over}</p>}
+        {!stage.manual && (mine || stage.mvp.length === 1) && <section className="glass flex flex-col gap-2 p-4">
           {stage.mvp.length === 1 && (
             <strong className={`flex items-center gap-2 wrap-anywhere ${mine ? 'border-b border-white/15 pb-2' : ''}`}>
               <span className="rounded-full bg-gold px-2.5 py-0.5 text-[13px] text-ink">{t.mvp}</span>
@@ -52,6 +56,7 @@ export function OverPhone({ room, live, waiting, error, send, stage, review }: P
             <ShareButton label={reviewTexts[lang].share} text={reviewTexts[lang].shareText(findBoard(room.board)!.name[lang], title)} url={reviewLink(review)} onManual={() => setManual(true)} className="glass rounded-full border-gold! text-gold" />
           </div>
         ) : <p className="over-rose flex min-h-11 items-center justify-center text-sm">{reviewTexts[lang].saving}</p>}
+        {review && fill && <Link to={`/g/${review}/fill`} className="btn btn-gold mx-auto flex min-w-[60%] items-center justify-center">{manualTexts[lang].fill}</Link>}
         {review && manual && <p className="over-rose text-center text-sm wrap-anywhere select-all">{reviewLink(review)}</p>}
         <div className="flex-1" />
         {room.me.kind === 'host' ? (

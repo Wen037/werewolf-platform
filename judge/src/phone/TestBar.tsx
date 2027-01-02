@@ -59,7 +59,7 @@ export function TestBar({ room, live, send }: { room: RoomView; live: boolean; s
             <>
               {/* A talk only ends when the host says so, as in a real room. */}
               {/* The pause before daybreak always runs in full. Going on fast through the night would skip it unseen. */}
-              <button type="button" className={link} disabled={!live || game.stage.kind === 'over' || dawn} onClick={() => (game.next ? setEnding(game.at) : send({ type: 'skipStage' }))}>{t.testNext}</button>
+              <button type="button" className={link} disabled={!live || game.stage.kind === 'over' || game.stage.kind === 'manual' || dawn} onClick={() => (game.next ? setEnding(game.at) : send({ type: 'skipStage' }))}>{t.testNext}</button>
               <button type="button" className={link} disabled={!live} onClick={() => { asked.current = true; send({ type: 'redeal' }); }}>{dealt.on ? <>{t.testRedealt}<Tick /></> : t.testRedeal}</button>
             </>
           )}

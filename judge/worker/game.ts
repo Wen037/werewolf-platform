@@ -1,5 +1,7 @@
 import { content, engine, isFlowAction, mvp, OPEN_EYES, RuleError, type Action, type GameState, type RoleId, type RuleValue, type Seat } from '../engine/src/index.ts';
 import { CHAT_MAX, type CardView, type DrawnPick, type GameView, type Move, type PublicEvent, type RecordEntry, type Stage, type TurnView } from '../shared/protocol.ts';
+import { mayTakeOver, sidesOf } from '../shared/fill.ts';
+import { Match } from '../engine/src/core/match.ts';
 import { DAWN_COUNTDOWN, WAKE_SECONDS, daySteps, defaultSeconds, happens, stageSeconds, timerOf } from '../shared/steps.ts';
 import { engineBoard } from './board.ts';
 import { afterTalk, dayStage, dayView, firstBeside, isDayStage, lastCall, lastWordsSince, leftSince, newsSince, silentNight, skipExit, statuses, toDayAction, votesOf, type DayAction, type DayStage } from './day.ts';
@@ -84,9 +86,13 @@ export interface Game {
   quiet?: boolean;
   /** How every stage of this day began, the current one last, so that the host can go back. Empty again when night falls. */
   back?: Saved[];
+  /** The host leads the game at the table: where the site stopped, and how much time was left. */
+  paused?: { game: Saved; left: number | null };
+  /** Finished that way. The key lets the host add to the review. */
+  manual?: { day: number; out: Seat[]; key: string };
 }
 /** By day nothing changes what was seen and written at night, so there is no need to keep that again. */
-type Saved = Omit<Game, 'back' | 'chat' | 'seen'>;
+type Saved = Omit<Game, 'back' | 'chat' | 'seen' | 'paused'>;
 /** A day has fewer stages than this unless wolves and shots keep breaking it up. */
 const BACK_KEEP = 12;
 
@@ -278,6 +284,7 @@ export function timeUp(before: Game, seconds: Seconds, now: number, voice: boole
   const { stage, state } = g;
   switch (stage.kind) {
     case 'cards':
+    case 'manual':
     case 'over':
       return g;
     case 'night': {
@@ -322,7 +329,7 @@ export function next(g: Game, seconds: Seconds, now: number): Game {
 
 /** The stage of this day that the host can go back to: never past a night, because by then people have learned secrets from it. */
 function earlier({ back = [], opened, stage }: Game): Saved | undefined {
-  return stage.kind === 'night' ? undefined : back.findLast((b) => b.opened !== opened);
+  return stage.kind === 'night' || stage.kind === 'manual' ? undefined : back.findLast((b) => b.opened !== opened);
 }
 
 /** Starts the stage before this one again, as it first opened. Everyone can read in the record that this happened. */
@@ -336,7 +343,37 @@ export function goBack(g: Game, seconds: Seconds, now: number): Game {
   const again: Game = { ...g, ...to, drafts: undefined, opened: g.opened + 1, endsAt: endOf(stage, seconds, now), quiet: g.quiet, record: [...before, ...kept, { day: stage.day, back: stage.kind }] };
   return { ...again, back: [...g.back!.slice(0, g.back!.indexOf(to)), saved(again)] };
 }
-const saved = ({ back: _b, chat: _c, seen: _s, ...rest }: Game): Saved => rest;
+const saved = ({ back: _b, chat: _c, seen: _s, paused: _p, ...rest }: Game): Saved => rest;
+
+/** The host leads the rest of the game at the table. The site stops, and every role stays as secret as before, also from the host. */
+export function takeOver(g: Game, now: number): Game {
+  const { stage } = g;
+  if (!isDayStage(stage) || !mayTakeOver(stage, g.record ?? [], !!g.state.rules.guessRoles && stage.day === 0)) throw new RoomError('notNow');
+  return { ...g, stage: { kind: 'manual', day: stage.day }, endsAt: null, opened: g.opened + 1, paused: { game: saved(g), left: g.endsAt === null ? null : g.endsAt - now } };
+}
+
+/** The site goes on where it stopped. A countdown starts again, because nobody was looking. */
+export function resume({ paused, ...g }: Game, seconds: Seconds, now: number): Game {
+  if (g.stage.kind !== 'manual' || !paused) throw new RoomError('notNow');
+  const { game, left } = paused;
+  const endsAt = left === null ? null : endOf(game.stage as DayStage, seconds, now) ?? now + Math.max(left, NEWS_MS);
+  const again: Game = { ...g, ...game, opened: g.opened + 1, endsAt, quiet: g.quiet };
+  return { ...again, back: g.back?.map((b) => (b.opened === game.opened ? saved(again) : b)) };
+}
+
+/** The game was finished at the table. Everyone sees every role at once, so there is no way back. */
+export function reveal({ paused: _p, ...g }: Game, board: string, winner: string, key: string): Game {
+  const { stage, state } = g;
+  if (stage.kind !== 'manual') throw new RoomError('notNow');
+  if (!sidesOf(board).includes(winner)) throw new RoomError('badRequest');
+  const { context } = new Match(content, state);
+  const players = state.players.map(({ seat, lost, cards }) => ({ seat, roles: [...lost, ...cards].map((c) => c.role), score: 0, items: [] }));
+  const winners = state.players.map((p) => p.seat).filter((x) => context.sideOf(x) === winner);
+  return {
+    ...g, opened: g.opened + 1, back: undefined, manual: { day: stage.day, out: state.players.filter((p) => p.out).map((p) => p.seat), key },
+    stage: { kind: 'over', manual: true, day: stage.day, winner, winners, players, mvp: [] },
+  };
+}
 
 /** The night has stopped between two steps until the voice is back. */
 export const waiting = (g: Game) => g.stage.kind === 'night' && g.endsAt === null;

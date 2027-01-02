@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { GUEST_DAYS, type Review } from '../../shared/review.ts';
-import { fetchReview } from '../api.ts';
+import { fetchReview, mayFill } from '../api.ts';
 import { Avatar } from '../Avatar.tsx';
 import { dayTexts } from '../day-text.ts';
 import { useLang } from '../i18n.tsx';
 import { RoleGrid } from '../phone/OverPhone.tsx';
 import { daysOf, headOfReview, scoreText, ranking, reviewTexts, signed } from '../review-text.ts';
+import { manualTexts } from '../manual-text.ts';
 import { partsOf, type Line } from '../review-lines.ts';
 import { SaveReview } from '../SaveReview.tsx';
 import { reviewLink, ShareButton } from '../ShareButton.tsx';
@@ -34,6 +35,10 @@ function Game({ id, review }: { id: string; review: Review }) {
   const t = reviewTexts[lang];
   const day = dayTexts[lang];
   const [manual, setManual] = useState(false);
+  /** The host, as long as there is time. */
+  const [mine, setMine] = useState(false);
+  const open = !!review.manual && Date.now() < review.manual.until;
+  useEffect(() => { if (open) void mayFill(id).then((may) => setMine(may === true)); }, [id, open]);
   const { board, result, date } = headOfReview(review, lang);
   return (
     <PhoneFrame
@@ -52,12 +57,15 @@ function Game({ id, review }: { id: string; review: Review }) {
         </div>
         {manual && <p className="select-all wrap-anywhere text-sm">{reviewLink(id)}</p>}
 
+        {review.manual && <p className="over-rose text-sm">{manualTexts[lang].about(review.manual.filled)}</p>}
+        {mine && <Link to={`/g/${id}/fill`} className="btn btn-gold flex items-center justify-center">{manualTexts[lang].fill}</Link>}
+
         <GameLog review={review} />
 
         <h2 className="text-xl">{t.allRoles}</h2>
         <RoleGrid players={review.players} board={review.board} />
 
-        <h2 className="text-xl">{t.scores}</h2>
+        {!review.manual && <><h2 className="text-xl">{t.scores}</h2>
         <ul className="frost px-4">
           {ranking(review).map((p) => (
             <li key={p.seat} className="flex items-center gap-3 border-b border-rule py-3 last:border-0">
@@ -69,7 +77,7 @@ function Game({ id, review }: { id: string; review: Review }) {
               <strong className="flex-none text-xl tabular-nums">{signed(p.score)}</strong>
             </li>
           ))}
-        </ul>
+        </ul></>}
         <SaveReview id={id} review={review} />
         {review.guest
           ? <p className="text-sm text-soft">{t.guest(GUEST_DAYS)}</p>

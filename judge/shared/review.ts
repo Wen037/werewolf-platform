@@ -10,6 +10,17 @@ export interface Review {
   events: ReviewEvent[];
   /** Nobody was signed in, so it is only kept for `GUEST_DAYS` and the message board cannot link to it. */
   guest?: true;
+  /** The host took the game over by hand, so it has no scores. */
+  manual?: {
+    /** The day on which the site stopped. */
+    day: number;
+    /** Who was out by then. */
+    out: number[];
+    /** Until when the host can add to it. */
+    until: number;
+    /** The host has added something. */
+    filled: boolean;
+  };
 }
 
 export const GUEST_DAYS = 30;
@@ -42,6 +53,8 @@ export interface ReviewPlayer {
 export interface ReviewEvent {
   type: string;
   public: boolean;
+  /** Written down by the host afterwards, not recorded by the site. */
+  added?: true;
   night?: number;
   day?: number;
   [key: string]: unknown;

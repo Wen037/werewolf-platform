@@ -22,7 +22,7 @@ npm run dev
 | --- | --- |
 | `npm test` | 房间、发身份和夜里保密的测试 |
 | `npm run test:engine` | 结算引擎自己的测试，要几分钟，换新版引擎后才需要跑 |
-| `npm run test:e2e` | 用浏览器模拟 12 台手机和一块大屏；第一次先运行 `npx playwright install chromium` |
+| `npm run test:e2e` | 用浏览器模拟 12 台手机和一块大屏，会先在本机建好测试用的数据库；第一次先运行 `npx playwright install chromium` |
 | `npm run build` | 检查类型并打包 |
 
 ## 结构
@@ -32,7 +32,7 @@ npm run dev
 | `src/` | 网页（React、Vite、Tailwind），文字都在 `i18n.tsx` |
 | `src/feedback.tsx` | 所有画面共用的操作反馈：提交中、已确定、已取消。按钮样式在 `index.css`，要先问一次的事用 `ui.tsx` 的 `Confirm` |
 | `worker/index.ts` | 接口入口（Cloudflare Workers） |
-| `worker/room.ts` | 一个房间一个 Durable Object：连接、密码、保存、开房 3 小时后解散，正在打的局先打完；没开局又没人连着的房间 15 分钟就解散 |
+| `worker/room.ts` | 一个房间一个 Durable Object：连接、密码、保存、开房 3 小时后解散，正在打的局先打完；房主接管后再留 4 小时；没开局又没人连着的房间 15 分钟就解散 |
 | `src/art.ts`、`index.css` 的 `framed` | 角色立绘和大图外面的金色画框。所有角色用同一个框，不按阵营变色，免得旁边的人看出身份；小头像不加框 |
 | `src/useRoom.ts` | 手机和大屏的连接：自动重连、确认、补发 |
 | `worker/room-state.ts` | 房间规则，以及每台设备能看到什么（`viewFor`） |
@@ -179,6 +179,17 @@ python scripts/voice/record.py missing.json <模型文件夹>
 - 每个白天阶段开始时都存一份（`Game.back`）。退回就是拿出那一份重新开始，之后的票、技能和出局都不算。
 - 只能在当天之内退。天黑就清空，因为夜里的人已经看到了别人的秘密；宣布胜利后也不能退，因为身份全公开了。
 - 房主自己也是玩家，所以公共记录会写「房主退回到……」，所有人都看得到，再退几步也擦不掉。
+
+## 手动接管和补全复盘
+
+白天房主可以点「接管」，网站停止叫人、计时和投票，由真人在桌上主持到结束，之后补全复盘。规则在 `shared/fill.ts`，流程在 `worker/game.ts` 的 `takeOver`、`resume`、`reveal`，画面是 `src/phone/ManualPhone.tsx` 和 `src/pages/FillPage.tsx`。
+
+- **什么时候能接管**：只在白天，而且昨夜的死讯已经公布，所以接管不会让任何人提前知道什么。
+- **接管以后**：身份照样保密，房主也看不到别人的，每个人只能按住看自己的。公开身份之前随时可以退回网站主持。
+- **游戏结束**：房主选哪边赢，所有人的手机同时看到全部身份，这一步不能退回。
+- **补全**：公开后 24 小时内，房主按夜和天填，想不起来的可以不填。网站已经记下的部分不能改。没登录的房主凭这台手机上的钥匙补，数据库只存钥匙的哈希；登录的房主换手机也能补。
+- **复盘**：补的部分标着「房主补录」。网站没法核对，所以只记胜负，不算得分，也没有 MVP。
+- 补的内容存在 `manual_games`，和复盘一起删。
 
 ## 新手引导
 

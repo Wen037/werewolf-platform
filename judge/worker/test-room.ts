@@ -23,6 +23,8 @@ export interface Viewer {
  */
 const HARMLESS = new Set(['check', 'peek', 'mimic']);
 const harmless = (state: GameState, skill: string) => HARMLESS.has(skill) && !(skill === 'check' && checksKill(state));
+/** The tester does these as the host, whoever's phone is showing. */
+const HOST_ONLY = new Set<RoomAction['type']>(['next', 'goBack', 'takeOver', 'resume', 'reveal']);
 const LONE_KILL = 'knife';
 /** More than any role can do in one step. */
 const MOVES_PER_STEP = 5;
@@ -63,7 +65,7 @@ export function testAction(s: RoomState, viewer: Viewer, a: RoomAction | TestAct
   }
 
   // The tester stays the host, whoever's phone they are looking at.
-  const actor = a.type === 'next' || a.type === 'goBack' ? viewer.token : actorOf(s, viewer);
+  const actor = HOST_ONLY.has(a.type) ? viewer.token : actorOf(s, viewer);
   const next = applyAction(s, actor, a, outside);
   if (a.type === 'endGame') return { ...next, test: { taken: [] } };
   if (a.type === 'ready' && memberOf(s, actor).kind === 'host') return everyoneReady(next, outside.now);
@@ -81,7 +83,7 @@ export const testTimeUp = nextStage;
 
 function nextStage(s: RoomState, viewers: Viewer[], outside: Outside): RoomState {
   const game = s.game!;
-  if (game.stage.kind === 'over') throw new RoomError('notNow');
+  if (game.stage.kind === 'over' || game.stage.kind === 'manual') throw new RoomError('notNow');
   if (game.stage.kind === 'cards') return { ...s, test: { ...s.test, taken: [] }, game: play.nightfall(game, outside.now) };
 
   if (game.stage.kind !== 'night') {

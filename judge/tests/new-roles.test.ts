@@ -634,7 +634,7 @@ it('any board with the new roles can be played to the end, whatever its players 
         if (over()) break;
         const { game } = t.view(x);
         const { me, stage } = game!;
-        for (const lang of ['zh', 'en'] as const) if (stage.kind !== 'cards' && stage.kind !== 'night') expect(`${dayTexts[lang].say(stage)} ${dayTexts[lang].heading(stage).title}`).not.toMatch(/undefined|NaN/);
+        for (const lang of ['zh', 'en'] as const) if (stage.kind !== 'cards' && stage.kind !== 'night' && stage.kind !== 'manual') expect(`${dayTexts[lang].say(stage)} ${dayTexts[lang].heading(stage).title}`).not.toMatch(/undefined|NaN/);
         const skills = [...(me!.turn?.skills ?? []), ...(me!.day?.skills ?? [])];
         const often = stage.kind === 'speech' || stage.kind === 'exilePk' || stage.kind === 'campaign' ? 8 : 2;
         const k = skills[roll(skills.length * often || 1)];

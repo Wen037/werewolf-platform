@@ -1,6 +1,8 @@
-import { GUEST_DAYS, HISTORY_DAYS, type PastGame, type Review } from '../shared/review.ts';
+import { cleanEntries, FILL_HOURS, timeOf } from '../shared/fill.ts';
+import { GUEST_DAYS, HISTORY_DAYS, type PastGame, type Review, type ReviewEvent } from '../shared/review.ts';
 import { boardConfig } from './board.ts';
 import { firstDay } from './game.ts';
+import { sha256 } from './hash.ts';
 import { renamed } from './renamed.ts';
 import type { RoomState } from './room-state.ts';
 
@@ -26,6 +28,8 @@ export interface FinishedGame {
   events: unknown[];
   /** The rules it was played by, with what the host changed. */
   rules: RoomGame['state']['rules'];
+  /** Taken over by hand on this day, which players count like `lastDay`. */
+  manual?: NonNullable<RoomGame['manual']>;
 }
 
 /**
@@ -56,7 +60,8 @@ export function finishedGame(s: RoomState): FinishedGame | null {
     cards: state.players.flatMap(({ seat, lost, cards }) => [...lost, ...cards].map((c, i) => ({ seat, no: i + 1, role: c.role, copied: Number('copied' in c && c.copied) }))),
     items: stage.players.flatMap(({ seat, items }) => items.map((x, i) => ({ ...x, seat, no: i + 1 }))),
     rules: state.rules,
-    events: withRobot(state.log, game.robot).map((e) => dated(e as object, firstDay(state))),
+    events: [...withRobot(state.log, game.robot), ...(game.manual ? [{ type: 'takeOver', public: true, day: game.manual.day }] : [])].map((e) => dated(e as object, firstDay(state))),
+    ...(game.manual && { manual: { ...game.manual, day: game.manual.day + firstDay(state) } }),
   };
 }
 
@@ -95,7 +100,14 @@ export class ReviewStore {
       each('game_cards (game_id, seat, card_no, role_id, copied)', 'seat no role copied', g.cards),
       each('score_items (game_id, seat, item_no, item, points, target_seat, night, day)', 'seat no key points target night day', g.items),
       this.db.prepare('INSERT INTO game_reviews (game_id, events) VALUES (?, ?) ON CONFLICT DO NOTHING').bind(g.id, JSON.stringify(g.events)),
+      ...(await this.manual(g, now)),
     ]);
+  }
+
+  private async manual({ id, manual: m }: FinishedGame, now: number) {
+    if (!m) return [];
+    return [this.db.prepare('INSERT INTO manual_games (game_id, day, out_seats, key_hash, open_until) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING')
+      .bind(id, m.day, JSON.stringify(m.out), await sha256(m.key), now + FILL_HOURS * 3_600_000)];
   }
 
   private async addGuest(g: FinishedGame, now: number) {
@@ -115,6 +127,8 @@ export class ReviewStore {
         .bind(g.id, JSON.stringify(g.players.filter((p) => p.account !== null).map(({ account, seat }) => ({ account, seat })))),
       this.db.prepare('DELETE FROM guest_reviews WHERE ended_at < ?').bind(now - GUEST_DAYS * 86_400_000),
       this.db.prepare('DELETE FROM guest_reviews WHERE id IN (SELECT id FROM guest_reviews ORDER BY ended_at DESC LIMIT -1 OFFSET ?)').bind(GUEST_KEEP),
+      this.db.prepare('DELETE FROM manual_games WHERE game_id NOT IN (SELECT id FROM games) AND game_id NOT IN (SELECT id FROM guest_reviews)'),
+      ...(await this.manual(g, now)),
     ]);
   }
 
@@ -137,6 +151,42 @@ export class ReviewStore {
   }
 
   async find(id: string): Promise<Review | null> {
+    const review = await this.recorded(id);
+    if (!review?.events.some((e) => e.type === 'takeOver')) return review;
+    const row = await this.manualRow(id);
+    if (!row) return review;
+    const entries = JSON.parse(row.entries) as ReviewEvent[];
+    return {
+      ...review,
+      lastDay: Math.max(review.lastDay, ...entries.map((e) => timeOf(e).n)),
+      events: [...review.events, ...entries.map((e) => ({ ...e, added: true as const }))],
+      manual: { day: row.day, out: JSON.parse(row.out), until: row.until, filled: entries.length > 0 },
+    };
+  }
+
+  private manualRow(id: string) {
+    return this.db.prepare(`SELECT m.day, m.out_seats AS out, m.key_hash AS hash, m.open_until AS until, m.entries, g.host_account_id AS host, coalesce(g.board_id, r.review ->> '$.board') AS board
+        FROM manual_games m LEFT JOIN games g ON g.id = m.game_id LEFT JOIN guest_reviews r ON r.id = m.game_id WHERE m.game_id = ?`)
+      .bind(id).first<{ day: number; out: string; hash: string; until: number; entries: string; host: number | null; board: string }>();
+  }
+
+  /** Whether this is the host, by the key of their phone or by their account, and there is still time. */
+  async mayFill(id: string, key: unknown, account: number | null, now = Date.now()): Promise<boolean> {
+    const row = await this.manualRow(id);
+    if (!row || now >= row.until) return false;
+    return (account !== null && row.host === account) || (typeof key === 'string' && (await sha256(key)) === row.hash);
+  }
+
+  /** Replaces what the host added. What the site recorded is kept elsewhere and stays as it is. False when it cannot be read. */
+  async fill(id: string, raw: unknown): Promise<boolean> {
+    const row = await this.manualRow(id);
+    const entries = row && cleanEntries(raw, row);
+    if (!entries) return false;
+    await this.db.prepare('UPDATE manual_games SET entries = ? WHERE game_id = ?').bind(JSON.stringify(entries), id).run();
+    return true;
+  }
+
+  private async recorded(id: string): Promise<Review | null> {
     const row = await this.db
       .prepare(`SELECT g.board_id AS board, g.room_code AS code, g.winner, g.last_day AS lastDay, g.ended_at AS endedAt, r.events,
         (SELECT json_group_array(json_object('seat', seat, 'name', name, 'avatar', avatar, 'won', won, 'mvp', is_mvp, 'score', score)) FROM (SELECT * FROM game_players WHERE game_id = g.id ORDER BY seat)) AS players,

@@ -11,6 +11,7 @@ import { ProfileField } from '../ProfileField.tsx';
 import { CardsPhone } from '../phone/CardsPhone.tsx';
 import { DayPhone } from '../phone/DayPhone.tsx';
 import { HomeLink, LobbyPhone } from '../phone/LobbyPhone.tsx';
+import { ManualPhone } from '../phone/ManualPhone.tsx';
 import { OverPhone } from '../phone/OverPhone.tsx';
 import { NightPhone } from '../phone/NightPhone.tsx';
 import { ClaimSheet } from '../phone/NewPhone.tsx';
@@ -101,7 +102,7 @@ function Phone({ ticket, onSignedOut }: { ticket: Ticket; onSignedOut: () => voi
   const forget = () => dropTicket('phone', ticket.code);
   const live = status === 'live';
   const voice = useVoice(ticket.code, room?.board ?? '', room?.game, live, clockGap, muted, send);
-  useWakeLock(!!room?.game);
+  useWakeLock(!!room?.game && room.game.stage.kind !== 'manual');
 
   if (status === 'closed') {
     return (
@@ -138,7 +139,7 @@ function Stage({ voice, clockGap, ...phone }: PhoneProps & { voice: Voice; clock
   const flash = game?.stage.kind === 'over' || (game?.stage.kind === 'news' && game.stage.events.some((e) => e.type === 'exiled'));
   const night = game?.stage.kind === 'night';
   // A spectator cannot be the voice, unless it is the host. While the night waits for the voice, everybody may look.
-  const canSound = !!game && game.stage.kind !== 'over' && (room.me.seat !== null || room.me.kind === 'host');
+  const canSound = !!game && game.stage.kind !== 'over' && game.stage.kind !== 'manual' && (room.me.seat !== null || room.me.kind === 'host');
   const sound = useSoundNote(voice, { elsewhere: room.voice, exposed: night && game.endsAt !== null });
   const page = () => {
     if (!game) return <LobbyPhone {...phone} voice={voice} clockGap={clockGap} />;
@@ -148,7 +149,8 @@ function Stage({ voice, clockGap, ...phone }: PhoneProps & { voice: Voice; clock
     const { stage, me } = game;
     if (stage.kind === 'night' && game.endsAt === null) return <WaitingPhone {...phone} night={stage.night} onVoice={voice.turnOn} />;
     if (stage.kind === 'night') return <NightPhone key={JSON.stringify([stage, room.me.seat])} {...phone} game={game} stage={stage} turn={me.turn} clockGap={clockGap} />;
-    if (stage.kind === 'over') return <OverPhone {...phone} stage={stage} review={game.review} />;
+    if (stage.kind === 'over') return <OverPhone {...phone} stage={stage} review={game.review} fill={game.fill} />;
+    if (stage.kind === 'manual') return <ManualPhone {...phone} game={game} day={stage.day} />;
     // Endings by day open a fresh page, so a choice never carries over into the next stage.
     return <DayPhone key={`${game.at} ${room.me.seat}`} {...phone} game={game} me={me} stage={stage} clockGap={clockGap} />;
   };
@@ -159,7 +161,7 @@ function Stage({ voice, clockGap, ...phone }: PhoneProps & { voice: Voice; clock
       {canSound && sound.question}
       {flash && <Lightning once />}
       <Toast text={answered && phone.done?.type === 'answerClaim' ? (phone.done.ok ? t.claimAgreed : t.claimRefused) : null} />
-      {voice.lost && !room.voice && <RestoreVoice voice={voice} />}
+      {voice.lost && !room.voice && game?.stage.kind !== 'manual' && <RestoreVoice voice={voice} />}
       {room.claims.map((c) => <ClaimSheet key={c.id} claim={c} {...phone} />)}
       <Fireflies key={String(night)} dim={night} />
       <PowerSaver game={game} live={phone.live} />

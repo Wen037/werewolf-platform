@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { mayTakeOver } from '../../shared/fill.ts';
 import { stageSeconds } from '../../shared/steps.ts';
 import type { DayView, GameView, SkillView } from '../../shared/protocol.ts';
 import { GuideButton } from '../BoardGuide.tsx';
@@ -9,11 +10,13 @@ import { isWaiting, Label, Tick } from '../feedback.tsx';
 import { useHints } from '../hints.ts';
 import { useLang } from '../i18n.tsx';
 import { guessLook, knownTo } from '../known.ts';
+import { manualTexts } from '../manual-text.ts';
 import { Clock, Confirm, DAY_AROUND, PhoneFrame, robotSeat, SeatColumns, seatSize, Sheet } from '../ui.tsx';
 import { useMarks } from '../useMarks.ts';
 import { useSeconds } from '../useSeconds.ts';
 import { VoteList } from '../VoteList.tsx';
 import { EndGame, PeekButton } from './CardsPhone.tsx';
+import { TakeOver } from './ManualPhone.tsx';
 import { MarkSheet } from './MarkSheet.tsx';
 import { PublicRecord } from './PublicRecord.tsx';
 import { StatusLine } from './StatusLine.tsx';
@@ -51,7 +54,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
   const acts = !out || (stage.kind === 'dusk' && (game.record.some((e) => 'event' in e && e.day === stage.day && e.event.type === 'exiled' && e.event.seat === mySeat)));
   const most = stage.kind in room.seconds ? stageSeconds(stage, room.seconds) : 0;
   const left = useSeconds(game.endsAt, clockGap, most);
-  const [sheet, setSheet] = useState<'skill' | 'end' | 'next' | 'withdraw' | 'votes' | 'back' | null>(null);
+  const [sheet, setSheet] = useState<'skill' | 'end' | 'next' | 'withdraw' | 'votes' | 'back' | 'takeOver' | null>(null);
   const { marks, mark } = useMarks(game.at, mySeat);
   const [marking, setMarking] = useState<number | null>(null);
   const busy = waiting.length > 0;
@@ -193,6 +196,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
           {game.votes.length > 0 && <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setSheet('votes')}>{t.voteRecord}</button>}
           <GuideButton board={room.board} picked={room} className="text-sm underline" />
           {isHost && <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setSheet('end')}>{common.endGame}</button>}
+          {isHost && mayTakeOver(stage, game.record, !!me.neighbour && stage.day === 1) && <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setSheet('takeOver')}>{manualTexts[lang].takeOver}</button>}
         </div>
       </main>
       {marking !== null && <MarkSheet seat={marking} board={room.board} mark={marks[marking]} onMark={(role) => mark(marking, role)} onClose={() => setMarking(null)} />}
@@ -212,6 +216,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
         </Sheet>
       )}
       {sheet === 'end' && <EndGame busy={busy} onNo={() => setSheet(null)} send={send} />}
+      {sheet === 'takeOver' && <TakeOver busy={busy} onNo={() => setSheet(null)} send={send} />}
       {sheet === 'next' && game.next && <Confirm title={t.nextAsk} text={t.nextIs(game.next)} busy={busy} onNo={() => setSheet(null)} onYes={() => send({ type: 'next' })} />}
       {sheet === 'back' && game.back && <Confirm title={t.backAsk(game.back)} text={t.backText} yes={t.back} busy={busy} onNo={() => setSheet(null)} onYes={() => send({ type: 'goBack' })} />}
       {sheet === 'withdraw' && <Confirm title={t.withdrawAsk} text={t.withdrawAskText} yes={t.withdraw} busy={busy} onNo={() => setSheet(null)} onYes={() => send({ type: 'withdraw' })} />}

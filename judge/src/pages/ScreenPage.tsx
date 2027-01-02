@@ -6,6 +6,7 @@ import { COUNTDOWN, DAWN_COUNTDOWN, stageSeconds, stepName, nightSeconds } from 
 import { dropTicket, loadTicket } from '../api.ts';
 import { daySeats, goneTag } from '../day-seats.ts';
 import { shownRole } from '../known.ts';
+import { manualTexts } from '../manual-text.ts';
 import { dayTexts } from '../day-text.ts';
 import { Fireflies } from '../Fireflies.tsx';
 import { useLang } from '../i18n.tsx';
@@ -46,7 +47,7 @@ function Screen({ ticket }: { ticket: Ticket }) {
 
   const stage = room.game?.stage;
   const night = stage?.kind === 'night';
-  const silent = !!room.game && !room.voice && !room.test;
+  const silent = !!room.game && stage?.kind !== 'manual' && !room.voice && !room.test;
   // Lightning only at moments everybody knows about.
   const flash = (stage?.kind === 'night' && stage.part === 'fall') || stage?.kind === 'over' || (stage?.kind === 'news' && stage.events.some((e) => e.type === 'exiled'));
   return (
@@ -65,7 +66,7 @@ function Screen({ ticket }: { ticket: Ticket }) {
       </header>
       <main className="my-auto py-4">
         <Table room={room} night={night}>
-          {room.game ? <Judge room={room} game={room.game} clockGap={clockGap} note={room.game.stage.kind !== 'over' && sound.note} /> : <Invite room={room} />}
+          {room.game ? <Judge room={room} game={room.game} clockGap={clockGap} note={room.game.stage.kind !== 'over' && room.game.stage.kind !== 'manual' && sound.note} /> : <Invite room={room} />}
         </Table>
         {silent && !voice.lost && <button type="button" onClick={voice.turnOn} className="btn btn-gold mx-auto mt-8 block px-10 text-2xl">{t.voiceRestore}</button>}
       </main>
@@ -76,7 +77,7 @@ function Screen({ ticket }: { ticket: Ticket }) {
         </button>
       </footer>
       {sound.question}
-      {voice.lost && !room.voice && <RestoreVoice voice={voice} />}
+      {voice.lost && !room.voice && stage?.kind !== 'manual' && <RestoreVoice voice={voice} />}
       {open && <VoiceSheet voice={voice} onClose={() => setOpen(false)} />}
     </div>
   );
@@ -86,7 +87,7 @@ function Table({ room, night, children }: { room: RoomView; night: boolean; chil
   const { lang } = useLang();
   const named = useNamedSeats(room.seats, null, night);
   const stage = room.game?.stage;
-  const day = room.game && stage && stage.kind !== 'cards' && stage.kind !== 'night' ? daySeats(room.game, stage, lang, room.board) : null;
+  const day = room.game && stage && stage.kind !== 'cards' && stage.kind !== 'night' && stage.kind !== 'manual' ? daySeats(room.game, stage, lang, room.board) : null;
   const seats = named.map((plain, i): SeatLook => {
     if (!room.game || stage?.kind === 'cards') return plain;
     const face = faceOf(room.seats[i]!, room.game.seats[i]!);
@@ -137,6 +138,8 @@ function Judge({ room, game, clockGap, note }: { room: RoomView; game: GameView;
     ? { top: t.readyCount(game.ready, room.seats.length), title: stage.guess ? t.screenNext : t.screenCards, foot: t.screenCardsText }
     : stage.kind === 'night'
       ? { top: t.night(stage.night), title: waiting ? t.voiceGone : step ? wordsOn(stepName(step)[lang], room.board) : dawn ? t.compose : t.closeEyes, foot: waiting ? '' : t.noPause }
+      : stage.kind === 'manual'
+        ? { top: day.day(stage.day), title: manualTexts[lang].title, foot: manualTexts[lang].sub }
       : { top: day.day(stage.day), title: day.heading(stage).title, foot: day.heading(stage).sub };
   return (
     <>

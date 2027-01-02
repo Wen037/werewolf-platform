@@ -76,10 +76,10 @@ export function EndGame({ busy, onNo, send }: { busy: boolean; onNo: () => void;
 }
 
 /** Shows the role only while a finger is on it. Covered, every phone looks the same. */
-export function HoldCard({ me, seat, board, hint, onHeld }: { me: Mine; seat: number; board: string; hint: boolean; onHeld: () => void }) {
+export function HoldCard({ me, seat, board, hint, onHeld, playing }: { me: Mine; seat: number; board: string; hint: boolean; onHeld?: () => void; playing?: 'in' | 'out' }) {
   const { t } = useLang();
   const { held, hold, record } = useHold(me);
-  useEffect(() => { if (held) onHeld(); }, [held, onHeld]);
+  useEffect(() => { if (held) onHeld?.(); }, [held, onHeld]);
   return (
     <button
       type="button"
@@ -87,7 +87,7 @@ export function HoldCard({ me, seat, board, hint, onHeld }: { me: Mine; seat: nu
       data-glow={hint || undefined}
       className="hold flex min-h-80 flex-1 touch-none flex-col rounded-2xl border-[3px] border-[#cfc6e6] p-4 select-none"
     >
-      {held && <Shown me={me} seat={seat} board={board} record={record} />}
+      {held && <Shown me={me} playing={playing} seat={seat} board={board} nights={!!playing} record={record} />}
       <span className="mt-auto [text-shadow:0_1px_8px_#13112a]">
         <strong className="block font-serif text-2xl font-black">{t.hold}</strong>
       </span>

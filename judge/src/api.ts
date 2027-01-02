@@ -1,6 +1,6 @@
 import type { Lang } from '../shared/boards.ts';
 import type { EmailError, ErrorCode, Me, Player, Ticket } from '../shared/protocol.ts';
-import type { PastGame, Review } from '../shared/review.ts';
+import type { PastGame, Review, ReviewEvent } from '../shared/review.ts';
 import { HOME_ORIGIN, JUDGE_ORIGIN } from '../shared/site.ts';
 
 export type Failure = ErrorCode | 'offline';
@@ -82,6 +82,22 @@ export async function fetchReview(id: string): Promise<Review | null | 'offline'
     return 'offline';
   }
 }
+/** The host's phone keeps the key of each game it took over, so that the review can be completed later. */
+const fillKey = (id: string) => `fill:${id}`;
+export const keepFillKey = (id: string, key: string) => localStorage.setItem(fillKey(id), key);
+const fillHeaders = (id: string): Record<string, string> => { const key = localStorage.getItem(fillKey(id)); return key ? { 'X-Fill-Key': key } : {}; };
+/** Whether this phone or account may still add to the review. */
+export async function mayFill(id: string): Promise<boolean | 'offline'> {
+  try {
+    const { ok, status } = await fetch(`/api/games/${encodeURIComponent(id)}/fill`, { headers: fillHeaders(id) });
+    return ok || (status < 500 ? false : 'offline');
+  } catch {
+    return 'offline';
+  }
+}
+/** Replaces everything that was added. False when it did not work. */
+export const saveFill = (id: string, entries: ReviewEvent[]) =>
+  fetch(`/api/games/${encodeURIComponent(id)}/fill`, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...fillHeaders(id) }, body: JSON.stringify({ entries }) }).then((r) => r.ok, () => false);
 /** The finished games of the last `HISTORY_DAYS` days that this account took part in. */
 export async function fetchHistory(): Promise<PastGame[] | 'offline'> {
   try {
