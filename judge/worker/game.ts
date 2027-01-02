@@ -581,6 +581,7 @@ export function gameView(g: Game, seat: number | null, board: string): GameView 
     ready: g.ready.length,
     seats: statuses(g.state, board),
     sheriff: g.state.sheriff,
+    ...(g.state.verdict ? { calm: true } : {}),
     record: (g.record ?? []).map(shown),
     votes: votesOf(g.state).map(shown),
     review: g.kept ? g.id : null,
