@@ -172,6 +172,26 @@ describe('the Masked Man', () => {
     expect(record).toContain(JSON.stringify({ type: 'nightDeaths', seats: [seat] }));
     expect(record).not.toMatch(/woundedLeaves|maskedMan/);
   });
+
+  it('turns the card over before nightfall when a wolf breaks off the talk', () => {
+    const t = Treasure.deal((x) => x.god !== 'maskedMan' && x.god !== 'poisoner');
+    const man = t.who('maskedMan');
+    t.waitFor('dreamer');
+    t.use(t.who('dreamer'), 'dream', t.master);
+    t.waitFor('treasureMaster');
+    t.pick('wolf');
+    t.waitFor('poisoner');
+    t.use(t.who('poisoner'), 'poison', man);
+    t.until('speech');
+    t.do(t.who('wolf'), { type: 'move', skill: 'selfDestruct', targets: [] });
+    t.until('night');
+    const seat = t.seat(man);
+    const { out, role } = t.view(man).game!.seats[seat - 1]!;
+    expect([out, role]).toEqual(['late', 'maskedMan']);
+    const record = JSON.stringify(t.view('screen').game!.record);
+    expect(record).toContain(JSON.stringify({ type: 'revealed', seat, role: 'maskedMan', dead: true }));
+    expect(record).not.toContain('woundedLeaves');
+  });
 });
 
 it('the review and the notes name the card', () => {

@@ -32,7 +32,7 @@ export class PickCard extends NightSkill {
   }
 }
 
-/** 蒙面人：夜里要出局时先留下，白天发完言翻牌出局，不投票。警长竞选被打断，就和昨夜的死讯一起公布，不翻牌。白天出局照常。 */
+/** 蒙面人：夜里要出局时先留下，白天发完言翻牌出局，不投票；发言被打断，就在入夜前翻牌出局。警长竞选被打断，就和昨夜的死讯一起公布，不翻牌。白天出局照常。 */
 export class Wounded extends PassiveSkill implements DeathDelayer, TalkEndListener, ElectionBreakListener, DuskListener {
   readonly id = 'wounded';
   delays(g: GameContext, me: Seat, cause: CauseId) {
@@ -45,23 +45,23 @@ export class Wounded extends PassiveSkill implements DeathDelayer, TalkEndListen
     return g.s.log.find((e) => e.type === this.id && e.by === me && e.night === g.s.round)?.cause as CauseId | undefined;
   }
   onTalkEnd(g: GameContext, me: Seat) {
-    if (!this.leaves(g, me)) return [];
-    g.reveal(me);
     return this.leave(g, me);
   }
   /** 看起来和夜里出局的人一样，所以不另外公布 */
   onElectionBreak(g: GameContext, me: Seat) {
     return this.leaves(g, me) ? this.fall(g, me) : [];
   }
-  /** 白天被打断，没有发完言，也在入夜前出局 */
+  /** 白天被打断，没有发完言，也在入夜前翻牌出局 */
   onDusk(g: GameContext, me: Seat) {
-    return this.leaves(g, me) ? this.leave(g, me) : [];
+    return this.leave(g, me);
   }
   private leaves(g: GameView, me: Seat): boolean {
     const cause = this.cause(g, me);
     return cause !== undefined && !g.isProtected(me, cause);
   }
   private leave(g: GameContext, me: Seat): Seat[] {
+    if (!this.leaves(g, me)) return [];
+    g.reveal(me);
     g.log(true, 'woundedLeaves', { seat: me });
     return this.fall(g, me);
   }

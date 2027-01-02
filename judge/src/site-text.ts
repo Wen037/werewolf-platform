@@ -58,7 +58,7 @@ export const releases: Release[] = [
     version: '0.8.4',
     date: '2027-01-02',
     lines: [
-      { zh: '蒙面人夜里受伤，发完言后会翻牌出局', en: 'A Masked Man who was hurt at night now turns the card over when leaving after the talk' },
+      { zh: '蒙面人夜里受伤，发完言后会翻牌出局；发言时有狼人自爆，就在天黑前翻牌出局', en: 'A Masked Man who was hurt at night now turns the card over when leaving, after the talk or before nightfall if a wolf self-destructs' },
       { zh: '警长竞选时有狼人自爆，受伤的蒙面人和昨夜出局的人一起公布，不翻牌', en: 'If a wolf self-destructs during the sheriff election, a hurt Masked Man is announced with the others who left at night' },
     ],
   },

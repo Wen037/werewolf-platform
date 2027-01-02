@@ -225,7 +225,7 @@ export type PublicEvent =
   /** `boomFailed`, `induceFailed`: this player is protected, so the talk goes on. `induced`: was made to self-destruct. `venom`: the Pufferfish was killed by the wolves. */
   /** `catRevealed`, `catLeaves`: the White Cat stays for a while, and is out in the end. `stayed`: was shot or named, but is protected. */
   | { type: 'boomFailed' | 'induceFailed' | 'induced' | 'venom' | 'catRevealed' | 'catLeaves' | 'woundedLeaves' | 'stayed' | 'rewind' | 'exileHeld'; seat: number }
-  /** `woundedLeaves`: was hurt last night, and the day was broken off before the talk was over. After the talk it is `revealed`. */
+  /** `woundedLeaves`: was hurt last night, and leaves by day. The news says `revealed` instead, so this is only in games stored before that. */
   /** `exileHeld`: got the most votes, but the Awakened Guard's shield held, so nobody left today. */
   /** `rewind`: the Sequence Prince undoes the vote. */
   /** The Pufferfish takes everyone who voted for it. */
@@ -238,7 +238,7 @@ export type PublicEvent =
   | { type: 'roar'; yes: boolean }
   | { type: 'cardLost'; seat: number; left: number }
   /** `shielded`: the Phantom Wolf's shield held, so nobody left today. */
-  /** `dead`: is out with it, because the detective named this player, or as the Masked Man after the talk. */
+  /** `dead`: is out with it, because the detective named this player, or as the Masked Man who was hurt at night. */
   | { type: 'revealed'; seat: number; role: string; shielded?: true; dead?: true }
   | { type: 'duel'; by: number; target: number; hit: boolean; held?: true }
   /** `take`: along with a self-destruct. */

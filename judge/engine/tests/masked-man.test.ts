@@ -27,6 +27,13 @@ test('白天被放逐，没有负伤，直接出局，不翻牌', () => {
   assert.deepEqual([t.alive(MASKED), shown(t, MASKED)], [false, false]);
 });
 
+test('发言时有狼人自爆，还有别的狼：天黑前翻牌出局', () => {
+  const t = hurt().toSpeech().do(boom(W1));
+  assert.deepEqual([t.alive(MASKED), shown(t, MASKED)], [true, false]);
+  while (t.kind !== 'night') t.next();
+  assert.deepEqual([t.alive(MASKED), t.last('revealed')!.role], [false, 'maskedMan']);
+});
+
 test('最后一神中刀：照常发言，发完言狼人才赢', () => {
   const t = hurt(others).toSpeech();
   assert.equal(t.s.winner, null);

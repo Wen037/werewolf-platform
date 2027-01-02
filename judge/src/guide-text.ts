@@ -394,7 +394,7 @@ export const rolePoints: Record<string, Point[]> = {
     p('中刀、被毒、因为梦游出局都一样。你自己不会知道受伤，天亮也不公布你，没有别人出局就是平安夜。', 'It works for a kill, a poison and a dream alike. You are not told that you were hurt, and neither is the table: with nobody else out, it is a quiet night.'),
     p('大家发完言，投票之前你才翻牌出局，有遗言，不能投票。', 'After the talk and before the vote, your card is turned over and you leave. You have last words, but no vote.'),
     p('警长竞选时有狼人自爆，你和昨夜出局的人一起公布，不翻牌。', 'If a wolf self-destructs during the sheriff election, you are announced with the others who left at night, and your card stays hidden.'),
-    p('发言时有狼人自爆，你在天黑前出局。', 'If a wolf self-destructs during the talk, you leave before nightfall.'),
+    p('发言时有狼人自爆，你在天黑前翻牌出局。', 'If a wolf self-destructs during the talk, your card is turned over and you leave before nightfall.'),
     p('你负伤还没出局，最后一狼就自爆或出局了，好人赢。', 'If the last wolf leaves while you are hurt but still in, the good side wins.'),
     p('白天被放逐、被枪带走，马上出局，不翻牌。同一晚出局的猎人或狼王也可以带走你。', 'An exile or a shot by day removes you at once, and your card stays hidden. A Hunter or Wolf King who left the same night can shoot you too.'),
   ],
