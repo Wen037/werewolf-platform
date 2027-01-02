@@ -3,6 +3,8 @@ import { clipPath, clipsOf } from './voice-clips.ts';
 
 /** After this the device's own voice reads the line instead. */
 const SLOWEST_LOAD_MS = 3_000;
+/** A phone that lost its sound may leave the request to start it again unanswered, until somebody taps. */
+const SLOWEST_RESUME_MS = 800;
 
 let context: AudioContext | undefined;
 let volumeKnob: GainNode | undefined;
@@ -42,8 +44,20 @@ export function unlockSound() {
     context = new AudioContext();
     volumeKnob = context.createGain();
     volumeKnob.connect(context.destination);
+    // A call, another app or a locked screen stops the sound, and some phones only let a tap start it again. Any tap will do.
+    for (const tap of ['pointerup', 'click']) document.addEventListener(tap, wakeSound, true);
   }
   void context.resume();
+}
+
+function wakeSound() {
+  if (context && context.state !== 'running') void context.resume().catch(() => undefined);
+}
+
+/** Starts the sound again if it was stopped. Fails soon when the phone does not allow it, so that the line is not lost. */
+async function soundBack(sound: AudioContext) {
+  if (sound.state === 'running') return;
+  await Promise.race([sound.resume(), new Promise((_, fail) => { window.setTimeout(() => fail(new Error('The sound stays off')), SLOWEST_RESUME_MS); })]);
 }
 
 async function load(path: string): Promise<AudioBuffer> {
@@ -102,7 +116,7 @@ async function say(line: string, lang: Lang, volume: number, turn: number, done?
     if (!context || !volumeKnob) throw new Error('Sound is not allowed yet');
     const clips = await Promise.all(clipsOf(line).map((clip) => load(clipPath(clip, lang))));
     // iPhones stop the sound after a call or a locked screen.
-    if (context.state !== 'running') await context.resume();
+    await soundBack(context);
     if (turn !== latest) return;
     volumeKnob.gain.value = volume / 100;
     let at = context.currentTime + 0.02;
