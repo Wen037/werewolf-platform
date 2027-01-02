@@ -206,6 +206,23 @@ for (const [role, skill, button] of daySkills) {
   });
 }
 
+test('the skill sheet of a wolf and a villager reads the same after the Detective reveals', async ({ browser }) => {
+  const { t, token } = daytime('detective', 'investigate');
+  t.do(token, { type: 'move', skill: 'investigate', targets: [] });
+  while (t.stage.kind !== 'speech') advance(t);
+  const texts: string[] = [];
+  for (const role of ['wolf', 'villager']) {
+    const page = await browser.newPage();
+    await connect(page, t, t.who(role));
+    await page.getByRole('banner').getByRole('button', { name: '技能', exact: true }).click();
+    const sheet = page.getByRole('dialog');
+    await expect(sheet).toContainText('侦探已翻牌，今天不能自爆。');
+    texts.push(await sheet.innerText());
+    await page.close();
+  }
+  expect(texts[0]).toBe(texts[1]);
+});
+
 for (const use of [true, false]) {
   test(`guessRoles openEyes ${use ? 'open' : 'timeout'}`, async ({ page }) => {
     const t = Table.start('guessRoles', 9, 1);

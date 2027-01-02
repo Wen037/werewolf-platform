@@ -721,6 +721,22 @@ describe('the host moves on', () => {
     expect(told(t)).toBe('verdict');
   });
 
+  it('tells everyone that nobody can self-destruct after the detective reveals, until the next day', () => {
+    const t = Table.start('detective', 12, 7);
+    const calm = () => [...new Set([...t.tokens, 'screen'].map((x) => t.view(x).game!.calm))];
+    const skills = (role: string) => t.view(t.who(role)).game!.me!.day!.skills.map((k) => k.skill);
+    for (const token of t.tokens) t.do(token, { type: 'ready' });
+    until(t, 'speech');
+    expect(calm()).toEqual([undefined]);
+    expect(skills('wolf')).toEqual(['selfDestruct']);
+    t.do(t.who('detective'), { type: 'move', skill: 'investigate', targets: [] });
+    until(t, 'speech');
+    expect(calm()).toEqual([true]);
+    expect(skills('wolf')).toEqual(skills('villager'));
+    until(t, 'night');
+    expect(calm()).toEqual([undefined]);
+  });
+
   it('shows the same to everyone', () => {
     const { t } = morning({ signup: ['t1'] });
     until(t, 'speech');

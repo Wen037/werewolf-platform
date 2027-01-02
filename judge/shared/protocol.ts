@@ -371,6 +371,8 @@ export interface GameView {
   ready: number;
   seats: SeatStatus[];
   sheriff: number | null;
+  /** The Detective has revealed today, so nobody can self-destruct. Public. */
+  calm?: true;
   /** What the judge has told the whole table so far, in order. Public. */
   record: RecordEntry[];
   /** Every vote that has been counted, in order. Public. */

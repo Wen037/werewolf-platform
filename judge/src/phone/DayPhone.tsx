@@ -197,7 +197,7 @@ export function DayPhone({ room, live, waiting, error, send, game, me, stage, cl
       </main>
       {marking !== null && <MarkSheet seat={marking} board={room.board} mark={marks[marking]} onMark={(role) => mark(marking, role)} onClose={() => setMarking(null)} />}
       {sheet === 'skill' && (
-        <SkillSheet skills={day.skills} day={day} onClose={() => setSheet(null)} onUse={(k, target) => { send({ type: 'move', skill: k.skill, targets: target === null ? [] : [target] }); setSheet(null); }} />
+        <SkillSheet skills={day.skills} day={day} calm={!!game.calm} onClose={() => setSheet(null)} onUse={(k, target) => { send({ type: 'move', skill: k.skill, targets: target === null ? [] : [target] }); setSheet(null); }} />
       )}
       {sheet === 'votes' && (
         <Sheet onClose={() => setSheet(null)}>
@@ -288,12 +288,14 @@ function Choice({ on, glow, onClick, children }: { on: boolean; /** Can be tappe
   return <button type="button" aria-pressed={on} data-glow={glow || undefined} onClick={onClick} className={`btn btn-small ${on ? 'btn-gold' : 'btn-dark'}`}>{children}{on && <Tick />}</button>;
 }
 
-function SkillSheet({ skills, day, onClose, onUse }: { skills: SkillView[]; day: DayView; onClose: () => void; onUse: (k: SkillView, target: number | null) => void }) {
+function SkillSheet({ skills, day, calm, onClose, onUse }: { skills: SkillView[]; day: DayView; calm: boolean; onClose: () => void; onUse: (k: SkillView, target: number | null) => void }) {
   const { lang, t: common } = useLang();
   const t = dayTexts[lang];
   const [target, setTarget] = useState<number | null>(null);
   return (
     <Sheet onClose={onClose}>
+      {/* The same on every phone, so that it does not tell who is a wolf. */}
+      {calm && <p>{t.calm}</p>}
       {day.ward !== undefined && <p>{t.warding(day.ward)}</p>}
       {day.knives && <p>{t.knifed(day.knives)}</p>}
       {day.revived !== undefined && <p>{t.revived(day.revived)}</p>}

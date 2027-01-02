@@ -121,6 +121,7 @@ const zh = {
   warding: (n: number) => `今天守着 ${n} 号`,
   knifed: (seats: number[]) => (seats.length ? `昨晚 ${seats.join('、')} 号中刀` : '昨晚没有人中刀'),
   revived: (n: number) => `已救 ${n} 号`,
+  calm: '侦探已翻牌，今天不能自爆。',
   skillNone: '现在没有可以用的技能',
   skillNoneText: '每个人都有这个按钮，点了别人也不知道。',
   skills: {
@@ -398,6 +399,7 @@ const en: typeof zh = {
   warding: (n) => `Today you protect seat ${n}`,
   knifed: (seats) => (seats.length ? `Attacked last night: ${seatsEn(seats).toLowerCase()}` : 'Nobody was attacked last night'),
   revived: (n) => `You saved seat ${n}`,
+  calm: 'The Detective has revealed. Nobody can self-destruct today.',
   skillNone: 'No skill to use now',
   skillNoneText: 'Everyone has this button, so opening it tells nobody anything.',
   skills: {
