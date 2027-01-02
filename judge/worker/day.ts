@@ -28,6 +28,11 @@ export function newsSince(s: GameState, told: number): PublicEvent[] {
   // Whom the detective names turns the card over and leaves, which is one line too.
   const named = events.findIndex((e, i) => { const next = events[i + 1]; return e.type === 'accuse' && next?.type === 'revealed' && next.seat === e.target && m.at(e.target).out; });
   if (named >= 0) events.splice(named, 2, { ...(events[named + 1] as Extract<PublicEvent, { type: 'revealed' }>), dead: true });
+  // The Masked Man turns the card over and leaves, which is one line too.
+  for (const [i, e] of events.entries()) {
+    const next = events[i + 1];
+    if (e.type === 'revealed' && next?.type === 'woundedLeaves' && next.seat === e.seat) events.splice(i, 2, { ...e, dead: true });
+  }
   // The White Cat turns the card over because of what is said next.
   for (const [i, e] of events.entries()) {
     const next = events[i + 1];

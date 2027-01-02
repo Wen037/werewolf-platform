@@ -215,7 +215,7 @@ export const rolePoints: Record<string, Point[]> = {
     p('通灵师查你，看到的是你当晚选的身份。', 'The Psychic sees the card you picked that night.', 'mirror'),
     p('选摄梦人：再选上次摄过的人，他就梦亡。中间换几晚牌都算。系统代选也算。', 'As the Dreamer, choosing the same player as on your previous dream removes them, even after several nights on other cards. Random picks count too.', 'dreamer'),
     p('选毒师：整局只有一瓶毒药，用过以后再选毒师也没有。', 'As the Poisoner you have one poison for the whole game, however often you pick the card.', 'poisoner'),
-    p('选蒙面人：夜里要出局时，等大家发完言才走。你是最后一狼时，白天被放逐也留在场上，下一夜多一刀。', 'As the Masked Man you stay until the talk is over if you would leave at night. As the last wolf you also survive an exile, and get an extra kill the next night.', 'maskedMan'),
+    p('选蒙面人：夜里要出局时，等大家发完言才走，翻出来的是蒙面人。你是最后一狼时，白天被放逐也留在场上，下一夜多一刀。', 'As the Masked Man you stay until the talk is over if you would leave at night, and then the Masked Man is what you reveal. As the last wolf you also survive an exile, and get an extra kill the next night.', 'maskedMan'),
     p('选小狼或平民没有技能，只用来骗通灵师。不能自爆。', 'The Werewolf and the villager have no skill. They only fool the Psychic. You cannot self-destruct.'),
   ],
   masker: [
@@ -392,9 +392,11 @@ export const rolePoints: Record<string, Point[]> = {
   ],
   maskedMan: [
     p('中刀、被毒、因为梦游出局都一样。你自己不会知道受伤，天亮也不公布你，没有别人出局就是平安夜。', 'It works for a kill, a poison and a dream alike. You are not told that you were hurt, and neither is the table: with nobody else out, it is a quiet night.'),
-    p('大家发完言，投票之前你才出局，有遗言，不能投票。', 'You leave after the talk and before the vote. You have last words, but no vote.'),
-    p('有狼人自爆，当天没有发完言，你也在天黑前出局。', 'If a wolf breaks off the day, you leave before nightfall too.'),
-    p('白天被放逐、被枪带走，马上出局。', 'An exile or a shot by day removes you at once.'),
+    p('大家发完言，投票之前你才翻牌出局，有遗言，不能投票。', 'After the talk and before the vote, your card is turned over and you leave. You have last words, but no vote.'),
+    p('警长竞选时有狼人自爆，你和昨夜出局的人一起公布，不翻牌。', 'If a wolf self-destructs during the sheriff election, you are announced with the others who left at night, and your card stays hidden.'),
+    p('发言时有狼人自爆，你在天黑前翻牌出局。', 'If a wolf self-destructs during the talk, your card is turned over and you leave before nightfall.'),
+    p('你负伤还没出局，最后一狼就自爆或出局了，好人赢。', 'If the last wolf leaves while you are hurt but still in, the good side wins.'),
+    p('白天被放逐、被枪带走，马上出局，不翻牌。同一晚出局的猎人或狼王也可以带走你。', 'An exile or a shot by day removes you at once, and your card stays hidden. A Hunter or Wolf King who left the same night can shoot you too.'),
   ],
   gravekeeper: [
     p('昨天没有人被放逐，就没有结果，当晚不叫守墓人。', 'If nobody was exiled, there is nothing to learn and you are not called.'),
