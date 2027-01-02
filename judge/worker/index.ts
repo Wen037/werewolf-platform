@@ -23,6 +23,8 @@ const CREATE_ATTEMPTS = 20;
 const BODY_LIMIT = 2000;
 /** In bytes. The longest post, where one character can take four. */
 const POST_LIMIT = 12_000;
+/** In bytes. Everything a host adds to a review. */
+const FILL_LIMIT = 60_000;
 
 const STATUS: Partial<Record<ErrorCode, number>> = {
   noRoom: 404,
@@ -80,10 +82,25 @@ export default {
       return account ? Response.json(await new ReviewStore(env.DB).history(account.id), { headers }) : new Response(null, { status: 401, headers });
     }
 
+    const fill = /^\/api\/games\/([^/]+)\/fill$/.exec(url.pathname)?.[1];
+    if (fill !== undefined) {
+      const headers = { 'Cache-Control': 'no-store' };
+      if (!REVIEW_ID.test(fill)) return new Response(null, { status: 404, headers });
+      if (!['GET', 'PUT'].includes(request.method)) return new Response(null, { status: 405, headers });
+      const reviews = new ReviewStore(env.DB);
+      const account = open ? await accountOf(request, accounts) : null;
+      if (!(await reviews.mayFill(fill, request.headers.get('X-Fill-Key'), account?.id ?? null))) return new Response(null, { status: 403, headers });
+      if (request.method === 'GET') return new Response(null, { status: 204, headers });
+      const body = await readBody(request, FILL_LIMIT);
+      return new Response(null, { status: body && (await reviews.fill(fill, body.entries)) ? 204 : 400, headers });
+    }
+
     if (url.pathname.startsWith('/api/games/') && request.method === 'GET') {
       const id = url.pathname.slice('/api/games/'.length);
       const review = REVIEW_ID.test(id) ? await new ReviewStore(env.DB).find(id) : null;
-      return review ? Response.json(review, { headers: { 'Cache-Control': 'private, max-age=600' } }) : new Response(null, { status: 404 });
+      // The host may still be adding to it.
+      const fresh = review?.manual && Date.now() < review.manual.until + 600_000;
+      return review ? Response.json(review, { headers: { 'Cache-Control': fresh ? 'no-store' : 'private, max-age=600' } }) : new Response(null, { status: 404 });
     }
 
     const match = /^\/api\/rooms\/(\d{4})(?:\/(join|ws))?$/.exec(url.pathname);

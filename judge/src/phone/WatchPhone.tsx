@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { findBoard, wordsOn } from '../../shared/boards.ts';
+import { mayTakeOver } from '../../shared/fill.ts';
 import { DAWN_COUNTDOWN, nightSeconds, stageSeconds, stepName } from '../../shared/steps.ts';
 import type { GameView } from '../../shared/protocol.ts';
 import { dropTicket } from '../api.ts';
@@ -10,11 +11,13 @@ import { dayTexts } from '../day-text.ts';
 import { faceOf } from '../Face.tsx';
 import { useHints } from '../hints.ts';
 import { useLang } from '../i18n.tsx';
+import { manualTexts } from '../manual-text.ts';
 import { shownRole } from '../known.ts';
 import { Clock, Confirm, DAY_AROUND, PhoneFrame, robotSeat, SeatColumns, seatSize, type SeatLook } from '../ui.tsx';
 import { useSeconds } from '../useSeconds.ts';
 import { AwayNow, EndGame, NightNow } from './CardsPhone.tsx';
 import { HomeLink } from './LobbyPhone.tsx';
+import { ManualPhone, TakeOver } from './ManualPhone.tsx';
 import { NewPhone } from './NewPhone.tsx';
 import { OverPhone } from './OverPhone.tsx';
 import { PublicRecord } from './PublicRecord.tsx';
@@ -31,7 +34,7 @@ export function WatchPhone({ game, clockGap, ...phone }: PhoneProps & { game: Ga
   const navigate = useNavigate();
   const hints = useHints().on;
   const [claiming, setClaiming] = useState(false);
-  const [ask, setAsk] = useState<'end' | 'night' | 'next' | 'back' | null>(null);
+  const [ask, setAsk] = useState<'end' | 'night' | 'next' | 'back' | 'takeOver' | null>(null);
   const isHost = room.me.kind === 'host';
   const busy = waiting.length > 0;
   const { stage } = game;
@@ -42,7 +45,9 @@ export function WatchPhone({ game, clockGap, ...phone }: PhoneProps & { game: Ga
   const left = useSeconds(most ? game.endsAt : null, clockGap, most);
 
   if (claiming || room.me.claim !== null) return <NewPhone {...phone} onBack={() => setClaiming(false)} />;
-  if (stage.kind === 'over') return <OverPhone {...phone} stage={stage} review={game.review} />;
+  if (stage.kind === 'over') return <OverPhone {...phone} stage={stage} review={game.review} fill={game.fill} />;
+
+  if (stage.kind === 'manual') return <ManualPhone {...phone} game={game} day={stage.day} />;
 
   const day = dayTexts[lang];
   const stopped = night && game.endsAt === null;
@@ -86,12 +91,14 @@ export function WatchPhone({ game, clockGap, ...phone }: PhoneProps & { game: Ga
         {/* At night there is nothing for the host to press. */}
         <div className={`mb-3 flex text-sm font-bold ${isHost && stage.kind === 'cards' ? 'justify-between gap-2' : 'justify-center gap-6'}`}>
           {isHost && !night && <button type="button" className="min-h-11 underline" onClick={() => setAsk('end')}>{t.endGame}</button>}
+          {isHost && mayTakeOver(stage, game.record, !!findBoard(room.board)!.guess && 'day' in stage && stage.day === 1) && <button type="button" className="min-h-11 underline" onClick={() => setAsk('takeOver')}>{manualTexts[lang].takeOver}</button>}
           <GuideButton board={room.board} picked={room} className="underline" />
           {isHost && stage.kind === 'cards' && <button type="button" className="min-h-11 underline" onClick={() => setAsk('night')}>{stage.guess ? t.talkNow : t.nightNow}</button>}
           {!isHost && <button type="button" className="min-h-11 underline" onClick={() => setClaiming(true)}>{t.newPhone}</button>}
         </div>
       </main>
       {ask === 'end' && !night && <EndGame busy={busy} onNo={() => setAsk(null)} send={send} />}
+      {ask === 'takeOver' && <TakeOver busy={busy} onNo={() => setAsk(null)} send={send} />}
       {ask === 'night' && stage.kind === 'cards' && <NightNow guess={!!stage.guess} missing={room.seats.length - game.ready} busy={busy} onNo={() => setAsk(null)} send={send} />}
       {ask === 'back' && game.back && <Confirm title={day.backAsk(game.back)} text={day.backText} yes={day.back} busy={busy} onNo={() => setAsk(null)} onYes={() => send({ type: 'goBack' })} />}
       {ask === 'next' && game.next && <Confirm title={day.nextAsk} text={day.nextIs(game.next)} busy={busy} onNo={() => setAsk(null)} onYes={() => send({ type: 'next' })} />}

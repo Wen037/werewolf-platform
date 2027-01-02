@@ -4,10 +4,10 @@ import { phaseOf } from '../engine/src/core/phases/index.ts';
 import { findBoard } from '../shared/boards.ts';
 import type { DayView, Move, PublicEvent, RoomAction, SeatStatus, SkillView, Stage, VoteNote, WayOut } from '../shared/protocol.ts';
 
-export type DayStage = Exclude<Stage, { kind: 'cards' | 'night' }>;
+export type DayStage = Exclude<Stage, { kind: 'cards' | 'night' | 'manual' }>;
 export type DayAction = Extract<RoomAction, { type: 'move' | 'signup' | 'withdraw' | 'vote' | 'direction' | 'badge' }>;
 
-export const isDayStage = (s: Stage): s is DayStage => s.kind !== 'cards' && s.kind !== 'night';
+export const isDayStage = (s: Stage): s is DayStage => s.kind !== 'cards' && s.kind !== 'night' && s.kind !== 'manual';
 
 /** Shown by the stage itself, so not worth an announcement. */
 const QUIET = new Set(['speakingOrder', 'withdraw']);

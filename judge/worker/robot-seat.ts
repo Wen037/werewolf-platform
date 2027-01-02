@@ -36,7 +36,7 @@ const own = (g: play.Game): play.Game => ({ ...g, robot: structuredClone(g.robot
 
 /** Whatever the robot does at once. Call after anything has changed. */
 export function react(before: play.Game, board: string, seconds: play.Seconds, now: number): play.Game {
-  if (!before.robot || before.stage.kind === 'cards' || before.stage.kind === 'over') return before;
+  if (!before.robot || before.stage.kind === 'cards' || before.stage.kind === 'manual' || before.stage.kind === 'over') return before;
   const g = own(before);
   const robot = g.robot!;
   const view = eyes(g, board);

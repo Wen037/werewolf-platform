@@ -256,6 +256,15 @@ function act(s: RoomState, token: string, a: RoomAction, { now, seed, id, online
       // At night the host's phone must look like everyone else's, so there is nothing for the host to press.
       if (gameOf(s).stage.kind === 'night') throw new RoomError('notNow');
       return { ...s, game: null };
+    case 'takeOver':
+      requireHost(me);
+      return { ...s, game: play.takeOver(gameOf(s), now) };
+    case 'resume':
+      requireHost(me);
+      return { ...s, game: play.resume(gameOf(s), secondsOf(s), now) };
+    case 'reveal':
+      requireHost(me);
+      return { ...s, game: play.reveal(gameOf(s), s.board, a.winner, id()) };
     case 'nightfall':
       requireHost(me);
       return { ...s, game: play.nightfall(gameOf(s), now) };
@@ -401,7 +410,7 @@ export function viewFor(s: RoomState, token: string, { online, voice }: Presence
     voice,
     me: { kind: me.kind, name: me.name, avatar: me.avatar, seat: me.seat, claim: me.seat === null ? (me.claim?.seat ?? null) : null, benched: s.game ? null : benchedUntil(s, token), watching: watchesOnly(me) && (!!me.stood || !!s.game || isFull(s, board)) },
     claims: claimsFor(s, token),
-    game: s.game && play.gameView(s.game, me.seat, s.board),
+    game: s.game && { ...play.gameView(s.game, me.seat, s.board), ...(me.kind === 'host' && s.game.stage.kind === 'over' && s.game.manual && { fill: s.game.manual.key }) },
     test: !!s.test,
   };
 }

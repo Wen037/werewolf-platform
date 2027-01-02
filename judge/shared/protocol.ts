@@ -122,6 +122,12 @@ export type RoomAction =
   /** The host starts the stage before this one again, after a wrong tap. Only within the same day. */
   | { type: 'goBack' }
   | { type: 'endGame' }
+  /** The host leads the rest of the game at the table, without the site. Roles stay secret. */
+  | { type: 'takeOver' }
+  /** Takes that back: the site goes on where it stopped. */
+  | { type: 'resume' }
+  /** A game taken over is finished: everyone sees every role at once. `winner` is a side. */
+  | { type: 'reveal'; winner: string }
   /** The voice is gone and the night is waiting for it: go on without. Any player may do this. */
   | { type: 'carryOn' }
   /** "My old phone is gone, that seat is mine." HOST_SEAT asks for the host's place; null takes it back. */
@@ -206,9 +212,12 @@ export type Stage =
   | { kind: 'dusk'; day: number }
   | { kind: 'exilePk'; day: number; tied: number[]; /** The robot is among them, and does not talk. */ silent?: number }
   | { kind: 'lastWords'; day: number; seats: number[] }
-  | { kind: 'over'; day: number; winner: string; winners: number[]; players: Revealed[]; mvp: number[]; /** What ended the game. Missing in games stored before it was added. */ events?: PublicEvent[]; dawn?: boolean };
+  /** The host leads the game at the table. The phones only show their own role. */
+  | { kind: 'manual'; day: number }
+  /** `manual`: finished at the table, so nobody has a score. */
+  | { kind: 'over'; manual?: true; day: number; winner: string; winners: number[]; players: Revealed[]; mvp: number[]; /** What ended the game. Missing in games stored before it was added. */ events?: PublicEvent[]; dawn?: boolean };
 
-export type DayKind = Exclude<Stage['kind'], 'cards' | 'night'>;
+export type DayKind = Exclude<Stage['kind'], 'cards' | 'night' | 'manual'>;
 
 /** Who decided where the talk starts: nobody but chance, the sheriff, chance because the sheriff did not choose or has left, or it goes on after a break. */
 export type SpeechStart = 'random' | 'chosen' | 'silent' | 'absent' | 'again';
@@ -379,6 +388,8 @@ export interface GameView {
   votes: VoteNote[];
   /** The id of the review page, once the finished game is stored. */
   review: string | null;
+  /** Lets the host add to the review of a game taken over by hand. Only for the host. */
+  fill?: string;
   me: { /** Empty while this player does not know their own role. */ cards: CardView[]; /** Dual identity: the cards this player has lost, once that was announced. */ lost: CardView[]; /** The next player's role, on a board where nobody knows their own. */ neighbour?: { seat: number; role: string }; /** Whether this player was right to wake. Missing until they did. */ opened?: { step: string; right: boolean }; combos: string[]; mimic: string | null; /** First or second Seer to wake, on boards with two. */ order: number | null; /** This wolf now kills alone: the seats of the pack, which is gone. */ armed: number[] | null; /** At night, from the second on, for a wolf who does not meet the pack: whether to wake with the Werewolves and kill. Null for everyone else. */ knife: boolean | null; /** Was turned into a wolf, and has been told so. */ turned: boolean; ready: boolean; /** What chance picked last night, because this player had not. Only for as long as it is shown. */ drawn: DrawnPick[]; /** What this player did and was told on earlier turns. */ past: PastNote[]; turn: TurnView | null; day: DayView | null } | null;
 }
 

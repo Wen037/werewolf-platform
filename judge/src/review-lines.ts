@@ -2,6 +2,7 @@ import { findBoard, nameOn, roles, type Lang } from '../shared/boards.ts';
 import type { PublicEvent } from '../shared/protocol.ts';
 import type { Review, ReviewEvent } from '../shared/review.ts';
 import { stepName } from '../shared/steps.ts';
+import { manualTexts } from './manual-text.ts';
 import { grouped, reviewTexts, roleNames } from './review-text.ts';
 
 /** One line of the review: who or what, and what happened. */
@@ -217,14 +218,19 @@ export const lineTexts: Record<Lang, Words> = { zh, en };
 const name = (role: string, lang: Lang) => roles[role]!.name[lang];
 const dots = (seats: number[]) => seats.join('.');
 
+/** Whether the site had stopped by then, so that whatever is known of it was written down by the host. */
+const byHand = (review: Review, time: 'night' | 'day', n: number): boolean =>
+  !!review.manual && (n > review.manual.day || (time === 'night' && n === review.manual.day && !!findBoard(review.board)?.guess));
+
 /** Of use to the server only, or shown elsewhere on the page. */
 const HIDDEN = new Set(['nightSettled', 'hands', 'speakingOrder', 'gameOver', 'extraLife', 'wounded', 'maskedStand']);
 
 export function linesOf(review: Review, when: { night: number } | { day: number }, lang: Lang): Line[] {
   const events = review.events.filter((e) => ('night' in when ? e.night === when.night : e.day === when.day) && !HIDDEN.has(e.type));
   return events.filter((e) => !(e.type === 'openEyes' && e.result === true && acted(events, e.by as number)))
-    .map((e) => (e.public ? dayLine(e, lang) : nightLine(e, review, lang)));
+    .map((e) => lineOf(e, review, lang));
 }
+export const lineOf = (e: ReviewEvent, review: Review, lang: Lang): Line => (e.public || e.type === 'note' ? dayLine(e, lang) : nightLine(e, review, lang));
 
 /** Whoever used a skill that night was awake, so a line about waking says nothing new. */
 const acted = (events: ReviewEvent[], seat: number) =>
@@ -234,9 +240,10 @@ const acted = (events: ReviewEvent[], seat: number) =>
 export function partsOf(review: Review, n: number, lang: Lang): { title: string; dark: boolean; lines: Line[] }[] {
   const t = reviewTexts[lang];
   const lines = linesOf(review, { night: n }, lang);
-  const night = { title: t.night(n), dark: true, lines: lines.length ? lines : [{ who: '', text: t.quiet }] };
+  const title = (time: 'night' | 'day') => t[time](n) + (byHand(review, time, n) ? manualTexts[lang].mark : '');
+  const night = { title: title('night'), dark: true, lines: lines.length ? lines : [{ who: '', text: byHand(review, 'night', n) ? manualTexts[lang].unfilled : t.quiet }] };
   const light = linesOf(review, { day: n }, lang);
-  const day = light.length ? [{ title: t.day(n), dark: false, lines: light }] : [];
+  const day = light.length ? [{ title: title('day'), dark: false, lines: light }] : [];
   if (!findBoard(review.board)?.guess) return [night, ...day];
   return review.events.some((e) => e.night === n) ? [...day, night] : day;
 }
@@ -246,6 +253,8 @@ type Votes = Record<string, number | null>;
 function nightLine(e: ReviewEvent, review: Review, lang: Lang): Line {
   const t = lineTexts[lang];
   if (e.type === 'packKnife') {
+    // The host only writes down whom the wolves attacked.
+    if (e.added) return { who: reviewTexts[lang].wolves, text: t.knife('', e.target as number | null).trim(), heading: true };
     const groups = grouped(e.votes as Votes).map(([target, by]) => t.knife(dots(by), target));
     // When the pack disagreed, the votes alone do not say who was attacked.
     const end = groups.length === 1 ? [] : [t.knifeEnd((e.target as number | null) || null)];
@@ -263,17 +272,20 @@ function nightLine(e: ReviewEvent, review: Review, lang: Lang): Line {
 function skill(e: ReviewEvent, lang: Lang, board: string): string {
   const t = lineTexts[lang];
   const seats = dots((e.targets as number[] | undefined) ?? (e.target ? [e.target as number] : []));
-  const found = () => (e.result === 'good' ? reviewTexts[lang].good : e.result === 'wolf' ? reviewTexts[lang].wolf : nameOn(e.result as string, board, lang));
+  // The host may not remember what a check showed.
+  const found = () => (e.result === undefined ? '' : e.result === 'good' ? reviewTexts[lang].good : e.result === 'wolf' ? reviewTexts[lang].wolf : nameOn(e.result as string, board, lang));
   if (e.type === 'openEyes') return t.woke(e.result as boolean | undefined, stepName(e.choice as string)[lang]);
-  if (e.type === 'check') return t.checked(seats, found());
+  if (e.type === 'check') return t.checked(seats, found()).replace(/: $/, '');
   if (e.type === 'peek') return t.peeked(seats, !!e.result);
-  if (e.type === 'mimic') return t.mimicked(seats, found());
+  if (e.type === 'mimic') return t.mimicked(seats, found()).replace(/: $/, '');
   if (e.type === 'pickCard') return t.picked(nameOn(e.choice as string, board, lang));
   return t.did[e.type]?.(seats, t.gifts[e.choice as string] ?? '') ?? e.type;
 }
 
 function dayLine(e: ReviewEvent, lang: Lang): Line {
   const t = lineTexts[lang];
+  if (e.type === 'takeOver') return { who: '', text: manualTexts[lang].line };
+  if (e.type === 'note') return { who: '', text: e.text as string };
   if (e.type === 'robotFollow') return { who: '', text: t.followed(e.by as number, e.target as number) };
   if (e.type !== 'sheriffVote' && e.type !== 'exileVote') {
     // The Blood Moon's self-destruct reads like any other.

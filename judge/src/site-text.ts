@@ -44,6 +44,7 @@ export const guide: Part[] = [
     title: { zh: '出状况时', en: 'If something goes wrong' },
     lines: [
       { zh: '断线或锁屏了，重新打开网页就回到座位。', en: 'If your phone locks or drops out, open the page again and you are back in your seat.' },
+      { zh: '想改由真人法官主持，房主在白天点「接管」，打完再补全复盘。', en: 'Want a person to run the rest? The host taps Take over by day, and completes the review afterwards.' },
       { zh: '不清楚角色技能，点「角色介绍」。', en: 'Not sure what a role does? Tap Roles.' },
       { zh: '想先练习，一个人也能玩「测试模式」。', en: 'To practise alone, use test mode.' },
     ],
@@ -54,6 +55,14 @@ interface Release { version: string; date: string; lines: Text[] }
 
 /** Newest first. Two or three short lines each. */
 export const releases: Release[] = [
+  {
+    version: '0.9.0',
+    date: '2027-01-02',
+    lines: [
+      { zh: '白天房主可以点「接管」，改由真人法官在桌上主持，身份继续保密', en: 'By day the host can tap Take over, and a person runs the rest at the table. Roles stay secret' },
+      { zh: '打完后全部身份一起公开，房主可以在 24 小时内补全复盘，补的部分标着「房主补录」', en: 'When it ends, all roles are shown at once, and the host has 24 hours to complete the review. What they add is marked' },
+    ],
+  },
   {
     version: '0.8.4',
     date: '2027-01-02',

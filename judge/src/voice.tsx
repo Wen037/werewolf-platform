@@ -14,6 +14,7 @@ type Texts = ReturnType<typeof useLang>['t'];
 /** What the judge says in this stage. The big screen shows the same words. */
 export function lineFor(stage: Stage, t: Texts, lang: Lang, board: string): string {
   if (stage.kind === 'cards') return stage.guess ? t.say.next : t.say.cards;
+  if (stage.kind === 'manual') return '';
   if (stage.kind !== 'night') return dayTexts[lang].say(stage);
   if (stage.part === 'fall') return t.say.fall;
   if (stage.part === 'dawn') return t.say.dawn;
@@ -83,7 +84,7 @@ export function useVoice(code: string, board: string, game: GameView | null | un
   const music = useMusic(on && stage?.kind === 'night');
   // While the night waits for the voice there is nothing to say; the line is said again once it goes on.
   const waiting = stage?.kind === 'night' && game?.endsAt === null;
-  const key = stage && !waiting ? JSON.stringify([game?.at, stage.kind === 'night' && game?.endsAt, stage.kind === 'campaign' && stage.withdrawn.length]) : '';
+  const key = stage && stage.kind !== 'manual' && !waiting ? JSON.stringify([game?.at, stage.kind === 'night' && game?.endsAt, stage.kind === 'campaign' && stage.withdrawn.length]) : '';
   const spoken = useRef('');
 
   // A locked phone or a page in the background may not speak, so it does not count as the voice.
@@ -108,7 +109,7 @@ export function useVoice(code: string, board: string, game: GameView | null | un
   }, [on, players, lang]);
 
   // By day the news is over, or the seconds start, as soon as the judge has said it.
-  const at = stage && stage.kind !== 'cards' && stage.kind !== 'night' ? game!.at : null;
+  const at = stage && stage.kind !== 'cards' && stage.kind !== 'night' && stage.kind !== 'manual' ? game!.at : null;
   const told = useCallback(() => { if (at !== null) send({ type: 'said', at }); }, [at, send]);
 
   useEffect(() => {

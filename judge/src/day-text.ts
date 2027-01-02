@@ -2,7 +2,7 @@ import { roles, type Lang, type Text } from '../shared/boards.ts';
 import type { PublicEvent, RecordEntry, Stage, VoteNote, VoteRow, WayOut } from '../shared/protocol.ts';
 import { stepName, type DayStep } from '../shared/steps.ts';
 
-type Night = Extract<Stage, { kind: 'cards' | 'night' }>;
+type Night = Extract<Stage, { kind: 'cards' | 'night' | 'manual' }>;
 export type DayStage = Exclude<Stage, Night>;
 type StartOrder = Extract<RecordEntry, { order: unknown }>['order'];
 interface Heading { title: string; sub: string }

@@ -1,6 +1,7 @@
 import type { Lang } from '../shared/boards.ts';
 import type { Review } from '../shared/review.ts';
 import { dayTexts } from './day-text.ts';
+import { manualTexts } from './manual-text.ts';
 import { partsOf, type Line } from './review-lines.ts';
 import { daysOf, headOfReview, isWolf, scoreText, ranking, reviewTexts, roleNames, signed } from './review-text.ts';
 
@@ -31,9 +32,9 @@ export function reviewTxt(review: Review, { lang, brand, room, link }: FileInfo)
     '',
     ...section(t.allRoles, review.players.map((p) => `${seatNo(p.seat, lang)} ${p.name}${colon(lang)}${roleNames(p.roles, lang, review.board)}`)),
     ...allParts(review, lang).flatMap((part) => section(part.title, part.lines.map(({ who, text, heading }) => (who ? `${who}${heading || lang === 'en' ? colon(lang) : ''}${text}` : text)))),
-    ...section(t.scores, ranking(review).map((p) => {
+    ...(review.manual ? [manualTexts[lang].about(review.manual.filled), ''] : section(t.scores, ranking(review).map((p) => {
       return `${signed(p.score)} ${seatNo(p.seat, lang)} ${p.name}${p.mvp ? ` [${dayTexts[lang].mvp}]` : ''}${colon(lang)}${scoreText(p.items, lang)}`;
-    })),
+    }))),
     ...(link ? [`${t.online}${colon(lang)}${link}`, ''] : []),
   ].join('\n');
 }
@@ -99,10 +100,10 @@ ${review.players.map((p) => `<li${isWolf(p.roles) ? ' class="wolf"' : ''}>${face
 <div class="box">
 ${allParts(review, lang).map((part) => `<section class="part${part.dark ? ' dark' : ''}"><h3>${esc(part.title)}</h3><dl>${part.lines.map(line).join('')}</dl></section>`).join('\n')}
 </div>
-<h2>${esc(t.scores)}</h2>
+${review.manual ? `<p class="soft">${esc(manualTexts[lang].about(review.manual.filled))}</p>` : `<h2>${esc(t.scores)}</h2>
 <ul class="box scores">
 ${ranking(review).map((p) => `<li>${face(p.avatar)}<div><strong>${esc(`${seatNo(p.seat, lang)} ${p.name}`)}</strong>${p.mvp ? `<span class="mvp">${esc(dayTexts[lang].mvp)}</span>` : ''}<span class="soft">${esc(scoreText(p.items, lang))}</span></div><b>${esc(signed(p.score))}</b></li>`).join('\n')}
-</ul>
+</ul>`}
 <footer class="soft">${esc(brand)}${link ? ` · <a href="${esc(link)}">${esc(t.online)}</a>` : ''}</footer>
 </main>
 </body>

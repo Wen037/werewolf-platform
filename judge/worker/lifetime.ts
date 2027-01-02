@@ -7,6 +7,8 @@ const ROOM_MS = 180 * MINUTE;
 const EMPTY_MS = 15 * MINUTE;
 /** Longer than any stage takes, even the talk of a full table. Without this, a game nobody finishes would keep its room forever. */
 const STUCK_MS = 60 * MINUTE;
+/** A game that the host leads at the table goes on without anyone touching the site. */
+const MANUAL_MS = 240 * MINUTE;
 /** Time to look at the roles and open the review when a game ends late. */
 const RESULT_MS = 10 * MINUTE;
 
@@ -23,5 +25,5 @@ export function stamp(before: RoomState | null, next: RoomState, now: number): R
 export function closesAt({ opened = 0, moved = 0, game }: RoomState, empty: number | null = null): number {
   const end = opened + ROOM_MS;
   if (!game) return empty === null ? end : Math.min(end, empty + EMPTY_MS);
-  return Math.max(end, moved + (game.stage.kind === 'over' ? RESULT_MS : STUCK_MS));
+  return Math.max(end, moved + (({ over: RESULT_MS, manual: MANUAL_MS } as Record<string, number>)[game.stage.kind] ?? STUCK_MS));
 }
