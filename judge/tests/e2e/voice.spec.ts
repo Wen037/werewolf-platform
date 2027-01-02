@@ -1,22 +1,24 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import { openRoom, stepper } from './helpers.ts';
 import { rawTable, takeOver } from './raw.ts';
 
 /** Counts the recordings that start to play, and the lines that the device reads out itself. */
 async function countSounds(page: Page) {
   await page.addInitScript(() => {
-    const sounds = { recorded: 0, starts: [] as number[], seconds: 0, readAloud: [] as string[] };
+    const sounds = { recorded: 0, lines: 0, starts: [] as number[], seconds: 0, readAloud: [] as string[] };
     Object.assign(window, { sounds });
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
       sounds.recorded += 1;
+      // The music plays in a loop, the judge does not.
+      if (!this.loop) sounds.lines += 1;
       sounds.starts.push(performance.now());
       sounds.seconds += this.buffer?.duration ?? 0;
       return start.apply(this, args);
     };
     window.speechSynthesis.speak = (words) => void sounds.readAloud.push(words.text);
   });
-  return () => page.evaluate(() => (window as unknown as { sounds: { recorded: number; starts: number[]; seconds: number; readAloud: string[] } }).sounds);
+  return () => page.evaluate(() => (window as unknown as { sounds: { recorded: number; lines: number; starts: number[]; seconds: number; readAloud: string[] } }).sounds);
 }
 async function turnOnVoice(page: Page) {
   await page.getByRole('button', { name: '打开声音' }).click();
@@ -138,4 +140,60 @@ test('any player can take over the voice during a game, and only one device spea
   await silent(guest).click();
   await expect(speaking(guest)).toBeVisible();
   await expect(guest.getByRole('heading', { name: '法官的声音断了' })).toHaveCount(0);
+});
+
+/** As on an iPhone after a call or another app: the sound stops, and only a tap may start it again. Until then `resume` never answers. */
+async function stopSoundLikeIPhone(page: Page) {
+  await page.addInitScript(() => {
+    const all: AudioContext[] = [];
+    const Real = window.AudioContext;
+    window.AudioContext = class extends Real { constructor() { super(); all.push(this); } };
+    const resume = Real.prototype.resume;
+    let stopped = false;
+    let tapped = false;
+    for (const type of ['pointerup', 'click']) window.addEventListener(type, () => { tapped = true; setTimeout(() => { tapped = false; }); }, true);
+    Real.prototype.resume = function () {
+      if (stopped && !tapped) return new Promise(() => {});
+      stopped = false;
+      return resume.call(this);
+    };
+    Object.assign(window, { stopSound: async () => { stopped = true; await Promise.all(all.map((c) => c.suspend())); } });
+  });
+  return () => page.evaluate(() => (window as unknown as { stopSound: () => Promise<void> }).stopSound());
+}
+
+/** The host's phone is the voice, and nobody has confirmed their card yet. */
+async function hostSpeaks(browser: Browser, request: APIRequestContext) {
+  const table = await rawTable(request);
+  const host = await takeOver(browser, table.host);
+  const sounds = await countSounds(host);
+  const stopSound = await stopSoundLikeIPhone(host);
+  await host.goto(`/r/${table.code}`);
+  await host.getByRole('button', { name: '这台设备没开声音' }).click();
+  await host.getByRole('dialog').getByRole('button', { name: '用这台放' }).click();
+  await expect.poll(async () => (await sounds()).recorded).toBeGreaterThan(0);
+  return { ...table, host, sounds, stopSound };
+}
+
+test('the host starts the night without everyone after the phone lost its sound, and the judge still calls the roles', async ({ browser, request }) => {
+  const { host, sounds, stopSound, phones } = await hostSpeaks(browser, request);
+  await stopSound();
+  const before = (await sounds()).lines;
+  await host.getByRole('button', { name: '不等了，直接天黑' }).click();
+  await host.getByRole('dialog').getByRole('button', { name: '直接天黑' }).click();
+  // "天黑请闭眼", and then the first role.
+  await expect.poll(async () => (await sounds()).lines, { timeout: 4_000 }).toBe(before + 1);
+  await expect.poll(() => phones[1]!.room.game!.stage, { timeout: 10_000 }).toMatchObject({ part: 'act' });
+  await expect.poll(async () => (await sounds()).lines, { timeout: 3_000 }).toBe(before + 2);
+  expect((await sounds()).readAloud).toEqual([]);
+});
+
+test('a phone that does not get its sound back reads the line with its own voice', async ({ browser, request }) => {
+  const { host, sounds, stopSound, phones } = await hostSpeaks(browser, request);
+  await host.getByRole('button', { name: '准备', exact: true }).click();
+  await expect.poll(() => phones[1]!.room.game!.ready).toBe(1);
+  await stopSound();
+  // The others confirm, so night falls without a tap on this phone.
+  for (const p of phones.slice(1)) p.send({ type: 'ready' });
+  await expect.poll(async () => (await sounds()).readAloud, { timeout: 4_000 }).toEqual(['天黑请闭眼。']);
 });
