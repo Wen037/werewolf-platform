@@ -1,7 +1,7 @@
-import { isNewsListener, type CauseId, type ExitEntry, type Player, type Seat, type Then } from '../contract/index.ts';
+import { isElectionBreakListener, isNewsListener, type CauseId, type ExitEntry, type Player, type Seat, type Then } from '../contract/index.ts';
 import type { Deaths, Elections, Exits, Flow, MatchBase, Speaking } from './ports.ts';
 
-type Needs = Pick<MatchBase, 's' | 'content' | 'context' | 'at' | 'cause' | 'skillsOf' | 'exitState' | 'log' | 'go'> & {
+type Needs = Pick<MatchBase, 's' | 'content' | 'context' | 'at' | 'cause' | 'skillsOf' | 'listeners' | 'exitState' | 'log' | 'go'> & {
   deaths: Pick<Deaths, 'strike'>; election: Pick<Elections, 'interruptedBy'>; flow: Flow; speaking: Pick<Speaking, 'day'>;
 };
 
@@ -115,6 +115,9 @@ export class ExitService implements Exits {
     if (during === 'election') {
       const out = [...mine, ...taken, ...fallen, ...(takes && !this.m.at(takes.seat).alive ? [takes.seat] : [])];
       this.m.election.interruptedBy(out, s.phase.kind === 'signup' ? s.phase.answers : undefined);
+      // 打断的人先结算：游戏已经结束，就不再有人出局
+      const late = s.winner ? [] : this.m.listeners(isElectionBreakListener).flatMap((x) => x.skill.onElectionBreak(this.m.context, x.seat));
+      s.unannounced = [...new Set([...s.unannounced, ...late])].sort((x, y) => x - y);
     }
     this.announce('night', [...mine, ...taken, ...fallen]);
     // 大家都知道打断的人不能发动技能，不用问。夜里还掉过一张牌的人例外，那张牌也许能发动；因为这个死因得到技能的人也要问。

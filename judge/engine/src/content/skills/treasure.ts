@@ -1,5 +1,5 @@
 import {
-  isNightUsable, NightSkill, PassiveSkill, type CauseId, type DeathDelayer, type DuskListener, type ExileListener, type GameContext, type GameView, type Seat, type TalkEndListener,
+  isNightUsable, NightSkill, PassiveSkill, type CauseId, type DeathDelayer, type DuskListener, type ElectionBreakListener, type ExileListener, type GameContext, type GameView, type Seat, type TalkEndListener,
 } from '../../contract/index.ts';
 import { otherWolfAlive } from '../camps.ts';
 
@@ -32,8 +32,8 @@ export class PickCard extends NightSkill {
   }
 }
 
-/** 蒙面人：夜里要出局时先留下，白天发完言才出局，不投票。白天出局照常。 */
-export class Wounded extends PassiveSkill implements DeathDelayer, TalkEndListener, DuskListener {
+/** 蒙面人：夜里要出局时先留下，白天发完言翻牌出局，不投票。警长竞选被打断，就和昨夜的死讯一起公布，不翻牌。白天出局照常。 */
+export class Wounded extends PassiveSkill implements DeathDelayer, TalkEndListener, ElectionBreakListener, DuskListener {
   readonly id = 'wounded';
   delays(g: GameContext, me: Seat, cause: CauseId) {
     if (g.s.phase.kind !== 'night') return false;
@@ -45,16 +45,28 @@ export class Wounded extends PassiveSkill implements DeathDelayer, TalkEndListen
     return g.s.log.find((e) => e.type === this.id && e.by === me && e.night === g.s.round)?.cause as CauseId | undefined;
   }
   onTalkEnd(g: GameContext, me: Seat) {
+    if (!this.leaves(g, me)) return [];
+    g.reveal(me);
     return this.leave(g, me);
+  }
+  /** 看起来和夜里出局的人一样，所以不另外公布 */
+  onElectionBreak(g: GameContext, me: Seat) {
+    return this.leaves(g, me) ? this.fall(g, me) : [];
   }
   /** 白天被打断，没有发完言，也在入夜前出局 */
   onDusk(g: GameContext, me: Seat) {
-    return this.leave(g, me);
+    return this.leaves(g, me) ? this.leave(g, me) : [];
+  }
+  private leaves(g: GameView, me: Seat): boolean {
+    const cause = this.cause(g, me);
+    return cause !== undefined && !g.isProtected(me, cause);
   }
   private leave(g: GameContext, me: Seat): Seat[] {
-    const cause = this.cause(g, me);
-    if (!cause || g.isProtected(me, cause)) return [];
     g.log(true, 'woundedLeaves', { seat: me });
+    return this.fall(g, me);
+  }
+  private fall(g: GameContext, me: Seat): Seat[] {
+    const cause = this.cause(g, me)!;
     return g.strike(me, cause, this.by(g, me, cause));
   }
   /** 谁伤的，计分用 */

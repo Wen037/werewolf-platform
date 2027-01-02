@@ -147,8 +147,30 @@ describe('the Masked Man', () => {
     expect(JSON.stringify(t.view(man))).not.toContain('wounded');
     t.until('exileVote');
     const { out, role } = t.view(man).game!.seats[seat - 1]!;
-    expect([out, role]).toEqual(['late', null]);
-    expect(JSON.stringify(t.view('screen').game!.record)).toContain('woundedLeaves');
+    expect([out, role]).toEqual(['late', 'maskedMan']);
+    const record = JSON.stringify(t.view('screen').game!.record);
+    expect(record).toContain(JSON.stringify({ type: 'revealed', seat, role: 'maskedMan', dead: true }));
+    expect(record).not.toContain('woundedLeaves');
+  });
+
+  it('looks like everyone else who left at night when a wolf breaks off the election', () => {
+    const t = Treasure.deal((x) => x.god !== 'maskedMan' && x.god !== 'poisoner');
+    const man = t.who('maskedMan');
+    t.waitFor('dreamer');
+    t.use(t.who('dreamer'), 'dream', t.master);
+    t.waitFor('treasureMaster');
+    t.pick('wolf');
+    t.waitFor('poisoner');
+    t.use(t.who('poisoner'), 'poison', man);
+    t.until('signup');
+    t.do(t.who('wolf'), { type: 'move', skill: 'selfDestruct', targets: [] });
+    t.until('night');
+    const seat = t.seat(man);
+    const { out, role } = t.view(man).game!.seats[seat - 1]!;
+    expect([out, role]).toEqual(['night', null]);
+    const record = JSON.stringify(t.view('screen').game!.record);
+    expect(record).toContain(JSON.stringify({ type: 'nightDeaths', seats: [seat] }));
+    expect(record).not.toMatch(/woundedLeaves|maskedMan/);
   });
 });
 

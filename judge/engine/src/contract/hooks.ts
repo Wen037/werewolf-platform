@@ -107,6 +107,11 @@ export interface TalkEndListener {
   onTalkEnd(g: GameContext, me: Seat): Seat[];
 }
 
+/** 警长竞选被打断，昨夜的死讯马上要公布。返回因此出局的人，和昨夜的死讯一起公布。 */
+export interface ElectionBreakListener {
+  onElectionBreak(g: GameContext, me: Seat): Seat[];
+}
+
 /** 入夜之前。返回因此出局的人。 */
 export interface DuskListener {
   onDusk(g: GameContext, me: Seat): Seat[];
@@ -168,6 +173,7 @@ export const isTieListener = has<TieListener>('onTie');
 export const isVoteAdder = has<VoteAdder>('extraVotes');
 export const isDeathDelayer = has<DeathDelayer>('delays');
 export const isTalkEndListener = has<TalkEndListener>('onTalkEnd');
+export const isElectionBreakListener = has<ElectionBreakListener>('onElectionBreak');
 export const isDuskListener = has<DuskListener>('onDusk');
 export const isNewsListener = has<NewsListener>('onNews');
 export const isTargetedListener = has<TargetedListener>('onTargeted');
